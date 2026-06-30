@@ -1,6 +1,6 @@
 # Computer Networks — From Zero to HFT Interview Ready
 
-**Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW
+**Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW, Graviton, Alphagrep, Quantbox, Quadeye, NK Securities, WorldQuant
 
 **Format**: 75 content days + 10 capstones + interview prep + buffer weekends, ~15 months at weekend pace
 
@@ -57,6 +57,11 @@ displays them in a Wireshark-like format with hex dump.
 - "Explain the difference between the OSI model and the TCP/IP model. Which is more useful in practice and why?" — Optiver/IMC (Day 1)
 - "What's a fat-tree topology and why is it used in data center and exchange co-lo networks?" — Citadel (Day 5)
 - "How does ARP work? What happens if the ARP cache is stale and you need to send a packet immediately?" — DRW (Day 6)
+- "In a co-location environment at NSE, how do you decompose the total round-trip latency from your server to the matching engine into its components?" — Graviton (Day 4)
+- "Explain the layered model from the perspective of a market data packet arriving from BSE. What processing happens at each layer and where is latency introduced?" — Alphagrep (Day 1-2)
+- "What is serialization delay and how does it change between 1G and 10G links? Calculate it for a 64-byte market data packet." — Quadeye (Day 4)
+- "You need to measure one-way latency between two co-located servers. Why can't you just use timestamps from both machines? What's the fundamental problem?" — NK Securities (Day 4)
+- "Design a network monitoring dashboard for a distributed trading system. What latency metrics would you track at each layer?" — WorldQuant (Day 4-7)
 
 ---
 
@@ -95,6 +100,11 @@ forwarding latency for store-and-forward vs cut-through modes.
 - "Explain LACP. How does the hashing algorithm decide which link to use for a given flow?" — Two Sigma (Day 14)
 - "What's head-of-line blocking in a switch and how does it affect tail latency?" — Jump Trading (Day 13)
 - "Compare the latency characteristics of different Ethernet speeds (1G, 10G, 25G, 100G). How does serialization delay change?" — HRT (Day 8)
+- "You're setting up a co-lo rack at NSE. How do you design VLAN isolation between market data, order entry, and management traffic? What 802.1Q priority values do you assign?" — Graviton (Day 10)
+- "Explain the difference between cut-through and store-and-forward switching. Which switches does your firm deploy closest to the exchange port and why?" — Alphagrep (Day 13)
+- "Write code to parse a raw Ethernet frame from a socket, extract the VLAN tag, and determine the EtherType. How do you handle double-tagged (QinQ) frames?" — Quantbox (Day 8)
+- "What is head-of-line blocking in a switch? How does it affect tail latency on a market data path and what switch architectures mitigate it?" — Quadeye (Day 13)
+- "How do you measure per-frame forwarding latency through a switch? What's the difference between NIC-to-NIC and application-to-application latency?" — NK Securities (Day 8-13)
 
 ---
 
@@ -135,6 +145,12 @@ resolution, decrements TTL, and supports static route configuration.
 - "Explain BGP path selection. How does LOCAL_PREF affect routing to exchange connections?" — Jump Trading (Day 21)
 - "Why is the DF (Don't Fragment) bit critical in HFT networks? What failure mode does fragmentation cause on a fast path?" — Two Sigma (Day 19)
 - "Design the IP addressing scheme for a co-location environment with 200 servers, separate management and data networks, and multicast groups." — Citadel (Day 16)
+- "Design the IP addressing and multicast group scheme for a co-lo setup receiving feeds from both NSE and BSE simultaneously. How do you prevent multicast crosstalk?" — Graviton (Day 16, 20)
+- "How does gratuitous ARP enable fast failover for an exchange gateway? What's the typical failover time you can achieve?" — Alphagrep (Day 17)
+- "Implement IP header parsing from raw bytes. How do you validate the header checksum and handle IP options?" — Quantbox (Day 15)
+- "Explain longest prefix match. If you have routes for 10.0.0.0/8, 10.1.0.0/16, and 10.1.2.0/24, which route is used for 10.1.2.5? How is this lookup optimized in hardware?" — Quadeye (Day 20)
+- "Why is IP fragmentation catastrophic for a low-latency market data path? How do you ensure it never happens?" — NK Securities (Day 19)
+- "Design a routing topology for a distributed trading system spanning three data centers with redundant paths. How do you minimize convergence time?" — WorldQuant (Day 20-21)
 
 ---
 
@@ -183,6 +199,12 @@ retransmission timer, and Nagle/NODELAY toggle. Visualize state transitions.
 - "What's the difference between TCP_CORK and TCP_NODELAY? Can you use both on the same socket?" — Tower Research (Day 31)
 - "Explain SYN cookies. Why might an exchange gateway use them under load?" — DRW (Day 24)
 - "How does the RTO (retransmission timeout) affect trading during packet loss? How is RTO calculated?" — Virtu (Day 30)
+- "You're building the TCP order entry path to NSE. List every socket option you'd set and every sysctl you'd tune. Explain why each one matters for latency." — Graviton (Day 29, 31)
+- "A trader complains that the first few orders after a reconnect to the exchange are slow. Explain the TCP mechanism causing this and how you'd mitigate it." — Alphagrep (Day 27)
+- "Implement a non-blocking TCP client that connects to an exchange, sends an order, and handles partial sends/receives correctly." — Quantbox (Day 23-31)
+- "Explain the interaction between Nagle's algorithm and delayed ACKs. You see 40ms spikes on an order path — walk through your diagnosis." — Quadeye (Day 29)
+- "How do you measure TCP round-trip time for a connection to the exchange? What's the difference between smoothed RTT and RTT variance, and how do they affect RTO?" — NK Securities (Day 30)
+- "Design a TCP connection management layer for a system that maintains persistent connections to 20 exchange gateways across multiple regions. How do you handle reconnection, health checking, and failover?" — WorldQuant (Day 25, 30, 31)
 
 ---
 
@@ -226,6 +248,12 @@ and maintain an order book from incremental updates.
 - "What happens when an IGMP leave is delayed? How does this affect multicast traffic on a switch?" — Tower Research (Day 35)
 - "You're receiving duplicate multicast packets on your feed handler. What are the possible causes and how do you debug this?" — Jane Street (Day 34-37)
 - "Implement a multicast receiver that joins three groups, detects sequence gaps, and reports statistics." — DRW (Day 33-39)
+- "NSE publishes market data on UDP multicast with A/B feeds. Describe exactly how you'd set up a DPDK-based multicast receiver. What happens if you miss a sequence number on both A and B?" — Graviton (Day 34, 37-38)
+- "How do you size SO_RCVBUF for a multicast feed from BSE during peak market hours? What kernel parameters affect buffer behavior and what happens on overflow?" — Alphagrep (Day 39)
+- "Implement a UDP multicast receiver in Python that joins a group, handles sequence gaps, and maintains an order book from incremental updates." — Quantbox (Day 33-38)
+- "Compare the multicast feed architecture of NSE vs CME. How does A/B feed arbitration differ between the two and what does your arbitrator need to handle?" — Quadeye (Day 38)
+- "You're receiving market data from NSE on UDP multicast. How do you detect packet loss at the NIC level vs the application level? What counters do you check?" — NK Securities (Day 37, 39)
+- "Design a market data pipeline that receives multicast feeds from 5 exchanges, normalizes them, and distributes to 50 downstream consumers. How do you monitor health and detect gaps at each stage?" — WorldQuant (Day 33-39)
 
 ---
 
@@ -268,6 +296,12 @@ FIX messages, maintain sequence numbers, handle reconnection.
 - "What is QUIC's 0-RTT connection establishment? How does it compare to TCP Fast Open + TLS 1.3?" — Tower Research (Day 42)
 - "How does FIX handle sequence number gaps during a reconnect? What's the difference between a gap fill and a resend?" — DRW (Day 44)
 - "Implement a zero-copy parser for NASDAQ ITCH 5.0 Add Order messages given the binary spec." — HRT (Day 45)
+- "NSE uses a binary protocol for market data similar to ITCH. Given this message spec, implement a zero-copy parser that extracts order book updates without any heap allocations." — Graviton (Day 45-46)
+- "Explain the FIX protocol session layer. How do you handle sequence number gaps on reconnect to an exchange? Walk through a resend request flow." — Alphagrep (Day 44)
+- "Design a binary protocol for communication between a market data handler and a strategy engine. What fields do you include, how do you handle versioning, and why length-prefix over delimiter framing?" — Quantbox (Day 47)
+- "Compare the binary feed protocols used by NSE, BSE, and SGX. What are the common patterns and how do you build a normalized parser that handles all three?" — Quadeye (Day 45-46)
+- "Parse a binary market data message from BSE given the spec: 2-byte message type, 4-byte sequence number, 8-byte timestamp, variable-length payload. Implement it handling partial reads from a UDP socket." — NK Securities (Day 45, 47)
+- "Design a REST API for querying historical market data with sub-second response times. How do you handle pagination, rate limiting, and caching for 10 million records?" — WorldQuant (Day 41, 47)
 
 ---
 
@@ -313,6 +347,12 @@ echo server handling 1000+ concurrent connections.
 - "How would you design a connection pool that pre-connects to 5 exchanges and handles reconnection with exponential backoff?" — Virtu (Day 56)
 - "What is SO_REUSEPORT and how can it be used to load-balance incoming connections across multiple receiver processes?" — Jump Trading (Day 54)
 - "You call send() and it returns fewer bytes than you passed. What happened and how do you handle it correctly?" — Jane Street (Day 49)
+- "Write a raw socket program that receives UDP multicast packets, timestamps them with SO_TIMESTAMPING, and parses a binary market data protocol — all without any blocking calls." — Graviton (Day 50, 54-55)
+- "How do you set up a non-blocking TCP connection to an exchange with a custom timeout? Walk through the socket calls, including handling EINPROGRESS with epoll." — Alphagrep (Day 51, 53)
+- "Implement an event-driven server using epoll that handles both TCP order connections and UDP multicast market data on the same event loop. How do you prioritize market data over order acknowledgements?" — Quantbox (Day 52-53)
+- "What is SO_BUSY_POLL and how does it interact with epoll? When would you use busy polling on a market data socket vs relying on interrupt-driven epoll?" — Quadeye (Day 53-54)
+- "Explain the difference between SO_TIMESTAMP, SO_TIMESTAMPNS, and hardware timestamps via SO_TIMESTAMPING. Implement a receiver that extracts kernel receive timestamps from cmsg." — NK Securities (Day 54-55)
+- "Design a connection pooling and health-check system for a distributed application that connects to 50 backend services. How do you handle stale connections, reconnection storms, and load balancing?" — WorldQuant (Day 56)
 
 ---
 
@@ -352,6 +392,11 @@ encryption.
 - "Design network segmentation for a trading firm's co-lo rack. What traffic should be isolated and how?" — Citadel (Day 63)
 - "How does ARP spoofing work? In a shared co-lo environment, what prevents another tenant from intercepting your traffic?" — Optiver/IMC (Day 61)
 - "What is IPsec and when would you use it for exchange connectivity vs private MPLS circuits?" — DRW (Day 63)
+- "In an NSE co-lo environment, all servers are on the same private Layer 2 network. Do you still need TLS for order entry? What attack vectors exist even on a private co-lo network?" — Graviton (Day 60, 63)
+- "How do you secure FIX connections to an exchange that requires TLS? What's the handshake latency overhead and how do you minimize it with session resumption?" — Alphagrep (Day 58, 60)
+- "What is the performance cost of iptables/nftables on the fast path? How do you implement packet filtering without kernel firewall overhead?" — Quantbox (Day 62)
+- "Compare TLS 1.3 handshake latency with TCP Fast Open + TLS session resumption. What's the minimum number of round trips to establish a secure connection?" — Quadeye (Day 58, 60)
+- "Design network segmentation for a co-lo rack where you need strict isolation between market data ingestion, strategy computation, and order submission. What firewall rules, VLANs, and ACLs do you use?" — NK Securities (Day 62-63)
 
 ---
 
@@ -404,6 +449,13 @@ histograms with p50/p99/p99.9.
 - "What is busy polling (SO_BUSY_POLL) and how does it trade CPU utilization for latency? When is it worth the cost?" — Two Sigma (Day 70)
 - "Explain the difference between RoCE v1, RoCE v2, and InfiniBand native RDMA. Which is typically used in HFT and why?" — Citadel (Day 68)
 - "How does hardware timestamping differ from software timestamping? Walk through the SO_TIMESTAMPING API." — Virtu (Day 69)
+- "You're building a market data receiver for NSE using DPDK. Walk through the entire setup: huge page allocation, EAL initialization, port configuration, RSS setup, and the poll loop. How do you handle multicast group joins without kernel IGMP?" — Graviton (Day 66, 71)
+- "Compare DPDK, AF_XDP, and OpenOnload for receiving multicast market data. What are the tradeoffs in performance, development complexity, and maintenance for a team of 5 engineers?" — Graviton (Day 66-67)
+- "How do you configure RSS (Receive Side Scaling) to ensure all packets from a specific multicast group land on the same CPU core? What happens if two feeds hash to the same queue?" — Alphagrep (Day 65, 70)
+- "Explain AF_XDP architecture. How does UMEM work, what is the difference between copy mode and zero-copy mode, and when would you choose AF_XDP over DPDK?" — Quantbox (Day 67)
+- "You observe that your market data receiver has consistent p99 latency of 5μs but p99.9 spikes to 50μs. Walk through every possible source of jitter and how you'd eliminate each one." — Quadeye (Day 64, 70, 72)
+- "How do you detect packet drops at each point in the path: NIC ring buffer, driver, kernel, application? List the specific counters and tools for each." — NK Securities (Day 65, 72)
+- "Design a network performance monitoring system that tracks per-packet latency, packet loss, and jitter across a distributed trading platform without adding measurable latency to the trading path." — WorldQuant (Day 69, 72)
 
 ---
 
@@ -443,6 +495,12 @@ testing, and latency measurement at every hop.
 - "What is a drop copy and why is it important for risk management and reconciliation?" — DRW (Day 76)
 - "Compare active-active vs active-passive failover for exchange connections. What are the tradeoffs in complexity and failover time?" — Tower Research (Day 77)
 - "Design the monitoring and alerting system for a co-located trading infrastructure. What metrics do you track and what latency budget can the monitoring consume?" — Citadel (Day 73-78)
+- "Design the complete network architecture for a co-lo setup at NSE: rack layout, switch topology, NIC selection, cable lengths, multicast feed ingestion via DPDK, and TCP order entry. How do you minimize the total tick-to-trade latency?" — Graviton (Day 73-78)
+- "You're setting up exchange connectivity to both NSE and BSE from the same co-lo facility. Design the A/B feed architecture, failover mechanism, and order routing topology." — Alphagrep (Day 73, 75, 77)
+- "Design a feed handler that normalizes binary market data from NSE, BSE, and SGX into a common internal format. What protocol do you use for internal distribution and why?" — Quantbox (Day 75-76)
+- "How do you design rack layout to minimize cable length to the exchange cross-connect? What's the latency difference between a 1m and 5m cable at 10G?" — Quadeye (Day 74)
+- "Design a market data system that receives feeds from 3 Indian exchanges (NSE, BSE, MCX), detects arbitrage opportunities across them, and routes orders back. What are the latency constraints at each hop?" — NK Securities (Day 73-78)
+- "Design the network architecture for a globally distributed research platform that collects market data from 20 exchanges, processes it in a central data center, and serves results via API to researchers in 5 offices." — WorldQuant (Day 73-78)
 
 ---
 
@@ -619,6 +677,98 @@ Use these to practice after completing the relevant phase.
 1. "How do you set up a UDP multicast receiver? Walk through the socket calls." (Phase 7 Day 50 + Phase 5)
 2. "What is IP fragmentation? Why is DF always set in HFT?" (Phase 3 Day 19)
 3. "Explain the FIX protocol session layer: logon, heartbeats, sequence numbers." (Phase 6 Day 44)
+
+### Graviton Research Capital
+
+**Low-Latency Networking**
+1. "Walk through the entire DPDK setup for receiving NSE multicast market data: huge page allocation, EAL init, port configuration, RSS, and the poll loop." (Phase 9 Day 66, 71)
+2. "Compare DPDK, AF_XDP, and OpenOnload for multicast market data reception. What are the tradeoffs in performance, complexity, and maintenance?" (Phase 9 Day 66-67)
+3. "Design the complete co-lo network architecture at NSE: rack layout, switch topology, NIC selection, multicast ingestion via kernel bypass, and TCP order entry path." (Phase 10 Day 73-78)
+4. "NSE publishes market data on UDP multicast with A/B feeds. How do you set up a DPDK-based receiver and handle sequence gaps on both feeds?" (Phase 5 Day 34, 37-38)
+
+**NIC & Kernel Tuning**
+5. "You're setting up a Mellanox/Solarflare NIC for market data. List every ethtool setting, ring buffer size, interrupt affinity, and RSS configuration you'd apply." (Phase 9 Day 65, 70)
+6. "How do you handle multicast group joins in DPDK without kernel IGMP? What's the alternative?" (Phase 9 Day 66, 71)
+
+**Coding**
+7. Implement a zero-copy binary market data parser for NSE feed messages with no heap allocations. (Phase 6 Day 45-46)
+8. Write a raw socket program that receives UDP multicast, timestamps packets with SO_TIMESTAMPING, and parses a binary protocol without blocking. (Phase 7 Day 50, 54-55)
+
+### Alphagrep
+
+**Network Infrastructure**
+1. "How do you configure RSS to ensure all packets from a specific multicast group land on the same CPU core? What happens if two feeds hash to the same queue?" (Phase 9 Day 65, 70)
+2. "Design VLAN isolation between market data, order entry, and management traffic in a co-lo rack. What 802.1Q priority values do you assign?" (Phase 2 Day 10)
+3. "Design A/B feed architecture and failover for connectivity to both NSE and BSE from the same co-lo facility." (Phase 10 Day 73, 75, 77)
+
+**TCP & FIX Protocol**
+4. "A trader complains the first few orders after a reconnect to the exchange are slow. Explain the TCP mechanism causing this and how you mitigate it." (Phase 4 Day 27)
+5. "Explain the FIX protocol session layer. How do you handle sequence number gaps on reconnect?" (Phase 6 Day 44)
+6. "How do you size SO_RCVBUF for a multicast feed from BSE during peak market hours?" (Phase 5 Day 39)
+
+**Coding**
+7. Implement a non-blocking TCP connection to an exchange with custom timeout using epoll. (Phase 7 Day 51, 53)
+
+### Quantbox Research
+
+**Systems Programming**
+1. "Implement an event-driven server using epoll that handles both TCP order connections and UDP multicast market data on the same event loop." (Phase 7 Day 52-53)
+2. "Explain AF_XDP architecture. How does UMEM work, what's the difference between copy and zero-copy mode?" (Phase 9 Day 67)
+3. "Write code to parse a raw Ethernet frame, extract the VLAN tag, and determine the EtherType. Handle double-tagged (QinQ) frames." (Phase 2 Day 8)
+
+**Protocol Design**
+4. "Design a binary protocol for communication between a market data handler and a strategy engine. How do you handle versioning and backward compatibility?" (Phase 6 Day 47)
+5. "Implement IP header parsing from raw bytes. Validate the checksum and handle IP options." (Phase 3 Day 15)
+
+**Coding**
+6. Implement a UDP multicast receiver that joins a group, handles sequence gaps, and maintains an order book from incremental updates. (Phase 5 Day 33-38)
+7. Implement a non-blocking TCP client that connects to an exchange, sends an order, and handles partial sends/receives. (Phase 4 Day 23-31)
+
+### Quadeye
+
+**Low-Latency Networking**
+1. "You observe p99 latency of 5μs but p99.9 spikes to 50μs on your market data receiver. Walk through every possible source of jitter and how to eliminate each one." (Phase 9 Day 64, 70, 72)
+2. "Compare the multicast feed architecture of NSE vs CME. How does A/B feed arbitration differ?" (Phase 5 Day 38)
+3. "What is SO_BUSY_POLL and how does it interact with epoll? When would you use busy polling on a market data socket?" (Phase 7 Day 53-54)
+4. "How do you design rack layout to minimize cable length to the exchange cross-connect? What's the latency difference between a 1m and 5m cable at 10G?" (Phase 10 Day 74)
+
+**Exchange Feeds**
+5. "Compare the binary feed protocols used by NSE, BSE, and SGX. What are the common patterns and how do you build a normalized parser?" (Phase 6 Day 45-46)
+6. "Explain the interaction between Nagle's algorithm and delayed ACKs. You see 40ms spikes on an order path — walk through your diagnosis." (Phase 4 Day 29)
+
+**Coding**
+7. Implement a feed arbitrator that handles A/B feeds with sequence gap detection and recovery for an Asian exchange. (Phase 5 Day 38)
+
+### NK Securities
+
+**Market Data & Latency Measurement**
+1. "You're receiving market data from NSE on UDP multicast. How do you detect packet loss at the NIC level vs the application level? What counters do you check?" (Phase 5 Day 37, 39)
+2. "How do you detect packet drops at each point in the path: NIC ring buffer, driver, kernel, application? List specific counters and tools." (Phase 9 Day 65, 72)
+3. "How do you measure one-way latency between two co-located servers? What's the fundamental problem with using timestamps from both machines?" (Phase 1 Day 4)
+
+**Binary Protocol Parsing**
+4. "Parse a binary market data message from BSE: 2-byte message type, 4-byte sequence number, 8-byte timestamp, variable-length payload. Handle partial reads from UDP." (Phase 6 Day 45, 47)
+5. "Design a market data system receiving feeds from NSE, BSE, and MCX. What are the latency constraints at each hop for arbitrage detection?" (Phase 10 Day 73-78)
+
+**Infrastructure**
+6. "Explain the difference between SO_TIMESTAMP, SO_TIMESTAMPNS, and hardware timestamps via SO_TIMESTAMPING. Implement a receiver that extracts kernel timestamps from cmsg." (Phase 7 Day 54-55)
+7. "Design network segmentation for a co-lo rack with strict isolation between market data ingestion, strategy computation, and order submission." (Phase 8 Day 62-63)
+
+### WorldQuant
+
+**Distributed Systems Networking**
+1. "Design the network architecture for a globally distributed research platform that collects market data from 20 exchanges and serves results via API to researchers in 5 offices." (Phase 10 Day 73-78)
+2. "Design a market data pipeline that receives multicast feeds from 5 exchanges, normalizes them, and distributes to 50 downstream consumers. How do you monitor health at each stage?" (Phase 5 Day 33-39)
+3. "Design a TCP connection management layer for persistent connections to 20 exchange gateways across multiple regions. Handle reconnection, health checking, and failover." (Phase 4 Day 25, 30, 31)
+
+**API & Monitoring**
+4. "Design a REST API for querying historical market data with sub-second response times. Handle pagination, rate limiting, and caching for 10 million records." (Phase 6 Day 41, 47)
+5. "Design a network performance monitoring system that tracks per-packet latency, packet loss, and jitter across a distributed trading platform without adding latency." (Phase 9 Day 69, 72)
+6. "Design a network monitoring dashboard for a distributed trading system. What latency metrics would you track at each layer?" (Phase 1 Day 4-7)
+
+**Coding**
+7. Design a connection pooling and health-check system for 50 backend services. Handle stale connections, reconnection storms, and load balancing. (Phase 7 Day 56)
+8. Design routing topology for a distributed trading system spanning three data centers with redundant paths. Minimize convergence time. (Phase 3 Day 20-21)
 
 ### Common Across All Firms
 

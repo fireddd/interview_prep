@@ -42,6 +42,12 @@
 - "You see a system where CPU utilization is 100% but throughput is near zero. Name three concurrency failure modes that could cause this." — Two Sigma (Day 10)
 - "What is livelock? How does it differ from deadlock, and how would you detect it in production?" — DRW (Day 10)
 - "Explain thundering herd. Your service has 200 threads waiting on a condition variable and you call notify_all(). What happens and how do you fix it?" — Virtu (Day 7)
+- "You're implementing a spin lock for a low-latency order book. When does spinning waste more CPU than a mutex? How do you decide the spin count before falling back to a syscall?" — Graviton (Day 5)
+- "In Python, two threads update a shared list — one appending, one popping. The GIL makes individual bytecodes atomic, but why can this still produce incorrect results? Show a concrete interleaving." — Alphagrep (Day 2)
+- "Implement a basic test-and-set lock using only atomic operations. What's the difference between TAS and TTAS (test-and-test-and-set) in terms of cache coherence traffic?" — Quantbox (Day 5)
+- "Two threads increment adjacent fields in a struct. Throughput drops 10x compared to incrementing fields in separate cache lines. Explain why and fix it without changing the algorithm." — Quadeye (Day 4)
+- "Compare pipes, Unix domain sockets, and shared memory for IPC between a market data receiver process and a strategy process. What are the latency characteristics of each?" — NK Securities (Day 1)
+- "You're designing a system where 200 workers process independent tasks but must report progress to a coordinator. What concurrency primitive minimizes coordinator bottleneck?" — WorldQuant (Day 7)
 
 ## Phase 2: Classic Problems (Days 11-18)
 
@@ -74,6 +80,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "You have a pipeline where Stage A produces items 10x faster than Stage B can consume them. Without dropping data, how do you prevent unbounded memory growth?" — DRW (Day 11)
 - "In the dining philosophers problem, compare the resource-hierarchy solution vs. the arbitrator solution. Which has better throughput and why?" — Jump Trading (Day 13)
 - "Implement a rendezvous (zero-capacity channel) — a producer blocks until a consumer is ready and vice versa. How does this differ from a bounded queue of size 1?" — Citadel (Day 11)
+- "Implement a producer-consumer queue where the producer must never block. If the consumer falls behind, what strategies can you use without locks on the hot path?" — Graviton (Day 11)
+- "Design a multi-stage producer-consumer pipeline where each stage has different throughput. How do you size intermediate buffers and detect when a stage becomes a bottleneck?" — Alphagrep (Day 11)
+- "Implement a thread-safe bounded queue using only CAS operations (no locks). How does your approach handle the case where the queue is full?" — Quantbox (Day 11)
+- "You have a producer process and three consumer processes communicating via shared memory. How do you signal consumers that new data is available without using busy-waiting?" — NK Securities (Day 11)
+- "Design a task scheduling system where tasks have priorities and dependencies. How do you ensure high-priority tasks aren't starved by long-running low-priority ones?" — WorldQuant (Day 14)
 
 ## Phase 3: Real-World Patterns (Days 19-26)
 
@@ -107,6 +118,12 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "You need a concurrent LRU cache where reads are 1000x more frequent than writes. Compare fine-grained locking vs a read-write lock vs sharding. Which do you pick and why?" — HRT (Day 23)
 - "Implement a token bucket rate limiter that's safe for concurrent access. How does it differ from a sliding window rate limiter under burst traffic?" — Optiver/IMC (Day 21)
 - "Your web crawler has 50 threads but network throughput plateaus at 10 threads. Diagnose and fix this." — Virtu (Day 24)
+- "Implement a thread pool optimized for sub-microsecond task dispatch latency. How do you avoid the overhead of condition variable signaling for waking worker threads?" — Graviton (Day 19)
+- "Design a thread pool where worker threads can dynamically grow and shrink based on load. What metrics do you monitor, and how do you avoid thrashing between growth and shrinkage?" — Alphagrep (Day 19)
+- "Implement a concurrent queue that supports both blocking and non-blocking dequeue. What atomic operations do you need for the non-blocking path?" — Quantbox (Day 20)
+- "Design a concurrent hash map that minimizes false sharing between threads operating on different keys. How do you choose the number of shards and the shard-to-cacheline mapping?" — Quadeye (Day 23)
+- "Design a concurrent logging system where multiple processes (not threads) write to a shared log file. How do you prevent interleaved writes without a global lock?" — NK Securities (Day 25)
+- "Implement a distributed rate limiter that works across multiple Python processes on the same machine. How do you handle clock skew between processes?" — WorldQuant (Day 21)
 
 ## Phase 4: Advanced Concurrency (Days 27-35)
 
@@ -143,6 +160,12 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Describe a wait-free algorithm. How does it differ from lock-free? Give an example of each." — Jump Trading (Day 33)
 - "Design a system where an async event loop dispatches I/O results to a thread pool for CPU-bound processing. How do you safely pass data between the two?" — Jane Street (Day 31)
 - "You inherit a codebase with 50 different lock instances. How do you systematically check for potential deadlocks without running the code?" — Jane Street (Day 32)
+- "Explain compare-and-swap (CAS) at the hardware level. What happens in the cache coherence protocol when two cores execute CAS on the same cache line simultaneously?" — Graviton (Day 33)
+- "Your CPU-bound Python code runs on 8 cores but gets no speedup from threading due to the GIL. Compare three approaches: multiprocessing, C extension with GIL release, and free-threaded Python (PEP 703). What are the trade-offs of each?" — Alphagrep (Day 27)
+- "What is the difference between lock-free and wait-free algorithms? Give a practical example where lock-free is sufficient and one where you need wait-free guarantees." — Quantbox (Day 33)
+- "Your multithreaded application shows 400% CPU usage but only 1.5x throughput compared to single-threaded. Cache miss counters are high. Diagnose the likely cause and propose a fix involving data layout." — Quadeye (Day 29)
+- "Compare fork() vs spawn() for creating worker processes in Python. Your main process has open database connections and a thread pool — what happens to them after fork()?" — NK Securities (Day 28)
+- "Design a task orchestration system where async I/O tasks feed into CPU-bound processing stages. How do you prevent the async event loop from being blocked by slow synchronous code?" — WorldQuant (Day 31)
 
 ## Phase 5: Systems & Performance (Days 36-42)
 
@@ -179,6 +202,12 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Design a load-shedding strategy for a market data handler. When downstream consumers can't keep up, how do you decide what to drop?" — Virtu (Day 36)
 - "Implement a thread-safe pipeline where each stage can be independently scaled (1 parser, 4 enrichers, 2 writers). How do you balance throughput across stages?" — DRW (Day 38)
 - "What is cache warming? Your trading system takes 30 seconds after startup before latency stabilizes. How do you fix this?" — HRT (Day 39)
+- "You're building a tick-to-trade pipeline with a p99 latency budget of 5 microseconds. How do you use spin locks, CPU pinning, and pre-allocated memory pools together to hit this target?" — Graviton (Day 39)
+- "Design a pipeline with 3 stages (parse, enrich, write) where each stage can be backed by a configurable number of threads. How do you implement backpressure between stages without blocking the fastest stage?" — Alphagrep (Day 36-38)
+- "Explain the difference between a compiler memory barrier (__asm__ volatile) and a CPU memory barrier (mfence/lfence/sfence). When do you need each, and what happens if you use the wrong one?" — Quantbox (Day 39)
+- "Your 16-core system has 2 NUMA nodes. Threads on node 0 access data allocated on node 1, causing 3x latency. How do you restructure your concurrent application for NUMA awareness?" — Quadeye (Day 39)
+- "Design an IPC mechanism using shared memory and futexes for low-latency communication between a C++ market data handler and a Python strategy engine. What's your synchronization protocol?" — NK Securities (Day 38-39)
+- "You have a distributed pipeline processing financial data across 50 machines. How do you implement end-to-end backpressure so upstream producers slow down when any downstream consumer is overwhelmed?" — WorldQuant (Day 36)
 
 ## Phase 6: Async (Days 43-51)
 
@@ -210,6 +239,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "You need to make 100,000 HTTP requests as fast as possible from a single Python process. Walk through your async architecture." — Virtu (Day 51)
 - "What is structured concurrency and why does it matter? How do exception groups (`except*`) change error handling in concurrent code?" — Jane Street (Day 46)
 - "Design an async rate limiter that works across coroutines. How does it differ from a threaded rate limiter in implementation?" — Tower Research (Day 47-48)
+- "Your async trading system has a critical path coroutine that must complete within 100 microseconds. How do you prevent other coroutines from causing scheduling delays in the event loop?" — Graviton (Day 49)
+- "Implement an async producer-consumer pattern where the producer is an async generator and consumers process items concurrently with a concurrency limit. How does this differ from the threaded version?" — Alphagrep (Day 48)
+- "Implement an async bounded queue using only asyncio primitives (no threading locks). How does the async version's fairness differ from a threaded bounded queue?" — Quantbox (Day 47)
+- "Compare epoll, kqueue, and io_uring for building a high-performance async I/O layer. What are the syscall overhead differences and when does each win?" — NK Securities (Day 50)
+- "Design an async task orchestration system that executes a DAG of 1000 tasks with dependencies, rate limits per task type, and automatic retries with exponential backoff." — WorldQuant (Day 45-48)
 
 ## Phase 7: Multiprocessing (Days 52-57)
 
@@ -235,6 +269,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Design an object pool using shared memory that multiple worker processes can use to avoid serialization overhead. How do you handle allocation and deallocation?" — Citadel (Day 56)
 - "You're using `multiprocessing.Pool` but see diminishing returns beyond 4 workers despite having 16 cores. What could cause this?" — Optiver/IMC (Day 54)
 - "Compare pickle vs shared memory for passing large numpy arrays between processes. Quantify the overhead difference." — Virtu (Day 55)
+- "Design a zero-copy shared memory ring buffer between a C++ producer process and a Python consumer process. What synchronization primitives do you need at the shared memory level?" — Graviton (Day 55-56)
+- "Your multiprocessing.Pool workers need to share a large read-only lookup table (500MB). Compare copying it to each worker vs shared memory vs memory-mapped files. What are the latency and memory trade-offs?" — Alphagrep (Day 54-55)
+- "Your multiprocessing workers are allocated across NUMA nodes. Data allocated by the main process is on node 0, but workers on node 1 access it frequently. How do you fix the cross-node memory access penalty?" — Quadeye (Day 52)
+- "Design a shared memory region that allows a producer process to publish market data snapshots and 10 consumer processes to read them lock-free. How do you handle readers that fall behind?" — NK Securities (Day 55)
+- "Implement a distributed MapReduce that handles worker failures by reassigning tasks. How do you detect a dead worker vs a slow worker, and what's your stragglers strategy?" — WorldQuant (Day 57)
 
 ## Phase 8: Lock-Free (Days 58-64)
 
@@ -273,6 +312,12 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Design an MPMC ring buffer. Why is MPMC fundamentally harder than SPSC? What additional atomic operations do you need?" — HRT (Day 64)
 - "What is a seqlock's retry loop? Under what workload patterns does a seqlock outperform a reader-writer lock, and when does it degrade?" — Optiver/IMC (Day 63)
 - "You need to publish market data updates to 8 consumer threads with minimal latency. Compare Disruptor-style sequencing vs an MPMC queue vs 8 SPSC queues. Which do you pick?" — Jump Trading (Day 64)
+- "Implement a lock-free SPSC ring buffer using only acquire/release memory ordering (not seq_cst). Prove why seq_cst is unnecessary for the single-producer single-consumer case." — Graviton (Day 64)
+- "Explain the Disruptor pattern's sequence barrier. How does it achieve mechanical sympathy with CPU caches, and why is padding the sequence counter to a full cache line critical?" — Graviton (Day 64)
+- "Implement a lock-free stack with safe memory reclamation using hazard pointers. What problem does this solve that tagged pointers (ABA counter) cannot?" — Quantbox (Day 60)
+- "Design a concurrent hash map where readers never block and writers use fine-grained CAS. How do you handle table resizing without stopping readers?" — Quadeye (Day 63)
+- "Compare striped locking, lock-free CAS, and RCU for a concurrent data structure with 99% reads and 1% writes. Which gives the best throughput and why?" — Alphagrep (Day 63)
+- "You need to share a lock-free queue between two processes via shared memory. What additional challenges arise compared to sharing it between threads in the same address space?" — NK Securities (Day 64)
 
 ## Phase 9: Distributed (Days 65-73)
 
@@ -308,6 +353,12 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "What are dead letter queues? Design a system where failed messages are retried with exponential backoff and eventually moved to a DLQ after N failures." — DRW (Day 72)
 - "Design a market data fan-out system that receives 5 million updates/second and distributes them to 20 downstream consumers with different filtering criteria. How do you partition?" — Virtu (Day 72-73)
 - "Your order matching engine must support deterministic replay for regulatory audits. How do you make a concurrent system produce deterministic output?" — Optiver/IMC (Day 73)
+- "Your order matching engine processes 1 million orders/second. How do you shard the order book across threads while maintaining FIFO ordering within each price level?" — Graviton (Day 73)
+- "Design a distributed task queue where tasks can be cancelled mid-execution. How do you handle the race between cancellation and task completion?" — Alphagrep (Day 71)
+- "Design a distributed concurrent hash map sharded across machines. How do you handle rebalancing when a node joins or leaves without blocking readers?" — Quadeye (Day 65-68)
+- "Implement a low-latency IPC protocol using Unix domain sockets with zero-copy message passing. How does this compare to shared memory for messages under 4KB?" — NK Securities (Day 67)
+- "Design a distributed rate limiter that enforces a global rate limit of 10,000 requests/second across 50 service instances. How do you handle network partitions between instances?" — WorldQuant (Day 65-66)
+- "Implement an event-driven architecture where events from multiple sources must be processed in causal order across distributed consumers. How do you handle out-of-order delivery?" — WorldQuant (Day 72)
 
 ## Phase 10: Interview Prep (Day 74)
 
@@ -420,6 +471,75 @@ Use these to practice after completing the relevant phase.
 1. "Design a concurrent logging system that doesn't block the hot path." (Phase 3 Day 25)
 2. "Implement leader election between processes." (Phase 9 Day 69)
 3. "What's copy-on-write? How does fork() use it?" (Phase 1 Day 3)
+
+### Graviton Research Capital
+
+**Concurrency / Low-Latency**
+1. "You're implementing a spin lock for a low-latency order book. When does spinning waste more CPU than a mutex? How do you decide the spin count before falling back to a syscall?" (Phase 1 Day 5)
+2. "Explain compare-and-swap (CAS) at the hardware level. What happens in the cache coherence protocol when two cores execute CAS on the same cache line simultaneously?" (Phase 4 Day 33)
+3. "Implement a lock-free SPSC ring buffer using only acquire/release memory ordering (not seq_cst). Prove why seq_cst is unnecessary for the single-producer single-consumer case." (Phase 8 Day 64)
+4. "Explain the Disruptor pattern's sequence barrier. How does it achieve mechanical sympathy with CPU caches, and why is padding the sequence counter to a full cache line critical?" (Phase 8 Day 64)
+5. "You're building a tick-to-trade pipeline with a p99 latency budget of 5 microseconds. How do you use spin locks, CPU pinning, and pre-allocated memory pools together to hit this target?" (Phase 5 Day 39)
+6. "Implement a thread pool optimized for sub-microsecond task dispatch latency. How do you avoid the overhead of condition variable signaling for waking worker threads?" (Phase 3 Day 19)
+7. "Design a zero-copy shared memory ring buffer between a C++ producer process and a Python consumer process. What synchronization primitives do you need at the shared memory level?" (Phase 7 Day 55-56)
+8. "Your order matching engine processes 1 million orders/second. How do you shard the order book across threads while maintaining FIFO ordering within each price level?" (Phase 9 Day 73)
+
+### Alphagrep
+
+**Concurrency / Thread Design**
+1. "In Python, two threads update a shared list — one appending, one popping. The GIL makes individual bytecodes atomic, but why can this still produce incorrect results? Show a concrete interleaving." (Phase 1 Day 2)
+2. "Design a thread pool where worker threads can dynamically grow and shrink based on load. What metrics do you monitor, and how do you avoid thrashing between growth and shrinkage?" (Phase 3 Day 19)
+3. "Design a multi-stage producer-consumer pipeline where each stage has different throughput. How do you size intermediate buffers and detect when a stage becomes a bottleneck?" (Phase 2 Day 11)
+4. "Your CPU-bound Python code runs on 8 cores but gets no speedup from threading due to the GIL. Compare three approaches: multiprocessing, C extension with GIL release, and free-threaded Python (PEP 703). What are the trade-offs of each?" (Phase 4 Day 27)
+5. "Design a pipeline with 3 stages (parse, enrich, write) where each stage can be backed by a configurable number of threads. How do you implement backpressure between stages without blocking the fastest stage?" (Phase 5 Day 36-38)
+6. "Compare striped locking, lock-free CAS, and RCU for a concurrent data structure with 99% reads and 1% writes. Which gives the best throughput and why?" (Phase 8 Day 63)
+7. "Design a distributed task queue where tasks can be cancelled mid-execution. How do you handle the race between cancellation and task completion?" (Phase 9 Day 71)
+
+### Quantbox Research
+
+**Concurrency / Lock-Free Algorithms**
+1. "Implement a basic test-and-set lock using only atomic operations. What's the difference between TAS and TTAS (test-and-test-and-set) in terms of cache coherence traffic?" (Phase 1 Day 5)
+2. "Implement a thread-safe bounded queue using only CAS operations (no locks). How does your approach handle the case where the queue is full?" (Phase 2 Day 11)
+3. "Implement a concurrent queue that supports both blocking and non-blocking dequeue. What atomic operations do you need for the non-blocking path?" (Phase 3 Day 20)
+4. "What is the difference between lock-free and wait-free algorithms? Give a practical example where lock-free is sufficient and one where you need wait-free guarantees." (Phase 4 Day 33)
+5. "Explain the difference between a compiler memory barrier and a CPU memory barrier (mfence/lfence/sfence). When do you need each, and what happens if you use the wrong one?" (Phase 5 Day 39)
+6. "Implement a lock-free stack with safe memory reclamation using hazard pointers. What problem does this solve that tagged pointers (ABA counter) cannot?" (Phase 8 Day 60)
+7. "Implement an async bounded queue using only asyncio primitives (no threading locks). How does the async version's fairness differ from a threaded bounded queue?" (Phase 6 Day 47)
+
+### Quadeye
+
+**Concurrency / Cache-Aware Systems**
+1. "Two threads increment adjacent fields in a struct. Throughput drops 10x compared to incrementing fields in separate cache lines. Explain why and fix it without changing the algorithm." (Phase 1 Day 4)
+2. "Design a concurrent hash map that minimizes false sharing between threads operating on different keys. How do you choose the number of shards and the shard-to-cacheline mapping?" (Phase 3 Day 23)
+3. "Your multithreaded application shows 400% CPU usage but only 1.5x throughput compared to single-threaded. Cache miss counters are high. Diagnose the likely cause and propose a fix involving data layout." (Phase 4 Day 29)
+4. "Your 16-core system has 2 NUMA nodes. Threads on node 0 access data allocated on node 1, causing 3x latency. How do you restructure your concurrent application for NUMA awareness?" (Phase 5 Day 39)
+5. "Design a concurrent hash map where readers never block and writers use fine-grained CAS. How do you handle table resizing without stopping readers?" (Phase 8 Day 63)
+6. "Your multiprocessing workers are allocated across NUMA nodes. Data allocated by the main process is on node 0, but workers on node 1 access it frequently. How do you fix the cross-node memory access penalty?" (Phase 7 Day 52)
+7. "Design a distributed concurrent hash map sharded across machines. How do you handle rebalancing when a node joins or leaves without blocking readers?" (Phase 9 Day 65-68)
+
+### NK Securities
+
+**Concurrency / IPC & Multiprocessing**
+1. "Compare pipes, Unix domain sockets, and shared memory for IPC between a market data receiver process and a strategy process. What are the latency characteristics of each?" (Phase 1 Day 1)
+2. "You have a producer process and three consumer processes communicating via shared memory. How do you signal consumers that new data is available without using busy-waiting?" (Phase 2 Day 11)
+3. "Design a concurrent logging system where multiple processes (not threads) write to a shared log file. How do you prevent interleaved writes without a global lock?" (Phase 3 Day 25)
+4. "Compare fork() vs spawn() for creating worker processes in Python. Your main process has open database connections and a thread pool — what happens to them after fork()?" (Phase 4 Day 28)
+5. "Design an IPC mechanism using shared memory and futexes for low-latency communication between a C++ market data handler and a Python strategy engine." (Phase 5 Day 38-39)
+6. "Design a shared memory region that allows a producer process to publish market data snapshots and 10 consumer processes to read them lock-free. How do you handle readers that fall behind?" (Phase 7 Day 55)
+7. "You need to share a lock-free queue between two processes via shared memory. What additional challenges arise compared to sharing it between threads in the same address space?" (Phase 8 Day 64)
+8. "Implement a low-latency IPC protocol using Unix domain sockets with zero-copy message passing. How does this compare to shared memory for messages under 4KB?" (Phase 9 Day 67)
+
+### WorldQuant
+
+**Concurrency / Distributed & Orchestration**
+1. "You're designing a system where 200 workers process independent tasks but must report progress to a coordinator. What concurrency primitive minimizes coordinator bottleneck?" (Phase 1 Day 7)
+2. "Design a task scheduling system where tasks have priorities and dependencies. How do you ensure high-priority tasks aren't starved by long-running low-priority ones?" (Phase 2 Day 14)
+3. "Implement a distributed rate limiter that works across multiple Python processes on the same machine. How do you handle clock skew between processes?" (Phase 3 Day 21)
+4. "Design a task orchestration system where async I/O tasks feed into CPU-bound processing stages. How do you prevent the async event loop from being blocked by slow synchronous code?" (Phase 4 Day 31)
+5. "You have a distributed pipeline processing financial data across 50 machines. How do you implement end-to-end backpressure so upstream producers slow down when any downstream consumer is overwhelmed?" (Phase 5 Day 36)
+6. "Design an async task orchestration system that executes a DAG of 1000 tasks with dependencies, rate limits per task type, and automatic retries with exponential backoff." (Phase 6 Day 45-48)
+7. "Design a distributed rate limiter that enforces a global rate limit of 10,000 requests/second across 50 service instances. How do you handle network partitions between instances?" (Phase 9 Day 65-66)
+8. "Implement an event-driven architecture where events from multiple sources must be processed in causal order across distributed consumers. How do you handle out-of-order delivery?" (Phase 9 Day 72)
 
 ### Common Across All Firms
 
