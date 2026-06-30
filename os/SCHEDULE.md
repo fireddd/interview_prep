@@ -1,6 +1,6 @@
 # Operating Systems — From Zero to HFT Interview Ready
 
-**Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW, Graviton, Alphagrep, Quantbox, Quadeye, NK Securities, WorldQuant
+**Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW, Graviton, Alphagrep, Quantbox, Quadeye, NK Securities, WorldQuant, Squarepoint Capital, Headlands Technologies, Flow Traders, AQR Capital Management, QRT
 
 **Format**: 74 content days + 9 capstones + interview prep + buffer weekends, ~15 months at weekend pace
 
@@ -88,6 +88,21 @@ them (file, network, memory, process), and reports overhead statistics.
 - "Explain the VFS abstraction layer and how Linux treats 'everything as a file.' How does this design principle apply to /proc, /sys, and device files?" — Rubrik (Day 8)
 - "How does interrupt affinity (smp_affinity) interact with CPU isolation for a latency-sensitive process? Walk through setting up a core where no interrupts are delivered." — Akuna Capital (Day 6, 8)
 - "From first principles, explain why operating systems need protection rings. What would go wrong if all code ran in Ring 0? Design the minimal set of OS abstractions needed to safely multiplex hardware." — Five Rings Capital (Day 1-2)
+- "How do Linux cgroups provide resource isolation for containerized trading applications? Walk through setting up CPU, memory, and I/O limits for a process group and explain the overhead." — Squarepoint Capital (Day 8)
+- "Explain how Linux namespaces and cgroups work together to implement container orchestration. What is the performance cost of running processes inside a cgroup hierarchy vs bare-metal?" — Squarepoint Capital (Day 3, 8)
+- "Describe the Linux process lifecycle from fork() to exit(). How would you monitor and manage thousands of processes across a large-scale infrastructure fleet using /proc?" — Squarepoint Capital (Day 3, 8)
+- "Explain protection rings and the cost of ring transitions. How does this cost drive the design of ultra-low-latency systems that avoid kernel involvement entirely? Quantify the overhead of a syscall vs a vDSO call." — Headlands Technologies (Day 1, 5)
+- "How do hardware interrupts affect CPU pipeline state? Explain how interrupt affinity (smp_affinity) and IRQ pinning prevent interrupts from disturbing a latency-sensitive core, and how this interacts with FPGA DMA transfers." — Headlands Technologies (Day 6)
+- "What is the cost of a system call on modern x86-64 hardware? Walk through the registers saved, the mode switch, and how vDSO eliminates this cost for clock_gettime() in a nanosecond-sensitive trading system." — Headlands Technologies (Day 5)
+- "As a Linux system administrator, how would you diagnose a production process that has become a zombie or is stuck in D state? Walk through the tools and /proc entries you would use." — Flow Traders (Day 3, 8)
+- "Explain systemd service management for trading processes. How would you ensure critical processes are automatically restarted with proper resource limits and dependency ordering?" — Flow Traders (Day 7, 8)
+- "How would you use /proc and /sys to audit the health of a fleet of Linux trading servers across multiple venues? What key files and thresholds would you monitor?" — Flow Traders (Day 8)
+- "Describe how you would set up a Linux environment for batch research computing. What OS abstractions (processes, threads, cgroups) would you use to manage hundreds of parallel simulation jobs?" — AQR Capital Management (Day 3-4, 8)
+- "How do you use process management tools (nice, renice, ulimit, cgroups) to prioritize research workloads on a shared computing cluster? What are the limitations of nice values vs cgroup controllers?" — AQR Capital Management (Day 3, 8)
+- "Explain the boot process and how you would configure GRUB and kernel parameters for a research computing cluster node optimized for throughput and parallel batch processing." — AQR Capital Management (Day 7)
+- "How would you use eBPF or strace to profile system call overhead on a latency-sensitive trading application? What specific syscalls would you target for elimination on the hot path?" — QRT (Day 5)
+- "Explain how you would configure smp_affinity and disable irqbalance to prevent interrupt handling from disturbing your trading core. How do you verify the configuration using /proc/interrupts?" — QRT (Day 6, 8)
+- "Walk through using perf to identify the most expensive system calls in a trading application. How do you distinguish between time spent in kernel mode vs user mode, and what does that tell you about optimization opportunities?" — QRT (Day 5, 8)
 
 ---
 
@@ -148,6 +163,21 @@ algorithms. Visualize scheduling timelines with ASCII Gantt charts.
 - "How does the I/O scheduler interact with process scheduling? When a process issues a blocking read, walk through the state transitions and how the scheduler picks the next task." — Rubrik (Day 9, 13)
 - "Configure a system for minimum scheduling jitter on isolated cores: isolcpus, nohz_full, rcu_nocbs, disabling irqbalance, and setting SCHED_FIFO. What is the expected worst-case scheduling latency after all tuning?" — Akuna Capital (Day 12, 14, 16)
 - "Explain how the CFS red-black tree works from first principles. Why is O(log n) insertion important, how is vruntime calculated, and what happens when a sleeping task wakes up with a very stale vruntime?" — Five Rings Capital (Day 11)
+- "How do cgroup CPU controllers (cpu.max, cpu.weight in cgroups v2) interact with process scheduling? How would you use them to isolate resources for containerized trading strategies at scale?" — Squarepoint Capital (Day 14)
+- "Explain how you would design a cpuset hierarchy for running dozens of containerized trading strategies on a multi-socket server. How do you prevent cross-container scheduling interference?" — Squarepoint Capital (Day 14-15)
+- "Compare taskset, cpuset cgroups, and isolcpus for CPU isolation in a large-scale infrastructure. When would you use each, and how do they interact with the scheduler's load balancer?" — Squarepoint Capital (Day 14-15)
+- "Configure a core for absolute minimum scheduling jitter: isolcpus, nohz_full, rcu_nocbs, and SCHED_FIFO. How do you verify that timer ticks, RCU callbacks, and kernel threads are fully offloaded from the isolated core?" — Headlands Technologies (Day 12, 14, 16)
+- "Explain the difference between SCHED_FIFO and SCHED_DEADLINE for an ultra-low-latency trading thread. What are the worst-case scheduling latencies achievable with each policy on an isolated core?" — Headlands Technologies (Day 12, 16)
+- "How does nohz_full interact with the CPU's TSC for timestamping? When you eliminate timer ticks on an isolated core, what happens to timekeeping and how does the kernel handle timer requests?" — Headlands Technologies (Day 14, 16)
+- "You have a trading application running across multiple venues. How would you design the process scheduling and core assignment to ensure fair CPU allocation across venue-specific processes?" — Flow Traders (Day 14-15)
+- "Explain how the Linux CFS scheduler handles multi-threaded trading applications. How do nice values and autogroup scheduling affect a multi-venue trading setup with dozens of threads?" — Flow Traders (Day 11, 14)
+- "Walk through debugging a scheduling latency issue on a production trading server. What tools (chrt, perf sched, /proc/sched_debug) would you use and in what order?" — Flow Traders (Day 13, 16)
+- "How would you design a batch scheduling system for research computing jobs that need to share a cluster fairly? Compare CFS nice values, cgroup cpu.weight, and external schedulers like SLURM." — AQR Capital Management (Day 10-11, 14)
+- "Explain how you would allocate CPU resources across parallel research simulations on a shared server. What scheduler policies and cgroup controls prevent one runaway job from starving others?" — AQR Capital Management (Day 14)
+- "How does context switch overhead scale with the number of parallel research jobs? At what point does oversubscription hurt throughput, and how do you determine the optimal number of concurrent jobs per core?" — AQR Capital Management (Day 13, 15)
+- "How would you use CPU pinning (taskset, cpuset) combined with SCHED_FIFO to achieve deterministic latency for a trading thread? Walk through the complete setup including verifying isolation with /proc/sched_debug." — QRT (Day 12, 14)
+- "Explain how you would use eBPF to trace scheduling events on a specific core. Write a conceptual eBPF program that attaches to sched_switch and measures wakeup-to-running latency for your trading PID." — QRT (Day 13, 16)
+- "Compare the latency impact of PREEMPT_NONE, PREEMPT_VOLUNTARY, and PREEMPT_FULL kernel configs. Which would you choose for a low-latency trading application and why?" — QRT (Day 9, 16)
 
 ---
 
@@ -221,6 +251,21 @@ Benchmark against system malloc.
 - "Explain copy-on-write semantics in detail. How does the kernel implement COW at the page table level, and how do filesystem snapshots (like btrfs snapshots or LVM snapshots) use COW at the block layer?" — Rubrik (Day 20)
 - "Configure huge pages for a latency-sensitive application: reserve 1GB pages at boot via GRUB, verify allocation in /proc/meminfo, and use mmap with MAP_HUGETLB | MAP_POPULATE | MAP_LOCKED. What is the TLB coverage improvement?" — Akuna Capital (Day 22, 24)
 - "From first principles, explain why virtual memory exists. Walk through a complete page table walk on x86-64, including CR3 register, each level of translation, and the exact number of memory accesses required. How do TLBs make this tractable?" — Five Rings Capital (Day 17-19)
+- "How do memory cgroups v2 enforce limits across hundreds of containerized trading processes? Explain memory.max, memory.high, and memory.low and how they interact with the OOM killer at scale." — Squarepoint Capital (Day 26)
+- "Design a memory isolation scheme using cgroups for a multi-tenant trading infrastructure. How do you prevent one container's memory pressure from causing page reclaim that affects other containers?" — Squarepoint Capital (Day 26)
+- "Explain how the kernel's memory reclaim path (kswapd, direct reclaim) can cause latency spikes in containerized applications. How would you monitor and mitigate this in a large cgroup hierarchy?" — Squarepoint Capital (Day 20, 26)
+- "Configure 1GB huge pages for an ultra-low-latency trading application: reservation at boot via GRUB, verification in /proc/meminfo, and mmap with MAP_HUGETLB | MAP_POPULATE | MAP_LOCKED. How does this interact with NUMA topology?" — Headlands Technologies (Day 22, 24)
+- "Explain how FPGA DMA transfers interact with the Linux memory subsystem. How do you allocate contiguous physical memory (CMA) for DMA buffers and prevent the kernel from reclaiming or moving those pages?" — Headlands Technologies (Day 22-23)
+- "What is the latency cost of a TLB miss with 4KB pages vs 2MB vs 1GB pages? How many page table levels are walked in each case, and what is the total memory access count?" — Headlands Technologies (Day 18-19, 22)
+- "How would you manage memory across a multi-venue trading infrastructure? Explain practical techniques for monitoring RSS, swap usage, and page fault rates across dozens of trading servers." — Flow Traders (Day 17, 20, 26)
+- "Walk through configuring huge pages and mlockall() for a production trading application. What operational issues can arise (e.g., huge page fragmentation, reservation failures) and how do you handle them?" — Flow Traders (Day 22)
+- "Explain how you would diagnose a memory leak in a production trading process using /proc/[pid]/smaps, valgrind, and memory cgroup accounting. What patterns distinguish a leak from expected growth?" — Flow Traders (Day 17, 20, 26)
+- "How would you configure memory management for a research computing cluster processing terabyte-scale datasets? Compare mmap-based file access vs explicit read() for large dataset processing." — AQR Capital Management (Day 23)
+- "Explain NUMA memory allocation strategies for parallel research workloads. How does memory placement affect the throughput of data-parallel simulations across multiple NUMA nodes?" — AQR Capital Management (Day 24)
+- "How do you use memory cgroups to fairly partition a 1TB RAM server among hundreds of research jobs? What happens when aggregate memory demand exceeds physical RAM and how do you prioritize critical jobs?" — AQR Capital Management (Day 26)
+- "Explain how kernel bypass frameworks (DPDK, SPDK) manage memory outside the kernel's page allocator. How do you allocate huge-page-backed memory pools for packet buffers and what happens to the kernel's view of that memory?" — QRT (Day 22-23)
+- "How would you use perf mem to profile memory access patterns in a trading application? Walk through identifying which data structures cause the most TLB misses and L3 cache misses." — QRT (Day 19, 22)
+- "Design a pre-faulted, NUMA-local, huge-page-backed memory region for a low-latency trading application. What system calls and flags do you use, and how do you verify at runtime that no page faults will occur?" — QRT (Day 20, 22, 24)
 
 ---
 
@@ -286,6 +331,21 @@ Measure L1/L2/L3 miss rates with perf counters via ctypes.
 - "How does the page cache interact with the storage I/O path? Explain readahead heuristics and how Linux decides what pages to keep cached vs evict, and how this affects sequential vs random I/O patterns." — Rubrik (Day 27, 32)
 - "Design a struct layout for market data processing that avoids false sharing and maximizes L1 cache residency. How would you use __attribute__((aligned(64))) and hot/cold field separation for a struct accessed by both a reader and writer thread?" — Akuna Capital (Day 28-29)
 - "From first principles, explain why CPU caches exist and derive the key design parameters: line size, associativity, and capacity. What tradeoffs does a cache designer face between hit rate, access latency, and area?" — Five Rings Capital (Day 27-28)
+- "How would you profile cache performance across a fleet of containerized trading applications? Design a monitoring approach using perf stat counters aggregated across hundreds of cgroup-isolated processes." — Squarepoint Capital (Day 34)
+- "Explain how container resource isolation (cgroups, namespaces) interacts with shared CPU caches. How can one container's cache-thrashing workload affect another container's latency on the same physical core?" — Squarepoint Capital (Day 27, 30)
+- "How would you use perf c2c across a distributed infrastructure to identify cross-container false sharing on shared hardware? What architectural changes would you make to prevent it?" — Squarepoint Capital (Day 29, 34)
+- "Design a data structure layout for market data processing that keeps the entire hot path within L1d cache (32KB). How do you calculate the working set size and verify L1 residency using perf stat hardware counters?" — Headlands Technologies (Day 27-28, 34)
+- "Explain how hardware prefetching interacts with ultra-low-latency code. When can the prefetcher hurt latency (e.g., polluting L1 with unwanted data), and how do you disable it selectively via MSR registers?" — Headlands Technologies (Day 32)
+- "How does FPGA DMA write data into host memory? Explain the cache coherence implications — does the CPU see stale cache lines after a DMA write, and how do you handle this (cache invalidation, non-cacheable mappings)?" — Headlands Technologies (Day 30, 32)
+- "You're optimizing a multi-venue trading application and suspect poor cache behavior. Walk through a practical approach using perf stat and perf record to identify which market venue's data structures are causing L2 cache misses." — Flow Traders (Day 34)
+- "Explain spatial and temporal locality in the context of processing market data from multiple exchanges. How would you lay out per-venue order book data for optimal cache performance?" — Flow Traders (Day 28)
+- "How would you use perf stat to compare cache performance of two different order book implementations? What specific counters would you look at and what thresholds indicate a problem?" — Flow Traders (Day 27, 34)
+- "How do cache effects impact the performance of large-scale data analysis workloads? Explain why array-of-structs vs struct-of-arrays matters for iterating over millions of research data records." — AQR Capital Management (Day 28)
+- "Design a cache-friendly data layout for a research computing pipeline that processes large matrices. How does blocking/tiling improve cache utilization for matrix operations?" — AQR Capital Management (Day 27-28)
+- "How would you use perf stat to diagnose why a parallel research simulation runs slower than expected? Walk through identifying whether the bottleneck is L3 cache contention, memory bandwidth, or false sharing." — AQR Capital Management (Day 29, 34)
+- "Walk through using perf record -e cache-misses,LLC-load-misses to profile a trading application. How do you go from aggregate counters to identifying the exact instruction and data structure causing cache pressure?" — QRT (Day 34)
+- "Explain the performance impact of cache line bouncing in a multi-threaded trading system. How would you use perf c2c to detect it, and what data structure changes would you make to eliminate it?" — QRT (Day 29-30, 34)
+- "How does branch prediction affect the latency of parsing variable-length market data messages? Explain how you would restructure a parser to be more branch-predictor-friendly or branchless." — QRT (Day 31)
 
 ---
 
@@ -351,6 +411,21 @@ slow path (contended, kernel-mediated) latency.
 - "Explain how copy-on-write and reference counting interact in a filesystem like btrfs. How does the kernel ensure consistency when multiple snapshots share the same data blocks?" — Rubrik (Day 35, 38)
 - "For a trading hot path, compare the latency of: (a) spinlock with backoff, (b) futex-based mutex, (c) lock-free CAS loop, (d) seqlock for read-heavy data. When is each appropriate and what are the worst-case latencies?" — Akuna Capital (Day 36-38, 41)
 - "Derive from first principles why you need memory barriers on modern CPUs. Starting from store buffers and invalidation queues, explain how reordering occurs and prove that a simple flag-based synchronization protocol breaks without barriers." — Five Rings Capital (Day 40)
+- "How do you implement distributed locking across containerized trading processes? Compare file locks (flock/fcntl), shared memory mutexes with PTHREAD_PROCESS_SHARED, and external coordination services." — Squarepoint Capital (Day 37-38)
+- "Explain how you would design a lock-free configuration update mechanism for a fleet of containerized trading processes. How does the writer publish updates and how do readers consume them without blocking?" — Squarepoint Capital (Day 38, 41)
+- "How do futex-based locks behave when processes are in separate cgroups/containers? Explain how FUTEX_WAIT works across process boundaries with shared memory." — Squarepoint Capital (Day 37)
+- "Design a lock-free SPSC ring buffer for passing FPGA-received market data to a CPU-based strategy thread. What memory barriers are needed given that the FPGA writes via DMA and the CPU reads from the same memory region?" — Headlands Technologies (Day 40-41)
+- "Compare the latency of atomic CAS, spinlock with PAUSE instruction, and futex-based mutex for sub-microsecond critical sections. At what critical section length does each approach become optimal?" — Headlands Technologies (Day 35-37)
+- "Explain how memory-mapped I/O (MMIO) for FPGA registers requires volatile access and memory barriers. How does this differ from normal shared memory synchronization between CPU threads?" — Headlands Technologies (Day 40)
+- "You have a multi-venue trading system where order book state is shared between threads. Compare using a read-write lock vs a seqlock for protecting the order book. Which is better for a read-heavy workload?" — Flow Traders (Day 38)
+- "Explain the practical considerations for choosing between a mutex and a spinlock in a production trading application. How do you measure contention in production using /proc/lock_stat?" — Flow Traders (Day 36-37)
+- "Walk through debugging a deadlock in a multi-threaded trading application. What tools (gdb, /proc/[pid]/task/[tid]/status, strace) would you use to identify the lock ordering violation?" — Flow Traders (Day 37, 42)
+- "How would you design synchronization for a parallel research computing pipeline where thousands of worker threads process independent data partitions but need to aggregate results? Compare per-thread accumulators vs atomic counters vs reduction trees." — AQR Capital Management (Day 35-36)
+- "Explain RCU and how it could be used in a research computing framework where a configuration (e.g., model parameters) is updated infrequently while thousands of reader threads access it continuously." — AQR Capital Management (Day 39)
+- "How does lock contention scale with the number of parallel worker threads in a research simulation? Explain why per-CPU or per-thread data structures are essential for scaling beyond 32+ cores." — AQR Capital Management (Day 36, 41)
+- "Implement a seqlock for protecting a market data snapshot (bid, ask, last_trade, timestamp) where one writer updates atomically and many readers read without blocking. What memory ordering (acquire/release) is required on x86 vs ARM?" — QRT (Day 38, 40)
+- "How would you use eBPF to trace lock contention in a production trading application? Design a probe that attaches to futex() and measures wait time distribution without modifying the application." — QRT (Day 37)
+- "Compare lock-free vs wait-free data structures for a low-latency trading hot path. Give an example where a lock-free structure has unbounded worst-case latency and explain how a wait-free alternative fixes it." — QRT (Day 41)
 
 ---
 
@@ -413,6 +488,21 @@ file operations.
 - "How does a btrfs or ZFS snapshot work at the OS level? Explain the copy-on-write B-tree structure and how snapshots achieve O(1) creation time. What is the I/O overhead of maintaining multiple snapshots?" — Rubrik (Day 48)
 - "Design an I/O path for logging trades that adds zero latency to the hot path. Compare io_uring with pre-registered buffers, O_DIRECT with aligned writes, and a dedicated logging thread with a lock-free ring buffer." — Akuna Capital (Day 46-47)
 - "From first principles, explain why the VFS abstraction exists. How does the kernel route a read() call through the VFS to the specific filesystem, and what are the costs of this indirection?" — Five Rings Capital (Day 43)
+- "Design an I/O architecture for a large-scale trading infrastructure where hundreds of containers need to write logs without causing I/O contention. How do you use cgroup io.latency and io.cost to prevent log I/O from affecting strategy latency?" — Squarepoint Capital (Day 44, 48)
+- "How would you manage shared storage (NFS, distributed filesystems) across a containerized trading platform? What are the I/O performance implications of overlay filesystems used in containers?" — Squarepoint Capital (Day 43, 48)
+- "Explain how cgroup I/O controllers throttle block I/O for containerized processes. How does blkio.throttle differ from io.latency in cgroups v2 for protecting latency-sensitive containers?" — Squarepoint Capital (Day 44)
+- "Design a DMA buffer management scheme for FPGA-to-host data transfer. How do you allocate physically contiguous buffers, pin them with mlock(), and use O_DIRECT semantics to bypass the page cache?" — Headlands Technologies (Day 46)
+- "Explain the I/O path for reading data from an FPGA device file. How does the kernel's character device interface work, and how can you bypass it entirely using mmap of FPGA BAR registers?" — Headlands Technologies (Day 43, 46)
+- "Compare the latency of writing a trade log entry via write() with O_SYNC, io_uring with IOSQE_IO_DRAIN, and a memory-mapped file with msync(). Which approach gives the best deterministic latency for an ultra-low-latency system?" — Headlands Technologies (Day 46-47)
+- "As a system administrator, how would you diagnose I/O performance issues on a production trading server? Walk through using iostat, /proc/diskstats, and iotop to identify the bottleneck." — Flow Traders (Day 44, 48)
+- "Design an IPC scheme for passing market data between a feed handler and multiple venue-specific strategy processes on the same server. Compare Unix domain sockets, shared memory (/dev/shm), and eventfd." — Flow Traders (Day 50)
+- "How would you set up trade logging across a multi-venue infrastructure so that logs are crash-safe but add minimal latency? Explain the tradeoffs between fsync frequency and data durability." — Flow Traders (Day 46, 48)
+- "How would you design an I/O-optimized pipeline for loading and processing terabyte-scale research datasets? Compare mmap with MAP_POPULATE, O_DIRECT with readahead disabled, and buffered I/O with fadvise(POSIX_FADV_SEQUENTIAL)." — AQR Capital Management (Day 45-46)
+- "Explain how the page cache helps and hurts research computing workloads. When would you use O_DIRECT for large dataset processing, and when does the page cache's readahead provide better throughput?" — AQR Capital Management (Day 45-46)
+- "How would you use io_uring for parallel I/O in a research data pipeline that needs to read thousands of files concurrently? Explain the submission/completion model and how fixed file descriptors reduce overhead." — AQR Capital Management (Day 47)
+- "Design an I/O path for trade logging that uses io_uring with pre-registered buffers and fixed file descriptors. How does this achieve zero-syscall logging in the steady state?" — QRT (Day 47)
+- "How would you use eBPF (biolatency, biosnoop) to trace block I/O latency in a production trading system? What latency distribution would indicate a problem with your NVMe drive or I/O scheduler?" — QRT (Day 44, 47)
+- "Compare the IPC latency of Unix domain sockets, shared memory with futex notification, and eventfd for waking a strategy thread when new market data arrives. What are the kernel interactions in each case?" — QRT (Day 50)
 
 ---
 
@@ -480,6 +570,21 @@ and feeds parsed updates into a lock-free ring buffer for consumer threads.
 - "Explain how NFS and iSCSI implement distributed storage at the OS level. What are the kernel-level differences between local block I/O and network-attached storage, and how do they affect I/O scheduling?" — Rubrik (Day 51, 53)
 - "Compare the latency of receiving a UDP packet via: standard recv() with interrupt-driven NAPI, busy-polling with SO_BUSY_POLL, AF_XDP, and DPDK. What are the kernel interactions at each level?" — Akuna Capital (Day 51, 56-57)
 - "From first principles, trace the complete journey of a network packet from the NIC's PHY layer through DMA, the driver, the kernel network stack, to the application's socket buffer. At each stage, explain what data structures are involved and where copies occur." — Five Rings Capital (Day 51, 56)
+- "How would you design the network infrastructure for a distributed trading platform with hundreds of containerized strategy processes receiving market data? Explain multicast group management, socket buffer sizing, and container networking overhead." — Squarepoint Capital (Day 53, 60)
+- "Explain how container networking (veth pairs, bridge, macvlan) adds latency compared to bare-metal networking. When would you use SR-IOV or macvlan passthrough to eliminate container networking overhead?" — Squarepoint Capital (Day 53, 60)
+- "Design a monitoring system for tracking network latency and packet drops across a fleet of containerized trading processes. How would you use /proc/net/snmp, ethtool -S, and eBPF to detect problems before they impact trading?" — Squarepoint Capital (Day 60)
+- "Explain the complete path of a UDP multicast packet from NIC to userspace with nanosecond timestamps. How do you configure hardware timestamping (SO_TIMESTAMPING) and what is the precision difference between hardware and software timestamps?" — Headlands Technologies (Day 53, 59)
+- "Design an FPGA-to-host packet delivery path that bypasses the kernel entirely. Compare FPGA DMA to a userspace buffer vs DPDK poll-mode driver vs custom kernel module with mmap. What are the latency numbers for each?" — Headlands Technologies (Day 56-57)
+- "How does NIC interrupt coalescing (ethtool -C rx-usecs, rx-frames) affect tail latency vs throughput? For an ultra-low-latency receiver, should you disable coalescing entirely or set rx-usecs to a very small value?" — Headlands Technologies (Day 60)
+- "You're setting up market data feeds from multiple exchanges. Walk through the Linux networking configuration: bonding/teaming for redundancy, VLAN configuration, multicast group joining (IGMP), and socket buffer tuning per venue." — Flow Traders (Day 53, 60)
+- "How would you diagnose packet drops on a multi-venue market data receiver? Walk through checking NIC ring buffer overflows (ethtool -S), kernel socket buffer overflows (/proc/net/udp), and application-level sequence gaps." — Flow Traders (Day 53, 60)
+- "Compare the operational complexity of running DPDK vs AF_XDP vs tuned kernel networking for a multi-venue trading infrastructure. When does the complexity of kernel bypass outweigh the latency benefit?" — Flow Traders (Day 56-57)
+- "How would you design the network layer for a research computing cluster that needs to distribute large datasets (terabytes) to hundreds of compute nodes? Compare NFS, parallel NFS, and RDMA-based data transfer." — AQR Capital Management (Day 53, 58)
+- "Explain how TCP window sizing and buffer tuning (SO_SNDBUF, SO_RCVBUF, tcp_wmem, tcp_rmem) affect bulk data transfer throughput for research data pipelines." — AQR Capital Management (Day 52, 60)
+- "How would you use RSS (Receive Side Scaling) and RPS (Receive Packet Steering) to distribute network processing across cores for a research computing cluster handling many concurrent data streams?" — AQR Capital Management (Day 60)
+- "Trace a UDP multicast market data packet from NIC through the kernel to userspace, then explain how kernel bypass (DPDK or AF_XDP) shortcuts this path. What is the approximate latency savings at each eliminated step?" — QRT (Day 51, 56-57)
+- "How would you use eBPF XDP programs to implement a fast-path packet filter that drops unwanted multicast traffic before it reaches the kernel network stack? Compare the latency of XDP_DROP vs iptables." — QRT (Day 57)
+- "Explain how you would use SO_BUSY_POLL to reduce network receive latency without full kernel bypass. How does busy polling interact with CPU isolation (isolcpus) and power management (C-states)?" — QRT (Day 51, 60)
 
 ---
 
@@ -547,6 +652,21 @@ from this phase.
 - "How would you tune an NVMe storage system for maximum IOPS with deterministic latency? Cover I/O scheduler selection (none vs mq-deadline), queue depth tuning, and interrupt affinity for NVMe queues." — Rubrik (Day 68)
 - "Design a complete low-latency system setup: BIOS (disable C-states, HT, turbo boost), GRUB (isolcpus, nohz_full, rcu_nocbs), sysctl (vm.swappiness=0, transparent_hugepage=never), NIC (interrupt coalescing, RSS), and core assignment with NUMA awareness." — Akuna Capital (Day 62-64, 68)
 - "From first principles, analyze all sources of non-determinism in a Linux system that could cause latency jitter: timer interrupts, scheduling, TLB flushes, cache invalidation, NUMA effects, SMIs. For each source, explain the mechanism and the mitigation." — Five Rings Capital (Day 61-62, 67-68)
+- "Design a system tuning playbook for a large-scale containerized trading infrastructure. How do you apply BIOS, GRUB, sysctl, and cgroup settings consistently across hundreds of servers using configuration management?" — Squarepoint Capital (Day 68)
+- "Explain how you would measure and reduce tail latency across a distributed containerized trading platform. What metrics do you collect at the OS level (scheduling, memory, I/O, network) and how do you correlate them across containers?" — Squarepoint Capital (Day 61, 68)
+- "How does running trading applications in containers affect p99 latency compared to bare-metal? Identify every source of container overhead (namespace lookups, cgroup accounting, veth, overlay FS) and how to minimize each." — Squarepoint Capital (Day 61)
+- "Walk through the complete BIOS and OS tuning for an ultra-low-latency trading server: disable C-states, disable hyper-threading, set fixed CPU frequency, configure isolcpus + nohz_full + rcu_nocbs, set IRQ affinity, reserve 1GB huge pages. What is the expected p99 scheduling latency after all tuning?" — Headlands Technologies (Day 62, 64, 68)
+- "How do you verify that your isolated core is truly undisturbed? Walk through checking /proc/interrupts, /proc/softirqs, /proc/sched_debug, and perf sched for any residual activity on the core." — Headlands Technologies (Day 62, 68)
+- "Design the memory layout for an FPGA-based trading system: FPGA DMA buffers (physically contiguous, 1GB huge pages), ring buffers between FPGA and CPU (cache-line aligned, NUMA-local), and strategy working memory. How do you ensure zero page faults at runtime?" — Headlands Technologies (Day 63-64, 66)
+- "You're setting up a new trading server for a multi-venue infrastructure. Walk through your practical system tuning checklist from BIOS settings through to application-level configuration. Prioritize by ease of implementation vs latency impact." — Flow Traders (Day 68)
+- "How would you monitor and alert on latency degradation across a fleet of trading servers connected to multiple exchanges? What OS-level metrics (context switches, page faults, interrupts per core) correlate most strongly with application latency?" — Flow Traders (Day 61, 68)
+- "Explain how NUMA topology affects a multi-venue trading application where different threads handle different exchanges. How would you assign threads to cores and memory to NUMA nodes for optimal performance?" — Flow Traders (Day 63)
+- "Design CPU and memory layout for a research computing cluster node: 2-socket NUMA server with 64 cores and 1TB RAM. You need to run 100+ parallel research simulations with fair resource sharing. How do you partition cores, memory, and I/O bandwidth?" — AQR Capital Management (Day 63-64, 68)
+- "How would you tune a Linux server for maximum batch computing throughput rather than low latency? Compare the tuning goals (maximize utilization vs minimize jitter) and which parameters differ from HFT tuning." — AQR Capital Management (Day 68)
+- "Explain how you would set up monitoring for a research computing cluster to detect performance regressions. What OS metrics (CPU utilization, memory pressure, I/O wait, context switch rate) would you track and alert on?" — AQR Capital Management (Day 61, 68)
+- "Create a Linux system tuning checklist for a low-latency trading server. For each setting (BIOS, GRUB, sysctl, NIC), explain the latency impact and how to verify the setting is effective using perf and /proc." — QRT (Day 68)
+- "How would you use eBPF to build a real-time latency monitoring dashboard that tracks scheduling latency, network receive latency, and memory allocation latency for a trading application — all without modifying the application?" — QRT (Day 61, 68)
+- "Design a complete NIC-to-strategy data path for a low-latency trading system: NIC queue configuration (RSS, IRQ affinity), kernel bypass or tuned kernel networking, core pinning, lock-free ring buffer, NUMA-local memory. Justify each design choice with latency numbers." — QRT (Day 62-66, 68)
 
 ---
 
@@ -602,6 +722,21 @@ where time is being spent in the kernel for a target process.
 - "How would you use eBPF to trace file system operations and identify I/O bottlenecks in a distributed storage system? Compare BCC tools (biolatency, ext4slower) with custom eBPF programs." — Rubrik (Day 70)
 - "How do you use eBPF to measure scheduling latency on isolated cores without adding overhead to the hot path? Design an eBPF program that attaches to sched_switch and reports wakeup-to-running latency for specific PIDs." — Akuna Capital (Day 70)
 - "From first principles, explain the design tradeoffs between a monolithic kernel (Linux), a microkernel (L4/seL4), and a unikernel (MirageOS). How do these architectures differ in syscall overhead, IPC cost, and security isolation?" — Five Rings Capital (Day 69)
+- "Design a container orchestration strategy for deploying hundreds of trading strategies with resource isolation guarantees. How do cgroups v2, CPU pinning, memory limits, and network namespaces work together to prevent noisy-neighbor effects?" — Squarepoint Capital (Day 72, 74)
+- "How would you use eBPF to monitor resource usage across a large fleet of containerized trading processes? Design probes that track CPU steal time, memory pressure (PSI), and cgroup throttling events." — Squarepoint Capital (Day 70, 72)
+- "Compare Kubernetes CPU management policies (static vs none) for latency-sensitive trading containers. How does the kubelet's CPU manager interact with cgroup cpuset controllers and isolcpus?" — Squarepoint Capital (Day 72, 74)
+- "Explain how you would configure a PREEMPT_RT kernel for ultra-low-latency trading. What does PREEMPT_RT change about interrupt handling (threaded IRQs), and how does this interact with isolcpus and SCHED_FIFO?" — Headlands Technologies (Day 67)
+- "How does SR-IOV allow an FPGA or NIC to present virtual functions to userspace for direct hardware access? Explain the IOMMU's role in DMA remapping and how this enables safe kernel bypass." — Headlands Technologies (Day 69)
+- "Design an eBPF-based monitoring system for an ultra-low-latency trading server that tracks scheduling latency, interrupt delivery, and memory allocation on isolated cores — with provably zero overhead on the hot path." — Headlands Technologies (Day 70)
+- "How would you deploy and manage trading applications using containers across multiple venues? Explain the operational tradeoffs of container orchestration (Kubernetes, systemd-nspawn) for latency-sensitive trading workloads." — Flow Traders (Day 72, 74)
+- "Explain Linux namespaces (PID, network, mount, user, UTS, IPC) and their overhead. For a multi-venue trading deployment, which namespaces provide useful isolation and which add unnecessary overhead?" — Flow Traders (Day 74)
+- "How would you use eBPF tools (bpftrace, BCC) to diagnose a production latency regression on a trading server without restarting the application or adding instrumentation code?" — Flow Traders (Day 70)
+- "How would you use eBPF and cgroups v2 PSI (Pressure Stall Information) to monitor resource contention across a research computing cluster? Design alerts for CPU pressure, memory pressure, and I/O pressure before they impact job throughput." — AQR Capital Management (Day 70, 72)
+- "Design a container-based research computing platform where researchers submit jobs that run in isolated cgroups with fair CPU, memory, and I/O sharing. How do you handle resource overcommitment and priority scheduling?" — AQR Capital Management (Day 72, 74)
+- "How does the performance overhead of virtualization (KVM with EPT) compare to container isolation (namespaces + cgroups) for running research workloads? When is the security benefit of full VM isolation worth the overhead?" — AQR Capital Management (Day 69)
+- "How would you use eBPF to build a low-overhead latency tracer that attaches to scheduler, network, and memory allocation tracepoints? Explain how BPF maps aggregate data in-kernel to minimize userspace overhead." — QRT (Day 70)
+- "Explain eBPF XDP programs for network monitoring. How would you use XDP to count packets per multicast group, measure inter-packet gap, and detect packet reordering — all before packets reach the kernel network stack?" — QRT (Day 70)
+- "How do Spectre/Meltdown mitigations (KPTI, retpoline, IBRS/STIBP) affect system call latency and context switch overhead? How do you measure the impact on your trading application and selectively disable mitigations?" — QRT (Day 71)
 
 ---
 
@@ -925,6 +1060,63 @@ companion networks repo where relevant.
 6. "From first principles, explain why the VFS abstraction exists. How does the kernel route a read() call to the filesystem, and what are the costs of this indirection?" (Phase 6 Day 43)
 7. "Trace the complete journey of a network packet from NIC PHY layer through DMA, driver, kernel stack, to application. At each stage, explain the data structures and where copies occur." (Phase 7 Day 51, 56)
 8. "From first principles, analyze all sources of non-determinism in Linux: timer interrupts, scheduling, TLB flushes, cache invalidation, NUMA effects, SMIs. For each, explain the mechanism and mitigation." (Phase 8 Day 61-62, 67-68)
+
+### Squarepoint Capital
+
+**Linux Infrastructure / Container Orchestration / Resource Isolation**
+1. "How do Linux cgroups v2 provide resource isolation for containerized trading strategies? Walk through cpu.max, memory.max, and io.latency and how they interact." (Phase 1 Day 8 + Phase 9 Day 72)
+2. "Design a container orchestration strategy for deploying hundreds of trading strategies on shared infrastructure. How do you prevent noisy-neighbor effects using cgroups, cpusets, and memory limits?" (Phase 9 Day 72, 74)
+3. "Explain how container networking (veth pairs, bridge, macvlan, SR-IOV passthrough) adds latency. When would you use each approach for a trading platform?" (Phase 7 Day 53, 60 + Phase 9 Day 69)
+4. "How does running trading applications in containers affect p99 latency vs bare-metal? Identify every source of overhead: namespace lookups, cgroup accounting, veth, overlay FS." (Phase 8 Day 61)
+5. "Design a memory isolation scheme using cgroups for a multi-tenant trading infrastructure. How do you prevent one container's memory pressure from triggering page reclaim that affects other containers?" (Phase 3 Day 26)
+6. "How would you use eBPF to monitor resource usage and latency across a large fleet of containerized trading processes without adding overhead to the hot path?" (Phase 9 Day 70)
+7. "Explain how you would design a cpuset hierarchy for running dozens of containerized strategies on a multi-socket NUMA server. How do you prevent cross-container scheduling interference?" (Phase 2 Day 14-15 + Phase 8 Day 62)
+
+### Headlands Technologies
+
+**Ultra-Low-Latency OS Tuning / CPU Isolation / FPGA Integration**
+1. "Configure a core for absolute minimum scheduling jitter: isolcpus, nohz_full, rcu_nocbs, SCHED_FIFO, IRQ affinity, disable timer ticks. What is the achievable worst-case scheduling latency?" (Phase 2 Day 12, 14, 16 + Phase 8 Day 62)
+2. "Walk through the complete BIOS and OS tuning for an ultra-low-latency server: disable C-states, disable HT, fixed CPU frequency, isolcpus, nohz_full, rcu_nocbs, 1GB huge pages, IRQ affinity." (Phase 8 Day 68)
+3. "Explain how FPGA DMA transfers interact with the Linux memory subsystem. How do you allocate contiguous physical memory (CMA) for DMA buffers and ensure the kernel never reclaims those pages?" (Phase 3 Day 22-23 + Phase 6 Day 46)
+4. "How does NIC interrupt coalescing (ethtool -C rx-usecs) affect tail latency? For ultra-low-latency, should you disable coalescing entirely or use adaptive coalescing?" (Phase 7 Day 60)
+5. "Design a lock-free SPSC ring buffer for passing FPGA-received market data to a CPU strategy thread. What memory barriers are needed given DMA writes and CPU reads on the same memory?" (Phase 5 Day 40-41 + Phase 8 Day 66)
+6. "Configure 1GB huge pages for a trading application: GRUB reservation, /proc/meminfo verification, mmap with MAP_HUGETLB | MAP_POPULATE | MAP_LOCKED, NUMA-local allocation. What is the TLB coverage improvement?" (Phase 3 Day 22, 24 + Phase 8 Day 64)
+7. "How does SR-IOV allow an FPGA or NIC to present virtual functions for direct userspace hardware access? Explain the IOMMU's role in DMA remapping for safe kernel bypass." (Phase 9 Day 69)
+8. "Explain how PREEMPT_RT changes interrupt handling (threaded IRQs) and how this interacts with isolcpus and SCHED_FIFO for deterministic worst-case latency." (Phase 8 Day 67)
+
+### Flow Traders
+
+**Linux System Administration / Multi-Venue Infrastructure / Practical OS Tuning**
+1. "You're setting up market data feeds from multiple exchanges. Walk through the Linux networking setup: bonding/teaming, VLAN configuration, multicast joining (IGMP), and per-venue socket buffer tuning." (Phase 7 Day 53, 60)
+2. "How would you diagnose a latency regression on a production trading server? Walk through your debugging approach using perf, strace, /proc, and dmesg — in what order and why." (Phase 4 Day 34 + Phase 8 Day 61, 68)
+3. "Walk through debugging a scheduling latency issue: chrt, perf sched, /proc/sched_debug. How do you distinguish scheduler jitter from other latency sources (memory, I/O, network)?" (Phase 2 Day 13, 16)
+4. "How would you manage and monitor a fleet of Linux trading servers across multiple venues? What OS metrics (context switches, page faults, interrupts, network drops) correlate with application latency?" (Phase 1 Day 8 + Phase 8 Day 68)
+5. "Explain practical memory management for production trading: configuring huge pages, mlockall(), monitoring RSS, diagnosing memory leaks with /proc/[pid]/smaps." (Phase 3 Day 20, 22)
+6. "Design an IPC scheme for a multi-venue setup: market data from N exchanges needs to reach M strategy processes with minimal latency. Compare shared memory, Unix domain sockets, and eventfd." (Phase 6 Day 50)
+7. "Compare the operational complexity of DPDK vs AF_XDP vs tuned kernel networking for a multi-venue trading infrastructure. When does kernel bypass complexity outweigh the latency benefit?" (Phase 7 Day 56-57)
+
+### AQR Capital Management
+
+**Research Computing / Batch Scheduling / Large Dataset I/O / Parallel Computing**
+1. "Design CPU and memory layout for a research computing cluster node: 2-socket NUMA, 64 cores, 1TB RAM. You need to run 100+ parallel simulations with fair resource sharing. How do you partition resources?" (Phase 8 Day 63-64, 68)
+2. "How would you design an I/O-optimized pipeline for loading terabyte-scale datasets? Compare mmap with MAP_POPULATE, O_DIRECT with fadvise, and buffered I/O with readahead tuning." (Phase 6 Day 45-46)
+3. "How would you design a batch scheduling system for research jobs that fairly share a cluster? Compare CFS nice values, cgroup cpu.weight, and external schedulers like SLURM." (Phase 2 Day 10-11, 14)
+4. "Explain NUMA memory allocation strategies for parallel research workloads processing large datasets. How does data placement affect throughput of data-parallel simulations?" (Phase 3 Day 24 + Phase 8 Day 63)
+5. "Design a container-based research computing platform where researchers submit jobs in isolated cgroups with fair CPU, memory, and I/O sharing. How do you handle overcommitment?" (Phase 9 Day 72, 74)
+6. "How does lock contention scale with the number of parallel workers? Explain why per-thread data structures and reduction trees are essential for scaling research workloads beyond 32+ cores." (Phase 5 Day 36, 41)
+7. "How would you use cgroups v2 PSI (Pressure Stall Information) to monitor resource contention across a research cluster? Design alerts for CPU, memory, and I/O pressure before they impact job throughput." (Phase 9 Day 72)
+
+### QRT (Qube Research & Technologies)
+
+**Low-Latency OS Tuning / Kernel Bypass / eBPF Monitoring / CPU Pinning**
+1. "Create a Linux system tuning checklist for a low-latency trading server. For each setting (BIOS, GRUB, sysctl, NIC), explain the latency impact and how to verify effectiveness using perf and /proc." (Phase 8 Day 68)
+2. "How would you use eBPF to build a low-overhead latency monitoring dashboard tracking scheduling latency, network receive latency, and memory allocation — without modifying the application?" (Phase 9 Day 70 + Phase 8 Day 61)
+3. "Trace a UDP multicast packet from NIC to userspace, then explain how DPDK and AF_XDP shortcut this path. What is the approximate latency savings at each eliminated step?" (Phase 7 Day 51, 56-57)
+4. "How would you use CPU pinning (taskset, cpuset) combined with SCHED_FIFO and eBPF scheduling tracepoints to achieve and verify deterministic latency for a trading thread?" (Phase 2 Day 12, 14 + Phase 9 Day 70)
+5. "Explain how kernel bypass memory management works: DPDK huge-page pools, rte_mbuf caches, and how these bypass the kernel's page allocator. What happens to the kernel's view of that memory?" (Phase 3 Day 22 + Phase 7 Day 56)
+6. "Design an eBPF XDP program that filters multicast traffic, counts packets per group, measures inter-packet gap, and detects reordering — all before packets reach the kernel stack." (Phase 9 Day 70)
+7. "How do Spectre/Meltdown mitigations (KPTI, retpoline, IBRS) affect syscall and context switch latency? How do you measure the impact and selectively disable mitigations for a trading server?" (Phase 9 Day 71)
+8. "How would you use perf mem and perf c2c to profile memory access patterns and detect false sharing in a multi-threaded trading application? Walk through the workflow from counters to root cause." (Phase 4 Day 29, 34)
 
 ### Common Across All Firms
 
