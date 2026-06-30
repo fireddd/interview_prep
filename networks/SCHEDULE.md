@@ -1,0 +1,682 @@
+# Computer Networks — From Zero to HFT Interview Ready
+
+**Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW
+
+**Format**: 75 content days + 10 capstones + interview prep + buffer weekends, ~15 months at weekend pace
+
+**Language**: Python (demos + exercises) — stdlib only (socket, struct, select, ssl, http, etc.)
+
+**Complements**: The companion OS repo covers networking from the kernel/syscall perspective.
+This repo covers protocols, architecture, programming, and HFT-specific networking end to end.
+
+---
+
+## How to Use This Curriculum
+
+```
+Weekend rhythm:
+  Saturday  → Read content file, run all demos, take notes
+  Sunday    → Do exercises, check quiz, compare solutions
+  Capstone  → Build the phase project (1-2 weekends)
+  Buffer    → Review weak spots, capture packets, read RFCs
+```
+
+---
+
+## Phase 1: Network Fundamentals (Days 1-7)
+
+*Goal*: Build the mental model — how data moves between two machines, the
+layered architecture, and the units of transmission at each layer.
+
+*Why HFT cares*: Interviewers expect you to walk through the full stack
+from application to wire and back. If you can't, nothing else matters.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 1 | 1 | The Internet & Layered Models | OSI 7-layer, TCP/IP 4-layer, encapsulation/decapsulation | The mental model for every networking question |
+| 1 | 2 | Bits, Frames, Packets, Segments | PDU at each layer, headers, MTU, fragmentation | MTU mismatches cause latency; jumbo frames in HFT |
+| 2 | 3 | Physical Layer | Copper, fiber, wavelengths, latency = distance/speed of light | Microwave vs fiber for cross-exchange links |
+| 2 | 4 | Bandwidth, Latency, Throughput | Propagation delay, transmission delay, queuing delay, BDP | Bandwidth-delay product determines TCP window needs |
+| 3 | 5 | Network Topologies | Star, mesh, ring, tree, fat-tree (data center) | Exchange co-lo uses leaf-spine / fat-tree topologies |
+| 3 | 6 | Addressing Fundamentals | MAC addresses, IP addresses, ports, ARP | "What happens when you ping an IP?" — ARP is step 1 |
+| 4 | 7 | Wireshark & Packet Analysis | Capture, filters, dissectors, following streams | Every network debug starts with packet capture |
+| 5 | -- | **Capstone: Protocol Analyzer** | -- | |
+| **6** | **--** | **Buffer: review Phase 1, redo exercises, rest** | | |
+
+**Capstone**: *Protocol Analyzer* — Build a Python packet sniffer using raw
+sockets that captures frames, decodes Ethernet/IP/TCP/UDP headers, and
+displays them in a Wireshark-like format with hex dump.
+
+**Interview questions for this phase:**
+- "What's the bandwidth-delay product and why does it matter?" — Two Sigma (Day 4)
+- "Walk through what happens at each layer when Machine A sends a packet to Machine B on a different subnet." — Jane Street (Day 1-2)
+- "What's the difference between propagation delay, transmission delay, and queuing delay? Which dominates in an HFT co-lo environment?" — Two Sigma (Day 4)
+- "Why do HFT firms use microwave links between exchanges instead of fiber? What's the physics behind it?" — Jump Trading (Day 3)
+- "What is MTU and what happens if a packet exceeds it? How do jumbo frames change the picture?" — Tower Research (Day 2)
+- "You see unexpected latency between two co-located machines. How do you decompose the total latency into its components?" — HRT (Day 4)
+- "Explain the difference between the OSI model and the TCP/IP model. Which is more useful in practice and why?" — Optiver/IMC (Day 1)
+- "What's a fat-tree topology and why is it used in data center and exchange co-lo networks?" — Citadel (Day 5)
+- "How does ARP work? What happens if the ARP cache is stale and you need to send a packet immediately?" — DRW (Day 6)
+
+---
+
+## Phase 2: Ethernet & Switching (Days 8-14)
+
+*Goal*: Master Layer 2 — how frames move within a network segment, switching
+decisions, and the Ethernet features HFT systems exploit.
+
+*Why HFT cares*: Cut-through switching, jumbo frames, VLANs for traffic
+isolation, and understanding switch latency are all interview topics.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 7 | 8 | Ethernet Frame Format | Preamble, MAC src/dst, EtherType, payload, FCS, 802.1Q VLAN tag | Parse raw frames; VLAN tagging for traffic isolation |
+| 7 | 9 | MAC Learning & Switching | CAM table, flooding, forwarding, filtering | Switch latency = lookup time; CAM overflow attacks |
+| 8 | 10 | VLANs & Trunking | 802.1Q, VLAN tagging, trunk ports, native VLAN | Isolate market data from order traffic |
+| 8 | 11 | Spanning Tree Protocol | STP, RSTP, loop prevention, convergence time | STP convergence = network outage; disable on HFT LANs |
+| 9 | 12 | Jumbo Frames | MTU 9000, path MTU discovery, MSS calculation | Fewer frames = fewer interrupts = lower latency |
+| 9 | 13 | Switch Architecture | Store-and-forward vs cut-through, buffer bloat, HOL blocking | Cut-through switches for lowest latency |
+| 10 | 14 | Link Aggregation & Bonding | LACP, 802.3ad, hashing algorithms, failover | Redundancy without adding latency |
+| 11 | -- | **Capstone: Virtual Switch Simulator** | -- | |
+| **12** | **--** | **Buffer: review Phase 2, redo exercises, rest** | | |
+
+**Capstone**: *Virtual Switch Simulator* — Build a Python switch that learns
+MAC addresses, forwards/floods frames, supports VLANs, and measures
+forwarding latency for store-and-forward vs cut-through modes.
+
+**Interview questions for this phase:**
+- "What are jumbo frames? When do you use them and what problems can they cause?" — Tower Research (Day 12)
+- "Explain cut-through vs store-and-forward switching." — Tower Research (Day 13)
+- "How does a switch's CAM table work? What happens when it overflows?" — Citadel (Day 9)
+- "Design a VLAN layout for a trading firm that needs to isolate market data, order flow, and monitoring traffic." — Citadel (Day 10)
+- "Why would you disable Spanning Tree Protocol on an HFT LAN? What risks does that introduce?" — HRT (Day 11)
+- "What is 802.1Q tagging? How do you trunk VLANs between switches?" — Optiver/IMC (Day 10)
+- "How would you debug a network loop on a trading floor? What symptoms would you observe?" — Jane Street (Day 11)
+- "Explain LACP. How does the hashing algorithm decide which link to use for a given flow?" — Two Sigma (Day 14)
+- "What's head-of-line blocking in a switch and how does it affect tail latency?" — Jump Trading (Day 13)
+- "Compare the latency characteristics of different Ethernet speeds (1G, 10G, 25G, 100G). How does serialization delay change?" — HRT (Day 8)
+
+---
+
+## Phase 3: IP & Routing (Days 15-22)
+
+*Goal*: Master Layer 3 — how packets find their way across networks, subnetting,
+and routing fundamentals.
+
+*Why HFT cares*: Understanding routing decisions, ECMP, and IP-level latency
+is essential. Subnetting is a common interview warm-up question.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 13 | 15 | IPv4 Header & Addressing | Header fields (TTL, protocol, checksum), dotted decimal, classes | Parse IP headers; TTL for multicast scoping |
+| 13 | 16 | Subnetting & CIDR | Subnet masks, CIDR notation, supernetting, VLSM | Warm-up interview question — must solve instantly |
+| 14 | 17 | ARP Deep Dive | ARP request/reply, ARP cache, gratuitous ARP, ARP poisoning | ARP storms in co-lo; gratuitous ARP for failover |
+| 14 | 18 | ICMP & Diagnostics | ping, traceroute, ICMP types/codes, path MTU discovery | traceroute to measure hop-by-hop latency |
+| 15 | 19 | IP Fragmentation | Fragment offset, MF flag, reassembly, DF bit, path MTU | DF bit always set in HFT; fragmentation = disaster |
+| 15 | 20 | Routing Fundamentals | Routing tables, longest prefix match, static vs dynamic | Routing table lookup is per-packet overhead |
+| 16 | 21 | OSPF & BGP Overview | Link-state vs path-vector, AS, BGP path selection, ECMP | BGP convergence affects exchange connectivity |
+| 16 | 22 | IPv6 Essentials | 128-bit addressing, header simplification, NDP, flow labels | Some exchanges moving to IPv6; dual-stack awareness |
+| 17 | -- | **Capstone: IP Router Simulator** | -- | |
+| **18** | **--** | **Buffer: review Phase 3, redo exercises, rest** | | |
+
+**Capstone**: *IP Router Simulator* — Build a Python router that maintains a
+routing table, performs longest-prefix-match forwarding, handles ARP
+resolution, decrements TTL, and supports static route configuration.
+
+**Interview questions for this phase:**
+- "Subnetting: What's the broadcast address of 10.1.2.128/25?" — Optiver/IMC (Day 16)
+- "Explain ARP. What happens when you ping an IP on a different subnet?" — Optiver/IMC (Day 17)
+- "What is IP fragmentation? Why is DF always set in HFT?" — DRW (Day 19)
+- "Given a routing table, determine which interface a packet to 10.3.5.200 would be forwarded on. Explain longest prefix match." — Jane Street (Day 20)
+- "What is ECMP and how is it used to load-balance traffic across multiple paths to an exchange?" — Citadel (Day 20-21)
+- "What's a gratuitous ARP and how is it used for failover in trading systems?" — HRT (Day 17)
+- "Walk through a traceroute output. How does traceroute use TTL to discover each hop?" — Tower Research (Day 18)
+- "What happens if two machines on the same subnet have the same IP address? How do you detect and resolve it?" — DRW (Day 17)
+- "Explain BGP path selection. How does LOCAL_PREF affect routing to exchange connections?" — Jump Trading (Day 21)
+- "Why is the DF (Don't Fragment) bit critical in HFT networks? What failure mode does fragmentation cause on a fast path?" — Two Sigma (Day 19)
+- "Design the IP addressing scheme for a co-location environment with 200 servers, separate management and data networks, and multicast groups." — Citadel (Day 16)
+
+---
+
+## Phase 4: TCP In Depth (Days 23-32)
+
+*Goal*: Master TCP — the most important protocol for HFT order flow. Understand
+every state, timer, and optimization from handshake to teardown.
+
+*Why HFT cares*: TCP carries all order traffic. TCP_NODELAY, window sizing,
+congestion control behavior, and TIME_WAIT handling are top interview topics.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 19 | 23 | TCP Segment Format | Header fields, flags, sequence/ack numbers, options | Parse TCP headers; understand every field |
+| 19 | 24 | Three-Way Handshake | SYN, SYN-ACK, ACK, initial sequence numbers, SYN cookies | Connection setup adds 1 RTT; pre-connect to exchanges |
+| 20 | 25 | TCP State Machine | 11 states, transitions, TIME_WAIT, simultaneous close | TIME_WAIT accumulation on reconnects |
+| 20 | 26 | Flow Control | Sliding window, receiver window (rwnd), window scaling (RFC 7323) | Window too small = throttled throughput |
+| 21 | 27 | Congestion Control | Slow start, congestion avoidance, fast retransmit/recovery | Slow start after reconnect = first orders are slow |
+| 21 | 28 | Congestion Algorithms | Cubic, BBR, Reno, NewReno, comparison | Cubic is default Linux; BBR for long-haul |
+| 22 | 29 | Nagle & Delayed ACK | Nagle's algorithm, TCP_NODELAY, delayed ACK, interaction trap | TCP_NODELAY always ON in HFT — the Nagle/delayed-ACK 200ms trap |
+| 22 | 30 | TCP Keepalive & Timeouts | SO_KEEPALIVE, RTO, retransmission backoff, TCP_USER_TIMEOUT | Detect dead exchange connections fast |
+| 23 | 31 | TCP Performance Tuning | Buffer sizes, SO_SNDBUF/SO_RCVBUF, TCP_CORK, TCP_QUICKACK | The TCP sysctl/setsockopt checklist for HFT |
+| 23 | 32 | TCP Fast Open & Recent Extensions | TFO, TCP timestamps, SACK, DSACK, ECN | TFO saves 1 RTT on reconnect |
+| 24 | -- | **Capstone: TCP Stack Simulator** | -- | |
+| **25** | **--** | **Buffer: review Phase 4, redo exercises, rest** | | |
+
+**Capstone**: *TCP Stack Simulator* — Build a simplified TCP implementation:
+3-way handshake, sequence number tracking, sliding window flow control,
+retransmission timer, and Nagle/NODELAY toggle. Visualize state transitions.
+
+**Interview questions for this phase:**
+- "Explain TCP congestion control end to end. Draw the cwnd graph." — Jane Street (Day 27-28)
+- "What is the Nagle/delayed-ACK interaction problem? How do you fix it?" — Jane Street (Day 29)
+- "Why is TIME_WAIT necessary? What problems does it cause at scale?" — Jane Street (Day 25)
+- "Explain the TCP state machine. What happens during simultaneous close?" — Two Sigma (Day 25)
+- "How do you tune TCP for a high-throughput, low-latency connection?" — Two Sigma (Day 31)
+- "What does TCP_NODELAY do?" — Common across firms (Day 29)
+- "Explain the 3-way handshake." — Common across firms (Day 24)
+- "Compare TCP and UDP for order flow vs market data. Why the split?" — Tower Research (Day 23-32 + Phase 5)
+- "What's the difference between SO_SNDBUF and TCP_WMEM? When would you tune each?" — HRT (Day 31)
+- "A trader reports that order acknowledgements are arriving in bursts. What TCP mechanism might cause this and how do you fix it?" — Jump Trading (Day 29)
+- "Explain TCP SACK and DSACK. Why are they important for retransmission performance?" — Two Sigma (Day 32)
+- "What is TCP_QUICKACK and when would you use it in a trading system?" — HRT (Day 31)
+- "How does TCP Fast Open save latency on reconnects? What are the security implications?" — Citadel (Day 32)
+- "You notice a TCP connection to an exchange is only using half the available bandwidth. Walk through your debugging process." — Jane Street (Day 26-31)
+- "What's the difference between TCP_CORK and TCP_NODELAY? Can you use both on the same socket?" — Tower Research (Day 31)
+- "Explain SYN cookies. Why might an exchange gateway use them under load?" — DRW (Day 24)
+- "How does the RTO (retransmission timeout) affect trading during packet loss? How is RTO calculated?" — Virtu (Day 30)
+
+---
+
+## Phase 5: UDP & Multicast (Days 33-39)
+
+*Goal*: Master UDP and multicast — the protocols that carry market data at
+every exchange worldwide.
+
+*Why HFT cares*: Market data = UDP multicast. This is the most directly
+HFT-relevant networking phase. Expect deep interview questions here.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 26 | 33 | UDP Fundamentals | Header format (8 bytes!), no connection, no retransmit, checksums | UDP for market data — minimal overhead |
+| 26 | 34 | Multicast Concepts | Class D addresses, multicast groups, TTL scoping, delivery models | Every exchange publishes market data via multicast |
+| 27 | 35 | IGMP & Group Management | IGMPv2/v3, join/leave, querier, snooping | IGMP snooping prevents flooding; join latency matters |
+| 27 | 36 | Multicast Routing | PIM-SM, PIM-DM, RPT/SPT, rendezvous point | Understanding the multicast tree to the exchange |
+| 28 | 37 | Reliable Multicast | PGM (RFC 3208), NACK-based recovery, sequence gaps | Gap detection and recovery for market data |
+| 28 | 38 | Market Data Feed Architecture | A/B feed arbitration, sequence numbers, snapshot vs incremental | The core architecture of every market data system |
+| 29 | 39 | UDP Performance | SO_RCVBUF sizing, packet drops, kernel timestamps, busy polling | Tuning to never drop a market data packet |
+| 30 | -- | **Capstone: Market Data Feed System** | -- | |
+| **31** | **--** | **Buffer: review Phase 5, redo exercises, rest** | | |
+
+**Capstone**: *Market Data Feed System* — Build a complete market data
+distribution system: publisher sends multicast messages with sequence
+numbers, subscribers join groups, detect gaps, request retransmissions,
+and maintain an order book from incremental updates.
+
+**Interview questions for this phase:**
+- "Why UDP multicast for market data?" — Common across firms (Day 33-34)
+- "What is IGMP snooping and why does it matter for multicast?" — Optiver/IMC (Day 35)
+- "How do you detect and handle multicast packet loss?" — HRT (Day 37-38)
+- "How do you detect packet loss?" — Common across firms (Day 37)
+- "Design a market data distribution system with <1μs added latency and A/B feed failover." — HRT (Day 38)
+- "Build an A/B feed arbitrator with sequence gap detection." — HRT (Day 38)
+- "How do you size SO_RCVBUF for a multicast feed receiving 10 million messages per second? What happens when it overflows?" — HRT (Day 39)
+- "Explain PIM Sparse Mode vs Dense Mode. Which is used in exchange environments and why?" — Citadel (Day 36)
+- "Design a gap detection and recovery mechanism for a market data feed with A and B lines." — Virtu (Day 37-38)
+- "What is the difference between incremental and snapshot feeds? When do you need to request a full snapshot?" — Optiver/IMC (Day 38)
+- "How do kernel timestamps vs hardware timestamps differ for multicast market data? Why does nanosecond precision matter?" — Jump Trading (Day 39)
+- "What happens when an IGMP leave is delayed? How does this affect multicast traffic on a switch?" — Tower Research (Day 35)
+- "You're receiving duplicate multicast packets on your feed handler. What are the possible causes and how do you debug this?" — Jane Street (Day 34-37)
+- "Implement a multicast receiver that joins three groups, detects sequence gaps, and reports statistics." — DRW (Day 33-39)
+
+---
+
+## Phase 6: Application Layer Protocols (Days 40-47)
+
+*Goal*: Understand the protocols that sit on top of TCP/UDP — both general
+(DNS, HTTP) and HFT-specific (FIX, ITCH, SBE).
+
+*Why HFT cares*: You'll implement FIX engines and binary protocol parsers.
+DNS resolution latency and HTTP API performance also matter.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 32 | 40 | DNS Deep Dive | Hierarchy, recursive/iterative resolution, caching, TTL, EDNS | DNS resolution adds latency; cache or hardcode IPs |
+| 32 | 41 | HTTP/1.1 & HTTP/2 | Persistent connections, pipelining, multiplexing, HPACK, server push | REST APIs for non-latency-critical paths |
+| 33 | 42 | HTTP/3 & QUIC | UDP-based, 0-RTT, built-in TLS, stream multiplexing | Future of web transport; no HoL blocking |
+| 33 | 43 | WebSockets | Upgrade handshake, framing, ping/pong, backpressure | Crypto exchanges use WebSocket feeds |
+| 34 | 44 | FIX Protocol | Tag-value format, session layer, message types (New/Cancel/Fill) | THE protocol for equity/futures order flow |
+| 34 | 45 | Binary Protocols: ITCH & OUCH | NASDAQ ITCH (market data), OUCH (order entry), message parsing | Direct exchange connectivity; zero parsing overhead |
+| 35 | 46 | SBE & FlatBuffers | Simple Binary Encoding, schema-driven, zero-copy deserialization | Modern binary protocols for lowest latency |
+| 35 | 47 | Protocol Design Principles | Framing, length-prefix vs delimiter, versioning, backward compat | Designing internal protocols between trading components |
+| 36 | -- | **Capstone: FIX Engine** | -- | |
+| **37** | **--** | **Buffer: review Phase 6, redo exercises, rest** | | |
+
+**Capstone**: *FIX Engine* — Build a FIX protocol engine: session-level
+(Logon, Heartbeat, Logout, sequence reset) and application-level
+(NewOrderSingle, ExecutionReport, OrderCancelRequest). Parse and generate
+FIX messages, maintain sequence numbers, handle reconnection.
+
+**Interview questions for this phase:**
+- "Parse this binary protocol from a UDP socket." — HRT (ITCH/OUCH/SBE)
+- "Implement a binary message parser with length-prefix framing." — HRT (Day 47)
+- "Explain the FIX protocol session layer: logon, heartbeats, sequence numbers." — DRW (Day 44)
+- "Compare ITCH and SBE for market data encoding. What are the tradeoffs in parsing speed, flexibility, and schema evolution?" — HRT (Day 45-46)
+- "How do you handle message framing on a TCP stream? Compare length-prefix, delimiter, and fixed-size approaches." — Jump Trading (Day 47)
+- "What are the key FIX message types for order entry? Walk through a NewOrderSingle to ExecutionReport flow." — Virtu (Day 44)
+- "Why do crypto exchanges use WebSocket feeds while traditional exchanges use binary protocols over UDP?" — Two Sigma (Day 43)
+- "DNS resolution adds latency on first connection. What strategies do HFT firms use to eliminate DNS lookup time?" — Jane Street (Day 40)
+- "Design a binary protocol for internal communication between a strategy engine and an order gateway. What fields do you need?" — Citadel (Day 47)
+- "What is QUIC's 0-RTT connection establishment? How does it compare to TCP Fast Open + TLS 1.3?" — Tower Research (Day 42)
+- "How does FIX handle sequence number gaps during a reconnect? What's the difference between a gap fill and a resend?" — DRW (Day 44)
+- "Implement a zero-copy parser for NASDAQ ITCH 5.0 Add Order messages given the binary spec." — HRT (Day 45)
+
+---
+
+## Phase 7: Socket Programming (Days 48-56)
+
+*Goal*: Master the socket API — the bridge between your application and the
+network stack. Build real networked systems from scratch.
+
+*Why HFT cares*: Every trading system is built on sockets. Knowing the API
+deeply — including non-obvious options and failure modes — is required.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 38 | 48 | Socket API Fundamentals | socket(), bind(), listen(), accept(), connect(), send(), recv() | The foundation of all network programming |
+| 38 | 49 | TCP Client-Server | Connection lifecycle, error handling, partial sends, graceful shutdown | Building reliable order connections |
+| 39 | 50 | UDP Client-Server | sendto/recvfrom, connected UDP sockets, ICMP errors | Market data receiver implementation |
+| 39 | 51 | Non-Blocking I/O | fcntl O_NONBLOCK, EAGAIN/EWOULDBLOCK, partial operations | Never block the hot path |
+| 40 | 52 | I/O Multiplexing: select & poll | select(), poll(), fd_set, event-driven architecture | Foundation for event loops |
+| 40 | 53 | I/O Multiplexing: epoll & kqueue | epoll_create/ctl/wait, kqueue/kevent, edge vs level triggered | Production event loops use epoll/kqueue |
+| 41 | 54 | Socket Options Deep Dive | SO_REUSEADDR, SO_REUSEPORT, TCP_NODELAY, SO_TIMESTAMP, IP_ADD_MEMBERSHIP | The setsockopt checklist for HFT sockets |
+| 41 | 55 | Advanced Socket Techniques | Scatter-gather I/O (readv/writev), ancillary data (cmsg), SCM_RIGHTS | Zero-copy patterns, fd passing between processes |
+| 42 | 56 | Connection Pooling & Management | Pre-connected sockets, reconnection strategies, health checks | Always-connected to exchange; fast failover |
+| 43 | -- | **Capstone: Event-Driven Network Framework** | -- | |
+| **44** | **--** | **Buffer: review Phase 7, redo exercises, rest** | | |
+
+**Capstone**: *Event-Driven Network Framework* — Build a Python networking
+framework with an epoll/kqueue event loop, non-blocking TCP/UDP support,
+timer management, and connection pooling. Use it to build a multi-client
+echo server handling 1000+ concurrent connections.
+
+**Interview questions for this phase:**
+- "Explain how epoll works internally. Edge-triggered vs level-triggered?" — Jane Street (Day 53)
+- "How does epoll work?" — Common across firms (Day 53)
+- "Implement an epoll-based TCP server." — Citadel (Day 53)
+- "What socket options do you set on a UDP multicast receiver in a low-latency system?" — HRT (Day 54)
+- "Build a zero-copy file transfer using sendfile." — Tower Research (Day 55)
+- "How do you set up a UDP multicast receiver? Walk through the socket calls." — DRW (Day 50)
+- "What's the difference between blocking and non-blocking connect()? How do you handle EINPROGRESS?" — Jump Trading (Day 51)
+- "Explain scatter-gather I/O (readv/writev). Why is it useful for sending protocol headers + payload without copying?" — HRT (Day 55)
+- "How do you implement a non-blocking TCP connect with timeout using epoll?" — Citadel (Day 51-53)
+- "What is SO_TIMESTAMP and how do you retrieve kernel receive timestamps from ancillary data (cmsg)?" — HRT (Day 54-55)
+- "Compare select, poll, and epoll. At what connection count does each approach break down and why?" — Two Sigma (Day 52-53)
+- "How would you design a connection pool that pre-connects to 5 exchanges and handles reconnection with exponential backoff?" — Virtu (Day 56)
+- "What is SO_REUSEPORT and how can it be used to load-balance incoming connections across multiple receiver processes?" — Jump Trading (Day 54)
+- "You call send() and it returns fewer bytes than you passed. What happened and how do you handle it correctly?" — Jane Street (Day 49)
+
+---
+
+## Phase 8: Network Security & TLS (Days 57-63)
+
+*Goal*: Understand encryption, authentication, and the performance cost of
+security — when to pay it and when to avoid it.
+
+*Why HFT cares*: TLS handshakes add latency. Knowing when security is
+required vs avoidable (private co-lo networks) is a design decision.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 45 | 57 | Cryptography Fundamentals | Symmetric (AES), asymmetric (RSA, ECDH), hashing (SHA-256), MACs | Understanding what TLS does under the hood |
+| 45 | 58 | TLS Handshake & TLS 1.3 | Full handshake, session resumption, 0-RTT, cipher suites | TLS 1.3 = 1 RTT; 0-RTT for reconnects |
+| 46 | 59 | Certificate Management | PKI, CA hierarchy, certificate chains, OCSP stapling, pinning | Certificate rotation without downtime |
+| 46 | 60 | TLS Performance | Handshake cost, symmetric encryption overhead, kernel TLS (kTLS) | When TLS overhead matters and when it doesn't |
+| 47 | 61 | Network Attacks & Defenses | SYN flood, ARP spoofing, DNS poisoning, amplification attacks | Protecting exchange connectivity |
+| 47 | 62 | Firewalls & ACLs | iptables/nftables, stateful vs stateless, connection tracking | Firewall rules on co-lo servers; conntrack overhead |
+| 48 | 63 | Secure Network Design | Defense in depth, network segmentation, zero-trust, VPN/IPsec | Private networks in co-lo; MPLS circuits to exchanges |
+| 49 | -- | **Capstone: TLS Proxy** | -- | |
+| **50** | **--** | **Buffer: review Phase 8, redo exercises, rest** | | |
+
+**Capstone**: *TLS Proxy* — Build a TCP proxy that terminates TLS on the
+client side and forwards plaintext to the backend. Measure handshake
+latency, compare TLS 1.2 vs 1.3, and benchmark throughput with/without
+encryption.
+
+**Interview questions for this phase:**
+- "What happens when your conntrack table fills up? How do you avoid it?" — Citadel (Day 62)
+- "Walk through the TLS 1.3 handshake step by step. How many round trips does it take vs TLS 1.2?" — Jane Street (Day 58)
+- "When would you use TLS on trading connections vs relying on physical network isolation in a co-lo?" — HRT (Day 63)
+- "What is kernel TLS (kTLS) and how does it reduce encryption overhead compared to userspace TLS?" — Jump Trading (Day 60)
+- "How does a SYN flood attack work and what defenses can you deploy without adding latency to legitimate connections?" — Citadel (Day 61)
+- "Explain certificate pinning. Why might an exchange gateway use it and what operational challenges does it create?" — Tower Research (Day 59)
+- "What's the performance difference between AES-GCM and ChaCha20-Poly1305? When would you choose each?" — Two Sigma (Day 57)
+- "Design network segmentation for a trading firm's co-lo rack. What traffic should be isolated and how?" — Citadel (Day 63)
+- "How does ARP spoofing work? In a shared co-lo environment, what prevents another tenant from intercepting your traffic?" — Optiver/IMC (Day 61)
+- "What is IPsec and when would you use it for exchange connectivity vs private MPLS circuits?" — DRW (Day 63)
+
+---
+
+## Phase 9: Low-Latency Networking (Days 64-72)
+
+*Goal*: The HFT networking masterclass — kernel bypass, hardware timestamps,
+RDMA, and every technique firms use to shave microseconds.
+
+*Why HFT cares*: This IS the job for network engineers at HFT firms.
+Every topic here maps directly to production systems.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 51 | 64 | Network Latency Anatomy | Wire latency, serialization delay, switch latency, kernel latency | Decomposing end-to-end latency into components |
+| 51 | 65 | NIC Architecture | Ring buffers, DMA, RSS, interrupt coalescing, offloads | Understanding what the NIC does before your code runs |
+| 52 | 66 | Kernel Bypass: DPDK | Poll-mode drivers, EAL, mbuf, huge pages, CPU pinning | The dominant bypass technology in HFT |
+| 52 | 67 | Kernel Bypass: AF_XDP & XDP | XDP hooks, AF_XDP sockets, UMEM, zero-copy mode | Lighter-weight bypass gaining adoption |
+| 53 | 68 | RDMA & InfiniBand | RDMA verbs, one-sided ops, connection management, RoCE | Lowest latency for co-located systems |
+| 53 | 69 | Hardware Timestamps & PTP | NIC timestamps, SO_TIMESTAMPING, PTP (IEEE 1588), clock sync | Nanosecond-accurate timing across machines |
+| 54 | 70 | Network Tuning Checklist | Socket buffers, interrupt coalescing, RSS, busy polling, sysctl | The complete NIC/network tuning playbook |
+| 54 | 71 | Multicast Optimization | Kernel bypass for multicast, hardware filtering, group management | Fastest market data ingestion |
+| 55 | 72 | Network Monitoring & Debugging | tcpdump, ss, netstat, /proc/net, ethtool counters, packet drops | Finding and fixing packet loss and latency spikes |
+| 56 | -- | **Capstone: Ultra-Low-Latency Market Data Receiver** | -- | |
+| **57** | **--** | **Buffer: review Phase 9, redo exercises, rest** | | |
+
+**Capstone**: *Ultra-Low-Latency Market Data Receiver* — Build a market data
+receiver that: uses raw sockets or AF_PACKET for minimal kernel overhead,
+timestamps packets with hardware-granularity clocks, parses binary market
+data, feeds into a lock-free ring buffer, and reports per-packet latency
+histograms with p50/p99/p99.9.
+
+**Interview questions for this phase:**
+- "Walk through what happens when a market data packet arrives at the NIC and reaches your application." — HRT (Day 64-72)
+- "Compare kernel bypass approaches. When would you choose DPDK over OpenOnload?" — HRT (Day 66)
+- "What's kernel bypass and why?" — Common across firms (Day 66-67)
+- "Trace how a market-data packet propagates from the network card through a kernel-bypass setup to trading code." — Jump Trading (Day 64-72)
+- "Explain DPDK architecture. How does a poll-mode driver work?" — Citadel (Day 66)
+- "What is RDMA? Compare one-sided vs two-sided operations." — Citadel (Day 68)
+- "What's RDMA?" — Common across firms (Day 68)
+- "How does PTP work? Why is clock synchronization critical for HFT?" — Citadel (Day 69)
+- "Design a network monitoring system for a trading floor that doesn't add latency to the trading path." — Jane Street (Day 72)
+- "How would you debug a sudden increase in tail latency on a market data feed?" — Jane Street (Day 72)
+- "Build a latency histogram with p50/p99/p99.9 reporting." — Citadel (Day 72)
+- "Measure and reduce tail latency in a network service." — Two Sigma (Day 72)
+- "What is interrupt coalescing? Why might you disable it on a NIC receiving market data?" — HRT (Day 65)
+- "Explain RSS (Receive Side Scaling). How do you configure it to pin specific market data flows to specific CPU cores?" — Jump Trading (Day 65)
+- "What are huge pages and why does DPDK require them? What happens if you run out of huge page memory?" — Citadel (Day 66)
+- "Compare DPDK, AF_XDP, and vendor solutions like OpenOnload/Exablaze. What are the tradeoffs in performance, complexity, and portability?" — Tower Research (Day 66-67)
+- "How do you detect and debug packet drops at the NIC level? Which ethtool counters do you look at?" — DRW (Day 72)
+- "What is busy polling (SO_BUSY_POLL) and how does it trade CPU utilization for latency? When is it worth the cost?" — Two Sigma (Day 70)
+- "Explain the difference between RoCE v1, RoCE v2, and InfiniBand native RDMA. Which is typically used in HFT and why?" — Citadel (Day 68)
+- "How does hardware timestamping differ from software timestamping? Walk through the SO_TIMESTAMPING API." — Virtu (Day 69)
+
+---
+
+## Phase 10: HFT Network Architecture (Days 73-78)
+
+*Goal*: Put it all together — understand the complete network architecture
+of a trading firm from exchange connectivity to internal infrastructure.
+
+*Why HFT cares*: Senior interviews ask you to design network architectures.
+This phase gives you the vocabulary and patterns.
+
+| Weekend | Day | Topic | Key Concepts | HFT Relevance |
+|---------|-----|-------|-------------|----------------|
+| 58 | 73 | Exchange Connectivity | Cross-connects, dedicated circuits, A/B feeds, failover | Physical layer of exchange connectivity |
+| 58 | 74 | Co-location Architecture | Rack layout, switch topology, cable management, power/cooling | The physical environment of HFT servers |
+| 59 | 75 | Market Data Architecture | Feed handlers, normalization, distribution, arbitrage detection | How market data flows through the firm |
+| 59 | 76 | Order Routing Architecture | Smart order routing, venue selection, FIX gateways, drop copies | How orders flow from strategy to exchange |
+| 60 | 77 | Network Redundancy & Failover | Active-passive, active-active, link failover, gateway failover | Never lose exchange connectivity |
+| 60 | 78 | Microwave & Shortwave Networks | Line-of-sight links, weather impact, latency arbitrage | Cross-exchange latency competition |
+| 61 | -- | **Capstone: Trading Network Simulator** | -- | |
+| **62** | **--** | **Buffer: review Phase 10, redo exercises, rest** | | |
+
+**Capstone**: *Trading Network Simulator* — Build a complete simulation of
+an HFT firm's network: exchange feed simulators, market data handlers,
+strategy engines, order gateways, with realistic network delays, failover
+testing, and latency measurement at every hop.
+
+**Interview questions for this phase:**
+- "Design a network architecture for a multi-strategy firm with 5 exchange connections." — Citadel (Day 73-78)
+- "Design exchange connectivity with sub-second failover and no duplicate orders." — Jump Trading (Day 77)
+- "How do you design rack layout in a co-location facility to minimize cable length to the exchange matching engine?" — HRT (Day 74)
+- "Explain A/B feed connectivity. Why do exchanges provide redundant feeds and how do you arbitrate between them?" — Virtu (Day 73)
+- "What is smart order routing? How do you select the best venue for an order based on latency, fees, and liquidity?" — Two Sigma (Day 76)
+- "Design a feed handler architecture that normalizes market data from 5 different exchanges into a common internal format." — Virtu (Day 75)
+- "What are the latency characteristics of microwave vs millimeter wave vs fiber for cross-exchange links? When is each used?" — Jump Trading (Day 78)
+- "How do you implement gateway failover without sending duplicate orders? Walk through sequence number management." — Jane Street (Day 77)
+- "What is a drop copy and why is it important for risk management and reconciliation?" — DRW (Day 76)
+- "Compare active-active vs active-passive failover for exchange connections. What are the tradeoffs in complexity and failover time?" — Tower Research (Day 77)
+- "Design the monitoring and alerting system for a co-located trading infrastructure. What metrics do you track and what latency budget can the monitoring consume?" — Citadel (Day 73-78)
+
+---
+
+## Interview Prep (Day 79)
+
+| Section | Format | Count |
+|---------|--------|-------|
+| Rapid Fire | 30-second answers | 20 questions |
+| Deep Dive | Whiteboard-style explanation | 5 topics |
+| Packet Analysis | "What's wrong with this capture?" | 5 scenarios |
+| System Design | Design a network subsystem | 3 prompts |
+| Troubleshooting | "Users report latency spikes..." | 3 scenarios |
+
+### Rapid Fire Questions
+
+1. What are the 4 layers of the TCP/IP model?
+2. What's the difference between a switch and a router?
+3. How big is a TCP header? UDP header?
+4. What does TCP_NODELAY do?
+5. Why do HFT systems use UDP multicast for market data?
+6. What's the Nagle/delayed-ACK interaction problem?
+7. What's IGMP and why does it matter?
+8. Explain the TCP 3-way handshake in 15 seconds.
+9. What's TIME_WAIT and why does it exist?
+10. What's the difference between SO_REUSEADDR and SO_REUSEPORT?
+11. What's a jumbo frame and why use it?
+12. What's cut-through switching vs store-and-forward?
+13. Explain ARP in 15 seconds.
+14. What's the bandwidth-delay product?
+15. What's kernel bypass and why does HFT use it?
+16. What's RDMA?
+17. What's PTP and why is it important for HFT?
+18. What's the FIX protocol?
+19. What's the difference between epoll edge-triggered and level-triggered?
+20. How do you detect packet loss?
+
+### Deep Dive Topics
+
+1. **Walk through what happens when you type a URL**: DNS → TCP handshake →
+   TLS handshake → HTTP request → response → rendering. Cover every network
+   layer. Then explain how HFT optimizes each step.
+
+2. **Explain TCP congestion control end to end**: Slow start → congestion
+   avoidance → fast retransmit → fast recovery. Draw the cwnd graph. Explain
+   why slow start hurts on reconnect.
+
+3. **Design a multicast market data system**: Exchange → switch → NIC →
+   kernel → userspace. A/B feed arbitration, sequence gap detection,
+   snapshot recovery. Explain each optimization.
+
+4. **Compare DPDK, AF_XDP, and kernel networking**: Architecture diagram
+   for each. Latency, throughput, complexity tradeoffs. When to use each.
+
+5. **Explain the FIX protocol session layer**: Logon, sequence numbers,
+   heartbeats, resend requests, gap fills, logout. What happens on disconnect.
+
+### System Design Prompts
+
+1. **Design market data distribution for a multi-strategy firm**: Exchange
+   multicast → feed handler → normalization → fan-out to 20 strategy
+   processes. Requirements: <1μs added latency, no data loss, A/B failover.
+
+2. **Design exchange connectivity with failover**: Primary and backup
+   connections to 5 exchanges. Requirements: sub-second failover, no
+   duplicate orders, sequence number management.
+
+3. **Design a network monitoring system for a trading floor**: Monitor
+   latency, packet loss, switch health, NIC errors, and alert on anomalies.
+   Must not add latency to the trading path.
+
+---
+
+## Supplementary Topics
+
+Topics identified from real HFT interview experiences that extend the main curriculum.
+Files are in `content/supplementary/`.
+
+| # | Topic | Covers Gap In | Asked At |
+|---|-------|---------------|----------|
+| S1 | BFD (Bidirectional Forwarding Detection) | Phase 10 Day 77 | Jump, Citadel |
+| S2 | BGP Path Selection Deep Dive | Phase 3 Day 21 | Jump, Citadel, Two Sigma |
+| S3 | CME MDP3 Protocol | Phase 6 Day 45 | Jump, HRT |
+| S4 | Vendor Kernel Bypass (OpenOnload, Exablaze, VMA) | Phase 9 Day 66 | HRT, Jump, Tower |
+
+---
+
+## Past Interview Questions (by firm)
+
+Sourced from Glassdoor, Blind, Reddit, engineering blogs, and interview prep repos.
+Use these to practice after completing the relevant phase.
+
+### HRT (Hudson River Trading)
+
+**Networking / Systems**
+1. "Walk through what happens when a market data packet arrives at the NIC and reaches your application." (Phases 9-10)
+2. "Why is a TLB miss expensive? How many memory accesses does a page walk require for 4KB pages?" (OS repo — but tests networking awareness of memory costs)
+3. "Compare kernel bypass approaches. When would you choose DPDK over OpenOnload?" (Phase 9 + Supp S4)
+4. "Design a market data distribution system with <1μs added latency and A/B feed failover." (Phase 5 + 10)
+5. "Parse this binary protocol from a UDP socket." (Phase 6 — ITCH/OUCH/SBE)
+6. "How do you detect and handle multicast packet loss?" (Phase 5 Day 37-38)
+7. "What socket options do you set on a UDP multicast receiver in a low-latency system?" (Phase 7 Day 54)
+
+**Coding**
+8. Implement a binary message parser with length-prefix framing. (Phase 6 Day 47)
+9. Build an A/B feed arbitrator with sequence gap detection. (Phase 5 Day 38)
+
+### Jump Trading
+
+**Low-Latency Systems**
+1. "Trace how a market-data packet propagates from the network card through a kernel-bypass setup to trading code." (Phase 9 + 10)
+2. "Explain memory ordering guarantees on x86 vs ARM." (OS repo Phase 5)
+3. "What is BFD and why is it better than relying on BGP hold timers for failover?" (Supp S1)
+4. "Walk through BGP path selection. How does LOCAL_PREF affect exchange link preference?" (Supp S2)
+5. "Explain CME MDP3 message structure. How does A/B feed arbitration work?" (Supp S3)
+6. "How do you handle a CME channel reset message?" (Supp S3)
+7. "Design exchange connectivity with sub-second failover and no duplicate orders." (Phase 10 Day 77)
+
+**Coding**
+8. Implement a lock-free SPSC ring buffer. (OS repo Phase 5/8)
+9. Parse CME MDP3 binary messages from raw bytes. (Supp S3)
+
+### Jane Street
+
+**Networking**
+1. "Explain TCP congestion control end to end. Draw the cwnd graph." (Phase 4 Day 27-28)
+2. "What is the Nagle/delayed-ACK interaction problem? How do you fix it?" (Phase 4 Day 29)
+3. "Why is TIME_WAIT necessary? What problems does it cause at scale?" (Phase 4 Day 25)
+4. "Explain how epoll works internally. Edge-triggered vs level-triggered?" (Phase 7 Day 53)
+
+**Systems Design**
+5. "Design a network monitoring system for a trading floor that doesn't add latency to the trading path." (Phase 9 Day 72)
+6. "How would you debug a sudden increase in tail latency on a market data feed?" (Phase 9 Day 72)
+
+### Citadel Securities
+
+**Infrastructure**
+1. "Explain DPDK architecture. How does a poll-mode driver work?" (Phase 9 Day 66)
+2. "What is RDMA? Compare one-sided vs two-sided operations." (Phase 9 Day 68)
+3. "How does PTP work? Why is clock synchronization critical for HFT?" (Phase 9 Day 69)
+4. "Design a network architecture for a multi-strategy firm with 5 exchange connections." (Phase 10)
+5. "What happens when your conntrack table fills up? How do you avoid it?" (Phase 8 Day 62)
+
+**Coding**
+6. Implement an epoll-based TCP server. (Phase 7 Day 53)
+7. Build a latency histogram with p50/p99/p99.9 reporting. (Phase 9 Day 72)
+
+### Tower Research Capital
+
+**Networking**
+1. "What are jumbo frames? When do you use them and what problems can they cause?" (Phase 2 Day 12)
+2. "Explain cut-through vs store-and-forward switching." (Phase 2 Day 13)
+3. "Build a zero-copy file transfer using sendfile." (Phase 7 Day 55)
+4. "Compare TCP and UDP for order flow vs market data. Why the split?" (Phase 4 + 5)
+
+### Two Sigma
+
+**Systems**
+1. "Explain the TCP state machine. What happens during simultaneous close?" (Phase 4 Day 25)
+2. "How do you tune TCP for a high-throughput, low-latency connection?" (Phase 4 Day 31)
+3. "What is the bandwidth-delay product and why does it matter?" (Phase 1 Day 4)
+4. "Measure and reduce tail latency in a network service." (Phase 9 Day 72)
+
+### Optiver / IMC Trading
+
+**Networking Fundamentals**
+1. "Subnetting: What's the broadcast address of 10.1.2.128/25?" (Phase 3 Day 16)
+2. "Explain ARP. What happens when you ping an IP on a different subnet?" (Phase 3 Day 17)
+3. "What is IGMP snooping and why does it matter for multicast?" (Phase 5 Day 35)
+4. "Detect false sharing given a struct layout." (OS repo Phase 4)
+
+### DRW
+
+**Infrastructure**
+1. "How do you set up a UDP multicast receiver? Walk through the socket calls." (Phase 7 Day 50 + Phase 5)
+2. "What is IP fragmentation? Why is DF always set in HFT?" (Phase 3 Day 19)
+3. "Explain the FIX protocol session layer: logon, heartbeats, sequence numbers." (Phase 6 Day 44)
+
+### Common Across All Firms
+
+These questions appear at nearly every HFT systems interview:
+
+| Question | Relevant Phase |
+|----------|---------------|
+| "What does TCP_NODELAY do?" | Phase 4 Day 29 |
+| "Why UDP multicast for market data?" | Phase 5 Day 33-34 |
+| "What's kernel bypass and why?" | Phase 9 Day 66-67 |
+| "Explain the 3-way handshake" | Phase 4 Day 24 |
+| "What's a TLB miss?" | OS repo Phase 3 |
+| "What's false sharing?" | OS repo Phase 4 |
+| "What's the cost of a context switch?" | OS repo Phase 2 |
+| "How does epoll work?" | Phase 7 Day 53 |
+| "What's RDMA?" | Phase 9 Day 68 |
+| "How do you detect packet loss?" | Phase 5 Day 37 + Phase 9 Day 72 |
+
+---
+
+## Pacing Guide
+
+```
+Months 1-3:    Phase 1 (Fundamentals) + Phase 2 (Ethernet)
+Months 3-5:    Phase 3 (IP/Routing) + Phase 4 (TCP)
+Months 5-7:    Phase 5 (UDP/Multicast) + Phase 6 (Application Protocols)
+Months 7-9:    Phase 7 (Socket Programming) + Phase 8 (Security)
+Months 9-12:   Phase 9 (Low-Latency) + Phase 10 (HFT Architecture)
+Months 12-13:  Interview Prep + Supplementary Topics
+Months 14-15:  Review, mock interviews, capstone polish
+```
+
+---
+
+## Recommended Reading
+
+| Phase | Resource |
+|-------|----------|
+| 1-3 | *Computer Networking: A Top-Down Approach* — Kurose & Ross |
+| 4 | *TCP/IP Illustrated, Vol 1* — W. Richard Stevens (the TCP bible) |
+| 5 | RFC 3208 (PGM), RFC 4601 (PIM-SM) |
+| 6 | FIX Protocol specification (fixtrading.org) |
+| 7 | *Unix Network Programming* — W. Richard Stevens |
+| 8 | *Bulletproof TLS and PKI* — Ivan Ristić |
+| 9 | *High Performance Browser Networking* — Ilya Grigorik (free) |
+| All | Wireshark docs, `man` pages: socket(7), tcp(7), udp(7), ip(7) |
+
+---
+
+## Tips for Maximum Learning
+
+1. **Capture packets** — Run Wireshark/tcpdump alongside every demo.
+2. **Read RFCs** — TCP (793), UDP (768), IP (791), ARP (826) are surprisingly readable.
+3. **Build from scratch** — Implement protocols yourself before using libraries.
+4. **Think in microseconds** — Wire: 5μs/km, switch: 1-5μs, kernel: 2-10μs, app: varies.
+5. **Use netcat and curl** — `nc`, `curl -v` are quick debugging tools.
+6. **Draw diagrams** — Every protocol interaction should become a sequence diagram in your notes.
+7. **Connect to OS repo** — Epoll, kernel bypass, and system tuning are covered more deeply there.
+8. **Practice subnetting** — Should be instant: "What's the broadcast of 10.1.2.128/25?"
+9. **Know your tools** — ss, netstat, ethtool, ip, tc — use them on every demo.
+10. **Explain protocols out loud** — "Explain TCP handshake in 15 seconds" is interview format.
