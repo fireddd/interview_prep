@@ -1160,7 +1160,7 @@ def demo_behavioral_probes():
 if __name__ == "__main__":
     print()
     print("*" * 70)
-    print("*  DAY 75: CONCURRENCY INTERVIEW PREPARATION                       *")
+    print("*  DAY 74: CONCURRENCY INTERVIEW PREPARATION                       *")
     print("*  Questions, Patterns, and Timed Drills                            *")
     print("*" * 70)
     print()

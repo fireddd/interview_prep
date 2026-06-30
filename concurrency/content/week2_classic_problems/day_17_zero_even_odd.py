@@ -406,7 +406,7 @@ def demo_verify_sequence():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 14: ZERO EVEN ODD (LEETCODE 1116)")
+    print("  DAY 17: ZERO EVEN ODD (LEETCODE 1116)")
     print("=" * 60 + "\n")
 
     demo_semaphore_solution()

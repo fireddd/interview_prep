@@ -467,7 +467,7 @@ def demo_trylock_timeout():
 
 if __name__ == "__main__":
     print("\n" + "=" * 65)
-    print("  DAY 11: THE DINING PHILOSOPHERS PROBLEM")
+    print("  DAY 13: THE DINING PHILOSOPHERS PROBLEM")
     print("=" * 65 + "\n")
 
     demo_deadlock()

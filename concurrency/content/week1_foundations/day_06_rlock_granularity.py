@@ -326,7 +326,7 @@ def demo_lock_scope():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 4: RLock AND LOCK GRANULARITY")
+    print("  DAY 6: RLock AND LOCK GRANULARITY")
     print("=" * 60 + "\n")
 
     demo_lock_deadlock_on_reacquire()

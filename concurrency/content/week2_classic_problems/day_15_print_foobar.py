@@ -260,7 +260,7 @@ def demo_generalized_k_threads():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("  DAY 57: PRINT FOOBAR ALTERNATELY (LeetCode 1115)")
+    print("  DAY 15: PRINT FOOBAR ALTERNATELY (LeetCode 1115)")
     print("*" * 60)
     print()
 

@@ -705,7 +705,7 @@ def demo_starvation():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 66: CONCURRENCY FAILURE MODES BEYOND DEADLOCK")
+    print("  DAY 10: CONCURRENCY FAILURE MODES BEYOND DEADLOCK")
     print("=" * 60 + "\n")
 
     demo_livelock()

@@ -522,7 +522,7 @@ def demo_start_method():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 23: MULTIPROCESSING")
+    print("  DAY 28: MULTIPROCESSING")
     print("=" * 60 + "\n")
 
     demo_process_basic()

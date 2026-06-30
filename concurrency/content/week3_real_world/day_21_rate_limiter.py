@@ -346,7 +346,7 @@ def demo_per_client_limiting():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 17: RATE LIMITER")
+    print("  DAY 21: RATE LIMITER")
     print("=" * 60 + "\n")
 
     demo_token_bucket()

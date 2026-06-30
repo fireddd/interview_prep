@@ -65,13 +65,13 @@ BASE_PRICES = {0: 195.50, 1: 420.25, 2: 178.10, 3: 255.75, 4: 130.40}
 # ===================================================================
 
 def encode_trade(seq: int, sym: int, price: float, qty: int, side: int) -> bytes:
-    ts = time.time_ns()
+    ts = time.monotonic_ns()
     payload = struct.pack(TRADE_FMT, price, qty, side)
     return struct.pack(HEADER_FMT, seq, ts, MSG_TRADE, sym, len(payload)) + payload
 
 def encode_quote(seq: int, sym: int, bp: float, ap: float,
                  bq: int, aq: int) -> bytes:
-    ts = time.time_ns()
+    ts = time.monotonic_ns()
     payload = struct.pack(QUOTE_FMT, bp, ap, bq, aq)
     return struct.pack(HEADER_FMT, seq, ts, MSG_QUOTE, sym, len(payload)) + payload
 
@@ -232,7 +232,7 @@ class Statistics:
         self._recv_times: collections.deque = collections.deque()
 
     def record_message(self, mtype: int, nbytes: int, send_ns: int) -> None:
-        latency_us = (time.time_ns() - send_ns) / 1000.0
+        latency_us = (time.monotonic_ns() - send_ns) / 1000.0
         with self._lock:
             self.total_msgs += 1
             self.total_bytes += nbytes

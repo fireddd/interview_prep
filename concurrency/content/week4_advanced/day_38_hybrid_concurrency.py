@@ -474,7 +474,7 @@ def demo_comparison(seq_time, staged_time, pipeline_time):
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 55: HYBRID CONCURRENCY PIPELINES")
+    print("  DAY 38: HYBRID CONCURRENCY PIPELINES")
     print("*" * 65)
     print()
 

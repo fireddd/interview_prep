@@ -610,7 +610,7 @@ def demo_startup_cost():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 54: THREADS vs PROCESSES -- Quantitative Decision Making")
+    print("  DAY 29: THREADS vs PROCESSES -- Quantitative Decision Making")
     print("*" * 65)
     print()
 

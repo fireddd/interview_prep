@@ -343,7 +343,7 @@ def demo_performance_comparison():
 
 
 if __name__ == "__main__":
-    print("\nDAY 43: LOCK-FREE QUEUE (MICHAEL-SCOTT)")
+    print("\nDAY 61: LOCK-FREE QUEUE (MICHAEL-SCOTT)")
     print("=" * 60)
     print()
 

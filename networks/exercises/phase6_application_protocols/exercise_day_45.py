@@ -116,12 +116,14 @@ def exercise_1():
        - Total: 8 bytes
 
     2. AddOrder (type 'A'):
-       - Fields: message_type (1 byte char), timestamp (6 bytes, big-endian
-         unsigned), order_ref (8 bytes, big-endian unsigned), side (1 byte
-         char), shares (4 bytes, big-endian unsigned), stock (8 bytes,
+       - Fields: stock_locate (2 bytes, big-endian unsigned),
+         tracking_number (2 bytes, big-endian unsigned),
+         timestamp (6 bytes, big-endian unsigned),
+         order_ref (8 bytes, big-endian unsigned), side (1 byte char),
+         shares (4 bytes, big-endian unsigned), stock (8 bytes,
          ASCII padded with spaces), price (4 bytes, big-endian unsigned,
          4 implied decimal places)
-       - Total: 32 bytes
+       - Total: 36 bytes (including 1-byte message type prefix)
 
     3. Trade (type 'P'):
        - Fields: message_type (1 byte char), timestamp (6 bytes, big-endian
@@ -268,15 +270,18 @@ def solution_1():
             }
 
         elif msg_type == 'A':
-            # AddOrder: type(1) + timestamp(6) + order_ref(8) + side(1)
-            #           + shares(4) + stock(8) + price(4) = 32 bytes
-            ts_high, ts_low = struct.unpack_from('!HI', data, 1)
+            # AddOrder per ITCH 5.0: type(1) + stock_locate(2) +
+            #   tracking_number(2) + timestamp(6) + order_ref(8) + side(1)
+            #   + shares(4) + stock(8) + price(4) = 36 bytes
+            stock_locate = struct.unpack_from('!H', data, 1)[0]
+            tracking_number = struct.unpack_from('!H', data, 3)[0]
+            ts_high, ts_low = struct.unpack_from('!HI', data, 5)
             timestamp = (ts_high << 32) | ts_low
-            order_ref = struct.unpack_from('!Q', data, 7)[0]
-            side = chr(data[15])
-            shares = struct.unpack_from('!I', data, 16)[0]
-            stock = data[20:28].decode('ascii').rstrip()
-            price_raw = struct.unpack_from('!I', data, 28)[0]
+            order_ref = struct.unpack_from('!Q', data, 11)[0]
+            side = chr(data[19])
+            shares = struct.unpack_from('!I', data, 20)[0]
+            stock = data[24:32].decode('ascii').rstrip()
+            price_raw = struct.unpack_from('!I', data, 32)[0]
             price = price_raw / 10000.0
             return {
                 'message_type': 'A',

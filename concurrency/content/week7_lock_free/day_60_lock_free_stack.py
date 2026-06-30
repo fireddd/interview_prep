@@ -342,7 +342,7 @@ def demo_treiber_vs_locked():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("  DAY 42: LOCK-FREE STACK (TREIBER STACK)")
+    print("  DAY 60: LOCK-FREE STACK (TREIBER STACK)")
     print("*" * 60)
     print()
 

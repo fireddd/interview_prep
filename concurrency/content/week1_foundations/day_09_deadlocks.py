@@ -418,7 +418,7 @@ def demo_nested_lock_deadlock():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 7: DEADLOCKS — DETECTION, PREVENTION, AND AVOIDANCE")
+    print("  DAY 9: DEADLOCKS — DETECTION, PREVENTION, AND AVOIDANCE")
     print("=" * 60 + "\n")
 
     demo_create_deadlock()

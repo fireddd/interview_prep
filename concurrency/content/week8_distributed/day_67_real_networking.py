@@ -489,7 +489,7 @@ def demo_rpc():
 
 if __name__ == "__main__":
     print("\n" + "#" * 60)
-    print("# DAY 51: REAL NETWORKING -- SOCKETS & FAILURE MODES")
+    print("# DAY 67: REAL NETWORKING -- SOCKETS & FAILURE MODES")
     print("#" * 60 + "\n")
 
     demo_echo_server()

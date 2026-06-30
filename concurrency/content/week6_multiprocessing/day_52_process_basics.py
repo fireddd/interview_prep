@@ -306,7 +306,7 @@ def demo_process_vs_thread_benchmark():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 36: MULTIPROCESSING BASICS")
+    print("  DAY 52: MULTIPROCESSING BASICS")
     print("*" * 65)
     print()
 

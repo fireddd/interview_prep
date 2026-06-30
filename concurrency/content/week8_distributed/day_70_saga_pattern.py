@@ -433,7 +433,7 @@ def demo_saga_retry_idempotent():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("DAY 49: SAGA PATTERN")
+    print("DAY 70: SAGA PATTERN")
     print("*" * 60)
     print()
 

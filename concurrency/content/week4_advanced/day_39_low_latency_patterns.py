@@ -652,7 +652,7 @@ def demo_tlb_shootdown():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 61: LOW-LATENCY CONCURRENCY PATTERNS")
+    print("  DAY 39: LOW-LATENCY CONCURRENCY PATTERNS")
     print("*" * 65)
     print()
 

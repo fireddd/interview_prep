@@ -558,7 +558,7 @@ def demo_lock_contention():
 
 if __name__ == "__main__":
     print("\n" + "#" * 60)
-    print("# DAY 52: PROFILING AND DEBUGGING CONCURRENT CODE")
+    print("# DAY 41: PROFILING AND DEBUGGING CONCURRENT CODE")
     print("#" * 60 + "\n")
 
     demo_cprofile_threaded()

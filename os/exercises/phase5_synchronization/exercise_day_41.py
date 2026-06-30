@@ -332,6 +332,7 @@ def solution_cas_atomic_counter(num_threads=4, increments_per_thread=1000):
     total_attempts = [0]
     total_failures = [0]
     thread_local_attempts = [0] * num_threads
+    stats_lock = threading.Lock()
 
     def worker(thread_id, iters):
         attempts = 0
@@ -343,8 +344,9 @@ def solution_cas_atomic_counter(num_threads=4, increments_per_thread=1000):
                 if compare_and_swap(counter, current, current + 1):
                     break
                 failures += 1
-        total_attempts[0] += attempts
-        total_failures[0] += failures
+        with stats_lock:
+            total_attempts[0] += attempts
+            total_failures[0] += failures
         thread_local_attempts[thread_id] = attempts
 
     print(f"  CAS-Based Atomic Counter")

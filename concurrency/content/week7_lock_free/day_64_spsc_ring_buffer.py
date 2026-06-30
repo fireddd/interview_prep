@@ -576,7 +576,7 @@ def demo_mpmc_sketch():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 62: SPSC/MPMC RING BUFFERS AND THE DISRUPTOR PATTERN")
+    print("  DAY 64: SPSC/MPMC RING BUFFERS AND THE DISRUPTOR PATTERN")
     print("*" * 65)
     print()
 

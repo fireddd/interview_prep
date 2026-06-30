@@ -547,7 +547,7 @@ def demo_shared_cache():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 10: THE READERS-WRITERS PROBLEM")
+    print("  DAY 12: THE READERS-WRITERS PROBLEM")
     print("=" * 60 + "\n")
 
     demo_readers_preference()

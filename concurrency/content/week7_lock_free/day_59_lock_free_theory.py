@@ -366,7 +366,7 @@ def demo_exponential_backoff():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("DAY 41: LOCK-FREE PROGRAMMING THEORY")
+    print("DAY 59: LOCK-FREE PROGRAMMING THEORY")
     print("*" * 60)
     print()
 

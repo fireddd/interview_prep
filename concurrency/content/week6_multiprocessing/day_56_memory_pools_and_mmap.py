@@ -515,7 +515,7 @@ def demo_pymalloc():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 63: MEMORY POOLS, MMAP, AND ALLOCATION STRATEGIES")
+    print("  DAY 56: MEMORY POOLS, MMAP, AND ALLOCATION STRATEGIES")
     print("*" * 65)
     print()
 

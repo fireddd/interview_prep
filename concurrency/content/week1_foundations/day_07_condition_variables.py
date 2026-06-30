@@ -520,7 +520,7 @@ def demo_convoy_effect():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 5: CONDITION VARIABLES")
+    print("  DAY 7: CONDITION VARIABLES")
     print("=" * 60 + "\n")
 
     demo_basic_condition()

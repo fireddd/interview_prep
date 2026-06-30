@@ -315,7 +315,7 @@ def demo_semaphore_vs_lock():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 6: SEMAPHORES")
+    print("  DAY 8: SEMAPHORES")
     print("=" * 60 + "\n")
 
     demo_semaphore_basic()

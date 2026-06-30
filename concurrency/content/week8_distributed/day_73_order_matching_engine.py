@@ -623,7 +623,7 @@ def demo_deterministic_replay():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 65: CONCURRENT ORDER MATCHING ENGINE")
+    print("  DAY 73: CONCURRENT ORDER MATCHING ENGINE")
     print("*" * 65)
     print()
 

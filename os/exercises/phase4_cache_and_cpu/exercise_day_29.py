@@ -159,16 +159,16 @@ def exercise_2(num_increments=2_000_000):
     TODO: Demonstrate false sharing using multiprocessing shared memory.
 
     Steps:
-        1. Create a shared ctypes array of 8 int64 values (use
-           multiprocessing.Array('q', 8)).
+        1. Create a shared ctypes array of 16 int64 values (use
+           multiprocessing.Array('q', 16)).
         2. "Contiguous" test: spawn 2 processes where:
            - Process 0 increments array[0] num_increments times
            - Process 1 increments array[1] num_increments times
            These indices are adjacent (same cache line -> false sharing).
         3. "Separated" test: spawn 2 processes where:
            - Process 0 increments array[0] num_increments times
-           - Process 1 increments array[7] num_increments times
-           Index 7 is 56 bytes away (likely different cache line).
+           - Process 1 increments array[8] num_increments times
+           Index 8 is 64 bytes away (different cache line).
         4. Return a dict:
            - "contiguous_ms": time for the contiguous test (milliseconds)
            - "separated_ms": time for the separated test (milliseconds)
@@ -342,7 +342,7 @@ def solution_2(num_increments=2_000_000):
     """Benchmark false sharing: adjacent vs separated indices."""
 
     # -- Contiguous (false sharing) --
-    arr_contig = Array('q', 8, lock=False)
+    arr_contig = Array('q', 16, lock=False)
     t0 = time.perf_counter()
     p0 = Process(target=_increment_worker, args=(arr_contig, 0, num_increments))
     p1 = Process(target=_increment_worker, args=(arr_contig, 1, num_increments))
@@ -351,10 +351,10 @@ def solution_2(num_increments=2_000_000):
     contiguous_ms = (time.perf_counter() - t0) * 1000
 
     # -- Separated (less/no false sharing) --
-    arr_sep = Array('q', 8, lock=False)
+    arr_sep = Array('q', 16, lock=False)
     t0 = time.perf_counter()
     p0 = Process(target=_increment_worker, args=(arr_sep, 0, num_increments))
-    p1 = Process(target=_increment_worker, args=(arr_sep, 7, num_increments))
+    p1 = Process(target=_increment_worker, args=(arr_sep, 8, num_increments))
     p0.start(); p1.start()
     p0.join(); p1.join()
     separated_ms = (time.perf_counter() - t0) * 1000
@@ -368,11 +368,11 @@ def solution_2(num_increments=2_000_000):
     }
 
     print(f"  Contiguous (indices 0,1):  {result['contiguous_ms']:>10.2f} ms")
-    print(f"  Separated  (indices 0,7):  {result['separated_ms']:>10.2f} ms")
+    print(f"  Separated  (indices 0,8):  {result['separated_ms']:>10.2f} ms")
     print(f"  Slowdown ratio:            {result['slowdown_ratio']:>10.2f}x")
     print(f"  ({num_increments:,} increments per process)")
     print(f"\n  Verification: arr_contig[0]={arr_contig[0]}, arr_contig[1]={arr_contig[1]}")
-    print(f"                arr_sep[0]={arr_sep[0]}, arr_sep[7]={arr_sep[7]}")
+    print(f"                arr_sep[0]={arr_sep[0]}, arr_sep[8]={arr_sep[8]}")
 
     note = (
         "  NOTE: In Python multiprocessing, the IPC overhead may dominate.\n"

@@ -41,9 +41,9 @@ class MarketDataPublisher:
         self.seq += 1
         return self.seq
 
-    def publish_incremental(self, symbol, action, price, qty):
+    def publish_incremental(self, symbol, action, price, qty, side):
         """Publish an incremental update (add/modify/delete/execute)."""
-        payload = {"symbol": symbol, "action": action, "price": price, "qty": qty}
+        payload = {"symbol": symbol, "action": action, "price": price, "qty": qty, "side": side}
         msg = make_message(self._next_seq(), "incremental", payload)
         self.log.append(msg)
         return msg
@@ -126,9 +126,7 @@ class OrderBook:
         self.bids = {}  # price -> qty
         self.asks = {}  # price -> qty
 
-    def apply(self, action, price, qty, side=None):
-        if side is None:
-            side = "bid" if price < 100 else "ask"  # simple heuristic for sim
+    def apply(self, action, price, qty, side):
         book = self.bids if side == "bid" else self.asks
         if action == "add":
             book[price] = qty
@@ -231,7 +229,8 @@ class MarketDataSubscriber:
             if sym not in self.order_books:
                 self.order_books[sym] = OrderBook(sym)
             self.order_books[sym].apply(
-                payload["action"], payload["price"], payload["qty"]
+                payload["action"], payload["price"], payload["qty"],
+                payload["side"]
             )
         elif msg["type"] == "snapshot":
             sym = payload["symbol"]
@@ -276,8 +275,8 @@ def run_simulation():
         ("GOOG", "execute", 141.00, 250, "ask"),
         ("AAPL", "add", 98.50, 150, "bid"),
     ]
-    for sym, action, price, qty, _side in actions:
-        msg = publisher.publish_incremental(sym, action, price, qty)
+    for sym, action, price, qty, side in actions:
+        msg = publisher.publish_incremental(sym, action, price, qty, side)
         messages.append(msg)
         print(f"  Published seq={msg['seq']} {action} {sym} {price}x{qty}")
 
@@ -312,8 +311,8 @@ def run_simulation():
     # --- Phase 5: A/B feed arbitration ---
     print("\n-- Phase 5: A/B feed arbitration demo --")
     ab_messages = []
-    for sym, action, price, qty in [("MSFT", "add", 310.00, 100), ("MSFT", "add", 311.00, 200)]:
-        ab_messages.append(publisher.publish_incremental(sym, action, price, qty))
+    for sym, action, price, qty, side in [("MSFT", "add", 310.00, 100, "bid"), ("MSFT", "add", 311.00, 200, "ask")]:
+        ab_messages.append(publisher.publish_incremental(sym, action, price, qty, side))
 
     for msg in ab_messages:
         result_a = arbitrator.arbitrate(msg, "A")

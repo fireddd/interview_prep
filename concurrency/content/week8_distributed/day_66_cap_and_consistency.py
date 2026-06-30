@@ -831,7 +831,7 @@ def demo_delivery_guarantees():
 if __name__ == "__main__":
     print()
     print("#" * 65)
-    print("# DAY 73: CAP THEOREM, CONSISTENCY MODELS, AND IDEMPOTENCY")
+    print("# DAY 66: CAP THEOREM, CONSISTENCY MODELS, AND IDEMPOTENCY")
     print("#" * 65)
     print()
 

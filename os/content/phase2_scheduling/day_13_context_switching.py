@@ -95,7 +95,7 @@ Step-by-step, what happens during a context switch on x86-64:
     - Instruction pointer: RIP (via return address on kernel stack)
     - Flags: RFLAGS
     - Segment registers: CS, DS, SS, ES, FS, GS
-    - FPU/SSE/AVX state: XMM0-15, YMM0-15 (lazily saved via CR0.TS)
+    - FPU/SSE/AVX state: XMM0-15, YMM0-15 (eagerly saved via XSAVE since kernel ~4.14; lazy CR0.TS method abandoned due to Spectre mitigations)
     - Page table base: CR3
 
 

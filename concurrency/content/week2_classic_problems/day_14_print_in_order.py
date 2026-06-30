@@ -322,7 +322,7 @@ def demo_generalized_n_threads():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 12: PRINT IN ORDER (LEETCODE 1114)")
+    print("  DAY 14: PRINT IN ORDER (LEETCODE 1114)")
     print("=" * 60 + "\n")
 
     demo_event_solution()

@@ -511,7 +511,7 @@ def demo_poison_pill_shutdown():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 8-9: THE PRODUCER-CONSUMER PROBLEM")
+    print("  DAY 11: THE PRODUCER-CONSUMER PROBLEM")
     print("=" * 60 + "\n")
 
     demo_naive_broken()

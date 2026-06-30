@@ -541,7 +541,7 @@ def demo_page_faults():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 56: OS MEMORY MODEL FOR CONCURRENCY")
+    print("  DAY 3: OS MEMORY MODEL FOR CONCURRENCY")
     print("*" * 65)
     print()
 

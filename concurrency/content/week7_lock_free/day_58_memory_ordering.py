@@ -546,7 +546,7 @@ def demo_happens_before():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 60: MEMORY ORDERING AND MEMORY BARRIERS")
+    print("  DAY 58: MEMORY ORDERING AND MEMORY BARRIERS")
     print("*" * 65)
     print()
 

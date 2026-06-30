@@ -709,7 +709,7 @@ def demo_real_world_comparison():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("DAY 74: EVENT-DRIVEN ARCHITECTURE AND MESSAGE QUEUE PATTERNS")
+    print("DAY 72: EVENT-DRIVEN ARCHITECTURE AND MESSAGE QUEUE PATTERNS")
     print("*" * 60)
     print()
 

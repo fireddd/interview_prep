@@ -395,7 +395,7 @@ def demo_lock_scope_matters():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 3: LOCKS -- PROTECTING SHARED STATE")
+    print("  DAY 5: LOCKS -- PROTECTING SHARED STATE")
     print("=" * 60 + "\n")
 
     demo_lock_basic()

@@ -459,7 +459,7 @@ def demo_caching_and_interning():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 64: PYTHON INTERNALS DEEP DIVE")
+    print("  DAY 30: PYTHON INTERNALS DEEP DIVE")
     print("*" * 65)
     print()
 

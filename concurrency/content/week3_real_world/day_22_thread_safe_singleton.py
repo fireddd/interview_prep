@@ -282,7 +282,7 @@ def demo_metaclass_singleton():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 18: THREAD-SAFE SINGLETON")
+    print("  DAY 22: THREAD-SAFE SINGLETON")
     print("=" * 60 + "\n")
 
     demo_broken_singleton()

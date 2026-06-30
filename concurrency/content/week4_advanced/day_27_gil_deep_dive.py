@@ -373,7 +373,7 @@ def demo_reference_counting():
 
 if __name__ == "__main__":
     print("\n" + "=" * 65)
-    print("  DAY 22: GIL DEEP DIVE")
+    print("  DAY 27: GIL DEEP DIVE")
     print("=" * 65 + "\n")
 
     demo_bytecode_inspection()

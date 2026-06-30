@@ -558,7 +558,7 @@ def demo_election_comparison():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("DAY 48: LEADER ELECTION")
+    print("DAY 69: LEADER ELECTION")
     print("*" * 60)
     print()
 

@@ -23,10 +23,11 @@ This module benchmarks three key-value store designs:
    Keys and values live in contiguous ctypes arrays.  On collision the
    probe walks *adjacent* slots, staying inside the same cache line(s).
 
-3. **Cache-oblivious** -- sorted ctypes array with binary search.
+3. **Cache-friendly sequential** -- sorted ctypes array with binary search.
    Memory is contiguous (good), but binary search jumps to the middle,
    then a quarter, then an eighth -- touching cache lines that are far
-   apart until the search narrows.
+   apart until the search narrows. (Note: "cache-oblivious" is a specific
+   algorithmic concept referring to van Emde Boas layout; this is not that.)
 
 Expected results
 ~~~~~~~~~~~~~~~~
@@ -176,7 +177,7 @@ class LinearProbingMap:
 
 
 # ===================================================================
-# 3. Cache-Oblivious: Sorted Array with Binary Search (ctypes)
+# 3. Cache-Friendly Sequential: Sorted Array with Binary Search (ctypes)
 # ===================================================================
 class SortedArrayMap:
     """Sorted contiguous array using binary search for lookups."""
@@ -309,7 +310,7 @@ def main() -> None:
     stores = {
         "Chaining (naive) ": lambda: NaiveChainingMap(CAP),
         "LinearProbe (friendly)": lambda: LinearProbingMap(CAP),
-        "SortedArray (oblivious)": lambda: SortedArrayMap(CAP),
+        "SortedArray (sequential)": lambda: SortedArrayMap(CAP),
     }
 
     # Collect results: {name: {metric: ops/sec}}
@@ -417,7 +418,7 @@ def main() -> None:
    This makes collision resolution essentially free from a cache
    perspective, yielding the best lookup throughput.
 
-3. Sorted Array + Binary Search (cache-oblivious)
+3. Sorted Array + Binary Search (cache-friendly sequential)
    The data itself is contiguous (good for prefetch), but binary search
    touches indices at powers-of-two distances: n/2, n/4, n/8 ...
    Each jump likely lands on a different cache line until the search

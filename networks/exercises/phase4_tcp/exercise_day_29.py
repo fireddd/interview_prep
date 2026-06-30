@@ -161,14 +161,16 @@ def solution_1_simulate_nagle(write_sizes: list, mss: int) -> dict:
     for size in write_sizes:
         buffer += size
         if not has_unacked:
-            sends.append(buffer)
-            buffer = 0
-            has_unacked = False  # ACK arrives immediately
+            sends.append(min(buffer, mss))
+            buffer -= min(buffer, mss)
+            has_unacked = True
         else:
             while buffer >= mss:
                 sends.append(mss)
                 buffer -= mss
                 has_unacked = False
+        if has_unacked and buffer == 0:
+            has_unacked = False
     if buffer > 0:
         sends.append(buffer)
     n_w, n_s = len(write_sizes), len(sends)

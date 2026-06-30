@@ -534,7 +534,7 @@ def demo_exponential_backoff():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("DAY 47: DISTRIBUTED LOCKING")
+    print("DAY 68: DISTRIBUTED LOCKING")
     print("*" * 60)
     print()
 

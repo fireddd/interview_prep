@@ -328,7 +328,7 @@ def demo_concurrent_stress_test():
 
 if __name__ == "__main__":
     print("\n" + "=" * 60)
-    print("  DAY 19: THREAD-SAFE LRU CACHE")
+    print("  DAY 23: THREAD-SAFE LRU CACHE")
     print("=" * 60 + "\n")
 
     demo_basic_lru()

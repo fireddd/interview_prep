@@ -282,8 +282,9 @@ Q5: "HFT angle: per-core order books, lock-free queues between threads"
 A5: HFT systems assign market data processing to specific cores (CPU pinning).
     Each core maintains its own order book state — a per-CPU pattern. Inter-core
     communication uses lock-free SPSC (single-producer single-consumer) queues,
-    often implemented as ring buffers. The LMAX Disruptor pattern is essentially
-    a lock-free multi-reader ring buffer. Lock-free queues between the market
+    often implemented as ring buffers. The LMAX Disruptor pattern is a
+    pre-allocated ring buffer with sequence barriers (not a linked-list
+    queue like Michael-Scott). Lock-free queues between the market
     data thread and strategy thread minimize latency jitter.
 
 Q6: "What is the ABA problem?"
@@ -774,8 +775,10 @@ def demo_lockfree_queue():
       - Enqueue: CAS on tail.next (append) + CAS on tail (advance)
       - Dequeue: CAS on head (advance past sentinel)
 
-    This is THE standard lock-free MPMC queue algorithm. LMAX Disruptor
-    and Aeron use specialized variants of this for HFT.
+    This is THE standard lock-free MPMC queue algorithm. Note: the LMAX
+    Disruptor is a fundamentally different design -- a pre-allocated ring
+    buffer with sequence barriers, not a linked-list queue. Aeron uses
+    similar ring-buffer patterns for high-throughput messaging.
     """
     print("=" * 70)
     print("DEMO 5: Lock-Free Queue (Michael-Scott Style)")
@@ -968,7 +971,8 @@ def print_takeaways():
 
   6. HFT CONNECTION: Per-core data, SPSC lock-free queues, and
      memory reclamation are all critical in trading systems.
-     The LMAX Disruptor is essentially a lock-free ring buffer.
+     The LMAX Disruptor uses a pre-allocated ring buffer with
+     sequence barriers (distinct from linked-list queues).
 """)
 
 

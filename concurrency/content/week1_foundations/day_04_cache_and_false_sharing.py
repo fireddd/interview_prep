@@ -478,7 +478,7 @@ def demo_read_vs_write_sharing():
 if __name__ == "__main__":
     print()
     print("*" * 65)
-    print("  DAY 59: CPU CACHES, CACHE LINES, AND FALSE SHARING")
+    print("  DAY 4: CPU CACHES, CACHE LINES, AND FALSE SHARING")
     print("*" * 65)
     print()
 

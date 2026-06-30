@@ -455,7 +455,7 @@ def demo_priority_queue():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("DAY 50: DISTRIBUTED TASK QUEUE")
+    print("DAY 71: DISTRIBUTED TASK QUEUE")
     print("*" * 60)
     print()
 

@@ -340,7 +340,7 @@ def demo_performance_comparison():
 if __name__ == "__main__":
     print()
     print("*" * 70)
-    print("*  DAY 30 -- Review and Capstone Preparation                        *")
+    print("*  DAY 42 -- Review and Capstone Preparation                        *")
     print("*  Consolidating 4 weeks of Python concurrency                      *")
     print("*" * 70)
     print()

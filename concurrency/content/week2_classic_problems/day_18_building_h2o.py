@@ -250,7 +250,7 @@ def demo_stress_test():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("  DAY 58: BUILDING H2O (LeetCode 1117)")
+    print("  DAY 18: BUILDING H2O (LeetCode 1117)")
     print("*" * 60)
     print()
 

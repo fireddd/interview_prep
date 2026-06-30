@@ -98,7 +98,7 @@ SECTION 3: KERNEL BOOT PARAMETERS
     isolcpus=2-7 nohz_full=2-7 rcu_nocbs=2-7
     intel_idle.max_cstate=0 processor.max_cstate=0
     idle=poll nosoftlockup tsc=reliable
-    transparent_hugepage=never mce=off
+    transparent_hugepage=never
     skew_tick=1 nmi_watchdog=0
 
     PARAMETER BREAKDOWN:
@@ -170,7 +170,7 @@ SECTION 4: SYSCTL TUNINGS
     net.core.busy_poll = 50                  # Busy-poll for 50us
     net.core.busy_read = 50                  # Busy-read for 50us
     net.ipv4.tcp_fastopen = 3                # Enable TFO
-    net.ipv4.tcp_low_latency = 1             # Deprecated but set anyway
+
 
     # Disable THP (belt and suspenders with boot param)
     /sys/kernel/mm/transparent_hugepage/enabled = never

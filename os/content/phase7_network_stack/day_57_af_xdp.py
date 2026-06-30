@@ -557,14 +557,14 @@ def demo_4_architecture_comparison():
             "cpu_overhead": "Low (optional SQPOLL for busy-polling)",
             "nic_requirement": "Any NIC",
             "kernel_tools": True,
-            "zero_copy": False,
+            "zero_copy": True,
             "complexity": "Low-Medium",
             "best_for": "General async I/O, file + network combined",
             "drawbacks": [
                 "Still traverses full kernel network stack",
                 "Higher latency than true bypass",
                 "Feature set still evolving",
-                "Linux only (5.1+)",
+                "Linux only (5.1+, zero-copy send via IORING_OP_SEND_ZC since 6.0)",
             ],
         },
     }

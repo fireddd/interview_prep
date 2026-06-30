@@ -319,7 +319,7 @@ def demo_lock_vs_simplequeue():
 if __name__ == "__main__":
     print()
     print("*" * 60)
-    print("  DAY 44: ATOMIC PATTERNS AND SIMPLEQUEUE")
+    print("  DAY 62: ATOMIC PATTERNS AND SIMPLEQUEUE")
     print("*" * 60)
     print()
 
