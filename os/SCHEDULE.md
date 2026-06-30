@@ -82,6 +82,12 @@ them (file, network, memory, process), and reports overhead statistics.
 - "How would you use /proc/interrupts and /proc/softirqs to diagnose whether interrupt processing is causing latency on your trading application's pinned core?" — Quadeye (Day 6, 8)
 - "Explain process isolation mechanisms in Linux. How do separate address spaces, file descriptor tables, and signal handlers provide isolation, and where are the gaps?" — NK Securities (Day 3)
 - "How do Linux namespaces extend traditional process isolation? Compare PID namespace isolation with traditional fork() isolation for running multiple strategy instances." — WorldQuant (Day 8)
+- "Explain the boot process on Linux from BIOS/UEFI through kernel initialization. What role does systemd play and how would you troubleshoot a system that hangs during boot?" — SIG (Day 1, 7)
+- "Describe the x86-64 privilege ring model. What are the differences between Ring 0 and Ring 3, and how does the syscall instruction transition between them? What kernel data structures are involved?" — DE Shaw (Day 1-2)
+- "How would you monitor a fleet of production Linux servers for process health? Describe the key /proc entries and signals you would use to detect and recover from hung or zombie processes." — Point72 (Day 3, 8)
+- "Explain the VFS abstraction layer and how Linux treats 'everything as a file.' How does this design principle apply to /proc, /sys, and device files?" — Rubrik (Day 8)
+- "How does interrupt affinity (smp_affinity) interact with CPU isolation for a latency-sensitive process? Walk through setting up a core where no interrupts are delivered." — Akuna Capital (Day 6, 8)
+- "From first principles, explain why operating systems need protection rings. What would go wrong if all code ran in Ring 0? Design the minimal set of OS abstractions needed to safely multiplex hardware." — Five Rings Capital (Day 1-2)
 
 ---
 
@@ -136,6 +142,12 @@ algorithms. Visualize scheduling timelines with ASCII Gantt charts.
 - "How would you use perf sched timehist to identify exactly when and why your trading thread was descheduled? Walk through interpreting the output." — Quadeye (Day 13, 16)
 - "What is the cpuset cgroup controller? How does it differ from taskset for isolating a group of trading processes, and how would you set up a cpuset hierarchy for multiple strategies?" — NK Securities (Day 14)
 - "How do cgroup cpu controllers (cpu.max in cgroups v2) interact with real-time scheduling policies? Can you use both SCHED_FIFO and cgroup CPU limits simultaneously?" — WorldQuant (Day 12, 14)
+- "Explain the Linux process states (R, S, D, Z, T). What does it mean when a process is in uninterruptible sleep (D state) and how would you diagnose a system with many D-state processes?" — SIG (Day 9-10)
+- "Derive the optimal time quantum for Round Robin scheduling. How does CFS dynamically adjust its scheduling period based on the number of runnable tasks, and what kernel data structure maintains the ordering?" — DE Shaw (Day 10-11)
+- "How would you use cgroup CPU controllers to ensure your production monitoring agents don't steal CPU from critical applications? Compare cpu.weight vs cpu.max in cgroups v2." — Point72 (Day 14)
+- "How does the I/O scheduler interact with process scheduling? When a process issues a blocking read, walk through the state transitions and how the scheduler picks the next task." — Rubrik (Day 9, 13)
+- "Configure a system for minimum scheduling jitter on isolated cores: isolcpus, nohz_full, rcu_nocbs, disabling irqbalance, and setting SCHED_FIFO. What is the expected worst-case scheduling latency after all tuning?" — Akuna Capital (Day 12, 14, 16)
+- "Explain how the CFS red-black tree works from first principles. Why is O(log n) insertion important, how is vruntime calculated, and what happens when a sleeping task wakes up with a very stale vruntime?" — Five Rings Capital (Day 11)
 
 ---
 
@@ -203,6 +215,12 @@ Benchmark against system malloc.
 - "How does mmap with MAP_SHARED enable zero-copy IPC between a market data feed handler and multiple strategy processes? What synchronization is needed to avoid torn reads?" — Quantbox (Day 23)
 - "Design a shared memory segment using /dev/shm for passing order book snapshots between processes. How do you handle the producer-consumer synchronization without kernel involvement?" — NK Securities (Day 23, 26)
 - "Explain how memory cgroups v2 enforce memory limits. What happens when a cgroup hits its memory.max — does the OOM killer target individual processes or the entire cgroup?" — WorldQuant (Day 26)
+- "Walk through how Linux manages physical memory using the buddy allocator and slab allocator. When would you see memory fragmentation and how would you diagnose it using /proc/buddyinfo?" — SIG (Day 21)
+- "Describe the x86-64 four-level page table structure in detail: PGD, PUD, PMD, PTE. How many bits does each level use, and how does the kernel's direct mapping of physical memory (PAGE_OFFSET) avoid page walks for kernel addresses?" — DE Shaw (Day 18)
+- "How do you set up memory cgroups to isolate different applications and prevent one runaway process from causing OOM across the entire system? Describe the monitoring hooks you'd put in place." — Point72 (Day 26)
+- "Explain copy-on-write semantics in detail. How does the kernel implement COW at the page table level, and how do filesystem snapshots (like btrfs snapshots or LVM snapshots) use COW at the block layer?" — Rubrik (Day 20)
+- "Configure huge pages for a latency-sensitive application: reserve 1GB pages at boot via GRUB, verify allocation in /proc/meminfo, and use mmap with MAP_HUGETLB | MAP_POPULATE | MAP_LOCKED. What is the TLB coverage improvement?" — Akuna Capital (Day 22, 24)
+- "From first principles, explain why virtual memory exists. Walk through a complete page table walk on x86-64, including CR3 register, each level of translation, and the exact number of memory accesses required. How do TLBs make this tractable?" — Five Rings Capital (Day 17-19)
 
 ---
 
@@ -262,6 +280,12 @@ Measure L1/L2/L3 miss rates with perf counters via ctypes.
 - "Explain memory fences on x86: mfence, lfence, sfence. When would you need an explicit fence on x86 given its TSO memory model?" — Quantbox (Day 33)
 - "Walk through using perf record -e cache-misses to profile a trading application. How do you go from aggregate counters to identifying the exact struct field causing cache misses?" — Alphagrep (Day 34)
 - "How do you use perf c2c (cache-to-cache) to detect false sharing in a multi-threaded application? What does the 'HITM' column mean?" — NK Securities (Day 29, 34)
+- "Explain L1/L2/L3 cache hierarchy and how to use perf stat to measure cache hit rates. Given a program with poor cache performance, walk through your debugging process." — SIG (Day 27, 34)
+- "Describe directory-based cache coherence protocols and how they differ from snooping-based protocols like MESI. When does a system switch from snooping to directory-based coherence, and what are the latency implications?" — DE Shaw (Day 30)
+- "How would you set up continuous cache performance monitoring for production servers? What perf counters would you track over time, and what thresholds would trigger alerts?" — Point72 (Day 34)
+- "How does the page cache interact with the storage I/O path? Explain readahead heuristics and how Linux decides what pages to keep cached vs evict, and how this affects sequential vs random I/O patterns." — Rubrik (Day 27, 32)
+- "Design a struct layout for market data processing that avoids false sharing and maximizes L1 cache residency. How would you use __attribute__((aligned(64))) and hot/cold field separation for a struct accessed by both a reader and writer thread?" — Akuna Capital (Day 28-29)
+- "From first principles, explain why CPU caches exist and derive the key design parameters: line size, associativity, and capacity. What tradeoffs does a cache designer face between hit rate, access latency, and area?" — Five Rings Capital (Day 27-28)
 
 ---
 
@@ -321,6 +345,12 @@ slow path (contended, kernel-mediated) latency.
 - "Your pthread_mutex_lock shows bimodal latency: mostly <100ns but occasionally >10us. Explain the futex fast path vs slow path that causes this, and how you'd use /proc/lock_stat to measure contention." — Alphagrep (Day 37)
 - "Explain epoch-based reclamation for lock-free data structures. How does it compare to hazard pointers in terms of implementation complexity and memory reclamation latency?" — Quadeye (Day 41)
 - "How do per-CPU data structures avoid synchronization overhead entirely? Give an example of a per-CPU counter and explain why it doesn't need any atomic operations." — NK Securities (Day 41)
+- "Explain how pthread_mutex_lock works under the hood on Linux. What role does the futex syscall play, and when does the lock avoid entering the kernel entirely?" — SIG (Day 37)
+- "Describe the Linux kernel's RCU implementation in detail: how are grace periods detected, what is a quiescent state, and how does call_rcu() defer memory reclamation? What kernel data structures support this?" — DE Shaw (Day 39)
+- "How would you monitor lock contention in a production system? Compare /proc/lock_stat, perf lock, and eBPF-based approaches for identifying the most contended locks." — Point72 (Day 37, 42)
+- "Explain how copy-on-write and reference counting interact in a filesystem like btrfs. How does the kernel ensure consistency when multiple snapshots share the same data blocks?" — Rubrik (Day 35, 38)
+- "For a trading hot path, compare the latency of: (a) spinlock with backoff, (b) futex-based mutex, (c) lock-free CAS loop, (d) seqlock for read-heavy data. When is each appropriate and what are the worst-case latencies?" — Akuna Capital (Day 36-38, 41)
+- "Derive from first principles why you need memory barriers on modern CPUs. Starting from store buffers and invalidation queues, explain how reordering occurs and prove that a simple flag-based synchronization protocol breaks without barriers." — Five Rings Capital (Day 40)
 
 ---
 
@@ -376,6 +406,13 @@ file operations.
 - "Explain the overhead of a write() system call: user→kernel transition, VFS lookup, page cache insertion, and potential writeback scheduling. How does io_uring's submission queue eliminate repeated transitions?" — Alphagrep (Day 43, 47)
 - "What is the difference between POSIX AIO, libaio, and io_uring? Why did the Linux community need io_uring when libaio already existed?" — Alphagrep (Day 47)
 - "How do you use cgroup I/O controllers (io.latency, io.cost) to prevent background logging from interfering with your strategy's latency-sensitive I/O?" — WorldQuant (Day 44, 48)
+- "Walk through what happens when you call write() on a file: from the VFS layer through the filesystem to the block layer. When does data actually reach persistent storage?" — SIG (Day 43, 48)
+- "Describe the Linux block I/O multiqueue architecture (blk-mq). How do hardware dispatch queues map to software queues, and how does this improve I/O scalability on NVMe devices with multiple hardware queues?" — DE Shaw (Day 44)
+- "Design an I/O monitoring system that tracks per-application I/O latency distributions using /proc/diskstats and eBPF. How would you detect an I/O latency regression before it impacts production reliability?" — Point72 (Day 44, 48)
+- "Compare ext4, XFS, and btrfs for a backup storage system. How does journaling work in ext4 vs btrfs's copy-on-write model? What are the implications for snapshot performance and crash recovery?" — Rubrik (Day 48)
+- "How does a btrfs or ZFS snapshot work at the OS level? Explain the copy-on-write B-tree structure and how snapshots achieve O(1) creation time. What is the I/O overhead of maintaining multiple snapshots?" — Rubrik (Day 48)
+- "Design an I/O path for logging trades that adds zero latency to the hot path. Compare io_uring with pre-registered buffers, O_DIRECT with aligned writes, and a dedicated logging thread with a lock-free ring buffer." — Akuna Capital (Day 46-47)
+- "From first principles, explain why the VFS abstraction exists. How does the kernel route a read() call through the VFS to the specific filesystem, and what are the costs of this indirection?" — Five Rings Capital (Day 43)
 
 ---
 
@@ -437,6 +474,12 @@ and feeds parsed updates into a lock-free ring buffer for consumer threads.
 - "You observe variable latency in your multicast receiver. How would you use hardware timestamps (SO_TIMESTAMPING) to distinguish NIC queuing delay from kernel processing delay from application delay?" — Quadeye (Day 59)
 - "How do you use ethtool -S to diagnose NIC-level packet drops (rx_missed_errors, rx_fifo_errors)? What do these counters mean and how do you fix the underlying issue?" — NK Securities (Day 60)
 - "In a distributed trading system with components on multiple servers, how do you ensure time synchronization using PTP (IEEE 1588) and what OS-level configuration (ptp4l, phc2sys) is required?" — WorldQuant (Day 59)
+- "Explain how TCP connection establishment works from the kernel's perspective: the SYN queue, accept queue, and what happens when the backlog is full. How would you diagnose SYN floods or connection drops?" — SIG (Day 52)
+- "Describe the Linux kernel's sk_buff data structure. How does it avoid copying packet data as it moves through the network stack layers, and what is the overhead of sk_buff allocation and deallocation?" — DE Shaw (Day 51)
+- "How would you design network monitoring for a distributed application? Compare tcpdump, ss, /proc/net/tcp, and eBPF-based approaches for tracking connection health, latency, and retransmissions." — Point72 (Day 52, 60)
+- "Explain how NFS and iSCSI implement distributed storage at the OS level. What are the kernel-level differences between local block I/O and network-attached storage, and how do they affect I/O scheduling?" — Rubrik (Day 51, 53)
+- "Compare the latency of receiving a UDP packet via: standard recv() with interrupt-driven NAPI, busy-polling with SO_BUSY_POLL, AF_XDP, and DPDK. What are the kernel interactions at each level?" — Akuna Capital (Day 51, 56-57)
+- "From first principles, trace the complete journey of a network packet from the NIC's PHY layer through DMA, the driver, the kernel network stack, to the application's socket buffer. At each stage, explain what data structures are involved and where copies occur." — Five Rings Capital (Day 51, 56)
 
 ---
 
@@ -498,6 +541,12 @@ from this phase.
 - "How do you measure cross-NUMA memory access latency using Intel Memory Latency Checker or a custom pointer-chasing benchmark? What latency difference do you expect between local and remote NUMA nodes?" — Quadeye (Day 63)
 - "Design process isolation for running multiple trading strategies on a single server: dedicated cores, memory cgroups, cpusets, and network namespace separation. How do you prevent one strategy from impacting another's latency?" — NK Securities (Day 62, 68)
 - "How do you use cgroups v2 to allocate CPU, memory, and I/O bandwidth across multiple trading strategies on a shared server? Explain the unified hierarchy and how cpu.max, memory.max, and io.latency work together." — WorldQuant (Day 68)
+- "You're given a new Linux server for a trading application. Walk through your system tuning checklist from BIOS settings through kernel parameters to application-level configuration." — SIG (Day 68)
+- "Explain how the Linux kernel's timer subsystem works: the timer wheel, hrtimers, and how timer interrupts interact with isolated cores running nohz_full. What is the minimum achievable timer resolution?" — DE Shaw (Day 62, 67)
+- "Design an observability stack for monitoring tail latency in production trading infrastructure. How do you collect and aggregate p99/p999 latency metrics across hundreds of servers without adding measurement overhead?" — Point72 (Day 61, 68)
+- "How would you tune an NVMe storage system for maximum IOPS with deterministic latency? Cover I/O scheduler selection (none vs mq-deadline), queue depth tuning, and interrupt affinity for NVMe queues." — Rubrik (Day 68)
+- "Design a complete low-latency system setup: BIOS (disable C-states, HT, turbo boost), GRUB (isolcpus, nohz_full, rcu_nocbs), sysctl (vm.swappiness=0, transparent_hugepage=never), NIC (interrupt coalescing, RSS), and core assignment with NUMA awareness." — Akuna Capital (Day 62-64, 68)
+- "From first principles, analyze all sources of non-determinism in a Linux system that could cause latency jitter: timer interrupts, scheduling, TLB flushes, cache invalidation, NUMA effects, SMIs. For each source, explain the mechanism and the mitigation." — Five Rings Capital (Day 61-62, 67-68)
 
 ---
 
@@ -547,6 +596,12 @@ where time is being spent in the kernel for a target process.
 - "How do Linux capabilities and seccomp-bpf provide fine-grained security isolation for trading containers? What capabilities does a typical trading application actually need (CAP_NET_RAW, CAP_SYS_NICE, CAP_IPC_LOCK)?" — WorldQuant (Day 74)
 - "Compare namespace-based isolation (containers) vs VM-based isolation (KVM) for running trading strategies. What are the latency and performance overheads of each?" — NK Securities (Day 69, 74)
 - "How do you use ftrace to trace kernel function call graphs for your trading application? Walk through setting up function_graph tracer with per-CPU filtering to avoid overhead on non-isolated cores." — Quadeye (Day 70)
+- "Explain how Linux containers use namespaces and cgroups for isolation. What are the six namespace types and what does each isolate? How do you verify isolation is effective?" — SIG (Day 72, 74)
+- "Describe the eBPF verifier: what checks does it perform, what programs does it reject, and how does it guarantee that eBPF programs are safe to run in kernel context? What are the implications for expressiveness?" — DE Shaw (Day 70)
+- "Design a container orchestration scheme for deploying trading applications with guaranteed resource isolation. How do you prevent noisy-neighbor problems using Kubernetes resource limits, CPU pinning, and NUMA-aware scheduling?" — Point72 (Day 72, 74)
+- "How would you use eBPF to trace file system operations and identify I/O bottlenecks in a distributed storage system? Compare BCC tools (biolatency, ext4slower) with custom eBPF programs." — Rubrik (Day 70)
+- "How do you use eBPF to measure scheduling latency on isolated cores without adding overhead to the hot path? Design an eBPF program that attaches to sched_switch and reports wakeup-to-running latency for specific PIDs." — Akuna Capital (Day 70)
+- "From first principles, explain the design tradeoffs between a monolithic kernel (Linux), a microkernel (L4/seL4), and a unikernel (MirageOS). How do these architectures differ in syscall overhead, IPC cost, and security isolation?" — Five Rings Capital (Day 69)
 
 ---
 
@@ -799,6 +854,77 @@ companion networks repo where relevant.
 6. "Explain how memory cgroups v2 enforce limits. What happens when a cgroup hits memory.max — does the OOM killer target individual processes or the entire cgroup?" (Phase 3 Day 26)
 7. "How do Linux namespaces extend traditional process isolation? Compare PID namespace isolation with traditional fork() for running multiple strategy instances." (Phase 1 Day 8)
 8. "In a distributed trading system with components on multiple servers, how do you ensure time synchronization using PTP (IEEE 1588)?" (Phase 7 Day 59)
+
+### SIG (Susquehanna International Group)
+
+**Linux Fundamentals / Practical Systems Knowledge**
+1. "Explain the boot process on Linux from BIOS/UEFI through kernel initialization to systemd. How would you troubleshoot a server that hangs during early boot?" (Phase 1 Day 7)
+2. "Walk through what happens when you call write() on a file descriptor, from VFS through the filesystem to the block layer." (Phase 6 Day 43, 48)
+3. "Explain the Linux process states (R, S, D, Z, T). What causes a process to enter uninterruptible sleep (D state) and how do you diagnose a system with many D-state processes?" (Phase 2 Day 9)
+4. "How does pthread_mutex_lock work under the hood? When does it avoid the kernel and when does it enter the futex slow path?" (Phase 5 Day 37)
+5. "Walk through how the buddy allocator and slab allocator manage physical memory. How do you diagnose fragmentation using /proc/buddyinfo?" (Phase 3 Day 21)
+6. "Explain TCP connection establishment from the kernel's perspective: SYN queue, accept queue, and backlog management. How do you diagnose connection drops?" (Phase 7 Day 52)
+7. "How do Linux containers use namespaces and cgroups for isolation? What are the six namespace types and what does each isolate?" (Phase 9 Day 72, 74)
+
+### DE Shaw
+
+**Advanced OS Internals / Kernel Data Structures**
+1. "Describe the x86-64 four-level page table structure in detail: PGD, PUD, PMD, PTE. How does the kernel's direct mapping (PAGE_OFFSET) avoid page walks for kernel addresses?" (Phase 3 Day 18)
+2. "Describe the Linux kernel's RCU implementation: grace period detection, quiescent states, and call_rcu() deferred reclamation. What kernel data structures support this?" (Phase 5 Day 39)
+3. "Derive the optimal time quantum for Round Robin scheduling. How does CFS dynamically adjust its scheduling period based on the number of runnable tasks?" (Phase 2 Day 10-11)
+4. "Describe directory-based cache coherence protocols and how they differ from snooping-based MESI. At what core count does a system switch between them?" (Phase 4 Day 30)
+5. "Describe the Linux block I/O multiqueue architecture (blk-mq). How do hardware dispatch queues map to software queues for NVMe devices?" (Phase 6 Day 44)
+6. "Describe the sk_buff data structure in the Linux network stack. How does it avoid copying packet data across protocol layers?" (Phase 7 Day 51)
+7. "Explain the eBPF verifier: what checks does it perform and how does it guarantee that eBPF programs are safe to run in kernel context?" (Phase 9 Day 70)
+8. "Explain how the Linux kernel's timer subsystem works: timer wheel, hrtimers, and their interaction with nohz_full on isolated cores." (Phase 8 Day 62, 67)
+
+### Point72
+
+**Infrastructure Reliability / Monitoring / Observability**
+1. "How would you monitor a fleet of production Linux servers for process health? Describe the key /proc entries and signals for detecting hung or zombie processes." (Phase 1 Day 3, 8)
+2. "How would you use cgroup CPU controllers to ensure monitoring agents don't steal CPU from critical applications? Compare cpu.weight vs cpu.max in cgroups v2." (Phase 2 Day 14)
+3. "How do you set up memory cgroups to isolate applications and prevent cascade OOM across the system? Describe the monitoring hooks you'd put in place." (Phase 3 Day 26)
+4. "How would you set up continuous cache performance monitoring using perf counters? What thresholds would trigger alerts for degraded performance?" (Phase 4 Day 34)
+5. "How would you monitor lock contention in production? Compare /proc/lock_stat, perf lock, and eBPF-based approaches for identifying bottlenecks." (Phase 5 Day 37, 42)
+6. "Design an I/O monitoring system that tracks per-application I/O latency using /proc/diskstats and eBPF to detect regressions before they impact production." (Phase 6 Day 44, 48)
+7. "Design an observability stack for monitoring tail latency across hundreds of servers without adding measurement overhead to the applications being monitored." (Phase 8 Day 61, 68)
+8. "Design a container orchestration scheme with guaranteed resource isolation. How do you prevent noisy-neighbor problems using CPU pinning, memory limits, and NUMA-aware scheduling?" (Phase 9 Day 72, 74)
+
+### Rubrik
+
+**File Systems / Storage Stack / Snapshots / Copy-on-Write**
+1. "Explain the VFS abstraction layer and how Linux treats 'everything as a file.' How does this apply to /proc, /sys, and device nodes?" (Phase 1 Day 8)
+2. "Explain copy-on-write semantics in detail: kernel implementation at the page table level and filesystem-level COW in btrfs/LVM snapshots." (Phase 3 Day 20)
+3. "Compare ext4, XFS, and btrfs for a backup storage system. How does ext4 journaling differ from btrfs's copy-on-write model? What are the implications for snapshots and crash recovery?" (Phase 6 Day 48)
+4. "How does a btrfs or ZFS snapshot work at the OS level? Explain the COW B-tree structure and why snapshots achieve O(1) creation time. What is the I/O overhead of maintaining multiple snapshots?" (Phase 6 Day 48)
+5. "How does the page cache interact with the storage I/O path? Explain readahead heuristics and eviction policies for sequential vs random workloads." (Phase 4 Day 27, 32)
+6. "How does the I/O scheduler interact with process scheduling? Walk through the state transitions when a process issues a blocking read." (Phase 2 Day 9, 13)
+7. "Explain how copy-on-write and reference counting interact in btrfs. How does the kernel ensure consistency when multiple snapshots share the same data blocks?" (Phase 5 Day 35, 38)
+8. "How would you use eBPF to trace filesystem operations and identify I/O bottlenecks? Compare BCC tools (biolatency, ext4slower) with custom eBPF programs." (Phase 9 Day 70)
+
+### Akuna Capital
+
+**CPU Isolation / NUMA / Low-Latency OS Tuning**
+1. "How does interrupt affinity (smp_affinity) interact with CPU isolation? Walk through setting up a core where no interrupts are delivered." (Phase 1 Day 6, 8)
+2. "Configure a system for minimum scheduling jitter: isolcpus, nohz_full, rcu_nocbs, SCHED_FIFO. What is the achievable worst-case scheduling latency after all tuning?" (Phase 2 Day 12, 14, 16)
+3. "Configure huge pages for a latency-sensitive application: 1GB pages at boot, mmap with MAP_HUGETLB | MAP_POPULATE | MAP_LOCKED. What is the TLB coverage improvement over 4KB pages?" (Phase 3 Day 22, 24)
+4. "Design a struct layout for market data that avoids false sharing and maximizes L1 cache residency using aligned attributes and hot/cold field separation." (Phase 4 Day 28-29)
+5. "Compare the latency of spinlock with backoff, futex-based mutex, lock-free CAS loop, and seqlock for read-heavy data. When is each appropriate and what are the worst-case latencies?" (Phase 5 Day 36-38, 41)
+6. "Design an I/O path for trade logging that adds zero latency to the hot path using io_uring with pre-registered buffers and a dedicated logging core." (Phase 6 Day 46-47)
+7. "Compare UDP receive latency via standard recv(), busy-polling (SO_BUSY_POLL), AF_XDP, and DPDK. What are the kernel interactions at each level?" (Phase 7 Day 51, 56-57)
+8. "Design a complete low-latency system: BIOS (C-states, HT, turbo boost), GRUB (isolcpus, nohz_full, rcu_nocbs), sysctl, NIC tuning, core assignment with NUMA awareness. Prioritize mitigations by latency impact." (Phase 8 Day 62-64, 68)
+
+### Five Rings Capital
+
+**Deep Fundamentals / First-Principles Reasoning**
+1. "From first principles, explain why operating systems need protection rings. What would go wrong if all code ran in Ring 0? Design the minimal set of OS abstractions needed to safely multiplex hardware." (Phase 1 Day 1-2)
+2. "Explain how the CFS red-black tree works from first principles: O(log n) insertion, vruntime calculation, and behavior when a sleeping task wakes up with a stale vruntime." (Phase 2 Day 11)
+3. "From first principles, explain why virtual memory exists. Walk through a complete x86-64 page table walk including CR3, each translation level, and the exact memory access count. How do TLBs make this tractable?" (Phase 3 Day 17-19)
+4. "From first principles, explain why CPU caches exist and derive the key design parameters: line size, associativity, and capacity. What tradeoffs does a cache designer face between hit rate, access latency, and area?" (Phase 4 Day 27-28)
+5. "Derive from first principles why memory barriers are needed on modern CPUs. Starting from store buffers and invalidation queues, prove that a simple flag-based protocol breaks without barriers." (Phase 5 Day 40)
+6. "From first principles, explain why the VFS abstraction exists. How does the kernel route a read() call to the filesystem, and what are the costs of this indirection?" (Phase 6 Day 43)
+7. "Trace the complete journey of a network packet from NIC PHY layer through DMA, driver, kernel stack, to application. At each stage, explain the data structures and where copies occur." (Phase 7 Day 51, 56)
+8. "From first principles, analyze all sources of non-determinism in Linux: timer interrupts, scheduling, TLB flushes, cache invalidation, NUMA effects, SMIs. For each, explain the mechanism and mitigation." (Phase 8 Day 61-62, 67-68)
 
 ### Common Across All Firms
 

@@ -48,6 +48,11 @@
 - "Two threads increment adjacent fields in a struct. Throughput drops 10x compared to incrementing fields in separate cache lines. Explain why and fix it without changing the algorithm." — Quadeye (Day 4)
 - "Compare pipes, Unix domain sockets, and shared memory for IPC between a market data receiver process and a strategy process. What are the latency characteristics of each?" — NK Securities (Day 1)
 - "You're designing a system where 200 workers process independent tasks but must report progress to a coordinator. What concurrency primitive minimizes coordinator bottleneck?" — WorldQuant (Day 7)
+- "Explain the difference between a mutex and a semaphore. When would you choose one over the other in a producer-consumer system?" — SIG (Day 5, 8)
+- "From first principles, derive all four Coffman conditions for deadlock. Prove that removing any single condition prevents deadlock, and explain which condition is cheapest to break in practice." — Five Rings Capital (Day 9)
+- "You're building a low-latency order entry system. Compare a spin lock vs a mutex for protecting a shared order queue accessed by two threads. At what contention level does spinning become wasteful?" — Akuna Capital (Day 5)
+- "Prove that a test-and-set lock is starvation-possible. What additional mechanism do you need to guarantee bounded waiting?" — DE Shaw (Day 5)
+- "Your concurrent system has 50 worker threads. How would you instrument it to detect when threads are spending more time waiting on locks than doing useful work?" — Point72 (Day 5-7)
 
 ## Phase 2: Classic Problems (Days 11-18)
 
@@ -85,6 +90,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Implement a thread-safe bounded queue using only CAS operations (no locks). How does your approach handle the case where the queue is full?" — Quantbox (Day 11)
 - "You have a producer process and three consumer processes communicating via shared memory. How do you signal consumers that new data is available without using busy-waiting?" — NK Securities (Day 11)
 - "Design a task scheduling system where tasks have priorities and dependencies. How do you ensure high-priority tasks aren't starved by long-running low-priority ones?" — WorldQuant (Day 14)
+- "Implement a producer-consumer pattern using only condition variables. Walk through the signaling protocol step by step — what happens if you signal before the consumer waits?" — SIG (Day 11)
+- "Prove that the resource hierarchy solution to dining philosophers is deadlock-free. What is the maximum parallelism — how many philosophers can eat simultaneously for N philosophers?" — DE Shaw (Day 13)
+- "Three threads must coordinate to print 'ABC' repeatedly (thread 1 prints A, thread 2 prints B, thread 3 prints C). Design a solution and prove it cannot deadlock or livelock." — Five Rings Capital (Day 14-15)
+- "Design a bounded queue for a trading system where the producer (market data feed) must never block. What happens when the queue is full — do you drop the oldest or newest update, and why?" — Akuna Capital (Day 11)
+- "You have a 5-stage data pipeline where each stage has different throughput. How do you monitor queue depths between stages to detect bottlenecks before they cause data loss?" — Point72 (Day 11)
 
 ## Phase 3: Real-World Patterns (Days 19-26)
 
@@ -124,6 +134,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Design a concurrent hash map that minimizes false sharing between threads operating on different keys. How do you choose the number of shards and the shard-to-cacheline mapping?" — Quadeye (Day 23)
 - "Design a concurrent logging system where multiple processes (not threads) write to a shared log file. How do you prevent interleaved writes without a global lock?" — NK Securities (Day 25)
 - "Implement a distributed rate limiter that works across multiple Python processes on the same machine. How do you handle clock skew between processes?" — WorldQuant (Day 21)
+- "Design a task orchestration system that retries failed tasks with exponential backoff while maintaining a global concurrency limit. How do you monitor retry storms?" — Point72 (Day 19-21)
+- "You're building a concurrent backup system that must snapshot a set of files atomically while the application continues writing. How do you ensure snapshot consistency without stopping the application?" — Rubrik (Day 22-23)
+- "Implement a thread pool that supports task priorities. How do you prevent low-priority task starvation?" — SIG (Day 19)
+- "Design a thread-safe LRU cache and analyze its throughput under contention. At what read/write ratio does a single lock become the bottleneck? Derive the crossover point." — Five Rings Capital (Day 23)
+- "Implement a thread pool where worker wake-up latency is minimized. Compare eventfd, futex, and pipe-based signaling for waking idle workers in a trading system." — Akuna Capital (Day 19)
 
 ## Phase 4: Advanced Concurrency (Days 27-35)
 
@@ -166,6 +181,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Your multithreaded application shows 400% CPU usage but only 1.5x throughput compared to single-threaded. Cache miss counters are high. Diagnose the likely cause and propose a fix involving data layout." — Quadeye (Day 29)
 - "Compare fork() vs spawn() for creating worker processes in Python. Your main process has open database connections and a thread pool — what happens to them after fork()?" — NK Securities (Day 28)
 - "Design a task orchestration system where async I/O tasks feed into CPU-bound processing stages. How do you prevent the async event loop from being blocked by slow synchronous code?" — WorldQuant (Day 31)
+- "Your Python trading system processes market data on 8 cores. The GIL limits throughput. Compare releasing the GIL in a C extension vs using shared memory between processes. What are the latency implications of each?" — Akuna Capital (Day 27-28)
+- "Formally define linearizability vs sequential consistency. Give an execution trace that is sequentially consistent but not linearizable." — DE Shaw (Day 33)
+- "Given a program with N threads and M locks, derive the upper bound on the number of possible lock orderings. How does this inform practical deadlock prevention strategies?" — Five Rings Capital (Day 32)
+- "Explain Python's GIL with a diagram showing how threads alternate execution. What happens to I/O-bound threads vs CPU-bound threads under the GIL's check interval?" — SIG (Day 27)
+- "You have a backup system that must detect deadlocks between concurrent backup jobs competing for shared resources (tape drives, network bandwidth). Design an automated deadlock detection and recovery mechanism." — Rubrik (Day 32)
 
 ## Phase 5: Systems & Performance (Days 36-42)
 
@@ -208,6 +228,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Your 16-core system has 2 NUMA nodes. Threads on node 0 access data allocated on node 1, causing 3x latency. How do you restructure your concurrent application for NUMA awareness?" — Quadeye (Day 39)
 - "Design an IPC mechanism using shared memory and futexes for low-latency communication between a C++ market data handler and a Python strategy engine. What's your synchronization protocol?" — NK Securities (Day 38-39)
 - "You have a distributed pipeline processing financial data across 50 machines. How do you implement end-to-end backpressure so upstream producers slow down when any downstream consumer is overwhelmed?" — WorldQuant (Day 36)
+- "Design a spin-wait strategy for a trading system: pure spin, spin-then-yield, or spin-then-park. How do you tune the spin count based on expected wait time and CPU topology?" — Akuna Capital (Day 39)
+- "Your concurrent pipeline has p50=100us but p99=50ms. Design a monitoring system that tracks per-stage latency contributions and identifies which stage causes tail latency spikes in real-time." — Point72 (Day 39-41)
+- "Design a parallel merge sort that achieves O(n log n / p) work with p processors. What is the optimal task granularity before switching to sequential sort, and how do you minimize synchronization overhead?" — DE Shaw (Day 38-39)
+- "Derive Amdahl's law from first principles. Your profiling shows 5% of execution is serial. With 64 cores, what is the theoretical maximum speedup? Now factor in synchronization overhead — how does the real curve differ?" — Five Rings Capital (Day 39)
+- "You're designing a parallel deduplication engine for backup data. Multiple threads scan data blocks concurrently and must check/update a shared hash index. How do you partition work to minimize lock contention?" — Rubrik (Day 38-41)
 
 ## Phase 6: Async (Days 43-51)
 
@@ -244,6 +269,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Implement an async bounded queue using only asyncio primitives (no threading locks). How does the async version's fairness differ from a threaded bounded queue?" — Quantbox (Day 47)
 - "Compare epoll, kqueue, and io_uring for building a high-performance async I/O layer. What are the syscall overhead differences and when does each win?" — NK Securities (Day 50)
 - "Design an async task orchestration system that executes a DAG of 1000 tasks with dependencies, rate limits per task type, and automatic retries with exponential backoff." — WorldQuant (Day 45-48)
+- "Design an async data pipeline that ingests from 10 sources, each with different reliability characteristics. How do you implement per-source circuit breakers and health monitoring without blocking the event loop?" — Point72 (Day 48-49)
+- "Prove that a coroutine scheduler using cooperative multitasking cannot deadlock in the traditional sense. What analogous liveness failure can occur, and how do you detect it?" — DE Shaw (Day 43-44)
+- "You have a synchronous library that blocks for 100ms per call. You need to call it from an async application. Walk through three approaches to integrate it and their trade-offs." — SIG (Day 44)
+- "Explain from first principles how `asyncio.Lock` works without OS threads. What guarantees does it provide that a `threading.Lock` does not, and vice versa?" — Five Rings Capital (Day 47)
+- "Design an async system that coordinates backup streams across multiple storage targets. If one target becomes slow, how do you implement timeout-based failover without cancelling successful writes?" — Rubrik (Day 49)
 
 ## Phase 7: Multiprocessing (Days 52-57)
 
@@ -274,6 +304,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Your multiprocessing workers are allocated across NUMA nodes. Data allocated by the main process is on node 0, but workers on node 1 access it frequently. How do you fix the cross-node memory access penalty?" — Quadeye (Day 52)
 - "Design a shared memory region that allows a producer process to publish market data snapshots and 10 consumer processes to read them lock-free. How do you handle readers that fall behind?" — NK Securities (Day 55)
 - "Implement a distributed MapReduce that handles worker failures by reassigning tasks. How do you detect a dead worker vs a slow worker, and what's your stragglers strategy?" — WorldQuant (Day 57)
+- "You're implementing a parallel restore operation that reads backup chunks from multiple sources and writes them to disk in order. How do you coordinate out-of-order chunk arrival with sequential disk writes?" — Rubrik (Day 54-55)
+- "Design a parallel algorithm for matrix multiplication using shared memory between processes. How do you partition the matrices to minimize IPC overhead while maximizing cache locality?" — DE Shaw (Day 55-57)
+- "Your multiprocessing pipeline has 4 stages. How do you instrument inter-process queues to detect backpressure and automatically scale the number of workers per stage?" — Point72 (Day 54)
+- "Your trading system uses multiprocessing to bypass the GIL. Compare the latency of `multiprocessing.Queue` vs a shared memory ring buffer for passing 64-byte market data updates between processes." — Akuna Capital (Day 53-55)
+- "Explain the trade-offs between `fork()` and `spawn()` start methods for multiprocessing. Write a scenario where `fork()` causes a subtle bug in a program using threading and database connections." — SIG (Day 52)
 
 ## Phase 8: Lock-Free (Days 58-64)
 
@@ -318,6 +353,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Design a concurrent hash map where readers never block and writers use fine-grained CAS. How do you handle table resizing without stopping readers?" — Quadeye (Day 63)
 - "Compare striped locking, lock-free CAS, and RCU for a concurrent data structure with 99% reads and 1% writes. Which gives the best throughput and why?" — Alphagrep (Day 63)
 - "You need to share a lock-free queue between two processes via shared memory. What additional challenges arise compared to sharing it between threads in the same address space?" — NK Securities (Day 64)
+- "Implement a lock-free SPSC queue optimized for a single producer (market data feed) and single consumer (strategy engine). What memory ordering is minimally required and why?" — Akuna Capital (Day 64)
+- "Prove that the Michael-Scott lock-free queue is linearizable. Identify the linearization points for enqueue and dequeue operations." — DE Shaw (Day 61)
+- "Explain why acquire/release ordering is sufficient for a SPSC ring buffer but not for an MPMC queue. Derive the minimum ordering constraints for MPMC from first principles." — Five Rings Capital (Day 58, 64)
+- "Design a concurrent data structure for tracking which data blocks have been backed up. It must support concurrent mark, unmark, and iteration. Compare a lock-free bitmap vs a concurrent skip list." — Rubrik (Day 63)
+- "Explain CAS (compare-and-swap) to someone who has never seen it. Then implement an atomic counter using CAS and demonstrate why naive increment is not thread-safe." — SIG (Day 59, 62)
 
 ## Phase 9: Distributed (Days 65-73)
 
@@ -359,6 +399,11 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 - "Implement a low-latency IPC protocol using Unix domain sockets with zero-copy message passing. How does this compare to shared memory for messages under 4KB?" — NK Securities (Day 67)
 - "Design a distributed rate limiter that enforces a global rate limit of 10,000 requests/second across 50 service instances. How do you handle network partitions between instances?" — WorldQuant (Day 65-66)
 - "Implement an event-driven architecture where events from multiple sources must be processed in causal order across distributed consumers. How do you handle out-of-order delivery?" — WorldQuant (Day 72)
+- "Implement a distributed locking service for coordinating backup jobs across a cluster. Compare a Raft-based lock vs a lease-based lock with heartbeats. What happens during a network partition?" — Rubrik (Day 68-69)
+- "Compare Raft and Paxos for distributed consensus. Under what network conditions does Raft's leader-based approach outperform multi-Paxos, and when does it become a bottleneck?" — DE Shaw (Day 69)
+- "Design a distributed data pipeline with exactly-once processing semantics. How do you handle duplicate detection across pipeline restarts and worker failures?" — Point72 (Day 66, 71)
+- "A distributed system has N nodes. Prove that any consensus protocol requires at least N/2 + 1 nodes to agree for safety. What happens if you relax this to N/3 + 1?" — Five Rings Capital (Day 65-66)
+- "Explain the CAP theorem with a concrete example. You're designing a distributed cache for a trading system — walk through the trade-offs of choosing CP vs AP." — SIG (Day 65-66)
 
 ## Phase 10: Interview Prep (Day 74)
 
@@ -540,6 +585,75 @@ Use these to practice after completing the relevant phase.
 6. "Design an async task orchestration system that executes a DAG of 1000 tasks with dependencies, rate limits per task type, and automatic retries with exponential backoff." (Phase 6 Day 45-48)
 7. "Design a distributed rate limiter that enforces a global rate limit of 10,000 requests/second across 50 service instances. How do you handle network partitions between instances?" (Phase 9 Day 65-66)
 8. "Implement an event-driven architecture where events from multiple sources must be processed in causal order across distributed consumers. How do you handle out-of-order delivery?" (Phase 9 Day 72)
+
+### SIG (Susquehanna International Group)
+
+**Concurrency Fundamentals (education-focused)**
+1. "Explain the difference between a mutex and a semaphore. When would you choose one over the other in a producer-consumer system?" (Phase 1 Day 5, 8)
+2. "Implement a producer-consumer pattern using only condition variables. Walk through the signaling protocol step by step." (Phase 2 Day 11)
+3. "Implement a thread pool that supports task priorities. How do you prevent low-priority task starvation?" (Phase 3 Day 19)
+4. "Explain Python's GIL with a diagram showing how threads alternate execution. What happens to I/O-bound vs CPU-bound threads?" (Phase 4 Day 27)
+5. "You have a synchronous library that blocks for 100ms per call. Walk through three approaches to use it from an async application." (Phase 6 Day 44)
+6. "Explain the trade-offs between fork() and spawn() start methods. Show a scenario where fork() causes a subtle bug with threading and database connections." (Phase 7 Day 52)
+7. "Explain CAS to someone who has never seen it. Then implement an atomic counter using CAS and demonstrate why naive increment is not thread-safe." (Phase 8 Day 59, 62)
+8. "Explain the CAP theorem with a concrete example for a distributed trading system cache. Walk through CP vs AP trade-offs." (Phase 9 Day 65-66)
+
+### DE Shaw
+
+**Advanced Concurrency Theory**
+1. "Prove that a test-and-set lock is starvation-possible. What additional mechanism do you need to guarantee bounded waiting?" (Phase 1 Day 5)
+2. "Prove that the resource hierarchy solution to dining philosophers is deadlock-free. What is the maximum parallelism for N philosophers?" (Phase 2 Day 13)
+3. "Formally define linearizability vs sequential consistency. Give an execution trace that is sequentially consistent but not linearizable." (Phase 4 Day 33)
+4. "Design a parallel merge sort that achieves O(n log n / p) work with p processors. What is the optimal task granularity before switching to sequential sort?" (Phase 5 Day 38-39)
+5. "Prove that a coroutine scheduler using cooperative multitasking cannot deadlock in the traditional sense. What analogous liveness failure can occur?" (Phase 6 Day 43-44)
+6. "Design a parallel algorithm for matrix multiplication using shared memory between processes. How do you partition for cache locality?" (Phase 7 Day 55-57)
+7. "Prove that the Michael-Scott lock-free queue is linearizable. Identify the linearization points for enqueue and dequeue." (Phase 8 Day 61)
+8. "Compare Raft and Paxos for distributed consensus. Under what network conditions does Raft's leader-based approach become a bottleneck?" (Phase 9 Day 69)
+
+### Point72
+
+**Concurrent Data Pipelines & Monitoring**
+1. "How would you instrument a concurrent system with 50 threads to detect when threads spend more time waiting on locks than doing useful work?" (Phase 1 Day 5-7)
+2. "You have a 5-stage data pipeline where each stage has different throughput. How do you monitor queue depths between stages to detect bottlenecks before data loss?" (Phase 2 Day 11)
+3. "Design a task orchestration system that retries failed tasks with exponential backoff while maintaining a global concurrency limit. How do you monitor retry storms?" (Phase 3 Day 19-21)
+4. "Your concurrent pipeline has p50=100us but p99=50ms. Design a monitoring system that tracks per-stage latency contributions and identifies tail latency causes in real-time." (Phase 5 Day 39-41)
+5. "Design an async data pipeline ingesting from 10 sources with different reliability characteristics. How do you implement per-source circuit breakers without blocking the event loop?" (Phase 6 Day 48-49)
+6. "Your multiprocessing pipeline has 4 stages. How do you instrument inter-process queues to detect backpressure and automatically scale workers per stage?" (Phase 7 Day 54)
+7. "Design a distributed data pipeline with exactly-once processing semantics. How do you handle duplicate detection across pipeline restarts and worker failures?" (Phase 9 Day 66, 71)
+
+### Rubrik
+
+**Distributed Locking & Concurrent Backup/Restore**
+1. "Design a concurrent backup system that must snapshot a set of files atomically while the application continues writing. How do you ensure snapshot consistency?" (Phase 3 Day 22-23)
+2. "Design automated deadlock detection and recovery for concurrent backup jobs competing for shared resources (tape drives, network bandwidth)." (Phase 4 Day 32)
+3. "Design a parallel deduplication engine for backup data where multiple threads check/update a shared hash index. How do you partition work to minimize lock contention?" (Phase 5 Day 38-41)
+4. "Design an async system that coordinates backup streams across multiple storage targets. How do you implement timeout-based failover without cancelling successful writes?" (Phase 6 Day 49)
+5. "Implement a parallel restore operation that reads backup chunks from multiple sources and writes them to disk in order. How do you coordinate out-of-order chunk arrival?" (Phase 7 Day 54-55)
+6. "Design a concurrent data structure for tracking which data blocks have been backed up — must support concurrent mark, unmark, and iteration. Compare lock-free bitmap vs concurrent skip list." (Phase 8 Day 63)
+7. "Implement a distributed locking service for coordinating backup jobs. Compare Raft-based lock vs lease-based lock with heartbeats. What happens during a network partition?" (Phase 9 Day 68-69)
+
+### Akuna Capital
+
+**Lock-Free & Low-Latency Concurrency**
+1. "Compare a spin lock vs a mutex for protecting a shared order queue accessed by two threads. At what contention level does spinning become wasteful?" (Phase 1 Day 5)
+2. "Design a bounded queue for a trading system where the producer (market data feed) must never block. What's the drop policy when the queue is full — oldest or newest?" (Phase 2 Day 11)
+3. "Implement a thread pool where worker wake-up latency is minimized. Compare eventfd, futex, and pipe-based signaling for waking idle workers." (Phase 3 Day 19)
+4. "Your Python trading system's throughput is GIL-limited. Compare releasing the GIL in a C extension vs using shared memory IPC between processes. What are the latency implications?" (Phase 4 Day 27-28)
+5. "Design a spin-wait strategy for a trading system: pure spin, spin-then-yield, or spin-then-park. How do you tune the spin count based on expected wait time and CPU topology?" (Phase 5 Day 39)
+6. "Compare multiprocessing.Queue vs a shared memory ring buffer for passing 64-byte market data updates between processes. Quantify the latency difference." (Phase 7 Day 53-55)
+7. "Implement a lock-free SPSC queue optimized for a market data feed to strategy engine path. What memory ordering is minimally required and why?" (Phase 8 Day 64)
+
+### Five Rings Capital
+
+**Deep Concurrency Fundamentals & First-Principles Reasoning**
+1. "From first principles, derive all four Coffman conditions for deadlock. Prove that removing any single condition prevents deadlock, and explain which is cheapest to break." (Phase 1 Day 9)
+2. "Three threads must coordinate to print 'ABC' repeatedly. Design a solution and prove it cannot deadlock or livelock." (Phase 2 Day 14-15)
+3. "Design a thread-safe LRU cache and analyze throughput under contention. At what read/write ratio does a single lock become the bottleneck? Derive the crossover point." (Phase 3 Day 23)
+4. "Given N threads and M locks, derive the upper bound on possible lock orderings. How does this inform practical deadlock prevention?" (Phase 4 Day 32)
+5. "Derive Amdahl's law from first principles. With 5% serial execution and 64 cores, what is theoretical max speedup? Factor in synchronization overhead — how does the real curve differ?" (Phase 5 Day 39)
+6. "Explain from first principles how asyncio.Lock works without OS threads. What guarantees does it provide that threading.Lock does not, and vice versa?" (Phase 6 Day 47)
+7. "Explain why acquire/release ordering is sufficient for SPSC but not MPMC. Derive minimum MPMC ordering constraints from first principles." (Phase 8 Day 58, 64)
+8. "A distributed system has N nodes. Prove that any consensus protocol requires at least N/2 + 1 nodes to agree for safety. What happens if you relax this to N/3 + 1?" (Phase 9 Day 65-66)
 
 ### Common Across All Firms
 

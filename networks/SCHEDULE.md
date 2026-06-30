@@ -1,6 +1,6 @@
 # Computer Networks — From Zero to HFT Interview Ready
 
-**Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW, Graviton, Alphagrep, Quantbox, Quadeye, NK Securities, WorldQuant
+**Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW, Graviton, Alphagrep, Quantbox, Quadeye, NK Securities, WorldQuant, SIG, DE Shaw, Point72, Rubrik, Akuna Capital, Five Rings Capital
 
 **Format**: 75 content days + 10 capstones + interview prep + buffer weekends, ~15 months at weekend pace
 
@@ -62,6 +62,12 @@ displays them in a Wireshark-like format with hex dump.
 - "What is serialization delay and how does it change between 1G and 10G links? Calculate it for a 64-byte market data packet." — Quadeye (Day 4)
 - "You need to measure one-way latency between two co-located servers. Why can't you just use timestamps from both machines? What's the fundamental problem?" — NK Securities (Day 4)
 - "Design a network monitoring dashboard for a distributed trading system. What latency metrics would you track at each layer?" — WorldQuant (Day 4-7)
+- "Explain the OSI model and trace how an OPRA options market data message flows from the exchange to your application. What processing happens at each layer?" — SIG (Day 1-2)
+- "How would you estimate the theoretical minimum latency for a packet traveling between two data centers 100km apart? What factors beyond speed-of-light propagation contribute?" — DE Shaw (Day 3-4)
+- "What network metrics would you monitor to ensure reliable market data delivery in a cloud-to-colo hybrid architecture? How do you baseline 'normal' latency?" — Point72 (Day 4-7)
+- "How does a distributed storage system decompose network latency to determine if slowness is in the network vs the storage layer? What tools and measurements do you use?" — Rubrik (Day 4)
+- "Compare the latency components for a market data packet arriving at CME vs OPRA. Where is time spent at each layer and which components can you control?" — Akuna Capital (Day 3-4)
+- "A packet takes 100μs to traverse a network path. Decompose this into propagation, serialization, queuing, and processing delays. Which components are reducible and how would you reduce each?" — Five Rings Capital (Day 4)
 
 ---
 
@@ -105,6 +111,12 @@ forwarding latency for store-and-forward vs cut-through modes.
 - "Write code to parse a raw Ethernet frame from a socket, extract the VLAN tag, and determine the EtherType. How do you handle double-tagged (QinQ) frames?" — Quantbox (Day 8)
 - "What is head-of-line blocking in a switch? How does it affect tail latency on a market data path and what switch architectures mitigate it?" — Quadeye (Day 13)
 - "How do you measure per-frame forwarding latency through a switch? What's the difference between NIC-to-NIC and application-to-application latency?" — NK Securities (Day 8-13)
+- "How would you isolate OPRA options market data traffic from equity feeds at Layer 2? What VLAN design and 802.1Q priority scheme would you use?" — SIG (Day 10)
+- "If you have N switches in a fat-tree topology, what is the bisection bandwidth? How does it scale compared to a simple tree and why does this matter for high-throughput data pipelines?" — DE Shaw (Day 13)
+- "How do you monitor switch health and detect micro-bursts on a trading floor? What Layer 2 counters matter most and how do you correlate them with application-level latency?" — Point72 (Day 9, 13)
+- "How does VLAN segmentation help isolate replication traffic from client-facing storage traffic in a distributed system? What happens if the isolation breaks?" — Rubrik (Day 10)
+- "What switch architecture gives the lowest latency for a market data path? What cut-through switch latency numbers would you expect at 10G, 25G, and 100G line rates?" — Akuna Capital (Day 13)
+- "Derive the minimum forwarding latency for a 64-byte frame through a cut-through switch at 10Gbps. What physical and architectural limits prevent further reduction?" — Five Rings Capital (Day 8, 13)
 
 ---
 
@@ -151,6 +163,12 @@ resolution, decrements TTL, and supports static route configuration.
 - "Explain longest prefix match. If you have routes for 10.0.0.0/8, 10.1.0.0/16, and 10.1.2.0/24, which route is used for 10.1.2.5? How is this lookup optimized in hardware?" — Quadeye (Day 20)
 - "Why is IP fragmentation catastrophic for a low-latency market data path? How do you ensure it never happens?" — NK Securities (Day 19)
 - "Design a routing topology for a distributed trading system spanning three data centers with redundant paths. How do you minimize convergence time?" — WorldQuant (Day 20-21)
+- "How does multicast routing (PIM) interact with IP addressing for distributing OPRA options feed data across multiple receiver servers? How do you scope multicast groups?" — SIG (Day 20-21)
+- "Design an IP addressing scheme that supports automatic failover of trading gateways using gratuitous ARP. What are the failure modes and edge cases?" — DE Shaw (Day 17, 20)
+- "How do you design IP routing between a cloud-based research environment and a co-located trading environment? What are the latency and security implications of VPN vs direct connect?" — Point72 (Day 20-21)
+- "How does IP routing affect replication latency in a geo-distributed storage cluster? What routing optimizations can you apply without sacrificing fault tolerance?" — Rubrik (Day 20-21)
+- "Calculate the subnets needed for a CME co-lo setup with 50 servers across separate management, market data, and order entry networks. Show the CIDR allocations." — Akuna Capital (Day 16)
+- "Given a routing table with overlapping prefixes, trace the exact forwarding path for a packet. Now, what happens if two routes have identical prefix length but different metrics? How does the router break the tie?" — Five Rings Capital (Day 20)
 
 ---
 
@@ -205,6 +223,12 @@ retransmission timer, and Nagle/NODELAY toggle. Visualize state transitions.
 - "Explain the interaction between Nagle's algorithm and delayed ACKs. You see 40ms spikes on an order path — walk through your diagnosis." — Quadeye (Day 29)
 - "How do you measure TCP round-trip time for a connection to the exchange? What's the difference between smoothed RTT and RTT variance, and how do they affect RTO?" — NK Securities (Day 30)
 - "Design a TCP connection management layer for a system that maintains persistent connections to 20 exchange gateways across multiple regions. How do you handle reconnection, health checking, and failover?" — WorldQuant (Day 25, 30, 31)
+- "Explain the TCP/UDP tradeoff for options market data vs order entry. Under what circumstances would you choose TCP for a market data feed?" — SIG (Day 23-32)
+- "Describe how TCP's congestion control interacts with high-throughput data pipelines. How would you tune TCP for a bulk transfer of historical market data between data centers?" — DE Shaw (Day 27-28, 31)
+- "A monitoring system reports intermittent TCP retransmissions on an exchange connection. Walk through your complete diagnostic process from packet capture to root cause." — Point72 (Day 30)
+- "How do you tune TCP for large-scale data replication across wide-area networks? What's the impact of bandwidth-delay product on throughput and how do you calculate optimal buffer sizes?" — Rubrik (Day 26, 31)
+- "You're building the TCP order entry path to CME. List the exact sequence of setsockopt calls you'd make, in order, and explain why each one matters for latency." — Akuna Capital (Day 29, 31)
+- "Draw the complete TCP state machine from memory. What happens if a FIN is lost during teardown? Walk through every timer involved in connection close, including TIME_WAIT." — Five Rings Capital (Day 25, 30)
 
 ---
 
@@ -254,6 +278,11 @@ and maintain an order book from incremental updates.
 - "Compare the multicast feed architecture of NSE vs CME. How does A/B feed arbitration differ between the two and what does your arbitrator need to handle?" — Quadeye (Day 38)
 - "You're receiving market data from NSE on UDP multicast. How do you detect packet loss at the NIC level vs the application level? What counters do you check?" — NK Securities (Day 37, 39)
 - "Design a market data pipeline that receives multicast feeds from 5 exchanges, normalizes them, and distributes to 50 downstream consumers. How do you monitor health and detect gaps at each stage?" — WorldQuant (Day 33-39)
+- "OPRA distributes US options market data via UDP multicast across 48 channels. How do you handle joining all channels, load-balancing across cores, and processing them with minimal latency?" — SIG (Day 34-35, 39)
+- "Design a high-throughput multicast data pipeline that can ingest 50 million messages per second from multiple exchange feeds with guaranteed ordering. What are the bottlenecks at each stage?" — DE Shaw (Day 33-39)
+- "How do you monitor multicast feed health across hundreds of channels in production? What metrics trigger automated alerts and what's your recovery strategy when a feed goes silent?" — Point72 (Day 37-39)
+- "Compare OPRA and CME multicast feed architectures. How does your feed handler accommodate the different message formats, sequence numbering, and recovery mechanisms?" — Akuna Capital (Day 34, 38)
+- "You receive multicast data on two interfaces for redundancy. Design an algorithm that minimizes end-to-end latency while guaranteeing no sequence gaps, even if one feed runs consistently 2μs behind the other." — Five Rings Capital (Day 37-38)
 
 ---
 
@@ -302,6 +331,12 @@ FIX messages, maintain sequence numbers, handle reconnection.
 - "Compare the binary feed protocols used by NSE, BSE, and SGX. What are the common patterns and how do you build a normalized parser that handles all three?" — Quadeye (Day 45-46)
 - "Parse a binary market data message from BSE given the spec: 2-byte message type, 4-byte sequence number, 8-byte timestamp, variable-length payload. Implement it handling partial reads from a UDP socket." — NK Securities (Day 45, 47)
 - "Design a REST API for querying historical market data with sub-second response times. How do you handle pagination, rate limiting, and caching for 10 million records?" — WorldQuant (Day 41, 47)
+- "How would you design a binary protocol parser that handles both OPRA and ITCH message formats with a common interface? What abstraction layer do you use?" — SIG (Day 45-46)
+- "Compare the design tradeoffs of length-prefixed vs self-describing binary protocols for a high-throughput data pipeline. When does schema evolution matter and how do you handle it?" — DE Shaw (Day 46-47)
+- "How do you design a market data normalization layer that ingests FIX, ITCH, and proprietary exchange protocols into a uniform internal format with minimal per-message overhead?" — Point72 (Day 44-46)
+- "Compare gRPC, Thrift, and custom binary protocols for inter-service RPC in a distributed storage system. What are the latency, throughput, and developer productivity tradeoffs?" — Rubrik (Day 46-47)
+- "Parse a CME MDP3 market data message from raw bytes. How do you handle template-based SBE decoding and maintain an order book from incremental updates?" — Akuna Capital (Day 45-46)
+- "Design a binary protocol from scratch for communicating between a strategy engine and an order gateway. Justify every field, byte-alignment decision, and endianness choice from first principles." — Five Rings Capital (Day 47)
 
 ---
 
@@ -353,6 +388,12 @@ echo server handling 1000+ concurrent connections.
 - "What is SO_BUSY_POLL and how does it interact with epoll? When would you use busy polling on a market data socket vs relying on interrupt-driven epoll?" — Quadeye (Day 53-54)
 - "Explain the difference between SO_TIMESTAMP, SO_TIMESTAMPNS, and hardware timestamps via SO_TIMESTAMPING. Implement a receiver that extracts kernel receive timestamps from cmsg." — NK Securities (Day 54-55)
 - "Design a connection pooling and health-check system for a distributed application that connects to 50 backend services. How do you handle stale connections, reconnection storms, and load balancing?" — WorldQuant (Day 56)
+- "How would you implement a UDP multicast receiver for all 48 OPRA channels that processes them on a single event loop without blocking? What's your strategy for prioritizing channels?" — SIG (Day 50, 52-53)
+- "Design a connection management system that maintains persistent TCP connections to 10 exchanges with automatic failover, health checking, and load-balanced reconnection." — DE Shaw (Day 56)
+- "How do you implement health-check probes for exchange connections that detect issues within 100ms without adding overhead to the trading path?" — Point72 (Day 56)
+- "Implement a non-blocking RPC client that handles request pipelining, timeouts, and backpressure. How do you manage send and receive buffers to avoid head-of-line blocking?" — Rubrik (Day 49, 51, 53)
+- "Write a socket program that joins CME multicast groups, sets all necessary socket options for low-latency reception, and processes market data with SO_BUSY_POLL. Show every setsockopt call." — Akuna Capital (Day 50, 54)
+- "What is the exact sequence of system calls from socket creation to receiving the first UDP multicast packet? What can go wrong at each step and how do you handle each failure mode?" — Five Rings Capital (Day 48-50)
 
 ---
 
@@ -397,6 +438,11 @@ encryption.
 - "What is the performance cost of iptables/nftables on the fast path? How do you implement packet filtering without kernel firewall overhead?" — Quantbox (Day 62)
 - "Compare TLS 1.3 handshake latency with TCP Fast Open + TLS session resumption. What's the minimum number of round trips to establish a secure connection?" — Quadeye (Day 58, 60)
 - "Design network segmentation for a co-lo rack where you need strict isolation between market data ingestion, strategy computation, and order submission. What firewall rules, VLANs, and ACLs do you use?" — NK Securities (Day 62-63)
+- "In a co-located environment receiving OPRA feeds, what network security threats exist even on a private network? How do you protect options market data without adding latency?" — SIG (Day 61, 63)
+- "How do you design encrypted inter-datacenter links that minimize latency overhead? Compare TLS, IPsec, and MACsec for a high-throughput research data pipeline." — DE Shaw (Day 58, 63)
+- "Design a zero-trust network architecture for a trading firm with both cloud and co-lo components. How do you handle authentication and authorization at each network boundary?" — Point72 (Day 63)
+- "How do you implement encryption at rest and in transit for a distributed storage system without significantly impacting replication throughput? What's the CPU cost of AES-NI?" — Rubrik (Day 57, 60)
+- "Calculate the exact byte overhead and latency TLS 1.3 adds to a 100-byte order message round trip. Break it down into handshake cost, record layer framing, and symmetric encryption time." — Five Rings Capital (Day 58, 60)
 
 ---
 
@@ -456,6 +502,11 @@ histograms with p50/p99/p99.9.
 - "You observe that your market data receiver has consistent p99 latency of 5μs but p99.9 spikes to 50μs. Walk through every possible source of jitter and how you'd eliminate each one." — Quadeye (Day 64, 70, 72)
 - "How do you detect packet drops at each point in the path: NIC ring buffer, driver, kernel, application? List the specific counters and tools for each." — NK Securities (Day 65, 72)
 - "Design a network performance monitoring system that tracks per-packet latency, packet loss, and jitter across a distributed trading platform without adding measurable latency to the trading path." — WorldQuant (Day 69, 72)
+- "How would you use kernel bypass to receive OPRA multicast feeds? What's different about bypass for a high-channel-count options feed (48 channels) vs a single equity feed?" — SIG (Day 66, 71)
+- "Design a network architecture that can process 100 million market data messages per second with end-to-end latency under 10μs. Where are the bottlenecks and how do you address each?" — DE Shaw (Day 64-72)
+- "Build a real-time network monitoring system that captures per-packet latency using hardware timestamps without adding jitter to the trading path. How do you separate monitoring from the hot path?" — Point72 (Day 69, 72)
+- "Compare Solarflare OpenOnload and Mellanox VMA for receiving CME options market data. What NIC features matter most for high-channel-count multicast feeds?" — Akuna Capital (Day 66, 70)
+- "A market data packet takes 5μs from NIC to application. Decompose this into NIC DMA, driver processing, kernel network stack, and application copy. How do you measure and reduce each component?" — Five Rings Capital (Day 64-66)
 
 ---
 
@@ -501,6 +552,12 @@ testing, and latency measurement at every hop.
 - "How do you design rack layout to minimize cable length to the exchange cross-connect? What's the latency difference between a 1m and 5m cable at 10G?" — Quadeye (Day 74)
 - "Design a market data system that receives feeds from 3 Indian exchanges (NSE, BSE, MCX), detects arbitrage opportunities across them, and routes orders back. What are the latency constraints at each hop?" — NK Securities (Day 73-78)
 - "Design the network architecture for a globally distributed research platform that collects market data from 20 exchanges, processes it in a central data center, and serves results via API to researchers in 5 offices." — WorldQuant (Day 73-78)
+- "Design the network architecture for receiving all 48 OPRA channels at a co-lo facility. How do you handle the aggregate bandwidth and processing requirements of the full US options market data feed?" — SIG (Day 73-75)
+- "Design a globally distributed trading infrastructure where research runs in one location and execution in another. How do you architect the network to minimize the impact of geographic distance on strategy signals?" — DE Shaw (Day 73-78)
+- "Design a hybrid cloud-colo architecture where quantitative research runs in the cloud but execution happens in co-lo. What are the networking challenges at the boundary and how do you solve them?" — Point72 (Day 73-78)
+- "How does network partition handling differ between consensus-based (Raft/Paxos) and eventual-consistency storage systems? Design the partition detection and recovery mechanism for a geo-distributed cluster." — Rubrik (Day 77)
+- "Design co-lo connectivity to CME and CBOE from a single Chicago facility. How do you handle A/B feeds, cross-exchange failover, and latency measurement for options market data?" — Akuna Capital (Day 73-75, 77)
+- "Design a latency measurement framework that can pinpoint exactly where microseconds are lost in a tick-to-trade path spanning NIC, feed handler, strategy engine, and order gateway. What instrumentation do you add at each hop?" — Five Rings Capital (Day 73-78)
 
 ---
 
@@ -769,6 +826,90 @@ Use these to practice after completing the relevant phase.
 **Coding**
 7. Design a connection pooling and health-check system for 50 backend services. Handle stale connections, reconnection storms, and load balancing. (Phase 7 Day 56)
 8. Design routing topology for a distributed trading system spanning three data centers with redundant paths. Minimize convergence time. (Phase 3 Day 20-21)
+
+### SIG (Susquehanna International Group)
+
+**Networking**
+1. "Explain the OSI model and trace how an OPRA options market data message flows from the exchange to your application. What processing happens at each layer?" (Phase 1 Day 1-2)
+2. "OPRA distributes US options market data via UDP multicast across 48 channels. How do you handle joining all channels, load-balancing across cores, and processing with minimal latency?" (Phase 5 Day 34-35, 39)
+3. "Explain the TCP/UDP tradeoff for options market data vs order entry. Under what circumstances would you choose TCP for a market data feed?" (Phase 4 Day 23-32)
+4. "How would you design a binary protocol parser that handles both OPRA and ITCH message formats with a common interface?" (Phase 6 Day 45-46)
+5. "How would you use kernel bypass to receive OPRA multicast feeds? What's different about bypass for a high-channel-count options feed vs a single equity feed?" (Phase 9 Day 66, 71)
+
+**Architecture**
+6. "Design the network architecture for receiving all 48 OPRA channels at a co-lo facility. How do you handle the aggregate bandwidth and processing requirements?" (Phase 10 Day 73-75)
+7. "How would you isolate OPRA options market data traffic from equity feeds at Layer 2? What VLAN design and 802.1Q priority scheme would you use?" (Phase 2 Day 10)
+8. "In a co-located environment receiving OPRA feeds, what network security threats exist even on a private network? How do you protect options market data without adding latency?" (Phase 8 Day 61, 63)
+
+### DE Shaw
+
+**Networking**
+1. "Design a high-throughput multicast data pipeline that can ingest 50 million messages per second from multiple exchange feeds with guaranteed ordering. What are the bottlenecks?" (Phase 5 Day 33-39)
+2. "Describe how TCP's congestion control interacts with high-throughput data pipelines. How would you tune TCP for a bulk transfer of historical market data between data centers?" (Phase 4 Day 27-28, 31)
+3. "Design an IP addressing scheme that supports automatic failover of trading gateways using gratuitous ARP. What are the failure modes and edge cases?" (Phase 3 Day 17, 20)
+4. "Compare the design tradeoffs of length-prefixed vs self-describing binary protocols for a high-throughput data pipeline. When does schema evolution matter?" (Phase 6 Day 46-47)
+5. "How do you design encrypted inter-datacenter links that minimize latency overhead? Compare TLS, IPsec, and MACsec." (Phase 8 Day 58, 63)
+
+**Architecture**
+6. "Design a network architecture that can process 100 million market data messages per second with end-to-end latency under 10μs. Where are the bottlenecks?" (Phase 9 Day 64-72)
+7. "Design a globally distributed trading infrastructure where research runs in one location and execution in another. How do you minimize the impact of geographic distance?" (Phase 10 Day 73-78)
+8. "Design a connection management system that maintains persistent TCP connections to 10 exchanges with automatic failover and load-balanced reconnection." (Phase 7 Day 56)
+
+### Point72
+
+**Networking**
+1. "What network metrics would you monitor to ensure reliable market data delivery in a cloud-to-colo hybrid architecture? How do you baseline 'normal' latency?" (Phase 1 Day 4-7)
+2. "A monitoring system reports intermittent TCP retransmissions on an exchange connection. Walk through your complete diagnostic process from packet capture to root cause." (Phase 4 Day 30)
+3. "How do you monitor multicast feed health across hundreds of channels in production? What metrics trigger automated alerts and what's your recovery strategy?" (Phase 5 Day 37-39)
+4. "How do you design a market data normalization layer that ingests FIX, ITCH, and proprietary exchange protocols into a uniform internal format?" (Phase 6 Day 44-46)
+5. "Build a real-time network monitoring system that captures per-packet latency using hardware timestamps without adding jitter to the trading path." (Phase 9 Day 69, 72)
+
+**Architecture**
+6. "Design a hybrid cloud-colo architecture where quantitative research runs in the cloud but execution happens in co-lo. What are the networking challenges at the boundary?" (Phase 10 Day 73-78)
+7. "How do you implement health-check probes for exchange connections that detect issues within 100ms without adding overhead to the trading path?" (Phase 7 Day 56)
+8. "Design a zero-trust network architecture for a trading firm with both cloud and co-lo components. How do you handle authentication at each network boundary?" (Phase 8 Day 63)
+
+### Rubrik
+
+**Networking**
+1. "How does a distributed storage system decompose network latency to determine if slowness is in the network vs the storage layer? What tools and measurements do you use?" (Phase 1 Day 4)
+2. "How does VLAN segmentation help isolate replication traffic from client-facing storage traffic in a distributed system? What happens if the isolation breaks?" (Phase 2 Day 10)
+3. "How do you tune TCP for large-scale data replication across wide-area networks? What's the impact of bandwidth-delay product on throughput?" (Phase 4 Day 26, 31)
+4. "Compare gRPC, Thrift, and custom binary protocols for inter-service RPC in a distributed storage system. What are the latency and throughput tradeoffs?" (Phase 6 Day 46-47)
+5. "Implement a non-blocking RPC client that handles request pipelining, timeouts, and backpressure. How do you manage send/receive buffers?" (Phase 7 Day 49, 51, 53)
+
+**Architecture**
+6. "How do you implement encryption at rest and in transit for a distributed storage system without significantly impacting replication throughput?" (Phase 8 Day 57, 60)
+7. "How does network partition handling differ between consensus-based (Raft/Paxos) and eventual-consistency storage systems? Design the partition detection and recovery mechanism." (Phase 10 Day 77)
+8. "How does IP routing affect replication latency in a geo-distributed storage cluster? What routing optimizations can you apply without sacrificing fault tolerance?" (Phase 3 Day 20-21)
+
+### Akuna Capital
+
+**Low-Latency Networking**
+1. "Compare the latency components for a market data packet arriving at CME vs OPRA. Where is time spent at each layer and which components can you control?" (Phase 1 Day 3-4)
+2. "Compare OPRA and CME multicast feed architectures. How does your feed handler accommodate different message formats, sequence numbering, and recovery mechanisms?" (Phase 5 Day 34, 38)
+3. "Parse a CME MDP3 market data message from raw bytes. How do you handle template-based SBE decoding and maintain an order book from incremental updates?" (Phase 6 Day 45-46)
+4. "You're building the TCP order entry path to CME. List the exact sequence of setsockopt calls you'd make, in order, and explain why each matters for latency." (Phase 4 Day 29, 31)
+5. "Compare Solarflare OpenOnload and Mellanox VMA for receiving CME options market data. What NIC features matter most for high-channel-count multicast feeds?" (Phase 9 Day 66, 70)
+
+**Architecture**
+6. "Design co-lo connectivity to CME and CBOE from a single Chicago facility. How do you handle A/B feeds, cross-exchange failover, and latency measurement for options market data?" (Phase 10 Day 73-75, 77)
+7. "Write a socket program that joins CME multicast groups, sets all necessary socket options for low-latency reception, and processes market data with SO_BUSY_POLL." (Phase 7 Day 50, 54)
+8. "Calculate the subnets needed for a CME co-lo setup with 50 servers across separate management, market data, and order entry networks." (Phase 3 Day 16)
+
+### Five Rings Capital
+
+**Deep Technical Fundamentals**
+1. "A packet takes 100μs to traverse a network path. Decompose this into propagation, serialization, queuing, and processing delays. Which components are reducible and how?" (Phase 1 Day 4)
+2. "Derive the minimum forwarding latency for a 64-byte frame through a cut-through switch at 10Gbps. What physical and architectural limits prevent further reduction?" (Phase 2 Day 8, 13)
+3. "Draw the complete TCP state machine from memory. What happens if a FIN is lost during teardown? Walk through every timer involved in connection close." (Phase 4 Day 25, 30)
+4. "You receive multicast data on two interfaces for redundancy. Design an algorithm that minimizes latency while guaranteeing no gaps, even if one feed runs consistently 2μs behind." (Phase 5 Day 37-38)
+5. "Design a binary protocol from scratch for communicating between a strategy engine and an order gateway. Justify every field, byte-alignment decision, and endianness choice." (Phase 6 Day 47)
+
+**Latency Analysis**
+6. "A market data packet takes 5μs from NIC to application. Decompose this into NIC DMA, driver processing, kernel network stack, and application copy. How do you reduce each?" (Phase 9 Day 64-66)
+7. "Design a latency measurement framework that pinpoints where microseconds are lost in a tick-to-trade path spanning NIC, feed handler, strategy, and order gateway." (Phase 10 Day 73-78)
+8. "What is the exact sequence of system calls from socket creation to receiving the first UDP multicast packet? What can go wrong at each step?" (Phase 7 Day 48-50)
 
 ### Common Across All Firms
 
