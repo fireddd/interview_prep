@@ -248,7 +248,20 @@ def consumer_thread(ring: SPSCRingBuffer, histogram: LatencyHistogram,
                     stop_event: threading.Event, expected_msgs: int):
     """
     Application thread: drains the ring buffer, parses binary messages,
-    and records wire-to-application latency.
+    and records software pipeline latency.
+
+    NOTE on latency measurement:
+    True wire-to-application latency requires hardware NIC timestamps
+    via SO_TIMESTAMPNS or PTP. Our measurements using perf_counter_ns()
+    capture software pipeline latency only -- the time from when the
+    sender calls perf_counter_ns() (after the message is already in
+    userspace) to when the consumer unpacks it. This excludes kernel
+    network stack traversal, interrupt delivery, and NIC buffering time.
+
+    To measure real wire latency in production:
+      - SO_TIMESTAMPNS: kernel stamps the packet at the socket layer
+      - Hardware PTP timestamps: NIC stamps the packet at the PHY layer
+      - Dedicated timestamping appliances (e.g., Arista DANZ, Metamako)
     """
     processed = 0
     last_seq = -1
@@ -337,7 +350,7 @@ def main():
 
     # Report
     print()
-    print(histogram.report("Wire-to-Application Latency"))
+    print(histogram.report("Software Pipeline Latency"))
     print()
     throughput = histogram.count / elapsed if elapsed > 0 else 0
     print(f"Throughput    : {throughput:,.0f} msgs/sec")

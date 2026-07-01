@@ -20,7 +20,11 @@ import time
 from enum import Enum, auto
 from typing import Dict, List, Optional
 
-SOH = "|"  # Simulate FIX SOH (0x01) with pipe for readability
+# FIX uses SOH (0x01) as the field delimiter on the wire.
+# We use the real SOH for serialization and checksum computation,
+# but display messages with '|' for human readability.
+SOH = '\x01'
+DISPLAY_DELIM = '|'
 
 # ---------------------------------------------------------------------------
 # FIX Message Types
@@ -305,8 +309,9 @@ EXEC_LABELS = {"0": "New", "1": "PartialFill", "2": "Fill"}
 
 def _wire(direction: str, msg: FIXMessage, raw: str) -> None:
     arrow = "-->" if direction == "SEND" else "<--"
+    display = raw.replace(SOH, DISPLAY_DELIM)
     print(f"  {arrow} [{direction}] {msg.msg_type_name} (seq={msg.get(34, '?')})")
-    print(f"      {raw[:90]}{'...' if len(raw) > 90 else ''}")
+    print(f"      {display[:90]}{'...' if len(display) > 90 else ''}")
 
 def run_simulation():
     print("=" * 60)

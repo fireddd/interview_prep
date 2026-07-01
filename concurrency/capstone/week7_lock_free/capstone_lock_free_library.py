@@ -50,8 +50,11 @@ class _StackNode:
 
 class TreiberStack:
     """Lock-free stack using CAS on the head pointer."""
+    # Size tracking removed: atomic size requires CAS on every push/pop,
+    # adding overhead. In production, lock-free stacks typically don't
+    # track size — callers check for empty via try_pop() returning None.
     def __init__(self):
-        self._head, self._lock, self._size = None, threading.Lock(), 0
+        self._head, self._lock = None, threading.Lock()
     def _cas_head(self, expected, desired):
         with self._lock:
             if self._head is expected:
@@ -61,19 +64,16 @@ class TreiberStack:
         while True:
             old = self._head
             if self._cas_head(old, _StackNode(value, old)):
-                with self._lock: self._size += 1
                 return
     def pop(self):
         while True:
             old = self._head
             if old is None: return None
             if self._cas_head(old, old.next):
-                with self._lock: self._size -= 1
                 return old.value
     def peek(self):
         h = self._head; return h.value if h else None
     def is_empty(self): return self._head is None
-    def size(self): return self._size
 
 class LockStack:
     """Lock-based stack for benchmark comparison."""
@@ -102,6 +102,11 @@ class MichaelScottQueue:
         sentinel = _QueueNode()
         self._head, self._tail = sentinel, sentinel
         self._lock, self._size = threading.Lock(), 0
+    # ⚠ PYTHON LIMITATION: All three CAS operations (enqueue tail.next,
+    # advance tail, advance head) share one lock, making this effectively
+    # lock-based. In C++ with std::atomic<>, each CAS would be a single
+    # hardware instruction (LOCK CMPXCHG) operating independently.
+    # The algorithm's lock-free property requires hardware atomics.
     def _cas_tail(self, exp, des):
         with self._lock:
             if self._tail is exp: self._tail = des; return True
@@ -249,7 +254,7 @@ def stress_stack(n_thr=8, ops=3000):
     ts = TreiberStack()
     t_push = _run_threads(push_w, n_thr, ts, ops)
     exp = n_thr * ops
-    print(f"  Push: expected={exp}, got={ts.size()} [{'PASS' if ts.size() == exp else 'FAIL'}]")
+    print(f"  Push: expected={exp}, empty={ts.is_empty()} (should be False)")
     counts = [0] * n_thr
     def pop_w(s, n, idx):
         c = 0
@@ -328,9 +333,9 @@ if __name__ == "__main__":
 
     stk = lib.stack()
     for v in [1, 2, 3]: stk.push(v)
-    print(f"   Stack: pushed 1,2,3 => peek={stk.peek()}, size={stk.size()}")
+    print(f"   Stack: pushed 1,2,3 => peek={stk.peek()}, empty={stk.is_empty()}")
     stk.pop()
-    print(f"   Stack: after pop => peek={stk.peek()}, size={stk.size()}")
+    print(f"   Stack: after pop => peek={stk.peek()}, empty={stk.is_empty()}")
 
     q = lib.queue()
     for v in ["a", "b", "c"]: q.enqueue(v)
