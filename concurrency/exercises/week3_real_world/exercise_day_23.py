@@ -51,6 +51,12 @@ from collections import OrderedDict
 import threading
 import time
 import random
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 class LRUCache:
@@ -108,7 +114,10 @@ def stress_test(capacity=50, num_writers=6, num_readers=6, ops=2000):
 
 
 # =========================================================================
-#                           SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # =========================================================================
 
 class LRUCacheSolution:

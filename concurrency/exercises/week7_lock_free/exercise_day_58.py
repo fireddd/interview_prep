@@ -61,6 +61,12 @@ Q5 = B  The GIL is a mutex; acquiring/releasing it issues memory barriers
 
 import threading
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -140,9 +146,10 @@ def exercise_3_acquire_release_handoff():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_dekkers_algorithm():
     flag = [False, False]

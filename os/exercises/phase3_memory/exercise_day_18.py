@@ -78,6 +78,12 @@ Q5 = B  1 GB / 4 KB = 2^18 = 262,144 pages. Each PTE is 8 bytes.
 import os
 import sys
 import math
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: Two-Level Page Table Simulator
@@ -220,9 +226,10 @@ def exercise_5():
     pass
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Two-level page table simulator."""

@@ -45,6 +45,13 @@ from typing import Any, Optional
 # Q5: B -- Each shard is locked; no increment is lost. Total = 1 000 000.
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # EXERCISE 1 -- Striped Hash Map
 # ---------------------------------------------------------------------------
 # Create StripedHashMap(num_stripes=16) with put/get/remove.
@@ -72,9 +79,10 @@ def exercise_2_sharded_counter():
 def exercise_3_benchmark():
     pass  # TODO: implement benchmark harness and run comparison
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Striped Hash Map."""

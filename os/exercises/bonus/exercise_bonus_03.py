@@ -83,6 +83,12 @@ Q5 = B  gettimeofday returns NTP-adjusted wall time that can slew or jump.
 
 import struct
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -171,9 +177,10 @@ def exercise_5():
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Solution: Clock source comparison."""

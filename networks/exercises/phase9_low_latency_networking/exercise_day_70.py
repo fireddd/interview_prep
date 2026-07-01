@@ -75,6 +75,12 @@ import struct
 import math
 import time
 import random
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -280,6 +286,11 @@ def generate_tuning_profile(num_cores, ram_gb, nic_speed_gbps,
     # tcp_rmem / tcp_wmem: "min default max" string format
     pass
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # ============================================================================
 # Solutions

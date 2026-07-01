@@ -42,6 +42,12 @@ Quiz Questions:
 """
 
 import struct
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -253,9 +259,10 @@ def exercise_5_double_tagging_attack(attacker_vlan: int,
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _mac_to_bytes(mac_str: str) -> bytes:
     return bytes(int(b, 16) for b in mac_str.split(":"))

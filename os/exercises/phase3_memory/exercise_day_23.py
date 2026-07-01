@@ -16,6 +16,12 @@ import platform
 import multiprocessing
 import hashlib
 import signal
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ QUESTIONS (answers at bottom)
@@ -129,9 +135,10 @@ def exercise_5():
     pass
 
 
-# ============================================================
-# SOLUTIONS
-# ============================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # Quiz Answers:
 # Q1: b) MAP_SHARED writes propagate to the file and are visible to all

@@ -58,6 +58,12 @@ import selectors
 import socket
 import threading
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -135,9 +141,10 @@ def exercise_3_backend_comparison():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_chat_server():
     sel = selectors.DefaultSelector()

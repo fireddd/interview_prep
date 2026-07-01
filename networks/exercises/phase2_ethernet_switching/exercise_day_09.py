@@ -43,6 +43,12 @@ Quiz Questions:
 
 import time
 from collections import OrderedDict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -224,9 +230,10 @@ def exercise_5_mac_flood_simulation(cam_table_max_size: int,
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class Solution1CAMTable:
     def __init__(self, aging_time: float = 300.0):

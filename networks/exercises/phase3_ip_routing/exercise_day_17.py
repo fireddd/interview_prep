@@ -14,6 +14,12 @@ Instructions:
 import struct
 import socket
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # QUIZ (5 Multiple Choice Questions)
@@ -334,9 +340,10 @@ def exercise_5_simulate_arp(
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_parse_arp_packet(data: bytes) -> dict:
     """Solution for Exercise 1."""

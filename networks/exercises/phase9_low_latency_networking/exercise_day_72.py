@@ -89,6 +89,12 @@ import re
 import time
 import json
 import statistics
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -379,6 +385,11 @@ class NetworkHealthDashboard:
         # TODO: Compute overall score from components and generate report
         pass
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # ============================================================================
 # Solutions

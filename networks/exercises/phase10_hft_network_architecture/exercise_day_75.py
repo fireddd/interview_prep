@@ -93,6 +93,12 @@ import struct
 import time
 import random
 from collections import defaultdict, OrderedDict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: Build a Simple Feed Handler
@@ -268,9 +274,10 @@ def exercise_4():
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Build a Simple Feed Handler."""

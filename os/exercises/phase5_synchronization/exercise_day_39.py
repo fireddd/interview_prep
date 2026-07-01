@@ -27,6 +27,12 @@ import ctypes
 import queue
 from collections import defaultdict
 from typing import Any, Callable, Dict, List, Optional
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # QUIZ SECTION
@@ -284,9 +290,10 @@ market data feed handler.
 # YOUR CODE HERE
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 print("\n" + "=" * 70)
 print("SOLUTIONS")

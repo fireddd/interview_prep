@@ -77,6 +77,13 @@ import time
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1 -- Bounded BlockingQueue with Condition
 # ---------------------------------------------------------------------------
 class BlockingQueue:
@@ -217,9 +224,10 @@ def exercise_3_priority_blocking_queue():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class SolBlockingQueue:
     def __init__(self, capacity):

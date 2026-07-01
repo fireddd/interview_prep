@@ -31,6 +31,12 @@ Instructions:
 
 import struct
 from collections import defaultdict, Counter
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ===========================================================================
@@ -247,9 +253,10 @@ def exercise_5():
     pass
 
 
-# ===========================================================================
-# SOLUTIONS
-# ===========================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """ITCH Message Parser - Solution"""
@@ -330,8 +337,8 @@ def solution_1():
     # AddOrder: buy 100 shares of AAPL at $150.25
     order_ref = 1000001
     price = int(150.25 * 10000)
-    add_order = struct.pack('!cHIQcI8sI',
-                            b'A', ts_high, ts_low, order_ref,
+    add_order = struct.pack('!cHHHIQcI8sI',
+                            b'A', 0, 0, ts_high, ts_low, order_ref,
                             b'B', 100, b'AAPL    ', price)
 
     # Trade: 50 shares of MSFT at $310.00
@@ -735,19 +742,175 @@ def solution_5():
 
 
 # ===========================================================================
+# EDGE CASE TESTS
+# ===========================================================================
+
+
+def test_edge_cases(parse_itch, build_ouch, decode_ouch, frame, deframe,
+                    process_messages):
+    """Test edge cases for ITCH/OUCH/SoupBinTCP protocol functions."""
+    print("\n--- Edge Case Tests ---\n")
+    passed = 0
+    total = 0
+
+    # Test 1: Empty data should raise
+    total += 1
+    try:
+        parse_itch(b'')
+        print("  FAIL: Empty data should raise an exception")
+    except (struct.error, IndexError):
+        print("  PASS: Empty data raises exception")
+        passed += 1
+
+    # Test 2: Single byte with unknown message type
+    total += 1
+    result = parse_itch(b'Z')
+    if result.get('message_type') == 'Z' and 'error' in result:
+        print("  PASS: Unknown message type 'Z' returns error dict")
+        passed += 1
+    else:
+        print(f"  FAIL: Unknown type result: {result}")
+
+    # Test 3: Maximum uint32 price and uint64 order ref in AddOrder
+    total += 1
+    max_u32 = 0xFFFFFFFF
+    max_u64 = 0xFFFFFFFFFFFFFFFF
+    add_max = struct.pack('!cHHHIQcI8sI',
+                          b'A', 0, 0, 0, 0, max_u64,
+                          b'B', max_u32, b'TESTTEST', max_u32)
+    result = parse_itch(add_max)
+    expected_price = max_u32 / 10000.0
+    if (result['order_ref'] == max_u64 and
+            result['shares'] == max_u32 and
+            abs(result['price'] - expected_price) < 0.01):
+        print(f"  PASS: Max field values (price={result['price']:.4f}, "
+              f"order_ref={result['order_ref']}, shares={result['shares']})")
+        passed += 1
+    else:
+        print(f"  FAIL: Max values: {result}")
+
+    # Test 4: Full 8-character stock symbol (no trailing spaces to strip)
+    total += 1
+    add_full_sym = struct.pack('!cHHHIQcI8sI',
+                               b'A', 1, 1, 0, 0, 12345,
+                               b'S', 200, b'ABCDEFGH', 1500000)
+    result = parse_itch(add_full_sym)
+    if result['stock'] == 'ABCDEFGH':
+        print(f"  PASS: Full 8-char stock symbol: '{result['stock']}'")
+        passed += 1
+    else:
+        print(f"  FAIL: Stock symbol: '{result['stock']}'")
+
+    # Test 5: Price at exactly 0
+    total += 1
+    add_zero_price = struct.pack('!cHHHIQcI8sI',
+                                  b'A', 0, 0, 0, 0, 1,
+                                  b'B', 100, b'FREE    ', 0)
+    result = parse_itch(add_zero_price)
+    if result['price'] == 0.0:
+        print(f"  PASS: Zero price parsed correctly: {result['price']}")
+        passed += 1
+    else:
+        print(f"  FAIL: Zero price: {result['price']}")
+
+    # Test 6: Truncated AddOrder (too few bytes for struct.unpack)
+    total += 1
+    truncated = struct.pack('!cHH', b'A', 0, 0)  # Only 5 bytes, needs 36
+    try:
+        parse_itch(truncated)
+        print("  FAIL: Truncated AddOrder should raise struct.error")
+    except struct.error:
+        print("  PASS: Truncated AddOrder raises struct.error")
+        passed += 1
+
+    # Test 7: OUCH builder/decoder with max field values
+    total += 1
+    raw = build_ouch("MAXTOKEN999999", 'S', max_u32, "ZZZZZZZZ",
+                     max_u32 / 10000.0, 99998)
+    decoded = decode_ouch(raw)
+    if (decoded['shares'] == max_u32 and
+            decoded['stock'] == 'ZZZZZZZZ' and
+            decoded['order_token'] == 'MAXTOKEN999999'):
+        print(f"  PASS: OUCH max values round-trip (shares={decoded['shares']})")
+        passed += 1
+    else:
+        print(f"  FAIL: OUCH max values: {decoded}")
+
+    # Test 8: OUCH zero shares and zero price
+    total += 1
+    raw = build_ouch("ZERO000000000", 'B', 0, "TEST", 0.0, 0)
+    decoded = decode_ouch(raw)
+    if decoded['shares'] == 0 and decoded['price'] == 0.0:
+        print(f"  PASS: OUCH zero shares/price round-trip")
+        passed += 1
+    else:
+        print(f"  FAIL: OUCH zero values: {decoded}")
+
+    # Test 9: SoupBinTCP heartbeat with empty payload
+    total += 1
+    framed = frame('H', b'')
+    msgs, consumed = deframe(framed)
+    if len(msgs) == 1 and msgs[0] == ('H', b'') and consumed == 3:
+        print("  PASS: SoupBinTCP heartbeat (empty payload) round-trip")
+        passed += 1
+    else:
+        print(f"  FAIL: Heartbeat deframe: {msgs}, consumed={consumed}")
+
+    # Test 10: SoupBinTCP incomplete header (only 1 byte)
+    total += 1
+    msgs, consumed = deframe(b'\x00')
+    if len(msgs) == 0 and consumed == 0:
+        print("  PASS: SoupBinTCP handles incomplete header (1 byte)")
+        passed += 1
+    else:
+        print(f"  FAIL: Incomplete header: {msgs}, consumed={consumed}")
+
+    # Test 11: Order book - cancel more shares than available
+    total += 1
+    msgs_data = [
+        {'type': 'A', 'order_ref': 1, 'side': 'B', 'shares': 100,
+         'stock': 'TEST', 'price': 10.0},
+        {'type': 'X', 'order_ref': 1, 'cancelled_shares': 500},
+    ]
+    bids, asks = process_messages(msgs_data)
+    if 10.0 not in bids:
+        print("  PASS: Over-cancel removes price level correctly")
+        passed += 1
+    else:
+        print(f"  FAIL: Over-cancel left bids: {bids}")
+
+    # Test 12: Order book - execute on nonexistent order ref
+    total += 1
+    msgs_data = [
+        {'type': 'E', 'order_ref': 9999, 'executed_shares': 100},
+    ]
+    bids, asks = process_messages(msgs_data)
+    if bids == {} and asks == {}:
+        print("  PASS: Execute on nonexistent order produces empty book")
+        passed += 1
+    else:
+        print(f"  FAIL: Nonexistent order: bids={bids}, asks={asks}")
+
+    print(f"\n  Edge case results: {passed}/{total} passed")
+
+
+# ===========================================================================
 # MAIN
 # ===========================================================================
 
 if __name__ == '__main__':
     print()
-    solution_1()
+    parse_itch = solution_1()
     print()
-    solution_2()
+    build_ouch, decode_ouch = solution_2()
     print()
-    solution_3()
+    frame, deframe = solution_3()
     print()
-    solution_4()
+    process_messages = solution_4()
     print()
     solution_5()
+    print()
+    test_edge_cases(parse_itch, build_ouch, decode_ouch, frame, deframe,
+                    process_messages)
     print()
     print("All exercises completed.")

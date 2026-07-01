@@ -23,6 +23,12 @@ import math
 import multiprocessing
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================================
 # QUIZ SECTION
@@ -138,9 +144,10 @@ def exercise_3_executor_as_completed(label_to_number):
     pass  # TODO: implement using ProcessPoolExecutor + as_completed
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(numbers, chunksize=1):
     """Pool.map with configurable chunksize."""

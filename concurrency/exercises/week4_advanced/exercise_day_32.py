@@ -57,6 +57,12 @@ import threading
 import time
 from collections import defaultdict
 from typing import Dict, List, Optional, Set, Tuple
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =========================================================================
@@ -158,9 +164,10 @@ class DeadlockDetector:
         pass
 
 
-# =========================================================================
-# SOLUTIONS
-# =========================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def build_wait_for_graph_solution(
     events: List[Tuple[str, str, str]],

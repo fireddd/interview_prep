@@ -82,6 +82,12 @@ Q5 = C  Adaptive modulation (e.g., shifting from 256-QAM to QPSK) trades
 
 import math
 from typing import List, Tuple, Dict, Optional
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -335,6 +341,11 @@ def plan_tower_placement(total_distance_km: float,
     # 5. Add minimum clearance
     pass
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # ============================================================================
 # Solutions

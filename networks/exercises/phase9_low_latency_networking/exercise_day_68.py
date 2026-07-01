@@ -80,6 +80,12 @@ import random
 import struct
 from enum import Enum, auto
 from collections import deque
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: RDMA Queue Pair Simulator
@@ -414,9 +420,10 @@ def exercise_4():
                       f"{speedup:>9.1f}x")
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     class WorkRequest:

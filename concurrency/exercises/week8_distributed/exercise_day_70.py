@@ -54,6 +54,13 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 # Q5: B -- Idempotency keys ensure at-most-once execution of each action.
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # EXERCISE 1 -- Saga Orchestrator
 # ---------------------------------------------------------------------------
 # Build a SagaOrchestrator that accepts (action, compensation) pairs via
@@ -81,9 +88,10 @@ def exercise_2_saga_with_retry():
 def exercise_3_idempotent_saga():
     pass  # TODO: implement IdempotentSagaOrchestrator, then demonstrate
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class SagaFailed(Exception):
     def __init__(self, step: int, cause: Exception, comps: List[Tuple[int, str]]):

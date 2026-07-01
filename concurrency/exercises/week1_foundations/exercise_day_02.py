@@ -37,6 +37,12 @@ import threading
 import queue
 import time
 import math
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # -- Exercise 1: Thread Creation ---------------------------------------------
 def exercise_1_thread_creation():
@@ -79,7 +85,10 @@ def exercise_5_exception_safe():
     pass  # TODO
 
 
-# ======================= SOLUTIONS ==========================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_thread_creation():
     def worker():

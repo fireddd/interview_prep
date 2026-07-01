@@ -47,6 +47,13 @@ import time
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: Implement recv_exact
 # ---------------------------------------------------------------------------
 # recv_exact reads EXACTLY n bytes from a socket, handling partial reads.
@@ -114,7 +121,10 @@ def send_with_retry(host, port, message, timeout=1.0, max_retries=3):
     pass
 
 
-# ========================== SOLUTIONS ======================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def recv_exact_sol(sock, n):
     chunks = []

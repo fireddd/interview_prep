@@ -68,6 +68,12 @@ import queue
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -137,9 +143,10 @@ def exercise_3_multithreaded_engine():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class Side(Enum):
     BUY = "BUY"

@@ -40,6 +40,13 @@ import threading
 import time
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1 -- Connection Pool
 # ---------------------------------------------------------------------------
 def exercise_1_connection_pool():
@@ -90,9 +97,10 @@ def exercise_4_resource_pool():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_connection_pool():
     sem = threading.Semaphore(3)

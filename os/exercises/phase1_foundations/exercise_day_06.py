@@ -83,6 +83,12 @@ import os
 import sys
 import collections
 import random
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -203,9 +209,10 @@ def exercise_5():
     pass
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Signal handler with tracking and masking."""

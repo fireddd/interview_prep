@@ -90,6 +90,12 @@ import math
 import random
 import collections
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: Page Fault Handler Simulator
@@ -280,7 +286,10 @@ def page_fault_rate(num_frames, num_pages, access_sequence, algorithm="lru"):
 
 
 # ============================================================================
-#                              SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ============================================================================
 
 def solution_page_fault_handler(page_accesses, physical_pages, swap_pages):

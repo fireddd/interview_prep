@@ -117,6 +117,12 @@ import time
 import heapq
 from collections import defaultdict
 from typing import Any, Callable, Dict, List, Optional, Tuple
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -472,7 +478,10 @@ def simulate_transitive_inheritance(tasks, event_sequence):
 
 
 # =============================================================================
-#                              SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # =============================================================================
 
 

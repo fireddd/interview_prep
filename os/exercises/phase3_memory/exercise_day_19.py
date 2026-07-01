@@ -98,6 +98,12 @@ Q5 = B  A standard 4KB page TLB entry covers 4KB. A 2MB huge page TLB entry
 import math
 import random
 from collections import OrderedDict, defaultdict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: TLB Lookup Simulator
@@ -332,7 +338,10 @@ def working_set_vs_tlb(working_set_kb, access_pattern, dtlb_entries,
 
 
 # ============================================================================
-#                              SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ============================================================================
 
 

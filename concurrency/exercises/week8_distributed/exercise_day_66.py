@@ -44,6 +44,12 @@ import threading, time, queue, random, copy, uuid
 #     D) Because it uses vector clocks internally
 #
 # ANSWERS: Q1=B, Q2=D, Q3=C, Q4=C, Q5=A
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ===================================================================
@@ -271,9 +277,10 @@ def exercise_4_pn_counter():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 def solution_1():
     print("=== Solution 1: Classify Real Systems ===")
     classifications = {

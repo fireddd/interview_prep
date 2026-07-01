@@ -100,6 +100,12 @@ import time
 import socket
 import struct
 import mmap
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =====================================================================
@@ -234,9 +240,10 @@ def exercise_5_fd_passing():
     pass
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _compute_stats(samples):
     """Helper: compute min, avg, p50, p99, max from a list of values."""

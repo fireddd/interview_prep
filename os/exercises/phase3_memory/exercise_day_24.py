@@ -26,6 +26,12 @@ import subprocess
 import threading
 import struct
 from collections import defaultdict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ QUESTIONS (answers at bottom)
@@ -115,9 +121,10 @@ def exercise_5():
     pass
 
 
-# ============================================================
-# SOLUTIONS
-# ============================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # Quiz Answers:
 # Q1: b) Non-Uniform Memory Access - the name reflects that memory access

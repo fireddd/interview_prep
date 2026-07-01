@@ -82,6 +82,12 @@ import platform
 import subprocess
 import struct
 from collections import OrderedDict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -241,9 +247,10 @@ def exercise_5(cache_size_bytes, line_size_bytes, associativity, address_bits=48
     pass
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Read and display system cache parameters."""

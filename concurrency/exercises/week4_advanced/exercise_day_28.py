@@ -72,6 +72,13 @@ import threading
 # ---------------------------------------------------------------------------
 # Helper: check whether a number is prime
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 def is_prime(n: int) -> bool:
     """Return True if n is a prime number."""
     if n < 2:
@@ -194,9 +201,10 @@ def compare_threads_vs_processes(n=200_000, num_workers=4):
     pass
 
 
-# ==========================================================================
-# SOLUTIONS
-# ==========================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def count_primes_in_range_solution(args):
     start, end = args

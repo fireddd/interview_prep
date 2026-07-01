@@ -87,6 +87,12 @@ import struct
 import array
 import random
 import platform
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -238,9 +244,10 @@ def exercise_5(cache_line_size=64, element_size=8, array_elements=32):
     pass
 
 
-# ╔═══════════════════════════════════════════════════════════════════════╗
-# ║                            SOLUTIONS                                 ║
-# ╚═══════════════════════════════════════════════════════════════════════╝
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(array_size=1_000_000, iterations=5):
     """Benchmark sequential vs strided array access."""

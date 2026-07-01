@@ -23,6 +23,12 @@ All code uses Python stdlib only (struct, time, collections, etc.).
 import struct
 import time
 from collections import defaultdict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================================
 # QUIZ SECTION
@@ -269,9 +275,10 @@ def exercise_5(queries: list) -> dict:
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(header_hex: str) -> dict:
     """Solution for Exercise 1: Parse DNS Header."""

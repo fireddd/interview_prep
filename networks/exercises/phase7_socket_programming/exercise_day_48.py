@@ -85,6 +85,12 @@ Q5: (b) -- accept() creates a new connected socket for the specific client.
 import socket
 import struct
 import errno
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -375,9 +381,10 @@ def test_exercise_5():
     print("  Exercise 5: PASSED")
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_inspect_sockets():
     """Solution for Exercise 1."""

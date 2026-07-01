@@ -129,6 +129,12 @@ import json
 import time
 import hashlib
 from collections import defaultdict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -867,9 +873,10 @@ def test_exercise_4():
     print("[PASS] Exercise 4: VLAN Segmentation Planner")
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _solution_define_zones() -> dict:
     return {

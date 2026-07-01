@@ -50,6 +50,12 @@ QUIZ_QUESTIONS list and EXERCISES follow below.
 """
 
 import math
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -415,9 +421,10 @@ def required_scale_factor(target_window: int) -> dict:
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class SolutionSlidingWindowTracker:
     """Solution for Exercise 1."""

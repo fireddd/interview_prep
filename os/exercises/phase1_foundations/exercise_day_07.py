@@ -67,6 +67,12 @@ Q5 = B  Stage 1 (446 bytes in MBR) can't hold FS code. Stage 1.5 in the
 
 import re
 from collections import defaultdict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: Boot Parameter Parser
@@ -172,9 +178,10 @@ def exercise_5(services: dict[str, list[str]]) -> list[str]:
     pass
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(cmdline: str) -> dict:
     """Parse kernel boot parameters from a command line string."""

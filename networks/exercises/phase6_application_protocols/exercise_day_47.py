@@ -116,6 +116,12 @@ import struct
 import json
 import time
 import collections
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -383,6 +389,11 @@ def benchmark_encoding(iterations: int = 50_000):
     # TODO: Return the results dict.
     pass
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # ============================================================================
 # Solutions

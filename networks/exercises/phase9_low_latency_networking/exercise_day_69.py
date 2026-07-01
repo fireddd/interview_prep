@@ -84,6 +84,12 @@ import time
 import math
 import random
 from collections import namedtuple
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -399,9 +405,10 @@ def exercise_5_drift_compliance():
                   f"max sync interval = {info['max_sync_interval_s']:.1f} s")
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_ptp_offset_delay():
     def calculate_ptp(t1: float, t2: float, t3: float, t4: float) -> dict:

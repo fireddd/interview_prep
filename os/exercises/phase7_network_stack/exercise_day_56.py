@@ -98,26 +98,70 @@ import time
 import struct
 import threading
 from collections import deque
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
-# EXERCISE 1: DPDK-Style Lock-Free Ring Buffer (SPSC)
+# EXERCISE 1: Memory-Mapped IPC Ring Buffer
 # =============================================================================
 def exercise_1():
-    """TODO: Implement a DPDK-style SPSC (single-producer, single-consumer)
-    lock-free ring buffer.
+    """TODO: Implement a ring buffer using mmap/shared memory for
+    inter-process communication (IPC).
+
+    MINI-QUIZ (answer mentally before implementing):
+
+    Q1: Why is mmap used for IPC instead of pipes or sockets?
+        Answer: mmap provides zero-copy shared memory -- both processes
+        access the same physical pages directly, with no kernel copies.
+        Pipes/sockets require the kernel to copy data from sender's
+        buffer into kernel space and then into receiver's buffer (two
+        copies). For high-throughput data like market data feeds, this
+        2x copy overhead and syscall cost is unacceptable. mmap-based
+        IPC achieves sub-microsecond latency.
+
+    Q2: What is the role of memory barriers in shared-memory IPC?
+        Answer: When two processes share memory via mmap, the CPU may
+        reorder stores/loads. A producer must use a store-release barrier
+        after writing data and before updating the write index, so the
+        consumer (using load-acquire on the write index) sees the data.
+        Without barriers, the consumer may see the updated index but
+        stale data (torn read). On x86 (TSO), stores are ordered, but
+        compiler barriers are still required.
+
+    Q3: How does multiprocessing.shared_memory differ from mmap?
+        Answer: shared_memory (Python 3.8+) is a higher-level wrapper
+        that creates a named POSIX shared memory segment (shm_open +
+        mmap internally). It handles cleanup and naming. Raw mmap gives
+        more control (anonymous mmap for fork-based sharing, file-backed
+        mmap for persistence). Both map the same physical pages into
+        multiple process address spaces.
+
+    Q4: What happens if a process crashes while holding the write index
+        in an inconsistent state?
+        Answer: The shared memory region persists (it's backed by the OS,
+        not the process). The consumer may see a partially written entry.
+        Production systems use checksums/sequence numbers per entry to
+        detect corruption, and the ring buffer can be recovered by
+        scanning for the last valid entry.
 
     Requirements:
-    - Fixed capacity (must be power of 2 for bitmask modulo)
-    - head and tail indices use simple increments (no CAS needed for SPSC)
-    - enqueue(item) returns True on success, False if full
-    - dequeue() returns item or None if empty
-    - bulk_enqueue(items) and bulk_dequeue(max_count) for batch operations
-      (DPDK processes packets in bursts of 32 for cache efficiency)
-    - Track watermark (high-water mark for backpressure notification)
-    - Count total enqueued, dequeued, and drops (full-ring rejections)
-    - Test: producer pushes 100,000 items in bursts of 32, consumer drains
-      in bursts of 32 from a separate thread. Verify all arrive in order.
+    - Use multiprocessing.shared_memory to create a shared memory region.
+    - Implement a ring buffer in the shared region with:
+        - Header: write_idx (4 bytes), read_idx (4 bytes), capacity (4 bytes)
+        - Data area: capacity * entry_size bytes
+    - MmapRingBuffer class with:
+        - put(data: bytes) -> bool: write entry, return False if full
+        - get() -> bytes or None: read entry, return None if empty
+        - Support fixed-size entries (e.g., 64 bytes each)
+    - Test with multiprocessing: one Process writes 10,000 entries,
+      another Process reads them. Verify all arrive in order.
+    - Measure throughput (entries/sec) and compare with a
+      multiprocessing.Queue baseline.
     """
     pass
 
@@ -224,133 +268,223 @@ def exercise_5():
 
 
 # =====================================================================
-#                          SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # =====================================================================
 
 def solution_1():
-    """DPDK-style SPSC lock-free ring buffer."""
+    """Memory-mapped IPC ring buffer using shared memory."""
 
-    class SPSCRing:
-        """Single-producer single-consumer lock-free ring buffer.
+    import multiprocessing
+    from multiprocessing import shared_memory, Process, Queue
 
-        Modeled after DPDK rte_ring in SPSC mode. No atomic CAS needed --
-        only the producer writes head, only the consumer writes tail.
-        Memory ordering (not modeled in Python) ensures visibility.
+    # Header layout in shared memory:
+    #   [0:4]   write_idx  (uint32)
+    #   [4:8]   read_idx   (uint32)
+    #   [8:12]  capacity   (uint32)
+    #   [12:16] reserved   (padding for alignment)
+    #   [16:]   data area  (capacity * entry_size bytes)
+
+    HEADER_SIZE = 16
+    ENTRY_SIZE = 64  # fixed-size entries (e.g., market data message)
+
+    class MmapRingBuffer:
+        """Ring buffer backed by shared memory for IPC.
+
+        Both producer and consumer processes map the same shared memory
+        region. The producer writes entries and advances write_idx; the
+        consumer reads entries and advances read_idx. No locks are needed
+        because there is exactly one producer and one consumer (SPSC).
+
+        In production C/C++ systems:
+            - The shared memory region is created with shm_open + mmap
+            - write_idx and read_idx are cache-line aligned (64B apart)
+            - Stores to data use release semantics; loads use acquire
+            - This is the standard pattern for IPC in HFT: the market
+              data feed handler writes to shared memory, and the
+              strategy process reads from it -- zero-copy, zero-syscall
         """
 
-        def __init__(self, capacity):
-            # Capacity must be power of 2
-            assert capacity > 0 and (capacity & (capacity - 1)) == 0
+        def __init__(self, shm_name, capacity, create=False):
             self.capacity = capacity
-            self.mask = capacity - 1
-            self.ring = [None] * capacity
-            self.head = 0  # next write position (producer only)
-            self.tail = 0  # next read position (consumer only)
-            self.watermark = capacity * 3 // 4
-            self.total_enqueued = 0
-            self.total_dequeued = 0
-            self.total_drops = 0
+            self.entry_size = ENTRY_SIZE
+            total_size = HEADER_SIZE + capacity * ENTRY_SIZE
 
-        def _count(self):
-            return (self.head - self.tail) & 0xFFFFFFFF
+            if create:
+                self.shm = shared_memory.SharedMemory(
+                    name=shm_name, create=True, size=total_size
+                )
+                # Initialize header
+                struct.pack_into('III', self.shm.buf, 0, 0, 0, capacity)
+            else:
+                self.shm = shared_memory.SharedMemory(
+                    name=shm_name, create=False
+                )
 
-        def _free_count(self):
-            return self.capacity - self._count()
+            self.buf = self.shm.buf
 
-        def enqueue(self, item):
-            if self._free_count() < 1:
-                self.total_drops += 1
+        def _read_write_idx(self):
+            return struct.unpack_from('I', self.buf, 0)[0]
+
+        def _read_read_idx(self):
+            return struct.unpack_from('I', self.buf, 4)[0]
+
+        def _write_write_idx(self, val):
+            struct.pack_into('I', self.buf, 0, val)
+
+        def _write_read_idx(self, val):
+            struct.pack_into('I', self.buf, 4, val)
+
+        def _slot_offset(self, idx):
+            return HEADER_SIZE + (idx % self.capacity) * self.entry_size
+
+        def put(self, data):
+            """Write a fixed-size entry. Returns False if full."""
+            w = self._read_write_idx()
+            r = self._read_read_idx()
+
+            # Full when next write slot equals read index
+            if ((w + 1) % self.capacity) == r:
                 return False
-            self.ring[self.head & self.mask] = item
-            self.head += 1
-            self.total_enqueued += 1
+
+            # Pad or truncate data to entry_size
+            entry = data[:self.entry_size].ljust(self.entry_size, b'\x00')
+            offset = self._slot_offset(w)
+            self.buf[offset:offset + self.entry_size] = entry
+
+            # store-release: data visible before index advance
+            self._write_write_idx((w + 1) % self.capacity)
             return True
 
-        def dequeue(self):
-            if self._count() < 1:
-                return None
-            item = self.ring[self.tail & self.mask]
-            self.ring[self.tail & self.mask] = None
-            self.tail += 1
-            self.total_dequeued += 1
-            return item
+        def get(self):
+            """Read a fixed-size entry. Returns None if empty."""
+            w = self._read_write_idx()
+            r = self._read_read_idx()
 
-        def bulk_enqueue(self, items):
-            """Enqueue multiple items. Returns count of successfully enqueued."""
-            free = self._free_count()
-            n = min(len(items), free)
-            for i in range(n):
-                self.ring[(self.head + i) & self.mask] = items[i]
-            dropped = len(items) - n
-            self.total_drops += dropped
-            self.head += n
-            self.total_enqueued += n
-            return n
+            if r == w:
+                return None  # empty
 
-        def bulk_dequeue(self, max_count):
-            """Dequeue up to max_count items. Returns list of items."""
-            avail = self._count()
-            n = min(max_count, avail)
-            result = []
-            for i in range(n):
-                idx = (self.tail + i) & self.mask
-                result.append(self.ring[idx])
-                self.ring[idx] = None
-            self.tail += n
-            self.total_dequeued += n
-            return result
+            offset = self._slot_offset(r)
+            data = bytes(self.buf[offset:offset + self.entry_size])
 
-        def above_watermark(self):
-            return self._count() >= self.watermark
+            # store-release: slot consumed before index advance
+            self._write_read_idx((r + 1) % self.capacity)
+            return data
 
-    # -- Test: producer/consumer in separate threads --
-    ring = SPSCRing(1024)
-    total_items = 100000
-    burst_size = 32
-    consumed_items = []
-    producer_done = threading.Event()
+        def close(self):
+            self.shm.close()
 
-    def producer():
-        seq = 0
-        while seq < total_items:
-            end = min(seq + burst_size, total_items)
-            batch = list(range(seq, end))
-            enqueued = ring.bulk_enqueue(batch)
-            seq += enqueued
-            if enqueued < len(batch):
-                time.sleep(0.00001)  # backoff if full
+        def unlink(self):
+            self.shm.unlink()
 
-        producer_done.set()
+    # -- Test: producer and consumer in separate processes --
+    CAPACITY = 1024
+    NUM_ITEMS = 10000
+    SHM_NAME = f"ipc_ring_{os.getpid()}"
 
-    def consumer():
-        while not producer_done.is_set() or ring._count() > 0:
-            items = ring.bulk_dequeue(burst_size)
-            consumed_items.extend(items)
-            if not items:
-                time.sleep(0.00001)  # backoff if empty
+    def producer_process(shm_name, capacity, num_items, done_queue):
+        """Runs in a child process. Writes entries to shared ring buffer."""
+        rb = MmapRingBuffer(shm_name, capacity, create=False)
+        produced = 0
+        for i in range(num_items):
+            # Pack sequence number into the entry
+            entry = struct.pack('!I', i) + b'\xDA' * (ENTRY_SIZE - 4)
+            while not rb.put(entry):
+                time.sleep(0.000001)  # backpressure
+            produced += 1
+        done_queue.put(produced)
+        rb.close()
 
-    t_prod = threading.Thread(target=producer)
-    t_cons = threading.Thread(target=consumer)
+    def consumer_process(shm_name, capacity, num_items, result_queue):
+        """Runs in a child process. Reads entries from shared ring buffer."""
+        rb = MmapRingBuffer(shm_name, capacity, create=False)
+        consumed = []
+        while len(consumed) < num_items:
+            data = rb.get()
+            if data is not None:
+                seq = struct.unpack('!I', data[:4])[0]
+                consumed.append(seq)
+            else:
+                time.sleep(0.000001)  # wait for data
+        result_queue.put(consumed)
+        rb.close()
+
+    # Create the shared ring buffer in the parent process
+    rb_owner = MmapRingBuffer(SHM_NAME, CAPACITY, create=True)
+
+    done_q = Queue()
+    result_q = Queue()
+
+    prod = Process(target=producer_process,
+                   args=(SHM_NAME, CAPACITY, NUM_ITEMS, done_q))
+    cons = Process(target=consumer_process,
+                   args=(SHM_NAME, CAPACITY, NUM_ITEMS, result_q))
 
     start = time.perf_counter()
-    t_prod.start()
-    t_cons.start()
-    t_prod.join()
-    t_cons.join()
+    prod.start()
+    cons.start()
+    prod.join(timeout=30)
+    cons.join(timeout=30)
     elapsed = time.perf_counter() - start
 
-    # Verify order
-    in_order = all(consumed_items[i] == i for i in range(len(consumed_items)))
+    produced = done_q.get() if not done_q.empty() else 0
+    consumed = result_q.get() if not result_q.empty() else []
 
-    print(f"  Ring capacity:      {ring.capacity}")
-    print(f"  Items produced:     {ring.total_enqueued:,}")
-    print(f"  Items consumed:     {ring.total_dequeued:,}")
-    print(f"  Items received:     {len(consumed_items):,}")
-    print(f"  Drops (full ring):  {ring.total_drops:,}")
-    print(f"  In-order delivery:  {in_order}")
-    print(f"  Burst size:         {burst_size}")
-    print(f"  Elapsed:            {elapsed * 1000:.2f} ms")
-    print(f"  Throughput:         {len(consumed_items) / elapsed:,.0f} items/sec")
+    in_order = consumed == list(range(NUM_ITEMS))
+    throughput = len(consumed) / elapsed if elapsed > 0 else 0
+
+    # -- Baseline comparison with multiprocessing.Queue --
+    def mp_queue_producer(q, n):
+        for i in range(n):
+            q.put(i)
+
+    def mp_queue_consumer(q, n, result_q2):
+        items = []
+        for _ in range(n):
+            items.append(q.get())
+        result_q2.put(items)
+
+    mp_q = Queue()
+    result_q2 = Queue()
+
+    baseline_start = time.perf_counter()
+    bp = Process(target=mp_queue_producer, args=(mp_q, NUM_ITEMS))
+    bc = Process(target=mp_queue_consumer, args=(mp_q, NUM_ITEMS, result_q2))
+    bp.start()
+    bc.start()
+    bp.join(timeout=30)
+    bc.join(timeout=30)
+    baseline_elapsed = time.perf_counter() - baseline_start
+
+    baseline_throughput = NUM_ITEMS / baseline_elapsed if baseline_elapsed > 0 else 0
+
+    # Cleanup shared memory
+    rb_owner.close()
+    rb_owner.unlink()
+
+    print(f"  Memory-Mapped IPC Ring Buffer")
+    print(f"  Shared memory segment: {SHM_NAME}")
+    print(f"  Capacity:          {CAPACITY} entries x {ENTRY_SIZE}B = "
+          f"{CAPACITY * ENTRY_SIZE // 1024}KB")
+    print(f"  Items produced:    {produced:,}")
+    print(f"  Items consumed:    {len(consumed):,}")
+    print(f"  In-order delivery: {in_order}")
+    print(f"  Elapsed:           {elapsed * 1000:.2f} ms")
+    print(f"  Throughput:        {throughput:,.0f} items/sec")
+    print(f"\n  Baseline (multiprocessing.Queue):")
+    print(f"    Elapsed:         {baseline_elapsed * 1000:.2f} ms")
+    print(f"    Throughput:      {baseline_throughput:,.0f} items/sec")
+    speedup = baseline_elapsed / elapsed if elapsed > 0 else 0
+    print(f"    Speedup:         {speedup:.2f}x")
+    print(f"\n  Why mmap IPC is faster:")
+    print(f"    - Zero copy: both processes access the same physical pages")
+    print(f"    - No syscalls on data path (once mapped)")
+    print(f"    - No serialization/deserialization overhead")
+    print(f"    - multiprocessing.Queue uses pipes + pickle (kernel copy + CPU)")
+    print(f"    - In HFT: feed handler -> strategy communication via shared")
+    print(f"      memory achieves <100ns latency in C/C++")
 
 
 def solution_2():
@@ -949,7 +1083,7 @@ if __name__ == "__main__":
     print("  EXERCISE -- DAY 56: DPDK CONCEPTS")
     print("=" * 60)
 
-    print("\n--- Solution 1: DPDK-Style SPSC Ring Buffer ---")
+    print("\n--- Solution 1: Memory-Mapped IPC Ring Buffer ---")
     solution_1()
 
     print("\n--- Solution 2: Mempool with Per-Core Cache ---")

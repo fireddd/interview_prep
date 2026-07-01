@@ -22,6 +22,12 @@ import threading
 import signal
 import time
 import queue as thread_queue
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================================
 # QUIZ  (print the letter of the correct answer)
@@ -189,9 +195,10 @@ quiz_answers = {
 # YOUR CODE HERE
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _run_solutions():
     """Uncomment the call at the bottom of the file to verify."""

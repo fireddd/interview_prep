@@ -87,6 +87,12 @@ import socket
 import struct
 import threading
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -522,9 +528,10 @@ def test_exercise_5():
     print("[PASS] Exercise 5: Multi-client threaded TCP server")
 
 
-# =============================================================================
-# SOLUTIONS (try the exercises before looking!)
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_echo_server(port):
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

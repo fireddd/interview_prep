@@ -22,6 +22,12 @@ Instructions:
 import ipaddress
 from collections import defaultdict
 from typing import Dict, List, Set
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # QUIZ SECTION
@@ -137,9 +143,10 @@ def exercise_5(ip_list: List[str]) -> Dict[str, List[str]]:
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(ip_str: str) -> str:
     """Classify a multicast address into its scope."""

@@ -15,6 +15,12 @@ import time
 import threading
 from queue import Queue
 from concurrent.futures import ThreadPoolExecutor, as_completed, Future
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ -- Thread Pools, Futures, and Executors
@@ -119,9 +125,10 @@ def graceful_shutdown_demo() -> tuple[int, int]:
     return (0, 0)  # TODO
 
 
-# ============================================================
-# SOLUTIONS
-# ============================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 _solution_quiz = {
     "quiz_1": "B",  # reuse avoids creation/destruction overhead

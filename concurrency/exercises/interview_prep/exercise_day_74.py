@@ -109,6 +109,12 @@ Q5 = B  Classic ABA problem. The CAS checks the pointer value (memory
 import threading
 import time
 import collections
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================

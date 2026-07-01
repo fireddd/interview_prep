@@ -37,6 +37,12 @@ Quiz Questions:
 """
 
 import struct
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -337,9 +343,10 @@ def exercise_5_identify_segment(flags_byte, payload_len=0, seq_num=0, ack_num=0)
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_parse_tcp_header(header_bytes):
     """Solution for Exercise 1."""

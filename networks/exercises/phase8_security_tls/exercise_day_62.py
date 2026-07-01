@@ -104,6 +104,12 @@ Q5: B -- Each packet passing through conntrack incurs a hash-table
 import ipaddress
 import time
 from collections import OrderedDict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -670,9 +676,10 @@ def test_exercise_5():
     print("[PASS] Exercise 5: Conntrack Table Exhaustion Analyzer")
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _solution_create_packet(src_ip: str, dst_ip: str, protocol: str,
                             src_port: int = 0, dst_port: int = 0,

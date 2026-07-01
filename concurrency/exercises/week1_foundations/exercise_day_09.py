@@ -64,6 +64,13 @@ import time
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1 -- Identify the Deadlock
 # ---------------------------------------------------------------------------
 def exercise_1_identify_deadlock():
@@ -195,9 +202,10 @@ def exercise_4_lock_hierarchy():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_identify_deadlock():
     result = {

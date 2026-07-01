@@ -51,6 +51,13 @@ Q5: B -- pushed_set == popped_set | remaining_set with no overlap.
 import threading, time, random
 
 # -- Helpers ----------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 class CASRef:
     """Mutable reference supporting compare_and_swap."""
     def __init__(self, initial=None):
@@ -111,9 +118,10 @@ def exercise_2_stress_test(num_pushers=8, num_poppers=4, items_per_thread=500):
 def exercise_3_peek(num_writers=4, num_readers=4, iterations=2000):
     pass  # TODO
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class SolStack:
     """Complete Treiber stack with peek."""

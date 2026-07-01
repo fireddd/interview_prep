@@ -66,6 +66,11 @@ import sys
 import os
 import time
 
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
 
 # =============================================================================
 # EXERCISE 1: Prove that threads share heap memory
@@ -128,9 +133,10 @@ def exercise_3_process_memory_overhead():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_prove_shared_heap():
     shared_dict = {}

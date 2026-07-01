@@ -57,6 +57,12 @@ EXERCISES
 import threading
 import time
 import random
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 def validate_molecules(output, formula):
@@ -124,9 +130,10 @@ def exercise_3_h3po4(num_molecules=3):
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_barrier(num_molecules=5):
     sem_h = threading.Semaphore(2)

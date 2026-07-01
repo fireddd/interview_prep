@@ -32,6 +32,12 @@ import time
 # ---------------------------------------------------------------------------
 # QUIZ
 # ---------------------------------------------------------------------------
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 QUIZ_QUESTIONS = """
 Q1: What is the standard size of an SBE message header?
@@ -240,7 +246,10 @@ def exercise_5():
 
 
 # ---------------------------------------------------------------------------
-# SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ---------------------------------------------------------------------------
 
 
@@ -503,6 +512,205 @@ def solution_5():
 
 
 # ---------------------------------------------------------------------------
+# EDGE CASE TESTS
+# ---------------------------------------------------------------------------
+
+
+def test_edge_cases():
+    """Test edge cases for SBE encoding/decoding."""
+    print("\n--- Edge Case Tests ---\n")
+    passed = 0
+    total = 0
+
+    # Re-use the same struct formats as the solutions
+    HEADER_FORMAT = "<HHHH"
+    HEADER_SIZE = struct.calcsize(HEADER_FORMAT)  # 8
+    BODY_FORMAT = "<8sQIBQ"
+    BODY_SIZE = struct.calcsize(BODY_FORMAT)  # 29
+
+    def encode(symbol, price, quantity, side, timestamp,
+               template_id=1, schema_id=1, version=1):
+        sym = symbol.encode("ascii").ljust(8, b"\x00")[:8]
+        header = struct.pack(HEADER_FORMAT, BODY_SIZE, template_id,
+                             schema_id, version)
+        body = struct.pack(BODY_FORMAT, sym, price, quantity, side, timestamp)
+        return header + body
+
+    def decode(buf):
+        bl, tid, sid, ver = struct.unpack_from(HEADER_FORMAT, buf, 0)
+        sym_raw, price, qty, side, ts = struct.unpack_from(
+            BODY_FORMAT, buf, HEADER_SIZE)
+        return {
+            "block_length": bl, "template_id": tid, "schema_id": sid,
+            "version": ver,
+            "symbol": sym_raw.rstrip(b"\x00").decode("ascii"),
+            "price": price, "quantity": qty, "side": side, "timestamp": ts,
+        }
+
+    # Test 1: Minimum valid message (all fields zero)
+    total += 1
+    msg = encode("\x00", 0, 0, 0, 0)
+    result = decode(msg)
+    if (result["price"] == 0 and result["quantity"] == 0 and
+            result["side"] == 0 and result["timestamp"] == 0):
+        print("  PASS: Minimum message (all zeros) encodes/decodes correctly")
+        passed += 1
+    else:
+        print(f"  FAIL: Minimum message: {result}")
+
+    # Test 2: Maximum field values (uint64, uint32, uint8 max)
+    total += 1
+    max_u64 = 0xFFFFFFFFFFFFFFFF
+    max_u32 = 0xFFFFFFFF
+    max_u8 = 0xFF
+    msg = encode("ZZZZZZZZ", max_u64, max_u32, max_u8, max_u64)
+    result = decode(msg)
+    if (result["price"] == max_u64 and result["quantity"] == max_u32 and
+            result["side"] == max_u8 and result["timestamp"] == max_u64 and
+            result["symbol"] == "ZZZZZZZZ"):
+        print(f"  PASS: Maximum values (price={result['price']}, "
+              f"qty={result['quantity']}, side={result['side']})")
+        passed += 1
+    else:
+        print(f"  FAIL: Max values: {result}")
+
+    # Test 3: Truncated buffer (header only, no body)
+    total += 1
+    header_only = struct.pack(HEADER_FORMAT, BODY_SIZE, 1, 1, 1)
+    try:
+        decode(header_only)
+        print("  FAIL: Truncated buffer (header only) should raise struct.error")
+    except struct.error:
+        print("  PASS: Truncated buffer (header only) raises struct.error")
+        passed += 1
+
+    # Test 4: Empty buffer
+    total += 1
+    try:
+        decode(b"")
+        print("  FAIL: Empty buffer should raise struct.error")
+    except struct.error:
+        print("  PASS: Empty buffer raises struct.error")
+        passed += 1
+
+    # Test 5: Partial header (3 bytes, need 8)
+    total += 1
+    try:
+        decode(b"\x00\x01\x02")
+        print("  FAIL: 3-byte buffer should raise struct.error")
+    except struct.error:
+        print("  PASS: Partial header (3 bytes) raises struct.error")
+        passed += 1
+
+    # Test 6: Extra trailing bytes after valid message
+    total += 1
+    msg = encode("AAPL", 15023, 100, 1, 1234567890)
+    msg_with_extra = msg + b"\xff" * 100
+    result = decode(msg_with_extra)
+    if result["symbol"] == "AAPL" and result["price"] == 15023:
+        print("  PASS: Extra trailing bytes ignored by decoder")
+        passed += 1
+    else:
+        print(f"  FAIL: Extra bytes affected decode: {result}")
+
+    # Test 7: Max uint16 values in header fields
+    total += 1
+    max_u16 = 0xFFFF
+    msg = encode("TEST", 100, 50, 1, 0, template_id=max_u16,
+                 schema_id=max_u16, version=max_u16)
+    result = decode(msg)
+    if (result["template_id"] == max_u16 and result["schema_id"] == max_u16
+            and result["version"] == max_u16):
+        print(f"  PASS: Max uint16 header fields (template={result['template_id']}, "
+              f"schema={result['schema_id']}, version={result['version']})")
+        passed += 1
+    else:
+        print(f"  FAIL: Max header fields: {result}")
+
+    # Test 8: Symbol with embedded null bytes (rstrip only strips trailing)
+    total += 1
+    sym_bytes = b"AB\x00CD\x00\x00\x00"
+    header = struct.pack(HEADER_FORMAT, BODY_SIZE, 1, 1, 1)
+    body = struct.pack(BODY_FORMAT, sym_bytes, 100, 10, 1, 0)
+    result = decode(header + body)
+    # rstrip(b"\x00") strips trailing nulls -> b"AB\x00CD" -> "AB\x00CD"
+    if "\x00" in result["symbol"] and result["symbol"].startswith("AB"):
+        print(f"  PASS: Embedded nulls preserved (trailing stripped): "
+              f"repr={repr(result['symbol'])}")
+        passed += 1
+    else:
+        print(f"  FAIL: Symbol with embedded nulls: repr={repr(result['symbol'])}")
+
+    # Test 9: Schema v1 decoded with v2-aware decoder (forward compatibility)
+    total += 1
+    V1_FORMAT = "<8sQIB"
+    V1_SIZE = struct.calcsize(V1_FORMAT)
+    V2_FORMAT = "<8sQIBQ"
+    V2_SIZE = struct.calcsize(V2_FORMAT)
+
+    def decode_any(buf):
+        bl, tid, sid, ver = struct.unpack_from(HEADER_FORMAT, buf, 0)
+        sym_raw, price, qty, side = struct.unpack_from(V1_FORMAT, buf,
+                                                        HEADER_SIZE)
+        timestamp = 0
+        if bl >= V2_SIZE:
+            v1_end = HEADER_SIZE + V1_SIZE
+            (timestamp,) = struct.unpack_from("<Q", buf, v1_end)
+        return {"version": ver,
+                "symbol": sym_raw.rstrip(b"\x00").decode("ascii"),
+                "price": price, "quantity": qty, "side": side,
+                "timestamp": timestamp}
+
+    sym = b"GOOG\x00\x00\x00\x00"
+    v1_header = struct.pack(HEADER_FORMAT, V1_SIZE, 1, 1, 1)
+    v1_body = struct.pack(V1_FORMAT, sym, 50000, 25, 2)
+    result = decode_any(v1_header + v1_body)
+    if result["timestamp"] == 0 and result["symbol"] == "GOOG":
+        print("  PASS: v1 message decoded with default timestamp=0 (forward compat)")
+        passed += 1
+    else:
+        print(f"  FAIL: v1 forward compat: {result}")
+
+    # Test 10: Alignment calculator with empty field list
+    total += 1
+
+    def calculate_layout(fields):
+        layout = []
+        current_offset = 0
+        max_alignment = 1
+        for name, type_str, size in fields:
+            alignment = size
+            if alignment > max_alignment:
+                max_alignment = alignment
+            remainder = current_offset % alignment
+            padding = (alignment - remainder) % alignment
+            layout.append({"name": name, "offset": current_offset + padding,
+                           "size": size, "padding": padding})
+            current_offset += padding + size
+        trailing = current_offset % max_alignment
+        trailing_pad = (max_alignment - trailing) % max_alignment
+        return layout, current_offset + trailing_pad
+
+    layout, total_size = calculate_layout([])
+    if layout == [] and total_size == 0:
+        print("  PASS: Empty field list produces zero-size layout")
+        passed += 1
+    else:
+        print(f"  FAIL: Empty fields: layout={layout}, size={total_size}")
+
+    # Test 11: Single uint8 field (no alignment padding needed)
+    total += 1
+    layout, total_size = calculate_layout([("flag", "uint8", 1)])
+    if total_size == 1 and layout[0]["padding"] == 0:
+        print(f"  PASS: Single uint8 field: size={total_size}, no padding")
+        passed += 1
+    else:
+        print(f"  FAIL: Single uint8: size={total_size}, layout={layout}")
+
+    print(f"\n  Edge case results: {passed}/{total} passed")
+
+
+# ---------------------------------------------------------------------------
 # MAIN
 # ---------------------------------------------------------------------------
 
@@ -516,6 +724,8 @@ if __name__ == "__main__":
     solution_3()
     solution_4()
     solution_5()
+
+    test_edge_cases()
 
     print("\n" + "=" * 65)
     print("  All solutions executed successfully.")

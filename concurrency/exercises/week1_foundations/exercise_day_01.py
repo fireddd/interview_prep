@@ -58,6 +58,12 @@ Q5 = B  += is LOAD/ADD/STORE; the GIL can release between them.
 import threading
 import time
 import os
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -165,9 +171,10 @@ def exercise_5_context_switches():
     pass
 
 
-# ╔═══════════════════════════════════════════════════════════════════════════╗
-# ║                              SOLUTIONS                                   ║
-# ╚═══════════════════════════════════════════════════════════════════════════╝
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 
 def solution_1():

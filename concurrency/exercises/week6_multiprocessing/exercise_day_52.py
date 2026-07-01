@@ -47,6 +47,12 @@ import threading
 import time
 import os
 import math
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ===================================================================
 # Exercise 1: Prove Separate Memory Spaces
@@ -105,9 +111,10 @@ def exercise_2_benchmark():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def modify_in_process_sol(items_to_add):
     global shared_data

@@ -59,6 +59,12 @@ Q5 = C  The coroutine object is created but never executed.
 
 import asyncio
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -146,9 +152,10 @@ async def exercise_4_taskgroup_errors():
     pass
 
 
-# +==========================================================================+
-# |                              SOLUTIONS                                    |
-# +==========================================================================+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 
 async def solution_1():

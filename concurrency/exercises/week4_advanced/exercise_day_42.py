@@ -14,6 +14,12 @@ import threading
 import asyncio
 import time
 import queue
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ --- 10 Multiple-Choice Questions (all 4 weeks)
@@ -130,9 +136,10 @@ def exercise_3_log_processor(entries_per_producer=50):
     """Return a dict like {"INFO": <int>, "ERROR": <int>}."""
     pass
 
-# ============================================================
-# SOLUTIONS
-# ============================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_exercise_1():
     return {

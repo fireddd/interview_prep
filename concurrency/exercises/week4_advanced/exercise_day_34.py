@@ -56,6 +56,13 @@ import time
 import math
 import threading
 from concurrent.futures import (
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
     ThreadPoolExecutor,
     ProcessPoolExecutor,
     as_completed,
@@ -166,9 +173,10 @@ def exercise_process_pool(numbers: List[int]) -> Dict[int, bool]:
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_callbacks() -> List[tuple]:
     """Solution for Exercise 1."""

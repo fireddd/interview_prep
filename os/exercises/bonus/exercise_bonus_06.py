@@ -81,6 +81,12 @@ import time
 import random
 import statistics
 from typing import Dict, List, Optional
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 MSS = 1460       # Maximum Segment Size (bytes)
 IP_HEADER = 20   # IPv4 header size (bytes)
@@ -187,9 +193,10 @@ def _ones_complement_sum(data: bytes) -> int:
     return total
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(buffer_size: int = 65536, mss: int = MSS) -> dict:
     import math

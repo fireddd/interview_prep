@@ -42,6 +42,12 @@ Quiz Questions:
 
 import struct
 import binascii
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -209,9 +215,10 @@ def exercise_5_validate_and_pad(frame: bytes) -> tuple:
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _mac_to_bytes(mac_str: str) -> bytes:
     """Convert 'AA:BB:CC:DD:EE:FF' to 6 bytes."""

@@ -17,6 +17,13 @@ from queue import Queue, SimpleQueue
 # ---------------------------------------------------------------------------
 # QUIZ
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 QUIZ_QUESTIONS = """
 Q1: What does CAS (Compare-And-Swap) do atomically?
     a) Locks a variable, updates it, then unlocks
@@ -123,7 +130,10 @@ def benchmark_queues(num_threads: int = 4, items_per_thread: int = 50_000):
     # TODO: implement and return timing dict
     pass
 
-# ============================= SOLUTIONS ===================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _sol_increment(self: CASCounter) -> None:
     while True:

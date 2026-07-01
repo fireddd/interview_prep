@@ -17,6 +17,12 @@ import struct
 import ctypes
 import platform
 import random
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ QUESTIONS (answers at bottom)
@@ -124,9 +130,10 @@ def exercise_5():
     pass
 
 
-# ============================================================
-# SOLUTIONS
-# ============================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # Quiz Answers:
 # Q1: b) 512.  2MB / 4KB = 2,097,152 / 4,096 = 512 pages.

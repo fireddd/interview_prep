@@ -89,6 +89,13 @@ import struct
 import sys
 
 # Detect the best available selector for informational purposes
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 _BEST_SELECTOR = selectors.DefaultSelector
 _SELECTOR_NAME = type(_BEST_SELECTOR()).__name__
 
@@ -435,9 +442,10 @@ def test_benchmark():
     _log(f"  Backend:            {_SELECTOR_NAME}")
 
 
-# =============================================================================
-# SOLUTIONS (try the exercises first!)
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _solution_build_echo_server(host="127.0.0.1", port=0):
     sel = selectors.DefaultSelector()

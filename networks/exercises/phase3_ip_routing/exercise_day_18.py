@@ -19,6 +19,12 @@ import struct
 import math
 
 # ---- Quiz ----------------------------------------------------------------
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 QUIZ = [
     {"question": "1. What protocol number identifies ICMP in the IP header?",
@@ -267,9 +273,10 @@ def exercise_5_classify_icmp(icmp_type: int, icmp_code: int) -> str:
     raise NotImplementedError("Complete exercise_5_classify_icmp")
 
 
-# ===========================================================================
-# SOLUTIONS
-# ===========================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_parse_icmp(raw_bytes: bytes) -> dict:
     """Parse raw ICMP bytes and extract header fields."""

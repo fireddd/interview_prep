@@ -41,6 +41,13 @@ ANSWERS: Q1=b, Q2=b, Q3=b, Q4=c, Q5=b
 import threading
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: Stress Test for a Thread-Safe Counter
 # ---------------------------------------------------------------------------
 # BuggyCounter increments without a lock (intentionally racy).
@@ -114,7 +121,10 @@ class ConcurrencyTestRunner:
         pass
 
 
-# ========================== SOLUTIONS ======================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def stress_test_counter_sol(counter, num_threads=10, increments_per_thread=1000):
     def worker():

@@ -77,6 +77,12 @@ Q5 = C  AVX-512 registers (ZMM0-ZMM31) are 512 bits = 64 bytes wide.
         calculations, options pricing, and real-time signal processing.
         Caveat: AVX-512 can cause frequency throttling on some CPUs.
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -263,7 +269,10 @@ def calculate_throughput(instructions, pipeline_depth, hazards):
 
 
 # ============================================================================
-#                              SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ============================================================================
 
 

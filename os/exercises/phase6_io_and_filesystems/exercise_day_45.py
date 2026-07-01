@@ -99,6 +99,12 @@ import random
 import tempfile
 import platform
 import subprocess
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -268,9 +274,10 @@ def exercise_5(hot_file_size_mb=5, scan_file_size_mb=50, read_chunk_kb=64):
     pass
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(file_size_mb=50, read_size_kb=64):
     """Page cache benchmark -- cold vs warm read."""

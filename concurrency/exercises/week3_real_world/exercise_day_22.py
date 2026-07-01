@@ -60,6 +60,13 @@ import threading
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: Singleton with Lock
 # ---------------------------------------------------------------------------
 # Implement a class DatabaseConnection that guarantees only one instance is
@@ -117,9 +124,10 @@ def test_singleton_thread_safety():
     pass
 
 
-# ============================================================================
-# SOLUTIONS (scroll down)
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 #
 #
 #

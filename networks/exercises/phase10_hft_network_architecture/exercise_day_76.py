@@ -76,6 +76,12 @@ import time
 import hashlib
 from collections import defaultdict
 from typing import Dict, List, Tuple, Optional
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -334,6 +340,11 @@ def rank_venues(venues: List[VenueScore], strategy: str = "aggressive") -> List[
     # 5. Return sorted results
     pass
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # ============================================================================
 # Solutions

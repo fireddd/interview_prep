@@ -103,6 +103,12 @@ import select
 import errno
 import time
 import threading
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -424,9 +430,10 @@ def test_exercise_5():
     print(f"    Overhead:         {result['overhead_ns']:.0f} ns ({result['overhead_pct']:.1f}%)")
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_nb_recv(sock):
     """Non-blocking recv with EAGAIN handling."""

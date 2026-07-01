@@ -42,6 +42,12 @@ Quiz Questions:
 
     Answers: 1-b, 2-b, 3-b, 4-b, 5-c
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -239,9 +245,10 @@ def exercise_5_serialization_delay(
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_propagation_delay(distance_km: float, medium: str) -> dict:
     """Solution for Exercise 1."""

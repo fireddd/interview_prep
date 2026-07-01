@@ -56,6 +56,12 @@ from typing import Any, Callable, Optional
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 def _fast_producer(q, n, payload_size=64):
     """Push n items rapidly (no sleep)."""
@@ -216,9 +222,10 @@ async def exercise_async_pipeline(num_items: int = 20,
     # TODO: create queues, define stages, gather, return results
     return results
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_add_backpressure(num_items: int = 60):
     max_depth = 0

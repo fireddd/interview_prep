@@ -51,6 +51,13 @@ import random
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: Convert gather() to TaskGroup
 # ---------------------------------------------------------------------------
 # You have a gather-based fetcher. Convert it to use TaskGroup with proper
@@ -201,7 +208,10 @@ async def best_of_n(n: int = 5, min_delay: float = 0.1,
     pass
 
 
-# ===================== SOLUTIONS =====================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 async def _sol_fetch_page(url: str, delay: float,
                           fail: bool = False) -> str:

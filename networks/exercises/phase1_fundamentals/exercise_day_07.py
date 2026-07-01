@@ -45,6 +45,12 @@ Quiz Questions:
 
 import struct
 from typing import Dict, List, Optional, Tuple
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -317,9 +323,10 @@ def retransmission_stats(segments: List[TCPSegmentInfo]) -> Dict:
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_hexdump(data: bytes, offset: int = 0, width: int = 16) -> str:
     lines = []

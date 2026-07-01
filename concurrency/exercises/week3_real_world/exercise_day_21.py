@@ -51,6 +51,13 @@ import time
 from collections import deque
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: TokenBucketRateLimiter
 # ---------------------------------------------------------------------------
 # Implement a token-bucket rate limiter.
@@ -131,7 +138,10 @@ def stress_test():
     pass
 
 
-# ========================== SOLUTIONS ======================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class TokenBucketRateLimiterSolution:
     def __init__(self, capacity: int, refill_rate: float):

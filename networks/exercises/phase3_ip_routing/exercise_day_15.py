@@ -7,6 +7,12 @@ Skills critical for HFT network programming where every byte matters.
 
 import struct
 import socket
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ QUESTIONS
@@ -83,6 +89,11 @@ def exercise_1_parse_ipv4_header(raw_bytes):
     byte 9; src 12:16; dst 16:20. Use struct.unpack('!H', ...) for shorts."""
     pass  # YOUR CODE HERE
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def exercise_1_parse_ipv4_header_solution(raw_bytes):
     """Solution for Exercise 1."""

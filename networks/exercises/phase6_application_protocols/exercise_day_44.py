@@ -21,6 +21,12 @@ Instructions:
 3. Compare your implementations with the solutions at the bottom.
 4. Run the file to see solution output and verify correctness.
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 SOH = "\x01"  # ASCII Start of Header, the FIX field delimiter
 
@@ -247,9 +253,10 @@ def exercise_5(msg_type: str) -> tuple:
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 
 def solution_1(fix_message: str) -> dict:
@@ -383,6 +390,142 @@ def solution_5(msg_type: str) -> tuple:
 
 
 # =============================================================================
+# EDGE CASE TESTS
+# =============================================================================
+
+
+def test_edge_cases():
+    """Test edge cases for FIX protocol solution functions."""
+    print("\n--- Edge Case Tests ---\n")
+    passed = 0
+    total = 0
+
+    # Test 1: Empty FIX message
+    total += 1
+    result = solution_1("")
+    if result == {}:
+        print("  PASS: Empty message returns empty dict")
+        passed += 1
+    else:
+        print(f"  FAIL: Empty message returned {result}")
+
+    # Test 2: SOH-only message (no tag=value pairs)
+    total += 1
+    result = solution_1(SOH)
+    if result == {}:
+        print("  PASS: SOH-only message returns empty dict")
+        passed += 1
+    else:
+        print(f"  FAIL: SOH-only message returned {result}")
+
+    # Test 3: Missing required tag 35
+    total += 1
+    msg = f"8=FIX.4.2{SOH}9=5{SOH}10=000{SOH}"
+    result = solution_1(msg)
+    if 35 not in result:
+        print("  PASS: Message without tag 35 parsed correctly (tag 35 absent)")
+        passed += 1
+    else:
+        print(f"  FAIL: Expected tag 35 absent, got {result}")
+
+    # Test 4: Malformed tag=value pair (no equals sign)
+    total += 1
+    malformed = f"8=FIX.4.2{SOH}BADFIELD{SOH}35=D{SOH}10=000{SOH}"
+    result = solution_1(malformed)
+    if result.get(35) == "D" and result.get(8) == "FIX.4.2":
+        print("  PASS: Malformed pair skipped, valid pairs still parsed")
+        passed += 1
+    else:
+        print(f"  FAIL: Malformed handling incorrect: {result}")
+
+    # Test 5: Non-integer tag string
+    total += 1
+    bad_tag = f"ABC=hello{SOH}35=A{SOH}10=123{SOH}"
+    result = solution_1(bad_tag)
+    if result.get(35) == "A" and all(isinstance(k, int) for k in result):
+        print("  PASS: Non-integer tag skipped gracefully")
+        passed += 1
+    else:
+        print(f"  FAIL: Non-integer tag handling incorrect: {result}")
+
+    # Test 6: Value containing equals sign (split on first '=' only)
+    total += 1
+    msg = f"8=FIX.4.2{SOH}35=D{SOH}58=a=b=c{SOH}10=000{SOH}"
+    result = solution_1(msg)
+    if result.get(58) == "a=b=c":
+        print("  PASS: Value with embedded '=' parsed correctly")
+        passed += 1
+    else:
+        print(f"  FAIL: Value with '=' parsed as: {result.get(58)}")
+
+    # Test 7: Maximum length value (10,000 characters)
+    total += 1
+    long_val = "X" * 10000
+    msg = f"8=FIX.4.2{SOH}35=D{SOH}49={long_val}{SOH}10=000{SOH}"
+    result = solution_1(msg)
+    if result.get(49) == long_val and len(result[49]) == 10000:
+        print("  PASS: 10,000-char value handled correctly")
+        passed += 1
+    else:
+        print(f"  FAIL: Long value length: {len(result.get(49, ''))}")
+
+    # Test 8: Checksum of empty string should be "000"
+    total += 1
+    cs = solution_3("")
+    if cs == "000":
+        print("  PASS: Checksum of empty string is '000'")
+        passed += 1
+    else:
+        print(f"  FAIL: Checksum of empty string is '{cs}'")
+
+    # Test 9: Sequence tracker - inbound seq 0 is below expected (1)
+    total += 1
+    tracker = solution_4()
+    result = tracker.validate_inbound_seq(0)
+    if result == "DUPLICATE":
+        print("  PASS: Inbound seq 0 detected as DUPLICATE (expected 1)")
+        passed += 1
+    else:
+        print(f"  FAIL: Inbound seq 0 returned '{result}'")
+
+    # Test 10: Sequence tracker - very large gap
+    total += 1
+    tracker2 = solution_4()
+    result = tracker2.validate_inbound_seq(999999)
+    if result == "GAP" and tracker2.expected_inbound == 1000000:
+        print("  PASS: Large gap to seq 999999 handled correctly")
+        passed += 1
+    else:
+        print(f"  FAIL: Large gap: result={result}, expected_inbound={tracker2.expected_inbound}")
+
+    # Test 11: Unknown message type classifier
+    total += 1
+    cat, name = solution_5("")
+    cat2, name2 = solution_5("ZZZ")
+    if cat == "unknown" and name == "Unknown" and cat2 == "unknown":
+        print("  PASS: Unknown/empty MsgType returns ('unknown', 'Unknown')")
+        passed += 1
+    else:
+        print(f"  FAIL: Unknown type: ('', {cat},{name}), ('ZZZ', {cat2},{name2})")
+
+    # Test 12: Minimal message build + checksum round-trip
+    total += 1
+    fields = {35: "0"}  # Heartbeat only
+    built = solution_2(fields)
+    reparsed = solution_1(built)
+    idx = built.rfind("10=")
+    body = built[:idx]
+    computed_cs = solution_3(body)
+    if reparsed[10] == computed_cs:
+        print("  PASS: Minimal heartbeat message checksum round-trip verified")
+        passed += 1
+    else:
+        print(f"  FAIL: Checksum mismatch: embedded={reparsed[10]}, computed={computed_cs}")
+
+    print(f"\n  Edge case results: {passed}/{total} passed")
+
+
+# =============================================================================
 # MAIN -- Run all solutions with demonstrations
 # =============================================================================
 
@@ -510,6 +653,8 @@ if __name__ == "__main__":
     result = tracker2.validate_inbound_seq(inbound_seq)
     print(f"  Received Logon response, seq {inbound_seq}: {result}")
     print(f"  Session established. Tracker: {tracker2}")
+
+    test_edge_cases()
 
     print("\n" + "=" * 70)
     print("All solutions executed successfully.")

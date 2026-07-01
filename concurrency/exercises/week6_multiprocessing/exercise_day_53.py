@@ -56,6 +56,12 @@ EXERCISES
 import multiprocessing
 from multiprocessing import Process, Queue, Pipe, Value, Manager
 import os
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ===================================================================
 # Exercise 1: Producer-Consumer with a Queue
@@ -126,9 +132,10 @@ def exercise_3_value_and_manager():
     # TODO
     pass
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def producer_sol(q, n):
     for i in range(n):

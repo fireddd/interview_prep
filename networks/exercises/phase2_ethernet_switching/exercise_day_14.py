@@ -44,6 +44,12 @@ import hashlib
 import collections
 import random
 import math
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -234,9 +240,10 @@ def exercise_5_hash_uniformity(num_links_options, num_flows=10000, seed=42):
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _compute_lag_hash(packet, num_links, hash_mode="l3l4"):
     """Shared hash function used across solutions."""

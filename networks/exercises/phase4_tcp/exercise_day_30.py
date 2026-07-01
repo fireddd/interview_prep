@@ -47,6 +47,12 @@ Quiz Questions:
 
     Answers: 1-b, 2-b, 3-b, 4-c, 5-b
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # Quiz Data
@@ -389,9 +395,10 @@ def exercise_5_hft_connection_config(max_detection_time_ms: int,
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_keepalive_detection_time(keepidle: int, keepintvl: int,
                                         keepcnt: int) -> dict:

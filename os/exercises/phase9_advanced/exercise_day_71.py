@@ -28,6 +28,12 @@ import threading
 import collections
 import json
 import platform
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ QUESTIONS (answers at bottom)
@@ -126,9 +132,10 @@ def exercise_5():
     pass
 
 
-# ============================================================
-# SOLUTIONS
-# ============================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 # Quiz Answers:
 # Q1: b) Spectre exploits speculative execution across privilege or

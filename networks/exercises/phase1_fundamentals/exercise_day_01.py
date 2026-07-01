@@ -41,6 +41,12 @@ Quiz Questions:
 
     Answers: 1-b, 2-c, 3-a, 4-c, 5-c
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -178,9 +184,10 @@ def exercise_5_classify_protocols(protocols: list) -> dict:
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_map_protocol_to_layer(protocol_name: str) -> int:
     """Solution for Exercise 1."""

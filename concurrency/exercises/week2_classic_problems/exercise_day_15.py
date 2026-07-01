@@ -61,6 +61,13 @@ import time
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: FooBar with Semaphores
 # ---------------------------------------------------------------------------
 def exercise_1_semaphore(n=5):
@@ -107,9 +114,10 @@ def exercise_3_k_rotation(n=4):
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_semaphore(n=5):
     sem_foo = threading.Semaphore(1)

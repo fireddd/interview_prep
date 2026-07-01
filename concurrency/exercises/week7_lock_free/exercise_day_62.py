@@ -56,6 +56,13 @@ import threading, time, random
 from queue import Queue, SimpleQueue
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # EXERCISE 1 -- Atomic vs Non-Atomic Counter
 # ---------------------------------------------------------------------------
 # Requirements:
@@ -94,9 +101,10 @@ def exercise_2_simplequeue_bench(num_producers=4, num_consumers=4,
 def exercise_3_cow_config(num_readers=6, num_writers=2, writes_per=5_000):
     pass  # TODO
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class UnsafeCounter:
     def __init__(self):

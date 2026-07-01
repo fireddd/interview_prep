@@ -45,6 +45,12 @@ Quiz Questions:
 
 import struct
 import socket
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 QUIZ = [
     {
@@ -186,9 +192,10 @@ def exercise_5_route_with_default(routing_table: list, destination_ip: str,
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_lpm_lookup(routing_table, destination_ip):
     dst = _ip_to_int(destination_ip)

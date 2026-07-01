@@ -65,6 +65,12 @@ Q5 = D  HFT cares about tail latency. A 99.9th-percentile scheduling
 """
 
 from collections import deque
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -175,7 +181,10 @@ def calculate_cpu_utilization(processes, total_time):
 
 
 # ============================================================================
-#                              SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ============================================================================
 
 

@@ -26,6 +26,12 @@ import socket
 import enum
 import time
 from typing import Dict, List, Set, Tuple, Optional
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -285,9 +291,10 @@ def exercise_5():
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _compute_igmp_checksum(data: bytes) -> int:
     """Compute IGMP/IP ones-complement checksum over the given bytes."""

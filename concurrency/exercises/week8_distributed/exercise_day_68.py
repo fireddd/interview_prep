@@ -44,6 +44,13 @@ from typing import Optional
 # ---------------------------------------------------------------------------
 # SHARED LOCK STORE (provided -- do not modify)
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 class LockStore:
     """Simulates a shared key-value store (like Redis) for lock state."""
     def __init__(self):
@@ -100,9 +107,10 @@ def exercise_2_fencing_tokens():
 def exercise_3_lock_extension():
     pass  # TODO: implement ExtendableLock with extend(), run long_task
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Distributed Lock with acquire timeout and expiry."""

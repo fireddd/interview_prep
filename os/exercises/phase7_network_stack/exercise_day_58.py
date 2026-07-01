@@ -81,6 +81,12 @@ import struct
 import threading
 from collections import deque, OrderedDict
 from enum import Enum, auto
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -179,9 +185,10 @@ def exercise_5():
     pass
 
 
-# ╔═══════════════════════════════════════════════════════════════════════╗
-# ║                            SOLUTIONS                                 ║
-# ╚═══════════════════════════════════════════════════════════════════════╝
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 
 def solution_1():

@@ -70,6 +70,12 @@ EXERCISES
 import threading
 import time
 import random
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 NUM_PHILOSOPHERS = 5
@@ -163,9 +169,10 @@ def exercise_4_track_starvation():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_lock_ordering():
     forks = [threading.Lock() for _ in range(NUM_PHILOSOPHERS)]

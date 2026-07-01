@@ -84,6 +84,12 @@ import time
 import random
 import struct
 import platform
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -265,9 +271,10 @@ def exercise_5(size=1_000_000, queries=50_000, trials=5):
     pass
 
 
-# ╔═══════════════════════════════════════════════════════════════════════╗
-# ║                            SOLUTIONS                                 ║
-# ╚═══════════════════════════════════════════════════════════════════════╝
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """2-bit saturating counter branch predictor."""

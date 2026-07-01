@@ -24,6 +24,12 @@ import statistics
 import struct
 from typing import Dict, List, Tuple, Optional
 from dataclasses import dataclass
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ===========================================================================
@@ -272,9 +278,10 @@ def exercise_5() -> None:
     pass
 
 
-# ===========================================================================
-# SOLUTIONS
-# ===========================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 
 def solution_1() -> None:

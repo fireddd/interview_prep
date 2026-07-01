@@ -89,6 +89,12 @@ import platform
 import resource
 import multiprocessing
 from collections import OrderedDict
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -265,9 +271,10 @@ def exercise_5(tasks, num_isolated_cores=2, num_general_cores=4):
     pass
 
 
-# ╔═══════════════════════════════════════════════════════════════════════╗
-# ║                            SOLUTIONS                                 ║
-# ╚═══════════════════════════════════════════════════════════════════════╝
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 
 def _child_ping_pong(read_fd, write_fd, num_iterations):

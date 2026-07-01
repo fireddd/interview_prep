@@ -45,6 +45,12 @@ Quiz Questions:
 
 from collections import defaultdict, deque
 from typing import Dict, List, Optional, Set, Tuple
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -302,9 +308,10 @@ def evaluate_redundancy(graph: TopologyGraph, src: str, dst: str) -> Dict:
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class TopologyGraphSolution:
     """Solution implementation of the topology graph."""

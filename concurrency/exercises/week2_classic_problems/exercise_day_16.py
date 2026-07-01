@@ -74,6 +74,13 @@ import threading
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1 -- Multithreaded FizzBuzz with Condition
 # ---------------------------------------------------------------------------
 def exercise_1_fizzbuzz_condition(n=30):
@@ -117,9 +124,10 @@ def exercise_2_verify(n=30):
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_fizzbuzz_condition(n=30):
     output = []

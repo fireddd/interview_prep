@@ -27,6 +27,13 @@ import threading
 import time
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1 -- Fix the broken shared counter
 # 10 threads x 10,000 increments = 100,000. Add a Lock to guarantee that.
 # ---------------------------------------------------------------------------
@@ -134,7 +141,10 @@ def exercise_5_bank_transfer():
     assert bank.total() == initial, "Money lost or created!"
 
 # ===================================================================== #
-#                            SOLUTIONS                                   #
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ===================================================================== #
 
 def solution_1():

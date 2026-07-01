@@ -21,6 +21,12 @@ ANSWERS: Q1=C  Q2=B  Q3=C  Q4=B  Q5=C
 
 import threading
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 NUM_BUCKETS = 8
 
@@ -207,9 +213,10 @@ def exercise_4_minimize_critical_section():
         print(f"  Ex4 -- {label}: {elapsed:.3f}s  correct={ok}  {'PASS' if ok else 'FAIL'}")
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class _SolAccumulator:
     def __init__(self):

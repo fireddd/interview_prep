@@ -27,6 +27,12 @@ Instructions:
 2. Check your work against the corresponding solution functions.
 3. Run this file to execute all solutions and verify output.
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -311,9 +317,10 @@ def exercise_5(num_requests: int, avg_rtt_ms: float,
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1(raw_request: str) -> dict:
     """Solution for Exercise 1: HTTP/1.1 Request Parser."""

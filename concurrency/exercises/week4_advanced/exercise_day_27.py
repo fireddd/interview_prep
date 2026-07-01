@@ -14,6 +14,12 @@ Key concepts covered:
   - I/O-bound vs CPU-bound threading behavior
   - Measuring GIL contention with real benchmarks
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================================
 # QUIZ — 5 Multiple Choice Questions
@@ -151,9 +157,10 @@ def exercise_4(num_threads=4, increments_per_thread=100_000):
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Solution for Exercise 1: Bytecode inspection."""

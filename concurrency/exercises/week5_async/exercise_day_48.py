@@ -44,6 +44,13 @@ import asyncio
 import time
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: Async Generator Pipeline
 #
 # Stage 1 -- async_number_stream(n): yield 0..n-1, sleep 0.01s each.
@@ -113,7 +120,10 @@ async def async_retry(coro_func, *args, max_retries=3, base_delay=0.1,
     pass
 
 
-# ========================== SOLUTIONS ======================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 async def _sol_async_number_stream(n: int):
     for i in range(n):

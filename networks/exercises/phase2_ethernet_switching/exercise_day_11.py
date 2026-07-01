@@ -46,6 +46,12 @@ Quiz Questions:
 
 import struct
 import heapq
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -137,6 +143,10 @@ def exercise_5_process_bpdus(own_bridge_id: bytes, bpdus: list) -> dict:
 # Solution 1
 # =============================================================================
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 def solution_1_build_bridge_id(priority: int, mac: str) -> bytes:
     return struct.pack("!H", priority) + _mac_to_bytes(mac)
 

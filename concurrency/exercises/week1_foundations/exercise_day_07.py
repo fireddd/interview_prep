@@ -8,6 +8,12 @@ while vs if guards, notify vs notify_all, and coordination patterns.
 import threading
 import time
 import random
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # QUIZ -- 5 Multiple-Choice Questions
@@ -117,9 +123,10 @@ def exercise_4_event_dispatcher(n_consumers: int = 4) -> list[str]:
     return sorted(results)
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_ping_pong(rounds: int = 5) -> list[str]:
     result, turn, cond = [], {"v": "ping"}, threading.Condition()

@@ -87,6 +87,12 @@ Q5 = B  When a thread migrates to a new core, its working set is not in
         misses, each costing 5-40+ ns. If the migration crosses L3
         boundaries (different socket), even L3 is cold.
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -240,7 +246,10 @@ def plan_core_isolation(total_cores, workloads):
 
 
 # ============================================================================
-#                              SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ============================================================================
 
 

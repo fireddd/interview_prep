@@ -115,6 +115,12 @@ from collections import OrderedDict
 
 
 # -- Helpers ------------------------------------------------------------------
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -420,9 +426,10 @@ def exercise_4_tls_advisor(config: dict) -> dict:
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _solution_exercise_1_handshake_latency(
     rtt_us, tls_version, resumption, key_exchange_us, cert_verify_us,

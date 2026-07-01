@@ -47,6 +47,13 @@ import tracemalloc
 
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: Profile a Worker Thread
 # ---------------------------------------------------------------------------
 # Write a function that runs `target_fn` inside a cProfile.Profile.
@@ -117,7 +124,10 @@ class ThreadLogger:
         pass
 
 
-# ========================== SOLUTIONS ======================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def profile_function_sol(target_fn, *args, **kwargs):
     pr = cProfile.Profile()

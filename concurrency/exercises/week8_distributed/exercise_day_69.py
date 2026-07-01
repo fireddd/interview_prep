@@ -13,6 +13,13 @@ from typing import Optional
 # ---------------------------------------------------------------------------
 # QUIZ -- 5 multiple-choice questions
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 QUIZ_ANSWERS: dict[int, str] = {}
 
 # Q1: In the Bully algorithm, which node becomes the leader?
@@ -70,6 +77,11 @@ def exercise_1_bully_election(num_nodes: int = 5,
     for nid in range(num_nodes):
         if nid not in dead_nodes:
             alive[nid].set()
+
+    # ╔═══════════════════════════════════════════════════════════════════╗
+    # ║                    STOP — SOLUTIONS BELOW                        ║
+    # ║   Try all exercises above before scrolling past this point.      ║
+    # ╚═══════════════════════════════════════════════════════════════════╝
 
     # -- SOLUTION START --
     def node(nid: int):

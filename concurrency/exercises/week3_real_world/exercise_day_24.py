@@ -44,6 +44,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, List, Set, Tuple
 
 # -- Simulated web: a graph of pages with links --------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 SIMULATED_WEB: Dict[str, List[str]] = {
     "https://example.com": ["https://example.com/about",
                             "https://example.com/products",
@@ -121,9 +128,10 @@ class DepthLimitedCrawler:
     def crawl(self) -> Dict[str, Tuple[str, int]]:
         pass  # TODO: BFS with depth tracking
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 class ThreadedCrawlerSolution:
     def __init__(self, start_url: str, max_workers: int = 4):
         self.start_url, self.max_workers = start_url, max_workers

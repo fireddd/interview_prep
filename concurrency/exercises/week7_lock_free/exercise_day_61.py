@@ -46,6 +46,13 @@ Q5: B -- Modular arithmetic wraps the index back to zero.
 import threading, time, collections
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # EXERCISE 1 -- Michael-Scott Queue (CAS-emulated)
 # ---------------------------------------------------------------------------
 # Create Node (.value, .next) and MSQueue with __init__ (sentinel, Lock),
@@ -76,9 +83,10 @@ def exercise_2_mpmc_stress_test(queue, num_producers=4, num_consumers=4,
 def exercise_3_bounded_ring_queue():
     pass  # TODO
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 class _Node:
     __slots__ = ("value", "next")
     def __init__(self, value=None):

@@ -12,6 +12,12 @@ Prerequisites: basic Python, understanding of TCP handshake and teardown.
 """
 
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # TCP STATE MACHINE REFERENCE
@@ -219,6 +225,11 @@ def exercise_1_tcp_transition(current_state, event):
     """
     pass  # YOUR CODE HERE
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def exercise_1_tcp_transition_solution(current_state, event):
     """Solution for Exercise 1."""

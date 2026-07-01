@@ -41,6 +41,13 @@ import asyncio
 import time
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # Exercise 1: gather vs create_task -- timing comparison
 # ---------------------------------------------------------------------------
 # Implement 'timed_work' -- async sleep for *duration*, return
@@ -114,7 +121,10 @@ async def cancel_after(timeout: float) -> list[str]:
     pass
 
 
-# ===================== SOLUTIONS =====================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 async def _sol_timed_work(label: str, duration: float) -> str:
     await asyncio.sleep(duration)

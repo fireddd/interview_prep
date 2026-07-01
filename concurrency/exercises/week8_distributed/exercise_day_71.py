@@ -21,6 +21,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
 # ---- Quiz ----------------------------------------------------------------
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 QUIZ = [
     {"question": "1. What is the primary role of a task broker?",
@@ -138,9 +144,10 @@ def exercise_3_task_chain():
     """
     raise NotImplementedError("Complete exercise_3_task_chain")
 
-# ===========================================================================
-# SOLUTIONS
-# ===========================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_task_broker():
     class InMemoryBroker:

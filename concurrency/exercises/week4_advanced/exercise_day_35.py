@@ -47,6 +47,12 @@ from typing import List, Dict, Any, Callable, Optional
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 def simulate_api_call(item: int) -> int:
     time.sleep(random.uniform(0.01, 0.05))
@@ -114,9 +120,10 @@ class CircuitBreaker:
     def call(self, *args, **kwargs) -> Any:
         pass  # TODO
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_fan_out_fan_in(items: List[int],
                             worker_count: int = 4) -> List[int]:

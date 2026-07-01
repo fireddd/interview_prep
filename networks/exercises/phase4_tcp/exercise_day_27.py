@@ -9,6 +9,12 @@ and fill-rate reliability.
 
 Prerequisites: basic Python, understanding of TCP ACKs and segments.
 """
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ QUESTIONS
@@ -171,6 +177,11 @@ def exercise_1_simulate_slow_start(initial_cwnd, ssthresh, num_acks):
     """
     pass  # YOUR CODE HERE
 
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def exercise_1_simulate_slow_start_solution(initial_cwnd, ssthresh, num_acks):
     """Solution for Exercise 1."""

@@ -56,6 +56,12 @@ Quiz Questions:
 
 import struct
 import socket
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # Quiz Data
@@ -391,9 +397,10 @@ def exercise_5_sysctl_analyzer(params: dict) -> dict:
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_bdp_calculator(bandwidth_gbps: float,
                               rtt_us: float) -> dict:

@@ -21,6 +21,12 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 # ---- Quiz ----------------------------------------------------------------
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 QUIZ = [
     {"question": "1. What is the key difference between pub/sub and a work queue?",
@@ -243,9 +249,10 @@ def exercise_4_event_sourcing():
     """
     raise NotImplementedError("Complete exercise_4_event_sourcing")
 
-# ===========================================================================
-# SOLUTIONS
-# ===========================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_wildcard_pubsub():
     class WildcardPubSub:

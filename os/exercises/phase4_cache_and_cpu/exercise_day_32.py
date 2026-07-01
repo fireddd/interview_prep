@@ -81,6 +81,12 @@ import struct
 import random
 import array
 import platform
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 CACHE_LINE_SIZE = 64  # bytes on x86-64 and Apple Silicon
 
@@ -239,7 +245,10 @@ def exercise_5(num_elements=500_000, iterations=3):
 # =====================================================================
 # =====================================================================
 #
-#   SOLUTIONS BELOW -- TRY THE EXERCISES FIRST!
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 #
 # =====================================================================
 # =====================================================================

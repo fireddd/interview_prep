@@ -106,6 +106,12 @@ import threading
 import time
 import random
 import collections
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: CAS-Based Atomic Counter
@@ -262,52 +268,81 @@ def per_cpu_counter_test(num_cpus=4, increments_per_cpu=10000):
 
 
 # =============================================================================
-# EXERCISE 5: Lock-Free SPSC Ring Buffer
+# EXERCISE 5: Hazard Pointer Manager
 # =============================================================================
-def spsc_ring_buffer_test(capacity=1024, num_items=10000):
+def hazard_pointer_test(num_threads=4, num_operations=5000):
     """
-    TODO: Implement a single-producer single-consumer (SPSC) lock-free
-    ring buffer.
+    TODO: Implement a simple hazard pointer manager for safe memory
+    reclamation in lock-free data structures.
+
+    MINI-QUIZ (answer mentally before implementing):
+
+    Q1: What problem do hazard pointers solve?
+        Answer: Safe memory reclamation -- when a thread removes a node
+        from a lock-free structure, it cannot immediately free the node
+        because other threads may still hold a reference to it. Hazard
+        pointers let each thread advertise which nodes it is currently
+        accessing, so the retiring thread knows which nodes are safe to
+        reclaim.
+
+    Q2: How does a thread "protect" a pointer with a hazard pointer?
+        Answer: The thread writes the pointer into its hazard pointer slot
+        (a globally visible, per-thread variable). Before accessing the
+        node, it re-validates that the node is still reachable (the
+        pointer hasn't been swapped out). This publish-then-validate
+        pattern ensures the reclaimer will see the hazard pointer before
+        it frees the node.
+
+    Q3: How does reclamation (scan) work?
+        Answer: When a thread retires a node, it adds it to a thread-local
+        retired list. Periodically, it scans all threads' hazard pointers,
+        collects the set of protected pointers, and frees any retired node
+        NOT in that set. The scan is O(H*T) where H = hazard pointers per
+        thread and T = number of threads.
+
+    Q4: Hazard pointers vs epoch-based reclamation (EBR)?
+        Answer: Hazard pointers provide per-pointer granularity (never
+        delay reclamation for uninvolved nodes) but have higher overhead
+        per access (store + fence + validate). EBR is cheaper per access
+        (just enter/exit epoch) but can delay reclamation if any thread
+        stalls in a critical section. Hazard pointers are non-blocking;
+        EBR is not (a stalled reader blocks all reclamation).
 
     Args:
-        capacity: int -- buffer capacity (should be power of 2)
-        num_items: int -- total items to produce and consume
+        num_threads: int -- number of concurrent threads
+        num_operations: int -- operations per thread
 
     Returns:
         dict with keys:
-            "items_produced": int
-            "items_consumed": int
-            "correct": bool -- all items consumed in order, none lost
-            "buffer_full_waits": int -- times producer waited (buffer full)
-            "buffer_empty_waits": int -- times consumer waited (buffer empty)
-            "throughput_ops_per_sec": float
-            "consumed_values": list of int -- first 20 consumed values
+            "nodes_retired": int -- total nodes passed to retire()
+            "nodes_reclaimed": int -- nodes actually freed by scan()
+            "nodes_protected": int -- nodes that survived scan (still hazarded)
+            "correct": bool -- no use-after-free occurred
+            "scan_count": int -- number of scan() invocations
 
     Notes:
-        - Use a fixed-size array (list) with head and tail indices.
-        - Producer writes at tail, advances tail.
-        - Consumer reads at head, advances head.
-        - No locks needed because there is exactly one producer and one
-          consumer, and they access different indices.
-        - Use modular arithmetic: index = raw_index % capacity.
-        - Buffer is full when (tail + 1) % capacity == head.
-        - Buffer is empty when head == tail.
-        - The only synchronization needed is ensuring the producer's
-          writes to the buffer are visible before the tail advance
-          (release on tail write), and the consumer sees the tail update
-          before reading the data (acquire on tail read).
-        - In Python, the GIL provides sufficient ordering, but explain
-          what barriers would be needed in C/C++.
+        - HazardPointerManager class with:
+            - protect(thread_id, ptr): publish ptr in thread's HP slot
+            - retire(ptr): add ptr to thread-local retired list
+            - scan(): check all HP slots, free unprotected retired nodes
+            - clear(thread_id): release thread's HP slot (set to None)
+        - Each thread simulates: protect a node, read it, clear the HP,
+          then retire old nodes.
+        - Verify that no node is freed while another thread's HP points
+          to it (no use-after-free).
 
     Example:
-        spsc_ring_buffer_test(1024, 10000)
-        -> {"correct": True, "throughput_ops_per_sec": 500000}
+        hazard_pointer_test(4, 5000)
+        -> {"correct": True, "nodes_retired": 20000, "nodes_reclaimed": 19500}
     """
     pass
 
 
 # ============================================================================
-#                              SOLUTIONS
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 # ============================================================================
 
 def solution_cas_atomic_counter(num_threads=4, increments_per_thread=1000):
@@ -783,124 +818,223 @@ def solution_per_cpu_counter_test(num_cpus=4, increments_per_cpu=10000):
     }
 
 
-def solution_spsc_ring_buffer_test(capacity=1024, num_items=10000):
-    """Solution: Lock-free SPSC ring buffer."""
+def solution_hazard_pointer_test(num_threads=4, num_operations=5000):
+    """Solution: Hazard pointer manager for safe memory reclamation."""
 
-    class SPSCRingBuffer:
+    class Node:
+        """Simulated dynamically allocated node."""
+        __slots__ = ['value', 'freed']
+        _id_counter = 0
+
+        def __init__(self, value):
+            self.value = value
+            self.freed = False  # Track if this node has been "freed"
+
+    class HazardPointerManager:
         """
-        Single-Producer Single-Consumer lock-free ring buffer.
+        Hazard pointer implementation for safe memory reclamation.
 
-        Memory layout (power-of-2 capacity for fast modulo):
-            [0] [1] [2] ... [capacity-1]
-             ^               ^
-             head (consumer)  tail (producer)
+        Each thread gets one hazard pointer slot. Before accessing a node,
+        the thread publishes the node's reference in its HP slot. When
+        retiring a node, it goes into a per-thread retired list. A scan()
+        pass checks all HP slots and only frees nodes that no thread is
+        currently protecting.
 
-        Synchronization:
-            - Producer writes buffer[tail], then advances tail with RELEASE
-            - Consumer reads tail with ACQUIRE, then reads buffer[head]
-            - Only one thread writes head, only one writes tail
-            - No CAS needed! Just acquire/release on the indices.
+        In real C/C++ (x86):
+            protect:  atomic_store_release(&hp[tid], ptr)
+                      (must be visible before the thread reads the node)
+            scan:     collect all hp[i] with load-acquire, then free
+                      any retired node not in the collected set
 
-        In C/C++ (x86):
-            Producer: buffer[tail] = item; atomic_store_release(&tail, tail+1)
-            Consumer: while (atomic_load_acquire(&tail) == head) spin;
-                      item = buffer[head]; head++;
+        Memory ordering:
+            - The store to the HP slot must use release semantics so that
+              the reclaimer's load-acquire of the HP slot sees it.
+            - The reclaimer loads all HP slots with acquire before deciding
+              which nodes to free.
 
-        Performance: ~2-5 ns per operation in C on modern x86.
-        This is the standard pattern for HFT market data feed -> strategy
-        communication.
+        Compared to EBR (epoch-based reclamation):
+            - HP: per-pointer protection, higher per-access cost (store +
+              fence + revalidate), but reclamation is never blocked by a
+              stalled thread.
+            - EBR: per-epoch protection, lower per-access cost (just
+              enter/exit epoch), but a stalled thread in a critical section
+              blocks ALL reclamation.
         """
 
-        def __init__(self, cap):
-            self.capacity = cap
-            self.buffer = [None] * cap
-            self.head = 0  # read position (consumer)
-            self.tail = 0  # write position (producer)
-            self.full_waits = 0
-            self.empty_waits = 0
+        def __init__(self, max_threads):
+            self.max_threads = max_threads
+            # One HP slot per thread (in real impl, could be K slots/thread)
+            self.hp_slots = [None] * max_threads
+            self.hp_lock = threading.Lock()  # protects hp_slots reads in scan
 
-        def push(self, item):
-            """Producer: write item, advance tail. Block if full."""
-            while True:
-                next_tail = (self.tail + 1) % self.capacity
-                if next_tail == self.head:
-                    self.full_waits += 1
-                    time.sleep(0)  # yield
-                    continue
-                self.buffer[self.tail] = item
-                # RELEASE barrier here in C/C++: ensures buffer write
-                # is visible before tail advance
-                self.tail = next_tail
-                return
+            # Per-thread retired lists
+            self.retired = [[] for _ in range(max_threads)]
+            self.retired_locks = [threading.Lock() for _ in range(max_threads)]
 
-        def pop(self):
-            """Consumer: read item at head, advance head. Block if empty."""
-            while True:
-                # ACQUIRE barrier here in C/C++: ensures we see the
-                # latest tail value and the corresponding buffer write
-                if self.head == self.tail:
-                    self.empty_waits += 1
-                    time.sleep(0)  # yield
-                    continue
-                item = self.buffer[self.head]
-                self.head = (self.head + 1) % self.capacity
-                return item
+            # Stats
+            self.nodes_retired = 0
+            self.nodes_reclaimed = 0
+            self.scan_count = 0
+            self.stats_lock = threading.Lock()
 
-    rb = SPSCRingBuffer(capacity)
-    consumed = []
-    consumed_lock = threading.Lock()
+            # Threshold: scan when retired list reaches this size
+            self.scan_threshold = max_threads * 2
 
-    print(f"  SPSC Ring Buffer (Lock-Free)")
-    print(f"  Capacity: {capacity}, Items: {num_items}")
+        def protect(self, thread_id, ptr):
+            """
+            Publish ptr in this thread's hazard pointer slot.
 
-    def producer():
-        for i in range(num_items):
-            rb.push(i)
+            In C/C++: atomic_store(&hp[tid], ptr); compiler_barrier();
+            Then re-read the source to validate ptr is still reachable.
+            If the source has changed, the protect is invalid -- retry.
+            """
+            self.hp_slots[thread_id] = ptr
 
-    def consumer():
-        local = []
-        for _ in range(num_items):
-            item = rb.pop()
-            local.append(item)
-        with consumed_lock:
-            consumed.extend(local)
+        def clear(self, thread_id):
+            """Release this thread's hazard pointer (done accessing node)."""
+            self.hp_slots[thread_id] = None
+
+        def retire(self, thread_id, node):
+            """
+            Add node to this thread's retired list. The node has been
+            logically removed from the data structure but cannot be freed
+            yet because other threads may still hold references.
+            """
+            with self.retired_locks[thread_id]:
+                self.retired[thread_id].append(node)
+
+            with self.stats_lock:
+                self.nodes_retired += 1
+
+            # Trigger scan if retired list is large enough
+            if len(self.retired[thread_id]) >= self.scan_threshold:
+                self.scan(thread_id)
+
+        def scan(self, thread_id):
+            """
+            Scan all hazard pointer slots, collect the set of protected
+            pointers, and free any retired node NOT in that set.
+
+            Complexity: O(H * R) where H = number of HP slots, R = retired
+            list size. In practice both are small (H = num_threads,
+            R = scan_threshold).
+            """
+            with self.stats_lock:
+                self.scan_count += 1
+
+            # Step 1: Collect all currently protected pointers
+            with self.hp_lock:
+                protected = set()
+                for slot in self.hp_slots:
+                    if slot is not None:
+                        protected.add(id(slot))
+
+            # Step 2: Partition retired list into still-protected and reclaimable
+            with self.retired_locks[thread_id]:
+                still_retired = []
+                reclaimed = 0
+                for node in self.retired[thread_id]:
+                    if id(node) in protected:
+                        # Someone is still accessing this node -- keep it
+                        still_retired.append(node)
+                    else:
+                        # Safe to reclaim
+                        node.freed = True
+                        reclaimed += 1
+                self.retired[thread_id] = still_retired
+
+            with self.stats_lock:
+                self.nodes_reclaimed += reclaimed
+
+    hp_mgr = HazardPointerManager(num_threads)
+
+    # Shared "data structure": a list of nodes that threads access and retire
+    shared_nodes = [Node(i) for i in range(num_operations)]
+    shared_lock = threading.Lock()
+    next_idx = [0]  # index into shared_nodes
+
+    use_after_free_detected = [False]
+    uaf_lock = threading.Lock()
+
+    print(f"  Hazard Pointer Manager")
+    print(f"  Threads: {num_threads}, Operations: {num_operations}")
+
+    def worker(tid):
+        local_ops = 0
+        while True:
+            # Get next node to work with
+            with shared_lock:
+                if next_idx[0] >= len(shared_nodes):
+                    break
+                idx = next_idx[0]
+                next_idx[0] += 1
+                node = shared_nodes[idx]
+
+            # Protect the node before accessing it
+            hp_mgr.protect(tid, node)
+
+            # Simulate reading the node (verify it hasn't been freed)
+            if node.freed:
+                with uaf_lock:
+                    use_after_free_detected[0] = True
+
+            # Access the node's data
+            _ = node.value
+
+            # Clear hazard pointer (done with node)
+            hp_mgr.clear(tid)
+
+            # Retire the node (simulate removing it from a data structure)
+            hp_mgr.retire(tid, node)
+
+            local_ops += 1
 
     start = time.monotonic()
-    prod_t = threading.Thread(target=producer)
-    cons_t = threading.Thread(target=consumer)
-    prod_t.start()
-    cons_t.start()
-    prod_t.join()
-    cons_t.join()
+    threads = []
+    for t in range(num_threads):
+        thread = threading.Thread(target=worker, args=(t,))
+        threads.append(thread)
+        thread.start()
+    for t in threads:
+        t.join()
+
+    # Final scan pass to reclaim any remaining retired nodes
+    for t in range(num_threads):
+        hp_mgr.scan(t)
+
     elapsed = time.monotonic() - start
 
-    # Verify correctness: items should be in order, none lost
-    correct = consumed == list(range(num_items))
-    throughput = num_items / elapsed if elapsed > 0 else 0
+    # Count nodes still in retired lists (protected at scan time)
+    still_retired = sum(len(hp_mgr.retired[t]) for t in range(num_threads))
 
-    print(f"  Produced:         {num_items}")
-    print(f"  Consumed:         {len(consumed)}")
-    print(f"  In order:         {correct}")
-    print(f"  Full waits:       {rb.full_waits}")
-    print(f"  Empty waits:      {rb.empty_waits}")
-    print(f"  Elapsed:          {elapsed:.4f}s")
-    print(f"  Throughput:       {throughput:,.0f} ops/sec")
-    print(f"  First 20 values: {consumed[:20]}")
-    print(f"\n  Why SPSC is special for HFT:")
-    print(f"    - No CAS, no atomics on x86 (store-release + load-acquire)")
-    print(f"    - Predictable latency: ~2-5 ns per operation in C")
-    print(f"    - Used for: market data feed -> strategy thread")
-    print(f"    - Power-of-2 capacity: modulo becomes bitwise AND")
-    print(f"    - Cache-friendly: sequential writes/reads")
+    correct = not use_after_free_detected[0]
+
+    print(f"  Nodes retired:     {hp_mgr.nodes_retired}")
+    print(f"  Nodes reclaimed:   {hp_mgr.nodes_reclaimed}")
+    print(f"  Still protected:   {still_retired}")
+    print(f"  Scans performed:   {hp_mgr.scan_count}")
+    print(f"  Use-after-free:    {'NONE (correct)' if correct else 'DETECTED (bug!)'}")
+    print(f"  Elapsed:           {elapsed:.4f}s")
+    print(f"\n  How hazard pointers work in production (C/C++):")
+    print(f"    1. Thread stores ptr into its HP slot (atomic store-release)")
+    print(f"    2. Thread re-validates ptr is still in the data structure")
+    print(f"    3. Thread reads/uses the node safely")
+    print(f"    4. Thread clears its HP slot when done")
+    print(f"    5. Retiree periodically scans all HP slots to find")
+    print(f"       which retired nodes are safe to free")
+    print(f"    6. Typical implementations: libcds, Folly HazPtr")
+    print(f"\n  Hazard pointers vs EBR tradeoff:")
+    print(f"    HP:  higher per-access cost, but a stalled thread never")
+    print(f"         blocks reclamation of other nodes")
+    print(f"    EBR: lower per-access cost, but a stalled thread in a")
+    print(f"         critical section blocks ALL reclamation")
 
     return {
-        "items_produced": num_items,
-        "items_consumed": len(consumed),
+        "nodes_retired": hp_mgr.nodes_retired,
+        "nodes_reclaimed": hp_mgr.nodes_reclaimed,
+        "nodes_protected": still_retired,
         "correct": correct,
-        "buffer_full_waits": rb.full_waits,
-        "buffer_empty_waits": rb.empty_waits,
-        "throughput_ops_per_sec": throughput,
-        "consumed_values": consumed[:20],
+        "scan_count": hp_mgr.scan_count,
     }
 
 
@@ -924,8 +1058,8 @@ if __name__ == "__main__":
     print("\n--- Solution 4: Per-CPU Counter ---")
     solution_per_cpu_counter_test(num_cpus=4, increments_per_cpu=10000)
 
-    print("\n--- Solution 5: SPSC Ring Buffer ---")
-    solution_spsc_ring_buffer_test(capacity=1024, num_items=10000)
+    print("\n--- Solution 5: Hazard Pointer Manager ---")
+    solution_hazard_pointer_test(num_threads=4, num_operations=5000)
 
     print("\n" + "=" * 60)
     print("  All exercises complete!")

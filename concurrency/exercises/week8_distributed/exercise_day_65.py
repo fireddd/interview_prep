@@ -30,6 +30,12 @@ import threading, time, queue, random
 #     C) Smaller payloads   D) UDP instead of TCP
 #
 # QUIZ ANSWERS: Q1:B  Q2:B  Q3:B  Q4:C  Q5:B
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ===================================================================
 # EXERCISE 1: Simulate a CP vs AP system
@@ -100,9 +106,10 @@ def exercise_3_delivery_dedup():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 def solution_1():
     print("=== Solution 1: CP vs AP System ===")
     shared_value = {"v": 0}

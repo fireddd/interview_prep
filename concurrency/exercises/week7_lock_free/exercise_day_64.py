@@ -70,6 +70,12 @@ Q5 = B  The Disruptor pre-allocates a ring of event objects and reuses
 import threading
 import time
 import queue
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # =============================================================================
@@ -138,9 +144,10 @@ def exercise_3_batch_consumption():
     pass
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class SPSCRingBuffer:
     """Lock-free SPSC ring buffer (single-threaded safety via index ownership)."""

@@ -13,6 +13,12 @@ import struct
 import time
 import multiprocessing
 from multiprocessing import shared_memory, Process, Queue
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================================
 # QUIZ SECTION
@@ -90,9 +96,10 @@ def exercise_2_zero_copy_stats():
 def exercise_3_queue_vs_shm_perf():
     pass  # TODO
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def _sol1_child(shm_name):
     shm = shared_memory.SharedMemory(name=shm_name, create=False)

@@ -44,6 +44,13 @@ import string
 import time
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # EXERCISE 1 -- Parallel Word Count
 # ---------------------------------------------------------------------------
 # - Accept a large string of text and a worker count (default 4).
@@ -87,9 +94,10 @@ def exercise_3_generic_mapreduce(input_data, map_fn, reduce_fn, num_workers=4):
     pass  # TODO
 
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 _PUNCT = str.maketrans("", "", string.punctuation)
 

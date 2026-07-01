@@ -45,6 +45,12 @@ Quiz Questions:
 
 import struct
 from typing import Dict, List, Optional, Tuple
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -289,9 +295,10 @@ def parse_arp_frame(frame: bytes) -> Optional[Dict]:
     pass
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_parse_mac(mac_str: str) -> Optional[bytes]:
     cleaned = mac_str.strip().lower()

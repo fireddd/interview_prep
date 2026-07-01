@@ -6,6 +6,12 @@ HFT infrastructure interviews.
 """
 import struct
 import socket
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # ============================================================
 # QUIZ QUESTIONS
@@ -59,6 +65,12 @@ def subnet_properties(cidr):
     """Return dict with 'network','broadcast','usable_hosts','subnet_mask'
     from a CIDR string like '192.168.1.100/24'. Use bitwise ops."""
     pass  # TODO
+
+
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def subnet_properties_solution(cidr):
     ip, pfx = _parse(cidr)

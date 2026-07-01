@@ -102,6 +102,12 @@ import os
 import random
 import struct
 import time
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 
 # ============================================================================
@@ -616,9 +622,10 @@ def test_exercise_5():
     print("[PASS] Exercise 5: VLAN Hopping Simulator")
 
 
-# ============================================================================
-# SOLUTIONS
-# ============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class _SolutionSynFloodTracker:
     def __init__(self, max_backlog: int = 128, syn_cookie_enabled: bool = False):

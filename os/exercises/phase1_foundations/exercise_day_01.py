@@ -75,6 +75,12 @@ import sys
 import time
 import ctypes
 import subprocess
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Easy    Time limit: 10 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 
 # =============================================================================
 # EXERCISE 1: Identify Syscall vs Library Call
@@ -181,9 +187,10 @@ def exercise_5():
     pass
 
 
-# ╔═══════════════════════════════════════════════════════════════════════╗
-# ║                            SOLUTIONS                                 ║
-# ╚═══════════════════════════════════════════════════════════════════════╝
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1():
     """Classify operations as syscall or library call."""

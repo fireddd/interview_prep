@@ -57,6 +57,13 @@ import threading
 import time
 
 # ---------------------------------------------------------------------------
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 # EXERCISE 1 -- CAS Counter
 # ---------------------------------------------------------------------------
 # Implement CASCounter with _value and a tiny _cas_lock.
@@ -89,9 +96,10 @@ def exercise_2_aba_demo():
 def exercise_3_compare_and_set():
     pass  # TODO
 
-# ===================================================================
-# SOLUTIONS
-# ===================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 class CASCounter:
     def __init__(self, initial=0):

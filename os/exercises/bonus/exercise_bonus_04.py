@@ -100,6 +100,13 @@ from typing import Dict, List, Tuple, Optional
 
 
 # perf_event_open constants (for reference in exercises)
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Medium    Time limit: 20 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 PERF_TYPE_HARDWARE = 0
 PERF_TYPE_HW_CACHE = 3
 
@@ -357,9 +364,10 @@ PERF_OUTPUTS_FOR_EX5 = [
 ]
 
 
-# =====================================================================
-# SOLUTIONS
-# =====================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1() -> dict:
     """Identify the correct perf counter type for each scenario."""

@@ -58,6 +58,13 @@ import json
 # -- Helpers ------------------------------------------------------------------
 
 # TLS 1.3 cipher suites (IANA values)
+
+# ─────────────────────────────────────────────────────────────────────
+# INTERVIEW SIMULATION
+# Difficulty: Hard    Time limit: 30 minutes
+# Set a timer. No peeking at solutions until time is up.
+# ─────────────────────────────────────────────────────────────────────
+
 TLS13_CIPHER_SUITES = {
     0x1301: {"name": "TLS_AES_128_GCM_SHA256", "key_len": 16, "iv_len": 12, "tag_len": 16, "hash": "sha256"},
     0x1302: {"name": "TLS_AES_256_GCM_SHA384", "key_len": 32, "iv_len": 12, "tag_len": 16, "hash": "sha384"},
@@ -300,9 +307,10 @@ def exercise_5_handshake_latency(
     pass
 
 
-# =============================================================================
-# SOLUTIONS
-# =============================================================================
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║                    STOP — SOLUTIONS BELOW                        ║
+# ║   Try all exercises above before scrolling past this point.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
 
 def solution_1_build_client_hello(tls_version, cipher_suites, sni_hostname, alpn_protocols):
     is_tls13 = tls_version >= (3, 4)
