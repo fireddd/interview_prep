@@ -111,6 +111,15 @@ import threading
 import time
 from collections import defaultdict
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates concurrent data structures using GIL-protected operations.
+# In production C/C++, you would use std::atomic for lock-free patterns
+# (SeqLock, RCU) and fine-grained locking primitives instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 class StripedHashMap:
     """A hash map with lock striping for concurrent access."""

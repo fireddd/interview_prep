@@ -274,6 +274,16 @@ import time
 import random
 import sys
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates spinlock variants (TAS, TTAS, ticket lock, MCS lock)
+# using threading.Lock to simulate atomic test-and-set.
+# In production C/C++, you would use __atomic_test_and_set, LOCK XCHG,
+# or std::atomic_flag instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: Test-and-Set (TAS) Spinlock
@@ -905,6 +915,60 @@ def print_takeaways():
 """)
 
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <cstdint>
+
+// --- TAS spinlock (GCC builtins) ---
+// Replaces Python's TASSpinlock simulation.
+struct TASLock {
+    volatile int lock_ = 0;
+    void acquire() {
+        while (__atomic_test_and_set(&lock_, __ATOMIC_ACQUIRE))
+            ;  // spin -- every iteration issues a write (bus traffic)
+    }
+    void release() {
+        __atomic_clear(&lock_, __ATOMIC_RELEASE);
+    }
+};
+
+// --- TTAS: read first (cached), TAS only when looks free ---
+struct TTASLock {
+    std::atomic<int> lock_{0};
+    void acquire() {
+        for (;;) {
+            while (lock_.load(std::memory_order_relaxed) != 0)
+                ;  // spin on read -- local L1 cache, zero bus traffic
+            if (lock_.exchange(1, std::memory_order_acquire) == 0)
+                return;  // got it
+        }
+    }
+    void release() { lock_.store(0, std::memory_order_release); }
+};
+
+// --- Ticket lock with __atomic_fetch_add ---
+// Replaces Python's TicketLock. FIFO fair, no starvation.
+struct TicketLock {
+    alignas(64) std::atomic<uint32_t> next_ticket{0};
+    alignas(64) std::atomic<uint32_t> now_serving{0};
+
+    void acquire() {
+        uint32_t my = next_ticket.fetch_add(1, std::memory_order_relaxed);
+        while (now_serving.load(std::memory_order_acquire) != my)
+            ;  // spin on own ticket -- FIFO order guaranteed
+    }
+    void release() {
+        now_serving.fetch_add(1, std::memory_order_release);
+    }
+};
+
+// KEY: TAS = simple but terrible scaling. TTAS = read-spin in cache.
+// Ticket = FIFO fair. MCS = O(1) bus traffic (spin on own cache line).
+"""
+
+
 if __name__ == "__main__":
     demo_tas_spinlock()
     demo_ttas_spinlock()
@@ -912,3 +976,4 @@ if __name__ == "__main__":
     demo_mcs_lock()
     demo_benchmark_comparison()
     print_takeaways()
+    print(CPP_REFERENCE)

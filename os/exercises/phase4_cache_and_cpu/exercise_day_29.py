@@ -286,6 +286,11 @@ def exercise_5():
 # =====================================================================
 # =====================================================================
 
+# ── C/C++ Reference Numbers ──────────────────────────────────────
+# Python multiprocessing overhead masks the effect (~ms timescale)
+# C with pthreads: contiguous ~500ms vs padded ~100ms for 100M increments
+# Real false sharing penalty: 2-10x slowdown on x86-64
+# ─────────────────────────────────────────────────────────────────
 
 def solution_1():
     """Identify false sharing in the C struct layout."""

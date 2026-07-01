@@ -198,6 +198,14 @@ import time
 import ctypes
 import sys
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates memory ordering effects using Python variables.
+# In production C/C++, you would use std::atomic with memory_order instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # Demo 1: The flag-based communication problem
@@ -543,6 +551,54 @@ def demo_happens_before():
 # Main
 # ---------------------------------------------------------------------------
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <thread>
+#include <cassert>
+
+// std::atomic replaces Python's non-atomic variable access.
+// memory_order controls compiler/CPU reordering.
+
+std::atomic<int> data{0};
+std::atomic<bool> ready{false};
+
+// --- RELAXED: only atomicity, no ordering ---
+// Use for counters where order does not matter.
+std::atomic<uint64_t> counter{0};
+// counter.fetch_add(1, std::memory_order_relaxed);
+
+// --- STORE-RELEASE / LOAD-ACQUIRE pattern ---
+// The producer-consumer handoff. Replaces Python's
+// "data = 42; flag = True" with ordering guarantees.
+void producer() {
+    data.store(42, std::memory_order_relaxed);          // payload
+    ready.store(true, std::memory_order_release);       // publish
+    // release: everything ABOVE this store is visible
+    // to the thread that does the matching acquire load.
+}
+
+void consumer() {
+    while (!ready.load(std::memory_order_acquire)) {}   // wait
+    // acquire: everything BELOW this load sees the
+    // producer's writes that preceded the release store.
+    assert(data.load(std::memory_order_relaxed) == 42); // guaranteed
+}
+
+// --- SEQ_CST: total order visible to all threads ---
+// Default for std::atomic. Strongest, slowest (~20 ns on x86).
+// std::atomic<int> x{0};
+// x.store(1);  // implicitly memory_order_seq_cst
+
+// --- STANDALONE FENCE ---
+// std::atomic_thread_fence(std::memory_order_release);
+// Equivalent to a release barrier without tying it to a specific store.
+
+// KEY: Use the weakest ordering that is correct.
+// acquire-release for producer-consumer, seq_cst for total ordering.
+"""
+
 if __name__ == "__main__":
     print()
     print("*" * 65)
@@ -588,3 +644,4 @@ if __name__ == "__main__":
        Lock acquire = acquire barrier.  Lock release = release barrier.
        Lock-free code must manage barriers explicitly.
     """)
+    print(CPP_REFERENCE)

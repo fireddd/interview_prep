@@ -258,6 +258,12 @@ def exercise_5():
 # ║   Try all exercises above before scrolling past this point.      ║
 # ╚═══════════════════════════════════════════════════════════════════╝
 
+# ── C/C++ Reference Numbers ──────────────────────────────────────
+# Python struct.unpack: ~1-5us per ITCH message
+# C memcpy-based parser: ~50-200ns per message (10-50x faster)
+# The gap is Python interpreter overhead, not protocol complexity
+# ─────────────────────────────────────────────────────────────────
+
 def solution_1():
     """ITCH Message Parser - Solution"""
 

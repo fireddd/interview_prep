@@ -274,6 +274,11 @@ def exercise_5():
 # ╚═══════════════════════════════════════════════════════════════════╝
 # =====================================================================
 
+# ── C/C++ Reference Numbers ──────────────────────────────────────
+# Python multiprocessing.shared_memory: ~1-10us per operation
+# C mmap + atomic: ~50-200ns per operation
+# ─────────────────────────────────────────────────────────────────
+
 def solution_1():
     """Memory-mapped IPC ring buffer using shared memory."""
 

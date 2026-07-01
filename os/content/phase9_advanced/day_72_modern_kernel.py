@@ -461,6 +461,15 @@ import struct
 import json
 from pathlib import Path
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates cgroups v2 hierarchy, PSI metrics, and memory tiering
+# using Python classes. In production C/C++, you would use direct cgroup v2
+# filesystem writes and /proc/pressure/* interfaces for real resource control.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: Explore cgroup v2 Hierarchy

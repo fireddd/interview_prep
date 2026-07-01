@@ -907,6 +907,64 @@ KEY_TAKEAWAYS = """
 ================================================================================
 """
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <linux/if_xdp.h>
+#include <bpf/xsk.h>
+#include <sys/mman.h>
+
+// AF_XDP socket setup -- replaces Python's XSK simulation.
+// Uses libbpf's xsk helper functions for socket creation.
+
+#define NUM_FRAMES  4096
+#define FRAME_SIZE  XSK_UMEM__DEFAULT_FRAME_SIZE  // 4096
+
+// 1. Allocate UMEM (shared memory region for packet DMA)
+void* umem_area = mmap(NULL, NUM_FRAMES * FRAME_SIZE,
+                       PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB, -1, 0);
+
+// 2. Create UMEM object
+struct xsk_umem_config cfg = {
+    .fill_size      = XSK_RING_PROD__DEFAULT_NUM_DESCS,
+    .comp_size      = XSK_RING_CONS__DEFAULT_NUM_DESCS,
+    .frame_size     = FRAME_SIZE,
+    .frame_headroom = 0,
+    .flags          = 0
+};
+struct xsk_umem* umem;
+struct xsk_ring_prod fill_ring;
+struct xsk_ring_cons comp_ring;
+xsk_umem__create(&umem, umem_area, NUM_FRAMES * FRAME_SIZE,
+                 &fill_ring, &comp_ring, &cfg);
+
+// 3. Create XSK socket bound to interface + queue
+struct xsk_socket_config xsk_cfg = {
+    .rx_size = XSK_RING_CONS__DEFAULT_NUM_DESCS,
+    .tx_size = XSK_RING_PROD__DEFAULT_NUM_DESCS,
+    .bind_flags = XDP_ZEROCOPY,  // zero-copy mode (NIC must support)
+};
+struct xsk_socket* xsk;
+struct xsk_ring_cons rx_ring;
+struct xsk_ring_prod tx_ring;
+xsk_socket__create(&xsk, "eth0", 0 /* queue */,
+                   umem, &rx_ring, &tx_ring, &xsk_cfg);
+
+// 4. Receive loop: poll RX ring for packets
+// uint32_t idx;
+// unsigned int rcvd = xsk_ring_cons__peek(&rx_ring, BATCH, &idx);
+// for (int i = 0; i < rcvd; i++) {
+//     uint64_t addr = *xsk_ring_cons__rx_desc(&rx_ring, idx + i)->addr;
+//     char* pkt = xsk_umem__get_data(umem_area, addr);
+//     // parse pkt...
+// }
+// xsk_ring_cons__release(&rx_ring, rcvd);
+
+// KEY: NIC DMAs directly into UMEM frames -- zero copy to userspace.
+// Four SPSC rings (FILL, RX, TX, COMPLETION) coordinate the handoff.
+"""
+
 if __name__ == "__main__":
     demo_xdp_action_simulator()
     demo_umem_frame_allocator()
@@ -914,3 +972,4 @@ if __name__ == "__main__":
     demo_xsk_socket_creation()
     demo_ebpf_xdp_program_structure()
     print(KEY_TAKEAWAYS)
+    print(CPP_REFERENCE)

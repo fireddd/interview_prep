@@ -213,6 +213,16 @@ import ctypes
 import random
 from collections import defaultdict
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates RCU (Read-Copy-Update) with grace periods and deferred
+# reclamation using Python reference assignment and threading primitives.
+# In production kernel C, you would use rcu_read_lock/rcu_dereference/
+# rcu_assign_pointer/synchronize_rcu instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # Demo 1: RCU-Style Publish-Subscribe Pattern
@@ -982,6 +992,50 @@ def print_takeaways():
 # Main
 # =============================================================================
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <cstdlib>
+
+// RCU-style publish/subscribe with atomic pointer swap.
+// Replaces Python's rcu_assign_pointer / rcu_dereference simulation.
+
+struct Config {
+    int risk_limit;
+    double fair_value;
+};
+
+std::atomic<Config*> global_config;  // the published pointer
+
+// --- Writer: copy-on-write, then atomic publish ---
+void rcu_update(int new_limit, double new_fv) {
+    Config* old = global_config.load(std::memory_order_acquire);
+    Config* copy = new Config{new_limit, new_fv};  // allocate new version
+    // Atomic publish -- replaces rcu_assign_pointer() in Linux kernel
+    global_config.store(copy, std::memory_order_release);
+    // Defer freeing old version until all readers are done.
+    // In kernel: call_rcu(&old->rcu_head, free_callback);
+    // In userspace: epoch-based reclamation or hazard pointers.
+}
+
+// --- Reader: zero-cost read (just a pointer load) ---
+Config read_config() {
+    // Replaces rcu_dereference(global_config) in the kernel.
+    Config* p = global_config.load(std::memory_order_acquire);
+    return *p;  // copy out (reader must not hold pointer across yield)
+}
+
+// --- GCC builtins (C-style, used in kernel code) ---
+// __atomic_load(&ptr, __ATOMIC_SEQ_CST);
+// __atomic_store(&ptr, new_val, __ATOMIC_SEQ_CST);
+// These are the C equivalents of std::atomic load/store.
+
+// KEY: Readers pay ~0 ns (one pointer load). Writers pay allocation +
+// deferred reclamation. Ideal for read-heavy config/market data.
+"""
+
+
 if __name__ == "__main__":
     print()
     print("###################################################################")
@@ -996,3 +1050,4 @@ if __name__ == "__main__":
     demo_deferred_reclamation()
     demo_rcu_vs_rwlock()
     print_takeaways()
+    print(CPP_REFERENCE)

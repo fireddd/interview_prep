@@ -58,6 +58,15 @@ import threading
 import time
 import collections
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates a lock-free queue using GIL-protected CAS operations.
+# In production C/C++, you would use std::atomic for head/tail pointers with
+# compare_exchange_weak instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 class Node:
     """A single node in the lock-free linked list."""
@@ -342,6 +351,81 @@ def demo_performance_comparison():
     print("  In C/C++ with real CAS, lock-free wins under contention.\n")
 
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <cstddef>
+
+// Michael-Scott lock-free queue with sentinel node.
+// Replaces Python's MSQueue class. Uses CAS on head and tail.
+
+struct MSNode {
+    int value;
+    std::atomic<MSNode*> next;
+    MSNode(int v = 0) : value(v), next(nullptr) {}
+};
+
+class MSQueue {
+    std::atomic<MSNode*> head_;
+    std::atomic<MSNode*> tail_;
+
+public:
+    MSQueue() {
+        MSNode* sentinel = new MSNode();  // dummy node
+        head_.store(sentinel);
+        tail_.store(sentinel);
+    }
+
+    void enqueue(int value) {
+        MSNode* node = new MSNode(value);
+        for (;;) {
+            MSNode* tail = tail_.load(std::memory_order_acquire);
+            MSNode* next = tail->next.load(std::memory_order_acquire);
+            if (tail == tail_.load(std::memory_order_relaxed)) {
+                if (next == nullptr) {
+                    // Step 1: link new node after tail
+                    if (tail->next.compare_exchange_weak(
+                            next, node, std::memory_order_release))
+                    {
+                        // Step 2: advance tail (best effort)
+                        tail_.compare_exchange_strong(
+                            tail, node, std::memory_order_release);
+                        return;
+                    }
+                } else {
+                    // Tail lagging -- help advance it
+                    tail_.compare_exchange_weak(
+                        tail, next, std::memory_order_release);
+                }
+            }
+        }
+    }
+
+    bool dequeue(int& out) {
+        for (;;) {
+            MSNode* head = head_.load(std::memory_order_acquire);
+            MSNode* tail = tail_.load(std::memory_order_acquire);
+            MSNode* next = head->next.load(std::memory_order_acquire);
+            if (head == head_.load(std::memory_order_relaxed)) {
+                if (head == tail) {
+                    if (!next) return false;  // empty
+                    tail_.compare_exchange_weak(tail, next);
+                } else {
+                    out = next->value;
+                    if (head_.compare_exchange_weak(
+                            head, next, std::memory_order_release))
+                        return true;  // defer delete head (hazard ptrs)
+                }
+            }
+        }
+    }
+};
+
+// KEY: Two-phase enqueue (link, then advance tail). Helping mechanism
+// ensures progress even if enqueueing thread stalls between phases.
+"""
+
 if __name__ == "__main__":
     print("\nDAY 61: LOCK-FREE QUEUE (MICHAEL-SCOTT)")
     print("=" * 60)
@@ -364,3 +448,4 @@ if __name__ == "__main__":
     print("     guarantees system-wide lock-free progress.")
     print("  5. Python simulates CAS with locks; in C++ the same")
     print("     algorithm uses a single CMPXCHG instruction.")
+    print(CPP_REFERENCE)

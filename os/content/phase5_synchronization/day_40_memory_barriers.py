@@ -270,6 +270,16 @@ import random
 import platform
 import sys
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates memory ordering, store buffers, and acquire/release
+# barriers using Python variables and simulated reordering probabilities.
+# In production C/C++, you would use std::atomic with
+# memory_order_acquire/release, or mfence/dmb instructions instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # Demo 1: Broken Code Without Barriers (Flag + Data Pattern)

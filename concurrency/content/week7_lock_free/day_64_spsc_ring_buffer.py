@@ -414,6 +414,15 @@ import time
 import queue
 import collections
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates SPSC/MPMC ring buffers using GIL-protected operations.
+# In production C/C++, you would use std::atomic with memory_order_acquire/
+# memory_order_release for the head and tail pointers instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # SPSC Ring Buffer implementation
@@ -809,6 +818,50 @@ def demo_mpmc_sketch():
 # Main
 # ---------------------------------------------------------------------------
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <cstddef>
+#include <array>
+
+// SPSC ring buffer -- no locks, no CAS.
+// Only acquire-release ordering on head/tail.
+// Replaces the Python SPSCRingBuffer class.
+
+template<typename T, size_t Capacity>
+class SPSCRingBuffer {
+    static_assert((Capacity & (Capacity - 1)) == 0, "power of 2");
+
+    alignas(64) std::atomic<uint64_t> head_{0};  // consumer reads, cache line 0
+    alignas(64) std::atomic<uint64_t> tail_{0};  // producer writes, cache line 1
+    std::array<T, Capacity> buf_;                 // pre-allocated slots
+
+    static constexpr uint64_t Mask = Capacity - 1;
+
+public:
+    bool push(const T& item) {
+        uint64_t t = tail_.load(std::memory_order_relaxed);   // only producer writes
+        uint64_t h = head_.load(std::memory_order_acquire);   // see consumer progress
+        if (t - h >= Capacity) return false;                  // full
+        buf_[t & Mask] = item;                                // write data
+        tail_.store(t + 1, std::memory_order_release);        // publish to consumer
+        return true;
+    }
+
+    bool pop(T& item) {
+        uint64_t h = head_.load(std::memory_order_relaxed);   // only consumer writes
+        uint64_t t = tail_.load(std::memory_order_acquire);   // see producer progress
+        if (h >= t) return false;                             // empty
+        item = buf_[h & Mask];                                // read data
+        head_.store(h + 1, std::memory_order_release);        // publish to producer
+        return true;
+    }
+    // alignas(64): separate cache lines prevent false sharing.
+    // No CAS needed because each atomic has exactly ONE writer.
+};
+"""
+
 if __name__ == "__main__":
     print()
     print("*" * 65)
@@ -848,3 +901,4 @@ if __name__ == "__main__":
     7. INTERVIEW HIERARCHY: SPSC >> MPSC >> MPMC >> Lock-based.
        Know when to use each and WHY it's faster.
     """)
+    print(CPP_REFERENCE)

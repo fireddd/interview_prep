@@ -321,6 +321,15 @@ import ctypes
 import subprocess
 from collections import defaultdict
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates real-time Linux concepts using Python's threading
+# and time.sleep. In production, you would use a PREEMPT_RT patched kernel,
+# SCHED_FIFO via sched_setscheduler syscall, and cyclictest in C instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # Helper: detect OS capabilities

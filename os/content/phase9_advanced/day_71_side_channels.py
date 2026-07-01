@@ -416,6 +416,15 @@ import subprocess
 import statistics
 from typing import List, Tuple, Dict, Optional
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates timing attacks and cache side channels using Python
+# timing measurements. In production C/C++, you would use rdtsc/rdtscp for
+# cycle-accurate timing and clflush/clflushopt for cache manipulation.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # Helpers

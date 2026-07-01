@@ -234,6 +234,15 @@ import sys
 import threading
 import time
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates NUMA topology and memory placement using Python
+# threads and arrays. In production C/C++, you would use libnuma,
+# mbind(), set_mempolicy(), and numa_alloc_onnode() instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 # =============================================================================
 # PLATFORM DETECTION
 # =============================================================================

@@ -321,6 +321,15 @@ import textwrap
 import socket
 import time
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo reads and displays system tuning parameters using Python
+# subprocess and file reads. In production, real tuning requires direct
+# sysfs/procfs writes, MSR register access, and BIOS configuration in C.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # Helpers

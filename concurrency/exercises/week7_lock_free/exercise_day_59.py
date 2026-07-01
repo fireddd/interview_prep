@@ -101,6 +101,12 @@ def exercise_3_compare_and_set():
 # ║   Try all exercises above before scrolling past this point.      ║
 # ╚═══════════════════════════════════════════════════════════════════╝
 
+# ── C/C++ Reference Numbers ──────────────────────────────────────
+# Python CAS simulation: ~1-10us per operation (lock overhead)
+# C __sync_val_compare_and_swap: ~5-15ns per CAS (200-1000x faster)
+# Python GIL serializes threads, hiding real contention patterns
+# ─────────────────────────────────────────────────────────────────
+
 class CASCounter:
     def __init__(self, initial=0):
         self._value = initial

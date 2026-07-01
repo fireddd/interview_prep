@@ -293,6 +293,16 @@ import random
 import heapq
 from collections import defaultdict
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates priority inversion, inheritance, and ceiling protocols
+# using threading events and barriers to simulate OS scheduler decisions.
+# In production C, you would use real-time scheduling (SCHED_FIFO), rt_mutex,
+# and PTHREAD_PRIO_INHERIT instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ==============================================================================
 # DEMO 1: Classic Priority Inversion Demonstration

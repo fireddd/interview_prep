@@ -96,6 +96,15 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates an HFT order matching engine using Python classes
+# and threading.  In production C/C++, you would use lock-free MPSC queues,
+# kernel bypass (DPDK/Solarflare), CPU pinning, and memory pools instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# Python adds ~10-100x latency overhead vs production C++ engines.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # Data model

@@ -229,6 +229,16 @@ import struct
 import multiprocessing
 from collections import defaultdict
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates futex semantics (wait/wake, adaptive spinning) using
+# threading.Condition and threading.Event.
+# In production C, you would use syscall(SYS_futex, ...) with
+# FUTEX_WAIT/FUTEX_WAKE instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # Demo 1: Uncontended Mutex Latency
@@ -848,6 +858,59 @@ def print_takeaways():
 # Main
 # ---------------------------------------------------------------------------
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <linux/futex.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#include <stdatomic.h>
+
+// Futex word: 0=unlocked, 1=locked(no waiters), 2=locked(has waiters)
+// Replaces Python's threading.Lock with the actual kernel mechanism.
+
+static _Atomic int futex_word = 0;
+
+// --- FUTEX_WAIT: sleep if *addr == expected_val ---
+// Kernel checks atomically: if futex_word != val, returns EAGAIN.
+// This avoids the lost-wakeup race.
+static inline void futex_wait(int *addr, int val) {
+    syscall(SYS_futex, addr, FUTEX_WAIT | FUTEX_PRIVATE_FLAG,
+            val, NULL, NULL, 0);
+}
+
+// --- FUTEX_WAKE: wake up to n waiters ---
+static inline void futex_wake(int *addr, int n) {
+    syscall(SYS_futex, addr, FUTEX_WAKE | FUTEX_PRIVATE_FLAG,
+            n, NULL, NULL, 0);
+}
+
+// --- Mutex using futex (simplified glibc pattern) ---
+void lock() {
+    int c = 0;
+    // Fast path: uncontended CAS (no kernel entry)
+    if (atomic_compare_exchange_strong(&futex_word, &c, 1))
+        return;
+    // Slow path: mark as contended (2) and sleep
+    if (c != 2)
+        c = atomic_exchange(&futex_word, 2);
+    while (c != 0) {
+        futex_wait(&futex_word, 2);  // sleep until woken
+        c = atomic_exchange(&futex_word, 2);
+    }
+}
+void unlock() {
+    if (atomic_fetch_sub(&futex_word, 1) != 1) {
+        atomic_store(&futex_word, 0);
+        futex_wake(&futex_word, 1);  // wake one waiter
+    }
+}
+
+// KEY: Fast path = userspace CAS (~5 ns). Slow path = kernel sleep (~1-10 us).
+// 99% of lock acquisitions are uncontended -> 99% never enter the kernel.
+"""
+
+
 if __name__ == "__main__":
     print()
     print("*" * 70)
@@ -862,3 +925,4 @@ if __name__ == "__main__":
     demo_adaptive_spinning()
     demo_spinlock_vs_mutex_contention()
     print_takeaways()
+    print(CPP_REFERENCE)

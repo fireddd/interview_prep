@@ -1437,6 +1437,63 @@ KEY TAKEAWAYS - EPOLL, KQUEUE, AND EVENT-DRIVEN I/O
 # Main
 # ---------------------------------------------------------------------------
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <sys/epoll.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <cstring>
+
+// Full epoll event loop -- replaces Python's selectors module.
+// This is the core of every Linux high-performance server.
+
+void epoll_event_loop(int listen_fd) {
+    // 1. Create epoll instance (replaces selectors.DefaultSelector())
+    int epfd = epoll_create1(0);
+
+    // 2. Add listening socket with edge-triggered mode
+    struct epoll_event ev;
+    ev.events = EPOLLIN | EPOLLET;  // edge-triggered read
+    ev.data.fd = listen_fd;
+    epoll_ctl(epfd, EPOLL_CTL_ADD, listen_fd, &ev);
+
+    // 3. Event loop
+    struct epoll_event events[1024];
+    for (;;) {
+        // Block until events arrive (or use timeout=0 for busy poll)
+        int nfds = epoll_wait(epfd, events, 1024, -1);
+
+        for (int i = 0; i < nfds; i++) {
+            int fd = events[i].data.fd;
+
+            if (fd == listen_fd) {
+                // Accept new connections
+                int client = accept4(listen_fd, NULL, NULL, SOCK_NONBLOCK);
+                ev.events = EPOLLIN | EPOLLET | EPOLLONESHOT;
+                ev.data.fd = client;
+                epoll_ctl(epfd, EPOLL_CTL_ADD, client, &ev);
+            } else {
+                // Handle client data (must drain buffer in ET mode)
+                char buf[4096];
+                ssize_t n;
+                while ((n = read(fd, buf, sizeof(buf))) > 0) {
+                    // process data
+                }
+                // Re-arm EPOLLONESHOT after handling
+                ev.events = EPOLLIN | EPOLLET | EPOLLONESHOT;
+                ev.data.fd = fd;
+                epoll_ctl(epfd, EPOLL_CTL_MOD, fd, &ev);
+            }
+        }
+    }
+}
+
+// KEY: epoll_wait is O(ready_fds), not O(total_fds) like select/poll.
+// EPOLLET (edge-triggered): notifies once per state change, must drain.
+// EPOLLONESHOT: prevents thundering herd in multi-threaded servers.
+"""
+
 if __name__ == "__main__":
     demos = {
         "1": ("select vs epoll/kqueue scaling", demo_epoll_vs_select_scaling),
@@ -1467,3 +1524,4 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+        print(CPP_REFERENCE)

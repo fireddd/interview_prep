@@ -876,6 +876,15 @@ import platform
 import json
 import textwrap
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates eBPF programs, maps, and the verifier using Python
+# classes. In production C/C++, you would use libbpf with BPF C programs
+# compiled via clang -target bpf and loaded via the bpf() syscall.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: eBPF Architecture and Instruction Set Simulator

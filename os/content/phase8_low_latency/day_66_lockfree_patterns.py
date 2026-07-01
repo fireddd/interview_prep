@@ -276,6 +276,15 @@ import ctypes
 import platform
 import statistics
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates lock-free patterns using GIL-protected operations.
+# In production C/C++, you would use std::atomic, memory_order_acquire/
+# release, and hardware CAS (LOCK CMPXCHG on x86) instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: SPSC Ring Buffer — Lock-Free Inter-Thread Communication
@@ -1053,6 +1062,56 @@ def demo_5_seqlock():
 # MAIN
 # =============================================================================
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <new>
+
+// SPSC queue with cache-line padding (production HFT pattern).
+// Replaces Python's SPSCRingBuffer with real atomics + alignment.
+
+template<typename T, size_t N>
+class alignas(64) SPSCQueue {
+    static_assert((N & (N - 1)) == 0, "N must be power of 2");
+    static constexpr size_t Mask = N - 1;
+
+    // Separate cache lines: no false sharing between producer/consumer.
+    alignas(64) std::atomic<size_t> head_{0};   // written by consumer
+    alignas(64) std::atomic<size_t> tail_{0};   // written by producer
+    alignas(64) T slots_[N];                     // pre-allocated ring
+
+public:
+    bool try_push(const T& val) {
+        size_t t = tail_.load(std::memory_order_relaxed);
+        size_t h = head_.load(std::memory_order_acquire);
+        if (t - h >= N) return false;       // full -- back-pressure
+        slots_[t & Mask] = val;
+        tail_.store(t + 1, std::memory_order_release);  // publish
+        return true;
+    }
+
+    bool try_pop(T& val) {
+        size_t h = head_.load(std::memory_order_relaxed);
+        size_t t = tail_.load(std::memory_order_acquire);
+        if (h >= t) return false;           // empty
+        val = slots_[h & Mask];
+        head_.store(h + 1, std::memory_order_release);  // consume
+        return true;
+    }
+};
+
+// Memory pool: pre-allocate objects, free-list for O(1) alloc/free.
+// struct alignas(64) PoolNode { PoolNode* next; };
+// std::atomic<PoolNode*> free_head;  // Treiber stack as free list
+
+// KEY: alignas(64) = separate cache lines, zero false sharing.
+// No CAS needed -- single writer per atomic variable.
+"""
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print(" DAY 66: LOCK-FREE PATTERNS")
@@ -1127,3 +1186,4 @@ if __name__ == "__main__":
      shared fair value. CAS = lock-free order book updates. This shows
      you understand not just the theory, but why it matters in practice.
 """)
+    print(CPP_REFERENCE)

@@ -407,6 +407,15 @@ import subprocess
 import sys
 import time
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates container isolation (namespaces, seccomp, capabilities)
+# using Python classes and subprocess calls. In production C, you would use
+# clone() with CLONE_NEW* flags, seccomp(2) with BPF filters, and prctl().
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 # =============================================================================
 # PLATFORM DETECTION
 # =============================================================================

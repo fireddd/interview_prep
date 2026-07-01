@@ -149,6 +149,12 @@ def exercise_3_batch_consumption():
 # ║   Try all exercises above before scrolling past this point.      ║
 # ╚═══════════════════════════════════════════════════════════════════╝
 
+# ── C/C++ Reference Numbers ──────────────────────────────────────
+# Python SPSC: ~1-5us per enqueue/dequeue
+# C++ std::atomic SPSC: ~10-30ns per operation
+# LMAX Disruptor (Java): ~100ns per operation
+# ─────────────────────────────────────────────────────────────────
+
 class SPSCRingBuffer:
     """Lock-free SPSC ring buffer (single-threaded safety via index ownership)."""
 

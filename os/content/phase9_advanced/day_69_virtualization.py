@@ -456,6 +456,16 @@ import ctypes
 import subprocess
 import time
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates virtualization concepts (VM exits, EPT page walks,
+# SR-IOV architecture) using Python classes and timing measurements.
+# In production C/C++, you would use KVM ioctl() on /dev/kvm and VMX
+# instructions (VMLAUNCH/VMRESUME) for actual VM management.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: Detect Virtualization Support

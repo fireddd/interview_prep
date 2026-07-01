@@ -362,6 +362,15 @@ import ctypes
 import multiprocessing
 import statistics
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo demonstrates CPU pinning concepts using Python's os module.
+# In production C/C++, you would use the sched_setaffinity syscall,
+# pthread_setaffinity_np, and isolcpus kernel parameters instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: CPU Topology Detection

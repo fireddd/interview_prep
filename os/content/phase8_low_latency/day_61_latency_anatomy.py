@@ -366,6 +366,15 @@ import platform
 import statistics
 import random
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates latency measurement using Python's time module.
+# In production C/C++, you would use rdtsc/rdtscp intrinsics or
+# clock_gettime(CLOCK_MONOTONIC) for sub-nanosecond precision instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: Clock Comparison

@@ -1049,6 +1049,60 @@ def demo_5_eal_init_simulation():
 # MAIN
 # ===========================================================================
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <rte_eal.h>
+#include <rte_ethdev.h>
+#include <rte_mbuf.h>
+#include <rte_ether.h>
+#include <rte_ip.h>
+#include <rte_udp.h>
+
+// Basic DPDK poll-mode receive loop.
+// Replaces the Python poll-mode simulation with real DPDK API calls.
+
+#define BURST_SIZE 32
+
+void dpdk_poll_loop(uint16_t port_id, uint16_t queue_id) {
+    struct rte_mbuf* bufs[BURST_SIZE];
+
+    for (;;) {
+        // Receive a burst of packets (non-blocking, no syscall)
+        uint16_t nb_rx = rte_eth_rx_burst(port_id, queue_id,
+                                           bufs, BURST_SIZE);
+        if (nb_rx == 0) continue;  // busy-poll: no packets yet
+
+        for (uint16_t i = 0; i < nb_rx; i++) {
+            // Zero-copy access to packet data via mbuf
+            struct rte_ether_hdr* eth =
+                rte_pktmbuf_mtod(bufs[i], struct rte_ether_hdr*);
+
+            // Cast to IP header (offset past Ethernet)
+            struct rte_ipv4_hdr* ip =
+                (struct rte_ipv4_hdr*)(eth + 1);
+
+            // Cast to UDP header
+            struct rte_udp_hdr* udp =
+                (struct rte_udp_hdr*)(ip + 1);
+
+            // Application payload starts here
+            char* payload = (char*)(udp + 1);
+            uint16_t payload_len = ntohs(udp->dgram_len) - sizeof(*udp);
+
+            // Process payload (e.g., parse ITCH message)
+            // ...
+
+            rte_pktmbuf_free(bufs[i]);  // return mbuf to pool
+        }
+    }
+}
+
+// KEY: rte_eth_rx_burst polls the NIC directly -- no interrupts,
+// no syscalls, no sk_buff allocation. ~100-200 ns per packet.
+// rte_pktmbuf_mtod gives zero-copy pointer into DMA buffer.
+"""
+
 if __name__ == "__main__":
     print("=" * 72)
     print("  Day 66: DPDK -- Data Plane Development Kit")
@@ -1103,3 +1157,4 @@ if __name__ == "__main__":
     print("\n" + "=" * 72)
     print("  Next: Day 67 -- Kernel Bypass Alternatives (AF_XDP, io_uring)")
     print("=" * 72)
+    print(CPP_REFERENCE)

@@ -306,6 +306,15 @@ from enum import Enum, auto
 from typing import List, Dict, Optional, Tuple
 from collections import deque
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates HFT pipeline stages, SPSC ring buffers, and core
+# pinning using Python threads and queue.Queue. Real systems use C/C++ with
+# kernel bypass (DPDK/ef_vi), lock-free SPSC rings, and sched_setaffinity.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DATA STRUCTURES - Shared message types for the pipeline

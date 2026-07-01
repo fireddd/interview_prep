@@ -262,6 +262,16 @@ import time
 import random
 import ctypes
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates CAS/atomic operations (compare-and-swap, fetch-and-add,
+# word tearing) using lock-protected compare-and-swap and split read-modify-write.
+# In production C/C++, you would use __sync_bool_compare_and_swap,
+# __atomic_fetch_add, or std::atomic::compare_exchange_weak instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # =============================================================================
 # DEMO 1: Simulated CAS Loop — Retry Until Success

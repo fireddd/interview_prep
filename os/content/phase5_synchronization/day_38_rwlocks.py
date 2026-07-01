@@ -232,6 +232,16 @@ import platform
 import random
 from collections import defaultdict
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates read-write locks and seqlocks using threading.Condition
+# and threading.Lock.
+# In production C/C++, you would use pthread_rwlock_rdlock/wrlock or
+# std::shared_mutex instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 # Demo 1: Read-Write Lock Implementation
@@ -973,6 +983,49 @@ def print_takeaways():
 # Main
 # ---------------------------------------------------------------------------
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <pthread.h>
+#include <cstdio>
+
+// POSIX read-write lock -- replaces Python's ReadWriteLock class.
+// Multiple readers OR one exclusive writer.
+
+pthread_rwlock_t rwlock = PTHREAD_RWLOCK_INITIALIZER;
+int shared_data = 0;
+
+void reader_thread() {
+    pthread_rwlock_rdlock(&rwlock);    // shared lock (multiple readers OK)
+    int val = shared_data;            // read shared state
+    pthread_rwlock_unlock(&rwlock);
+}
+
+void writer_thread() {
+    pthread_rwlock_wrlock(&rwlock);    // exclusive lock (blocks readers + writers)
+    shared_data += 1;                 // modify shared state
+    pthread_rwlock_unlock(&rwlock);
+}
+
+// --- Writer-preference (prevent starvation) ---
+// pthread_rwlockattr_t attr;
+// pthread_rwlockattr_init(&attr);
+// pthread_rwlockattr_setkind_np(&attr, PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP);
+// pthread_rwlock_init(&rwlock, &attr);
+
+// --- Seqlock in C (replaces Python SeqLock class) ---
+struct SeqLock {
+    volatile unsigned seq;
+    pthread_mutex_t write_lock;
+    // Write: lock mutex, seq++, modify, seq++, unlock mutex
+    // Read: do { s1=seq; if(s1&1) continue; read data; s2=seq; } while(s1!=s2);
+};
+
+// KEY: pthread_rwlock is the C equivalent of Python's RWLock.
+// For HFT, prefer seqlocks (writer never blocks) or RCU (zero reader cost).
+"""
+
+
 if __name__ == "__main__":
     print()
     print("*" * 70)
@@ -987,3 +1040,4 @@ if __name__ == "__main__":
     demo_seqlock()
     demo_rwlock_vs_mutex_benchmark()
     print_takeaways()
+    print(CPP_REFERENCE)

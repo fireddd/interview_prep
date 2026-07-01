@@ -400,6 +400,15 @@ import array
 import threading
 import select
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates kernel bypass networking using Python sockets and
+# threads. In production C/C++, you would use DPDK's rte_eth_rx_burst,
+# AF_XDP sockets, or Solarflare ef_vi for true kernel bypass instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ---------------------------------------------------------------------------
 #  Utility helpers

@@ -345,6 +345,12 @@ def hazard_pointer_test(num_threads=4, num_operations=5000):
 # ╚═══════════════════════════════════════════════════════════════════╝
 # ============================================================================
 
+# ── C/C++ Reference Numbers ──────────────────────────────────────
+# Python CAS simulation: ~1-10us per operation (lock overhead)
+# C __sync_val_compare_and_swap: ~5-15ns per CAS (200-1000x faster)
+# Python GIL serializes threads, hiding real contention patterns
+# ─────────────────────────────────────────────────────────────────
+
 def solution_cas_atomic_counter(num_threads=4, increments_per_thread=1000):
     """Solution: Atomic counter using CAS loop."""
 

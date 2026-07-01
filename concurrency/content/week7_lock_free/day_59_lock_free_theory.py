@@ -102,6 +102,15 @@ single instant between its invocation and response.
 import threading
 import time
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates CAS using lock-protected compare-and-swap.
+# In production C/C++, you would use __sync_bool_compare_and_swap or
+# std::atomic::compare_exchange_weak instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 class AtomicInt:
     """Integer with compare-and-swap semantics (simulated via lock)."""
@@ -362,6 +371,47 @@ def demo_exponential_backoff():
     print()
 
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <cstdint>
+
+// --- compare_exchange_weak vs strong ---
+// weak may fail spuriously (on LL/SC architectures like ARM).
+// Use weak in retry loops (cheaper per attempt).
+// Use strong when a single attempt must be decisive.
+
+std::atomic<int> shared_val{0};
+
+// CAS retry loop -- the universal lock-free pattern.
+// Replaces Python's simulated CAS with a real atomic instruction.
+void cas_increment(std::atomic<int>& val) {
+    int expected = val.load(std::memory_order_relaxed);
+    while (!val.compare_exchange_weak(
+               expected,                        // updated on failure
+               expected + 1,                    // desired value
+               std::memory_order_release,       // success ordering
+               std::memory_order_relaxed)) {    // failure ordering
+        // On failure, 'expected' is reloaded automatically.
+        // Loop retries with the fresh value -- no explicit re-read.
+    }
+}
+
+// --- fetch_add: atomic read-modify-write (no CAS loop needed) ---
+std::atomic<uint64_t> counter{0};
+// uint64_t old = counter.fetch_add(1, std::memory_order_relaxed);
+// Replaces Python's lock-protected counter += 1.
+
+// --- compare_exchange_strong: for conditional updates ---
+// bool cas_ok = val.compare_exchange_strong(
+//     expected, desired,
+//     std::memory_order_acq_rel);     // acquire on load + release on store
+// Use when you cannot afford a spurious failure (e.g., one-shot decisions).
+
+// KEY: CAS retry loop + fetch_add cover 90% of lock-free algorithms.
+"""
+
 # ===================================================================
 if __name__ == "__main__":
     print()
@@ -397,3 +447,4 @@ if __name__ == "__main__":
     print("     (composable, no ABA), but higher overhead per operation.")
     print("     Used in Haskell (GHC STM), Clojure (refs), and research.")
     print("     Not used in HFT (overhead too high) but an interview topic.")
+    print(CPP_REFERENCE)

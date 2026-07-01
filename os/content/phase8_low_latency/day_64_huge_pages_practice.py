@@ -225,6 +225,15 @@ import random
 import array
 import math
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates huge page behavior and TLB pressure using Python
+# arrays and mmap. In production C/C++, you would use mmap with
+# MAP_HUGETLB and MAP_HUGE_2MB flags for real huge page allocation instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 # ---------------------------------------------------------------------------
 #  Constants and helpers
 # ---------------------------------------------------------------------------

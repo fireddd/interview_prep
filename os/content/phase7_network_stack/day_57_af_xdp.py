@@ -674,6 +674,54 @@ def demo_5_shared_memory_vs_copy():
     print("    - No memcpy of packet data at any point")
 
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+// AF_XDP socket setup (libbpf + libxdp)
+#include <xdp/xsk.h>
+#include <bpf/libbpf.h>
+
+// 1. Allocate UMEM (shared memory for zero-copy)
+void *umem_area = mmap(NULL, UMEM_SIZE, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB, -1, 0);
+struct xsk_umem *umem;
+xsk_umem__create(&umem, umem_area, UMEM_SIZE, &fill_ring, &comp_ring, NULL);
+
+// 2. Create AF_XDP socket bound to NIC queue
+struct xsk_socket *xsk;
+struct xsk_socket_config cfg = {
+    .rx_size = 4096,
+    .tx_size = 4096,
+    .bind_flags = XDP_ZEROCOPY,  // zero-copy mode
+};
+xsk_socket__create(&xsk, "eth0", /*queue=*/0, umem, &rx_ring, &tx_ring, &cfg);
+
+// 3. Populate fill ring (give kernel frames to DMA into)
+uint32_t idx;
+xsk_ring_prod__reserve(&fill_ring, BATCH_SIZE, &idx);
+for (int i = 0; i < BATCH_SIZE; i++)
+    *xsk_ring_prod__fill_addr(&fill_ring, idx + i) = i * FRAME_SIZE;
+xsk_ring_prod__submit(&fill_ring, BATCH_SIZE);
+
+// 4. Poll-mode receive loop (no syscalls on fast path)
+while (running) {
+    uint32_t rcvd = xsk_ring_cons__peek(&rx_ring, BATCH_SIZE, &idx);
+    for (uint32_t i = 0; i < rcvd; i++) {
+        const struct xdp_desc *desc = xsk_ring_cons__rx_desc(&rx_ring, idx + i);
+        uint8_t *pkt = xsk_umem__get_data(umem_area, desc->addr);  // zero-copy!
+        process_packet(pkt, desc->len);
+    }
+    xsk_ring_cons__release(&rx_ring, rcvd);
+    // Recycle frames back to fill ring for reuse
+}
+
+// KEY: xsk_umem__get_data returns a pointer into the DMA buffer.
+// No memcpy. Kernel and userspace share the same physical pages.
+// AF_XDP achieves ~2-5 Mpps per core (vs DPDK ~10-15 Mpps).
+// Advantage over DPDK: works with existing kernel networking stack.
+"""
+
+
 # =============================================================================
 # Main
 # =============================================================================
@@ -711,3 +759,4 @@ if __name__ == "__main__":
     print("  - Zero-copy (shared memory) eliminates costly memcpy")
     print("  - Choose technology based on latency needs vs. complexity budget")
     print("=" * 70)
+    print(CPP_REFERENCE)

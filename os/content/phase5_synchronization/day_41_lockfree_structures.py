@@ -304,6 +304,16 @@ import ctypes
 import os
 from collections import defaultdict
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates lock-free stacks (Treiber), queues (Michael-Scott), and
+# memory reclamation using lock-protected CAS simulation (GIL-serialized ops).
+# In production C/C++, you would use std::atomic::compare_exchange_weak or
+# __sync_bool_compare_and_swap instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 # ==============================================================================
 # DEMO 1: Per-CPU Counter Simulation
@@ -980,6 +990,65 @@ def print_takeaways():
 # MAIN
 # ==============================================================================
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <vector>
+#include <algorithm>
+#include <cstddef>
+
+// Hazard pointer implementation for safe memory reclamation.
+// Replaces Python's HazardPointerDomain simulation.
+
+static constexpr int MAX_THREADS = 64;
+static constexpr int HP_PER_THREAD = 2;
+
+// Per-thread hazard pointer slots (visible to all threads).
+struct alignas(64) HPRecord {
+    std::atomic<void*> hp[HP_PER_THREAD] = {};
+};
+HPRecord hp_records[MAX_THREADS];
+
+// Reader: announce that you are accessing a node.
+void hp_protect(int tid, int slot, void* ptr) {
+    hp_records[tid].hp[slot].store(ptr, std::memory_order_release);
+}
+
+// Reader: done with node.
+void hp_release(int tid, int slot) {
+    hp_records[tid].hp[slot].store(nullptr, std::memory_order_release);
+}
+
+// Reclaimer: check if any thread protects this pointer.
+bool is_hazarded(void* ptr) {
+    for (int t = 0; t < MAX_THREADS; t++) {
+        for (int s = 0; s < HP_PER_THREAD; s++) {
+            if (hp_records[t].hp[s].load(std::memory_order_acquire) == ptr)
+                return true;  // someone is using it -- do not free
+        }
+    }
+    return false;
+}
+
+// Reclaimer: scan and free unprotected nodes.
+void scan_and_reclaim(std::vector<void*>& retired) {
+    auto it = retired.begin();
+    while (it != retired.end()) {
+        if (!is_hazarded(*it)) {
+            free(*it);             // safe to free
+            it = retired.erase(it);
+        } else {
+            ++it;                  // defer -- still hazarded
+        }
+    }
+}
+
+// KEY: Readers publish what they are using (wait-free store).
+// Reclaimers scan all HP records before freeing (O(N*K) scan).
+// Bounded waste: at most N*K + batch_size unfreed nodes.
+"""
+
 if __name__ == "__main__":
     print()
     print("DAY 41: LOCK-FREE KERNEL STRUCTURES")
@@ -992,3 +1061,4 @@ if __name__ == "__main__":
     demo_epoch_based_reclamation()
     demo_lockfree_queue()
     print_takeaways()
+    print(CPP_REFERENCE)

@@ -1009,6 +1009,53 @@ def demo_5_itch_vs_fix_benchmark():
 # MAIN
 # =============================================================================
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <cstdint>
+#include <cstring>
+#include <arpa/inet.h>  // ntohs, ntohl
+#include <endian.h>     // be64toh (Linux) or OSSwapBigToHostInt64 (macOS)
+
+// --- Packed struct for zero-copy ITCH parsing ---
+// Replaces Python's struct.unpack_from with direct memory overlay.
+// __attribute__((packed)) removes padding so layout matches wire format.
+
+struct __attribute__((packed)) ITCHAddOrder {
+    char     msg_type;         // 'A' = Add Order
+    uint16_t stock_locate;     // big-endian on wire
+    uint16_t tracking_number;
+    uint8_t  timestamp[6];     // 6-byte nanosecond timestamp
+    uint64_t order_ref;        // big-endian
+    char     side;             // 'B' = buy, 'S' = sell
+    uint32_t shares;           // big-endian
+    char     stock[8];         // space-padded ASCII
+    uint32_t price;            // big-endian, 4 decimal places
+};
+
+// Parse ITCH Add Order from raw buffer -- zero copy.
+inline void parse_add_order(const char* buf, size_t len) {
+    // Overlay struct directly on buffer -- no memcpy, no allocation.
+    auto* msg = reinterpret_cast<const ITCHAddOrder*>(buf);
+
+    // Convert big-endian fields to host byte order.
+    uint32_t shares = ntohl(msg->shares);   // network-to-host 32-bit
+    uint32_t price  = ntohl(msg->price);    // replaces struct.unpack('>I')
+    uint64_t ref    = be64toh(msg->order_ref);
+    uint16_t locate = ntohs(msg->stock_locate);
+
+    // Price is fixed-point: divide by 10000 for display.
+    // double price_f = price / 10000.0;
+
+    // Stock symbol: 8 bytes, space-padded, no null terminator.
+    // Use memcmp or fixed-length comparison -- no strlen.
+}
+
+// KEY: packed structs + ntohs/ntohl = zero-copy parsing.
+// Python struct.unpack copies data; C casts a pointer (zero cost).
+// HFT: parse millions of messages/sec at ~50-100 ns each.
+"""
+
 if __name__ == "__main__":
     print("\n" + "=" * 70)
     print("  DAY 45: NASDAQ ITCH & OUCH PROTOCOLS")
@@ -1052,3 +1099,4 @@ if __name__ == "__main__":
        Price $150.2500 is stored as integer 1502500 -- exact, fast to
        compare, and trivial to unpack from binary.
     """)
+    print(CPP_REFERENCE)

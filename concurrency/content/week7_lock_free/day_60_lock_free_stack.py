@@ -76,6 +76,15 @@ import threading
 import time
 import random
 
+# ============================================================================
+# PYTHON LIMITATION WARNING
+# This demo simulates a lock-free stack using GIL-protected CAS operations.
+# In production C/C++, you would use std::atomic for the top pointer with
+# compare_exchange_weak instead.
+# The GIL serializes threads, masking real concurrency bugs.
+# See the C/C++ pseudocode section at the end for the real implementation.
+# ============================================================================
+
 
 class Node:
     """A singly-linked node for our stack implementations."""
@@ -339,6 +348,59 @@ def demo_treiber_vs_locked():
     print()
 
 
+CPP_REFERENCE = """
+=== C/C++ REFERENCE IMPLEMENTATION ===
+
+#include <atomic>
+#include <cstddef>
+
+// Treiber stack -- replaces Python's TreiberStack class.
+// Uses std::atomic<Node*> and compare_exchange_weak for CAS.
+
+struct Node {
+    int value;
+    Node* next;
+    Node(int v) : value(v), next(nullptr) {}
+};
+
+class TreiberStack {
+    std::atomic<Node*> top_{nullptr};
+
+public:
+    void push(int value) {
+        Node* new_node = new Node(value);
+        Node* old_top = top_.load(std::memory_order_relaxed);
+        do {
+            new_node->next = old_top;
+            // compare_exchange_weak: if top_ == old_top, set to new_node.
+            // On failure, old_top is updated to current top_ (re-read).
+            // weak is OK here because we are in a retry loop.
+        } while (!top_.compare_exchange_weak(
+                     old_top, new_node,
+                     std::memory_order_release,    // success: publish
+                     std::memory_order_relaxed));   // failure: just retry
+    }
+
+    bool pop(int& out) {
+        Node* old_top = top_.load(std::memory_order_acquire);
+        do {
+            if (!old_top) return false;  // empty
+        } while (!top_.compare_exchange_weak(
+                     old_top, old_top->next,
+                     std::memory_order_acquire,
+                     std::memory_order_relaxed));
+        out = old_top->value;
+        // WARNING: cannot delete old_top here (ABA problem).
+        // Use hazard pointers or epoch-based reclamation to defer free.
+        return true;
+    }
+};
+
+// KEY: CAS retry loop on top_ pointer. No locks, no blocking.
+// ABA problem: use tagged pointers (std::atomic<uintptr_t> with version).
+"""
+
+
 if __name__ == "__main__":
     print()
     print("*" * 60)
@@ -365,3 +427,4 @@ if __name__ == "__main__":
     print("  5. Exponential back-off on CAS failure reduces contention")
     print("     and wasted CPU cycles under heavy thread competition.")
     print()
+    print(CPP_REFERENCE)
