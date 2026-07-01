@@ -637,6 +637,234 @@ KEY TAKEAWAYS
        the system) and the data plane (XDP/AF_XDP for fast packet I/O).
        Understanding both is essential for systems engineering at firms
        like HRT, Jump, and Jane Street.
+
+
+=============================================================================
+SECTION 7: BPF CO-RE (Compile Once, Run Everywhere)
+=============================================================================
+
+THE PORTABILITY PROBLEM:
+========================
+eBPF programs access kernel data structures by reading struct fields at
+specific byte offsets. When you compile an eBPF program against kernel
+5.10 headers, the compiler bakes in the field offsets for that kernel's
+struct layout. But struct layouts change between kernel versions:
+
+    // kernel 5.10: task_struct
+    struct task_struct {
+        ...
+        pid_t pid;          // offset 0x4E0
+        int prio;           // offset 0x4E4
+        ...
+    };
+
+    // kernel 5.15: task_struct (field added above pid)
+    struct task_struct {
+        ...
+        u64 new_field;      // INSERTED -- shifts everything below
+        pid_t pid;          // offset 0x4E8  <-- SHIFTED by 8 bytes!
+        int prio;           // offset 0x4EC  <-- SHIFTED by 8 bytes!
+        ...
+    };
+
+A program compiled for 5.10 that reads pid at offset 0x4E0 will read
+GARBAGE on 5.15. This is the fundamental portability problem.
+
+Before CO-RE, there were two bad options:
+    1) Ship kernel headers with your tool and recompile on every target
+       machine (BCC approach -- slow startup, needs LLVM/clang installed)
+    2) Maintain per-kernel-version binaries (operational nightmare)
+
+BTF (BPF Type Format):
+=======================
+BTF is a compact, DWARF-like type information format embedded directly
+in the kernel image (vmlinux) and kernel modules. It describes:
+    - All struct/union/enum definitions and their field offsets
+    - Function prototypes
+    - Variable types
+
+BTF is much smaller than DWARF (~1-3 MB vs ~100+ MB). The kernel
+generates BTF at build time (CONFIG_DEBUG_INFO_BTF=y). You can inspect
+it with:
+    $ bpftool btf dump file /sys/kernel/btf/vmlinux format c > vmlinux.h
+
+This single vmlinux.h contains ALL kernel type definitions for your
+running kernel -- no need for kernel-headers packages.
+
+bpf_core_read() vs Direct Pointer Dereference:
+===============================================
+In non-CO-RE eBPF, you dereference struct pointers directly:
+
+    // FRAGILE: hard-coded offset, breaks across kernel versions
+    pid_t pid = task->pid;
+
+With CO-RE, you use bpf_core_read() or the BPF_CORE_READ() macro:
+
+    // PORTABLE: compiler emits a relocation, libbpf patches at load time
+    pid_t pid;
+    bpf_core_read(&pid, sizeof(pid), &task->pid);
+
+    // Or the more convenient macro:
+    pid_t pid = BPF_CORE_READ(task, pid);
+
+The compiler sees the field access (task->pid) and emits a CO-RE
+relocation record in the ELF .BTF.ext section. This record says:
+"I need the offset of field 'pid' in struct 'task_struct'."
+At load time, libbpf looks up the actual offset in the target kernel's
+BTF and patches the instruction.
+
+libbpf Skeleton API:
+====================
+libbpf provides an auto-generated "skeleton" for each eBPF program:
+
+    $ bpftool gen skeleton my_prog.bpf.o > my_prog.skel.h
+
+The skeleton provides type-safe C functions:
+    - my_prog_bpf__open()    : Parse the ELF, prepare the program
+    - my_prog_bpf__load()    : Verify, apply CO-RE relocations, JIT
+    - my_prog_bpf__attach()  : Attach to hook points
+    - my_prog_bpf__destroy() : Cleanup
+
+    // Userspace loader code using skeleton:
+    struct my_prog_bpf *skel = my_prog_bpf__open();
+    skel->rodata->target_pid = getpid();   // Set read-only config
+    my_prog_bpf__load(skel);               // CO-RE relocations happen here
+    my_prog_bpf__attach(skel);             // Attach to kprobe/tracepoint
+    // ... read maps, poll ring buffers ...
+    my_prog_bpf__destroy(skel);
+
+How CO-RE Works End-to-End:
+===========================
+
+    BPF C Source              Compile Time (developer machine)
+    (uses BPF_CORE_READ)
+         |
+         | clang -target bpf -g -O2
+         v
+    ELF .o file
+    +---------------------------+
+    | .text    : BPF bytecode   |    Instructions with placeholder offsets
+    | .BTF     : type info      |    Types from developer's kernel headers
+    | .BTF.ext : CO-RE relocs   |    "field X of struct Y needed at insn Z"
+    +---------------------------+
+         |
+         |    Ship this single binary to ANY machine
+         v
+    Target Machine (any kernel version with BTF)
+    +---------------------------+
+    | libbpf loads .o file      |
+    | Reads .BTF.ext relocs     |
+    | Reads /sys/kernel/btf/    |    Target kernel's actual struct layouts
+    |   vmlinux (target BTF)    |
+    | Matches struct.field      |
+    |   names between source    |
+    |   BTF and target BTF      |
+    | Patches bytecode with     |
+    |   correct offsets          |
+    +---------------------------+
+         |
+         v
+    Relocated BPF program
+    (correct offsets for THIS kernel)
+         |
+         v
+    Verifier -> JIT -> Attached to hook
+
+    The key insight: CO-RE relocations work by FIELD NAME, not by offset.
+    As long as the struct has a field called "pid" of a compatible type,
+    libbpf will find it regardless of where it sits in the struct layout.
+
+Why CO-RE Matters for HFT:
+==========================
+    1) FLEET CONSISTENCY: HFT firms run heterogeneous kernel versions
+       across their infrastructure (different server generations, gradual
+       rollouts). CO-RE eBPF monitoring tools work on ALL of them from
+       a single binary.
+    2) ZERO DOWNTIME DEPLOYMENT: No need to recompile eBPF programs when
+       upgrading kernels. The same binary works before and after the
+       kernel update.
+    3) DETERMINISTIC LOAD TIME: Unlike BCC (which invokes LLVM at
+       startup), CO-RE programs load in microseconds -- critical for
+       services that must start quickly after a failover.
+    4) REDUCED ATTACK SURFACE: No compiler toolchain (LLVM/clang) needed
+       on production trading servers. Smaller surface area = fewer
+       vulnerabilities.
+
+INTERVIEW: Q: What is the portability problem with eBPF, and how does
+              CO-RE solve it? [QRT]
+           A: eBPF programs compiled against one kernel version embed
+              hard-coded byte offsets for struct field accesses. When run
+              on a different kernel version where struct layouts have
+              changed (fields added, removed, or reordered), these offsets
+              are wrong -- the program reads garbage data or crashes.
+              CO-RE solves this with three components:
+              1) BTF: The kernel embeds compact type information describing
+                 all struct layouts. This is the "ground truth" for the
+                 running kernel.
+              2) CO-RE relocations: The clang compiler emits relocation
+                 records in the ELF that say "I need the offset of field
+                 X in struct Y at instruction Z" -- identified by name,
+                 not by offset.
+              3) libbpf: At load time, libbpf reads the target kernel's
+                 BTF, resolves each relocation by matching field names,
+                 and patches the bytecode with the correct offsets.
+              The result: compile once on any machine, distribute a single
+              binary, run on any kernel version that has BTF enabled.
+
+INTERVIEW: Q: How does BTF differ from DWARF, and why is BTF preferred
+              for eBPF? [Graviton]
+           A: Both are type information formats, but they differ in scope
+              and size:
+              - DWARF: Full debug info (types, variables, line numbers,
+                scopes). A kernel vmlinux with DWARF can be 200-500+ MB.
+                Too large to embed in a running kernel image.
+              - BTF: Stripped-down type info only (struct layouts, function
+                signatures). Typically 1-3 MB for a full kernel. Small
+                enough to embed in the running kernel at /sys/kernel/btf/
+                vmlinux.
+              BTF is preferred because:
+              1) It can be shipped IN the kernel binary (no separate
+                 debug packages needed)
+              2) It's fast to parse at program load time
+              3) It's sufficient for CO-RE relocations (which only need
+                 struct field offsets and types)
+              4) The kernel verifier uses BTF for enhanced type checking
+                 of BPF programs
+
+INTERVIEW: Q: Explain the libbpf skeleton API and how it simplifies eBPF
+              development. [QRT]
+           A: The skeleton is auto-generated C code (via bpftool gen
+              skeleton) that provides a type-safe interface to an eBPF
+              program's maps, programs, and global variables. Without it,
+              you manually open the ELF, find maps by name, look up
+              programs by section -- error-prone string-based operations.
+              The skeleton gives you:
+              - Compile-time checked map access (skel->maps.my_map)
+              - Direct global variable access (skel->rodata->config_val)
+              - One-liner lifecycle: open -> load -> attach -> destroy
+              - Load is where CO-RE relocations are applied
+              For HFT teams, the skeleton simplifies maintaining eBPF
+              monitoring tools: a junior engineer can write a loader in
+              10 lines of C instead of 100+ lines of manual libbpf calls.
+
+INTERVIEW: Q: Your eBPF-based latency tracer works on your dev machine
+              (kernel 5.15) but produces garbage values on production
+              servers (kernel 5.10). What went wrong and how do you fix
+              it? [Graviton]
+           A: Classic portability bug. The program was compiled with
+              direct struct access (task->field) instead of CO-RE helpers.
+              The compiler baked in field offsets from the 5.15 headers,
+              but on 5.10 those offsets are different.
+              Fix:
+              1) Replace all direct struct access with BPF_CORE_READ()
+              2) Generate vmlinux.h from BTF (bpftool btf dump) instead
+                 of including kernel headers
+              3) Compile with -g flag to emit BTF and CO-RE relocations
+              4) Use libbpf to load (it applies relocations automatically)
+              5) Ensure production kernels have CONFIG_DEBUG_INFO_BTF=y
+              After this, the same binary works on both 5.10 and 5.15
+              because libbpf patches field offsets at load time using
+              each kernel's own BTF data.
 """
 
 import os

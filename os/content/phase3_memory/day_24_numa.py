@@ -89,6 +89,56 @@ CORE CONCEPTS
    /sys/devices/system/node/node0/distance:
      "10 21"  => local=10, to node1=21 (relative latency units)
 
+6. First-Touch Allocation Policy
+
+   Physical memory pages are allocated on first ACCESS, not at
+   mmap()/malloc() time. malloc() reserves virtual address space;
+   the kernel only assigns a physical page (on a specific NUMA node)
+   when the process first reads or writes that address, triggering a
+   page fault. This is the "first-touch" policy.
+
+   Why it matters:
+   The thread that first touches a page determines which NUMA node
+   owns it for the lifetime of that allocation. If the wrong thread
+   touches it first, the page lives on the wrong node forever.
+
+   THE DANGEROUS PATTERN (memory ends up on wrong node):
+
+     // Main thread runs on node 0
+     char *buf = malloc(HUGE_SIZE);   // Virtual only, no physical pages
+     memset(buf, 0, HUGE_SIZE);       // FIRST TOUCH! All pages on node 0
+     pthread_create(&t, NULL, worker, buf);
+     set_affinity(t, node_1_cores);   // Worker pinned to node 1
+     // Worker now accesses buf across interconnect -- every access
+     // pays the 1.5-3x NUMA penalty because pages are on node 0
+
+   THE CORRECT PATTERN (memory on the accessing node):
+
+     pthread_create(&t, NULL, worker, NULL);
+     // Inside worker:
+     set_affinity(pthread_self(), node_1_cores);  // Pin first
+     char *buf = malloc(HUGE_SIZE);                // Virtual only
+     memset(buf, 0, HUGE_SIZE);   // FIRST TOUCH on node 1 -- correct!
+     // Now buf's pages are local to the worker thread
+
+   Fix patterns for existing code:
+
+   a) numactl --interleave=all for process init, then switch to
+      set_mempolicy(MPOL_BIND, node_mask) per-thread after pinning.
+      This ensures init-phase allocations are spread evenly rather
+      than all landing on node 0.
+
+   b) Pre-fault with MAP_POPULATE in mmap() flags -- forces the
+      kernel to allocate physical pages immediately, so they go on
+      the calling thread's current node.
+
+   c) Explicit per-thread memset after pinning: each worker thread
+      zeros its own portion of a shared buffer after being pinned,
+      so first-touch places pages on the correct node.
+
+   d) mbind() after allocation: use MPOL_BIND with MPOL_MF_MOVE to
+      migrate pages to the desired node (expensive but corrective).
+
 
 HFT RELEVANCE
 --------------
@@ -134,6 +184,40 @@ A: Three complementary techniques:
    Also: set IRQ affinity for NICs to cores on the same NUMA node as
    the NIC, use huge pages to reduce TLB misses, and monitor with
    numastat for any numa_miss events.
+
+Q: "What is the first-touch NUMA allocation policy and why is it dangerous?"
+A: Under first-touch, the kernel allocates a physical page on the NUMA
+   node where the thread that first accesses (reads/writes) that virtual
+   address is running -- not where malloc() was called, since malloc()
+   only reserves virtual address space. The danger: if the main thread
+   (on node 0) initializes a buffer with memset() before spawning
+   worker threads pinned to node 1, all pages end up on node 0. Every
+   access from the worker crosses the interconnect at 1.5-3x penalty.
+   Fix: allocate and initialize memory AFTER pinning each thread to its
+   target node, so first-touch places pages locally.
+
+Q: "A developer malloc's a large buffer, memsets it, then spawns NUMA-
+   pinned worker threads. What goes wrong and how do you fix it?"
+A: All physical pages are faulted in during memset on the main thread's
+   node (typically node 0). Workers on other nodes pay remote-access
+   latency for every access. Three fixes:
+   1) Move allocation + initialization into each worker AFTER pinning
+      (let first-touch work correctly).
+   2) Use numactl --interleave=all for the init phase, then switch to
+      MPOL_BIND per thread (spreads pages across nodes).
+   3) After pinning workers, have each worker memset its own portion
+      of the shared buffer, triggering first-touch on the correct node.
+
+Q: "How does MAP_POPULATE interact with NUMA first-touch policy?"
+A: MAP_POPULATE in mmap() forces the kernel to pre-fault all pages
+   immediately rather than lazily on first access. Combined with
+   first-touch, this means pages are allocated on the node where the
+   calling thread is currently running at mmap() time. This is useful
+   when you want deterministic page placement -- pin the thread first,
+   then mmap with MAP_POPULATE to guarantee all pages land on the
+   local node. Without MAP_POPULATE, pages are faulted lazily and
+   could end up on different nodes if the thread migrates between
+   mmap() and first access.
 """
 
 import os
@@ -680,6 +764,128 @@ def demo_numa_aware_threading():
     """)
 
 
+def demo_first_touch_allocation():
+    """Demo 6: First-Touch NUMA Allocation - Dangerous vs Safe Patterns."""
+    print("=" * 70)
+    print("DEMO 6: First-Touch NUMA Allocation Policy")
+    print("=" * 70)
+
+    ALLOC_SIZE = 4 * 1024 * 1024   # 4 MB per worker
+    NUM_WORKERS = 4
+    ACCESS_ITERATIONS = 5
+
+    def _worker_allocate_and_access(size, iterations):
+        """Worker allocates its OWN memory, then accesses it.
+        Under first-touch, pages land on this process's node."""
+        data = bytearray(size)
+        # First touch: memset equivalent -- pages faulted NOW
+        for i in range(0, size, 4096):
+            data[i] = 0xAA
+
+        # Timed access pass (all pages local under first-touch)
+        start = time.perf_counter_ns()
+        for _ in range(iterations):
+            s = 0
+            for i in range(0, size, 64):   # stride by cache line
+                s += data[i]
+        elapsed = time.perf_counter_ns() - start
+        return elapsed
+
+    def _worker_access_preallocated(shared_buf, offset, length, iterations):
+        """Worker accesses a slice of PARENT-allocated memory.
+        Pages were first-touched by the parent -> remote node."""
+        start = time.perf_counter_ns()
+        for _ in range(iterations):
+            s = 0
+            for i in range(offset, offset + length, 64):
+                s += shared_buf[i]
+        elapsed = time.perf_counter_ns() - start
+        return elapsed
+
+    # ── Pattern A: DANGEROUS ── parent allocates + touches, children access
+    print("\n  [A] DANGEROUS PATTERN: parent allocates, children access")
+    print("      malloc -> memset -> fork workers -> workers access")
+    print(f"      Buffer: {ALLOC_SIZE * NUM_WORKERS // 1024} KB total, "
+          f"{ALLOC_SIZE // 1024} KB per worker")
+
+    parent_buf = bytearray(ALLOC_SIZE * NUM_WORKERS)
+    # Parent first-touches ALL pages (would land on parent's NUMA node)
+    for i in range(0, len(parent_buf), 4096):
+        parent_buf[i] = 0xBB
+
+    chunk = ALLOC_SIZE
+    dangerous_times = []
+
+    # Use sequential simulation since sharing bytearray across
+    # multiprocessing requires shared memory (we simulate the effect)
+    for w in range(NUM_WORKERS):
+        offset = w * chunk
+        elapsed = _worker_access_preallocated(
+            parent_buf, offset, chunk, ACCESS_ITERATIONS
+        )
+        dangerous_times.append(elapsed)
+        print(f"      Worker {w}: access time = {elapsed / 1e6:.2f} ms  "
+              f"(pages on PARENT node)")
+
+    avg_dangerous = sum(dangerous_times) / len(dangerous_times)
+
+    # ── Pattern B: SAFE ── each worker allocates + touches its own memory
+    print("\n  [B] SAFE PATTERN: each worker allocates its own memory")
+    print("      fork workers -> pin affinity -> malloc -> memset -> access")
+
+    safe_times = []
+    # Simulate with multiprocessing: child allocates its own buffer
+    with multiprocessing.Pool(NUM_WORKERS) as pool:
+        results = pool.starmap(
+            _worker_allocate_and_access,
+            [(ALLOC_SIZE, ACCESS_ITERATIONS)] * NUM_WORKERS,
+        )
+
+    for w, elapsed in enumerate(results):
+        safe_times.append(elapsed)
+        print(f"      Worker {w}: access time = {elapsed / 1e6:.2f} ms  "
+              f"(pages on WORKER node)")
+
+    avg_safe = sum(safe_times) / len(safe_times)
+
+    # ── Comparison ──
+    print(f"\n  RESULTS COMPARISON:")
+    print(f"    Dangerous (parent-allocated):  avg {avg_dangerous / 1e6:.2f} ms")
+    print(f"    Safe (worker-allocated):       avg {avg_safe / 1e6:.2f} ms")
+    if avg_safe > 0:
+        ratio = avg_dangerous / avg_safe
+        print(f"    Ratio (dangerous / safe):      {ratio:.2f}x")
+    print(f"""
+  NOTE: On a single-socket machine the ratio will be ~1.0 because
+  there is only one NUMA node. On a real multi-socket NUMA server:
+    - Dangerous pattern: ~1.5-3x slower (cross-node access)
+    - Safe pattern:      baseline (local access)
+
+  THE FIX IN PRODUCTION CODE:
+  ============================
+  Dangerous (DON'T):
+    buf = malloc(SIZE);
+    memset(buf, 0, SIZE);           // all pages on node 0
+    pthread_create(&t, worker);
+    set_affinity(t, node1_cores);   // too late, pages on node 0
+
+  Safe (DO):
+    pthread_create(&t, worker);
+    // inside worker:
+    set_affinity(self, node1_cores); // pin FIRST
+    buf = malloc(SIZE);
+    memset(buf, 0, SIZE);            // first-touch on correct node
+
+  Alternative fix (interleave during init):
+    numactl --interleave=all ./app
+    // or programmatically:
+    set_mempolicy(MPOL_INTERLEAVE, all_nodes);
+    buf = malloc(SIZE);
+    memset(buf, 0, SIZE);           // pages spread across nodes
+    set_mempolicy(MPOL_BIND, local_node);  // switch back per-thread
+    """)
+
+
 # ─────────────────────────────────────────────────────────────
 # KEY TAKEAWAYS
 # ─────────────────────────────────────────────────────────────
@@ -718,4 +924,5 @@ if __name__ == "__main__":
     demo_numa_allocation_policies()
     demo_numa_statistics()
     demo_numa_aware_threading()
+    demo_first_touch_allocation()
     print(KEY_TAKEAWAYS)

@@ -152,6 +152,242 @@ lower latency than traditional blocking queues.
       - Pre-allocated slots → zero GC pressure.
       - Sequential access → hardware prefetcher helps.
 
+    -------------------------------------------------------------------------
+    5a. DISRUPTOR vs TRADITIONAL QUEUE (DEEP DIVE)
+    -------------------------------------------------------------------------
+
+    Traditional BlockingQueue (e.g., Java ArrayBlockingQueue):
+      put():  lock.lock() → if full, condition.await() → array[tail++] = item
+              → condition.signal() → lock.unlock()
+      take(): lock.lock() → if empty, condition.await() → item = array[head++]
+              → condition.signal() → lock.unlock()
+
+      Cost per operation:
+        - Lock acquisition:  ~25 ns (uncontended), ~200+ ns (contended)
+        - CAS inside lock:   ~15-30 ns
+        - Condition signal:  ~2-50 μs if threads are waiting
+        - Possible resize:   dynamic arrays may realloc → unbounded latency spike
+        - GC pressure:       objects created per enqueue → GC pauses
+
+    Disruptor:
+      publish(): next_seq = claim_seq.getAndIncrement()  // single CAS
+                 ring[next_seq & mask] = event             // direct array write
+                 cursor.set(next_seq)                      // volatile write
+
+      consume(): wait until cursor >= my_next_seq         // spin/yield/block
+                 event = ring[my_next_seq & mask]           // direct array read
+                 consumer_seq.set(my_next_seq)              // volatile write
+
+      Cost per operation:
+        - Single producer: NO CAS at all (just increment a local counter)
+        - Multi producer:  ONE CAS for sequence claim
+        - No lock, no condition variable, no GC pressure
+        - Batch drain: amortize wait-check over N items
+
+      Result: ~15 ns/op (Disruptor) vs ~2,000-20,000 ns/op (BlockingQueue)
+              = 100-1000x improvement (3 orders of magnitude)
+
+    -------------------------------------------------------------------------
+    5b. SEQUENCE BARRIERS AND CURSOR MECHANISM
+    -------------------------------------------------------------------------
+
+    The Disruptor uses sequence numbers as its core coordination primitive:
+
+      PRODUCER CURSOR (also called "cursor"):
+        - Highest COMMITTED sequence number.
+        - After writing data to the slot, producer advances cursor.
+        - Consumers read this to know how far they can safely read.
+        - For single producer: simple volatile write (no CAS).
+        - For multi producer: CAS to claim, then fence to commit.
+
+      CONSUMER SEQUENCE:
+        - Each consumer (EventProcessor) has its OWN sequence counter.
+        - Tracks the highest sequence that consumer has processed.
+        - Updated by the consumer after processing the event.
+        - Other consumers/producers read it to know progress.
+
+      SEQUENCE BARRIER:
+        - Sits between producer cursor and consumer.
+        - Consumer calls barrier.waitFor(nextSequence):
+            1. Check cursor >= nextSequence (is data published?)
+            2. If not, apply WaitStrategy (spin/yield/block)
+            3. Check dependent consumers if in a pipeline
+            4. Return highest available sequence (enables batching!)
+        - The barrier encapsulates the wait strategy.
+
+      GATING SEQUENCES:
+        - Producer checks ALL consumer sequences before overwriting a slot.
+        - Formula: producer can publish up to
+            min(all_consumer_sequences) + buffer_size
+        - This prevents overwriting data consumers haven't read yet.
+        - Back-pressure: if slowest consumer is too far behind, producer waits.
+
+        Example with buffer_size = 8:
+          Producer wants to publish seq 15 → slot 15 & 7 = slot 7
+          Consumer A at seq 10, Consumer B at seq 8
+          min(10, 8) = 8 → producer can go up to 8 + 8 = 16 → 15 < 16 → OK
+          If consumer B was at seq 6 → 6 + 8 = 14 → 15 > 14 → WAIT
+
+    -------------------------------------------------------------------------
+    5c. MULTI-CONSUMER COORDINATION
+    -------------------------------------------------------------------------
+
+    Each EventProcessor has its own sequence counter and runs in its own
+    thread.  Consumers can be arranged in arbitrary dependency graphs:
+
+      PARALLEL CONSUMERS (broadcast):
+        Producer → Consumer A (independently)
+                 → Consumer B (independently)
+        Both see every event, process at their own pace.
+        Gating: producer waits for BOTH to pass before reusing slot.
+
+      SEQUENTIAL PIPELINE:
+        Producer → Consumer A → Consumer B → Consumer C
+        A must finish before B starts on same sequence.
+        B's barrier depends on A's sequence, not just the cursor.
+
+      DIAMOND DEPENDENCY:
+        Producer → A → B
+                 → A → C
+                      B + C → D
+        D waits for BOTH B and C to finish the same sequence.
+        A processes first, then B and C run in parallel, then D.
+
+        Concrete example (order processing):
+          Producer: incoming orders
+          A: journal to disk (must happen first)
+          B: update risk model (depends on A)
+          C: notify market data (depends on A)
+          D: send execution confirmation (depends on B AND C)
+
+      WORKER POOL (competing consumers):
+        Each event goes to exactly ONE consumer (load balancing).
+        Uses a WorkProcessor with shared sequence + CAS to claim.
+        Different from broadcast: events are distributed, not replicated.
+
+    -------------------------------------------------------------------------
+    5d. WAIT STRATEGIES IN DETAIL
+    -------------------------------------------------------------------------
+
+    The WaitStrategy is pluggable at the SequenceBarrier level:
+
+    BusySpinWaitStrategy:
+      while (cursor < sequence) {
+          Thread.onSpinWait();  // Java 9+ → PAUSE instruction on x86
+      }
+      - Latency: <100 ns (sub-microsecond)
+      - CPU: 100% of one core, burns power
+      - Use: matching engines, market data processing
+      - Requirement: pin thread to dedicated core, isolcpus
+      - PAUSE instruction: ~140 cycles cooldown, saves power,
+        avoids memory order violation pipeline flush on Skylake+
+
+    YieldingWaitStrategy:
+      int counter = 100;
+      while (cursor < sequence) {
+          if (--counter == 0) {
+              Thread.yield();  // give up time slice
+              counter = 100;
+          }
+      }
+      - Latency: ~1-10 μs (depends on scheduler)
+      - CPU: moderate (spinning 99% of time, yields 1%)
+      - Use: low-latency where you can't dedicate a full core
+      - Risk: OS may not reschedule quickly
+
+    SleepingWaitStrategy:
+      int counter = 200;
+      while (cursor < sequence) {
+          if (counter > 100)      counter--;               // phase 1: spin
+          else if (counter > 0) { counter--; Thread.yield(); }  // phase 2: yield
+          else LockSupport.parkNanos(1L);                  // phase 3: sleep 1ns
+      }
+      - Latency: ~100 μs worst case (timer resolution)
+      - CPU: near zero in steady state
+      - Use: logging, async I/O, non-latency-critical paths
+      - Advantage: no lock, no condition variable overhead
+
+    BlockingWaitStrategy:
+      lock.lock();
+      try {
+          while (cursor < sequence)
+              condition.await();  // OS blocks the thread
+      } finally { lock.unlock(); }
+      // Producer calls condition.signalAll() after publish
+      - Latency: 2-50 μs (context switch overhead)
+      - CPU: zero while waiting
+      - Use: general purpose, CPU-limited environments
+      - Trade-off: highest latency but most CPU-friendly
+
+    PhasedBackoffWaitStrategy:
+      Combines phases: spin N → yield M → fallback to blocking
+      - Configurable spin/yield counts and fallback strategy
+      - Latency: adapts from ~100 ns (busy) to ~50 μs (idle)
+      - Use: variable-load systems (fast when busy, efficient when idle)
+      - Example config: spin 10_000 → yield 10_000 → block
+
+    CHOOSING A STRATEGY:
+      ┌──────────────────┬───────────┬──────────┬───────────────────┐
+      │ Strategy         │ Latency   │ CPU      │ Best For          │
+      ├──────────────────┼───────────┼──────────┼───────────────────┤
+      │ BusySpin         │ <100 ns   │ 100%     │ HFT hot path      │
+      │ Yielding         │ ~1-10 μs  │ moderate │ low-lat, shared   │
+      │ Sleeping         │ ~100 μs   │ near 0   │ async/logging     │
+      │ Blocking         │ ~2-50 μs  │ zero     │ general purpose   │
+      │ PhasedBackoff    │ adaptive  │ adaptive │ variable load     │
+      └──────────────────┴───────────┴──────────┴───────────────────┘
+
+    -------------------------------------------------------------------------
+    5e. MECHANICAL SYMPATHY (CONCRETE NUMBERS)
+    -------------------------------------------------------------------------
+
+    Martin Thompson (LMAX co-founder) coined "mechanical sympathy" for
+    software: understand the hardware to write fast code.
+
+    SEQUENTIAL ACCESS vs POINTER CHASING:
+      - Ring buffer: array[i], array[i+1], array[i+2]...
+        → sequential read = ~4 ns per slot (L1 cache hit, prefetcher active)
+      - Linked list: node->data, node->next->data, node->next->next->data...
+        → pointer chase = ~60 ns per slot (L3 cache miss, prefetcher useless)
+      - 15x difference from data structure choice alone
+
+    CACHE LINE PADDING (preventing false sharing):
+      A CPU cache line = 64 bytes on x86 (128 bytes on Apple M-series).
+      If producer_seq and consumer_seq share a cache line, writing one
+      invalidates the other in remote caches → ping-pong between cores.
+
+      Without padding:                    With padding:
+        struct {                            struct {
+          long producer_seq;  // byte 0       long producer_seq;  // cache line 0
+          long consumer_seq;  // byte 8       long pad[7];        // fill to 64B
+        };                                    long consumer_seq;  // cache line 1
+                                              long pad[7];
+        Both on SAME cache line!            };
+        Writing one invalidates other       Separate cache lines!
+        → ~60 ns penalty per access         → no false sharing
+
+      Java @Contended annotation or manual padding with dummy longs.
+      C++: alignas(64) or manual char padding[64].
+
+    NO CAS ON HOT PATH (single producer):
+      Multi-threaded CAS (compare-and-swap) cost:
+        - Uncontended CAS: ~15 ns (still a full memory barrier)
+        - Contended CAS:   ~60-200 ns (retry loops, cache invalidation)
+      Single producer Disruptor:
+        - Just a volatile/release store: ~4 ns
+        - No retry loop, no cache line bouncing
+        - This is why SPSC Disruptor is fastest: zero contention
+
+    BATCHING (process N items per wake):
+      Instead of: check → process 1 → check → process 1 → ...
+      Disruptor:  check → process N → check → process N → ...
+      - availableSeq = barrier.waitFor(nextSeq) → returns HIGHEST available
+      - Consumer loops from nextSeq to availableSeq without re-checking
+      - Amortizes barrier overhead: 1 check per N items
+      - Under load, batch size grows naturally (more items arrive while
+        processing) → throughput scales with load
+      - Example: 1M msg/sec, batch=64 → only 15,625 barrier checks/sec
+
 =============================================================================
 6. BOUNDED vs UNBOUNDED QUEUES
 =============================================================================
