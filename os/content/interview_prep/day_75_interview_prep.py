@@ -1286,6 +1286,188 @@ BEHAVIORAL_QUESTIONS = [
 
 
 # =============================================================================
+# SECTION 6: BEHAVIORAL INTERVIEW PREP FOR HFT FIRMS
+# =============================================================================
+
+BEHAVIORAL_PREP = """
+=============================================================================
+BEHAVIORAL INTERVIEW PREP FOR HFT FIRMS
+=============================================================================
+
+This section covers behavioral interview preparation specifically tailored
+for high-frequency trading firms. Use your OS and systems projects and
+capstones as concrete examples.
+
+-----------------------------------------------------------------------------
+1. TEN COMMON BEHAVIORAL QUESTIONS AT HFT FIRMS
+-----------------------------------------------------------------------------
+
+  1. "Tell me about a technically challenging project you've worked on"
+     [Jane Street] -- They want depth and intellectual curiosity. Pick a
+     project where you had to learn something new and made non-obvious
+     decisions. Show your thought process, not just the result.
+
+  2. "Describe a time you debugged a difficult production issue under pressure"
+     [Two Sigma] -- They value systematic debugging. Walk through your
+     methodology: reproduce, instrument, hypothesize, verify. Mention
+     specific tools (perf, strace, ftrace, /proc, rdtsc).
+
+  3. "How do you approach learning a new technical domain quickly?"
+     [Citadel] -- They want to see structured learning. Mention reading
+     kernel source, building toy implementations, benchmarking to verify
+     understanding, and writing up findings for the team.
+
+  4. "Tell me about a time you disagreed with a teammate's technical approach"
+     [HRT] -- They value data-driven resolution. Explain how you proposed
+     benchmarks or prototypes instead of arguing from authority. Show
+     willingness to be proven wrong.
+
+  5. "Describe your most impactful performance optimization"
+     [Jump] -- Lead with numbers: "reduced p99 latency from X to Y" or
+     "eliminated N context switches per second." Explain the profiling
+     that identified the bottleneck and why your fix worked at a
+     fundamental level (cache behavior, TLB, scheduling).
+
+  6. "How do you handle ambiguity in requirements?"
+     [DE Shaw] -- Show that you ask clarifying questions, identify
+     constraints, propose concrete alternatives with tradeoffs, and make
+     a decision with incomplete information rather than waiting.
+
+  7. "Tell me about a time you had to make a tradeoff between speed and
+     correctness"
+     [Tower] -- In OS/systems work, this comes up constantly (lock-free
+     vs lock-based, huge pages vs flexibility, busy-poll vs sleep). Show
+     you understand the stakes and can articulate the tradeoff clearly.
+
+  8. "Describe a project where you had to balance multiple competing
+     priorities"
+     [Optiver] -- They value pragmatism. Show how you prioritized,
+     communicated tradeoffs to stakeholders, and delivered incrementally.
+
+  9. "How do you stay current with new technologies and techniques?"
+     [Five Rings] -- Mention specific sources: kernel changelogs, LWN.net,
+     CppCon talks, papers (Disruptor, Aeron), and hands-on experiments.
+     They want practitioners, not passive readers.
+
+ 10. "Tell me about a time when your initial approach to a problem was wrong"
+     [Virtu] -- Show intellectual honesty. Explain what you tried, why it
+     failed, how you recognized it, and what you learned. Bonus: explain
+     how you prevented the same mistake in the future.
+
+-----------------------------------------------------------------------------
+2. STAR FORMAT STRUCTURE
+-----------------------------------------------------------------------------
+
+Use STAR for every behavioral answer:
+
+  S - SITUATION: Set the context in 1-2 sentences.
+      "Our trading engine had intermittent 50us latency spikes on an
+       isolated core that we could not explain with application profiling."
+
+  T - TASK: What was your specific responsibility?
+      "I was responsible for identifying the root cause and eliminating
+       the jitter without changing the trading strategy code."
+
+  A - ACTION: What did you do? Be specific and technical.
+      "I used rdtsc timestamps at every stage and correlated spikes with
+       kernel events via ftrace. I found that transparent huge page (THP)
+       compaction on a neighboring core was holding mmap_sem, which our
+       shared-memory reads contended on. I disabled THP system-wide and
+       switched to explicit huge page allocation with MAP_HUGETLB."
+
+  R - RESULT: Quantify the outcome.
+      "The 50us spikes were completely eliminated. p99.9 latency improved
+       from 52us to 3.8us. Zero THP-related incidents in 8 months since."
+
+  TIPS:
+  - Keep S and T short (20% of time). Spend most time on A (50%) and R (30%).
+  - Always quantify R with numbers. "It was faster" is weak. "p99 dropped
+    from 50us to 4us" is strong.
+  - Connect your action to a fundamental principle (cache behavior, memory
+    ordering, scheduling theory, virtual memory) to show depth.
+
+-----------------------------------------------------------------------------
+3. MAPPING CAPSTONE PROJECTS TO BEHAVIORAL QUESTIONS
+-----------------------------------------------------------------------------
+
+Your OS capstone projects are goldmines for behavioral answers.
+Map each capstone to the questions it can answer:
+
+  Memory Allocator (custom malloc, slab allocator, huge page manager):
+    -> Q1 (challenging project), Q5 (performance optimization),
+       Q7 (speed vs correctness -- fragmentation vs allocation speed)
+
+  Process/Thread Scheduler (CFS clone, priority scheduler):
+    -> Q4 (disagreeing on design -- CFS vs O(1) vs FIFO),
+       Q5 (optimization -- reducing scheduling jitter),
+       Q10 (initial approach wrong -- underestimating edge cases)
+
+  Virtual Memory / Page Table Implementation:
+    -> Q1 (technically challenging), Q3 (learning a new domain),
+       Q7 (tradeoffs -- TLB coverage vs page granularity)
+
+  Lock-Free Data Structure (SPSC queue, RCU implementation):
+    -> Q2 (debugging under pressure -- subtle memory ordering bugs),
+       Q5 (performance optimization -- eliminating lock contention),
+       Q7 (speed vs correctness -- relaxed vs sequential consistency)
+
+  System Profiler / Performance Monitor (perf-like tool):
+    -> Q6 (ambiguous requirements -- what to measure),
+       Q8 (competing priorities -- overhead vs observability),
+       Q9 (staying current with techniques)
+
+  PREPARATION DRILL:
+  For each capstone, write 2-3 STAR stories. Practice telling them in
+  under 2 minutes. Record yourself and listen back -- eliminate filler
+  words and vague language.
+
+-----------------------------------------------------------------------------
+4. FIRM-SPECIFIC BEHAVIORAL STYLES
+-----------------------------------------------------------------------------
+
+Each firm has a distinct interview culture. Tailor your delivery:
+
+  JANE STREET -- Collaborative Problem-Solving
+    Style: Interviewers work WITH you, not against you. They want to see
+    your thinking in real time. Pause and think out loud. Ask clarifying
+    questions. Propose approaches and evaluate them before committing.
+    Red flag: jumping to a solution without considering alternatives.
+    Tip: Treat it as a pair programming session, not an exam.
+
+  TWO SIGMA -- Debugging Under Pressure, System Design Tradeoffs
+    Style: They present realistic scenarios and watch how you reason.
+    Emphasize systematic methodology over intuition. Show that you
+    instrument before guessing. Discuss tradeoffs explicitly: "Option A
+    gives us X but costs Y. Option B gives us Z but costs W."
+    Red flag: guessing without data or ignoring failure modes.
+
+  OPTIVER -- Teamwork, Pair Programming Assessment
+    Style: Strong emphasis on collaboration. Some interviews involve
+    actual pair programming. Communicate your intent before typing.
+    Explain your reasoning as you go. Be receptive to hints -- they
+    are testing whether you can work effectively on a team.
+    Red flag: going silent for long periods or ignoring interviewer input.
+
+  CITADEL -- Learning Speed, Handling Ambiguity
+    Style: They may throw you into an unfamiliar domain and watch how
+    you orient. Show your learning framework: identify primitives, build
+    mental models, test understanding with edge cases. Be comfortable
+    saying "I do not know, but here is how I would figure it out."
+    Red flag: pretending to know something you don't.
+
+  HRT (Hudson River Trading) -- Technical Depth, Disagreement Resolution
+    Style: Deeply technical culture. They probe until they find the edge
+    of your knowledge. Be honest about what you know and don't. When
+    discussing disagreements, show that you use benchmarks and data,
+    not seniority or opinion. They value people who change their mind
+    when presented with evidence.
+    Red flag: hand-waving or refusing to admit uncertainty.
+
+=============================================================================
+"""
+
+
+# =============================================================================
 # DEMO FUNCTIONS
 # =============================================================================
 
@@ -1588,6 +1770,7 @@ def _print_menu():
     print("4. Deep-Dive Whiteboard  -- 1 whiteboard question")
     print("5. Full Mock Interview   -- Complete 15-minute simulation")
     print("6. Review All Questions  -- Print all 20 Q&A pairs")
+    print("7. Behavioral Prep       -- HFT firm behavioral questions")
     print("0. Exit")
     print("=" * 70)
 
@@ -1624,7 +1807,7 @@ if __name__ == "__main__":
     while True:
         _print_menu()
         try:
-            choice = input("\nSelect a demo (0-6): ").strip()
+            choice = input("\nSelect a demo (0-7): ").strip()
         except (EOFError, KeyboardInterrupt):
             print("\nExiting.")
             break
@@ -1644,5 +1827,11 @@ if __name__ == "__main__":
             demo_full_mock_interview()
         elif choice == '6':
             _review_all_questions()
+        elif choice == '7':
+            print()
+            print("=" * 70)
+            print("BEHAVIORAL INTERVIEW PREP FOR HFT FIRMS")
+            print("=" * 70)
+            print(BEHAVIORAL_PREP)
         else:
-            print("Invalid choice. Please enter 0-6.")
+            print("Invalid choice. Please enter 0-7.")

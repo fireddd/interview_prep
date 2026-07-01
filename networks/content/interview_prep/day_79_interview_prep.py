@@ -1170,6 +1170,187 @@ def demo_latency_measurement():
 
 
 # =============================================================================
+# SECTION 6: BEHAVIORAL INTERVIEW PREP FOR HFT FIRMS
+# =============================================================================
+
+BEHAVIORAL_PREP = """
+=============================================================================
+BEHAVIORAL INTERVIEW PREP FOR HFT FIRMS
+=============================================================================
+
+This section covers behavioral interview preparation specifically tailored
+for high-frequency trading firms. Use your networking projects and capstones
+as concrete examples.
+
+-----------------------------------------------------------------------------
+1. TEN COMMON BEHAVIORAL QUESTIONS AT HFT FIRMS
+-----------------------------------------------------------------------------
+
+  1. "Tell me about a technically challenging project you've worked on"
+     [Jane Street] -- They want depth and intellectual curiosity. Pick a
+     project where you had to learn something new and made non-obvious
+     decisions. Show your thought process, not just the result.
+
+  2. "Describe a time you debugged a difficult production issue under pressure"
+     [Two Sigma] -- They value systematic debugging. Walk through your
+     methodology: reproduce, instrument, hypothesize, verify. Mention
+     specific tools (tcpdump, Wireshark, perf, ethtool -S).
+
+  3. "How do you approach learning a new technical domain quickly?"
+     [Citadel] -- They want to see structured learning. Mention reading
+     RFCs, building protocol parsers, capturing and analyzing packets,
+     and writing up findings for the team.
+
+  4. "Tell me about a time you disagreed with a teammate's technical approach"
+     [HRT] -- They value data-driven resolution. Explain how you proposed
+     benchmarks or packet captures instead of arguing from authority. Show
+     willingness to be proven wrong.
+
+  5. "Describe your most impactful performance optimization"
+     [Jump] -- Lead with numbers: "reduced wire-to-app latency from X to Y"
+     or "eliminated N% packet loss." Explain the profiling that identified
+     the bottleneck and why your fix worked at a fundamental level.
+
+  6. "How do you handle ambiguity in requirements?"
+     [DE Shaw] -- Show that you ask clarifying questions, identify
+     constraints, propose concrete alternatives with tradeoffs, and make
+     a decision with incomplete information rather than waiting.
+
+  7. "Tell me about a time you had to make a tradeoff between speed and
+     correctness"
+     [Tower] -- In networking, this comes up constantly (TCP vs UDP,
+     reliability vs latency, kernel vs bypass). Show you understand the
+     stakes and can articulate the tradeoff clearly.
+
+  8. "Describe a project where you had to balance multiple competing
+     priorities"
+     [Optiver] -- They value pragmatism. Show how you prioritized,
+     communicated tradeoffs to stakeholders, and delivered incrementally.
+
+  9. "How do you stay current with new technologies and techniques?"
+     [Five Rings] -- Mention specific sources: RFCs, kernel changelogs,
+     DPDK releases, conference talks (SIGCOMM, NSDI), and hands-on
+     lab experiments. They want practitioners, not passive readers.
+
+ 10. "Tell me about a time when your initial approach to a problem was wrong"
+     [Virtu] -- Show intellectual honesty. Explain what you tried, why it
+     failed, how you recognized it, and what you learned. Bonus: explain
+     how you prevented the same mistake in the future.
+
+-----------------------------------------------------------------------------
+2. STAR FORMAT STRUCTURE
+-----------------------------------------------------------------------------
+
+Use STAR for every behavioral answer:
+
+  S - SITUATION: Set the context in 1-2 sentences.
+      "Our feed handler was experiencing 200ms latency spikes every few
+       minutes, causing stale quotes in the trading engine."
+
+  T - TASK: What was your specific responsibility?
+      "I was responsible for diagnosing the root cause and fixing it
+       without any downtime to the production feed."
+
+  A - ACTION: What did you do? Be specific and technical.
+      "I captured packets at the NIC with hardware timestamps and
+       correlated them with application-level timestamps. I found that
+       TCP retransmissions on the recovery channel were triggering head-
+       of-line blocking. I redesigned the gap recovery to use a separate
+       socket with independent buffering, so retransmission delays could
+       not block the primary multicast feed processing."
+
+  R - RESULT: Quantify the outcome.
+      "Latency spikes were eliminated. p99.9 latency improved from 250us
+       to 8us. Zero production incidents related to stale data in the
+       following 6 months."
+
+  TIPS:
+  - Keep S and T short (20% of time). Spend most time on A (50%) and R (30%).
+  - Always quantify R with numbers. "It was faster" is weak. "Wire-to-app
+    latency dropped from 15us to 2us" is strong.
+  - Connect your action to a fundamental principle (protocol behavior, cache
+    behavior, NIC architecture) to show depth.
+
+-----------------------------------------------------------------------------
+3. MAPPING CAPSTONE PROJECTS TO BEHAVIORAL QUESTIONS
+-----------------------------------------------------------------------------
+
+Your networking capstone projects are goldmines for behavioral answers.
+Map each capstone to the questions it can answer:
+
+  Protocol Parser / Packet Analyzer (ITCH, FIX, custom binary):
+    -> Q1 (challenging project), Q3 (learning a new domain),
+       Q5 (performance optimization -- zero-copy parsing)
+
+  Feed Handler (multicast receiver, gap detection, arbitration):
+    -> Q2 (debugging production issues -- packet loss, stale data),
+       Q7 (speed vs correctness -- UDP vs TCP recovery tradeoffs)
+
+  Network Simulator / Latency Measurement Tool:
+    -> Q5 (impactful optimization), Q9 (staying current with techniques),
+       Q10 (initial approach was wrong -- incorrect latency model)
+
+  Kernel Bypass Implementation (DPDK/ef_vi based):
+    -> Q1 (technically challenging), Q4 (disagreement on approach --
+       kernel vs bypass), Q8 (competing priorities -- latency vs complexity)
+
+  Order Gateway / FIX Engine:
+    -> Q6 (ambiguous requirements -- exchange protocol quirks),
+       Q7 (speed vs correctness -- connection reliability vs latency),
+       Q8 (multiple priorities -- throughput, latency, compliance)
+
+  PREPARATION DRILL:
+  For each capstone, write 2-3 STAR stories. Practice telling them in
+  under 2 minutes. Record yourself and listen back -- eliminate filler
+  words and vague language.
+
+-----------------------------------------------------------------------------
+4. FIRM-SPECIFIC BEHAVIORAL STYLES
+-----------------------------------------------------------------------------
+
+Each firm has a distinct interview culture. Tailor your delivery:
+
+  JANE STREET -- Collaborative Problem-Solving
+    Style: Interviewers work WITH you, not against you. They want to see
+    your thinking in real time. Pause and think out loud. Ask clarifying
+    questions. Propose approaches and evaluate them before committing.
+    Red flag: jumping to a solution without considering alternatives.
+    Tip: Treat it as a pair programming session, not an exam.
+
+  TWO SIGMA -- Debugging Under Pressure, System Design Tradeoffs
+    Style: They present realistic scenarios and watch how you reason.
+    Emphasize systematic methodology over intuition. Show that you
+    instrument before guessing. Discuss tradeoffs explicitly: "Option A
+    gives us X but costs Y. Option B gives us Z but costs W."
+    Red flag: guessing without data or ignoring failure modes.
+
+  OPTIVER -- Teamwork, Pair Programming Assessment
+    Style: Strong emphasis on collaboration. Some interviews involve
+    actual pair programming. Communicate your intent before typing.
+    Explain your reasoning as you go. Be receptive to hints -- they
+    are testing whether you can work effectively on a team.
+    Red flag: going silent for long periods or ignoring interviewer input.
+
+  CITADEL -- Learning Speed, Handling Ambiguity
+    Style: They may throw you into an unfamiliar domain and watch how
+    you orient. Show your learning framework: identify primitives, build
+    mental models, test understanding with edge cases. Be comfortable
+    saying "I do not know, but here is how I would figure it out."
+    Red flag: pretending to know something you don't.
+
+  HRT (Hudson River Trading) -- Technical Depth, Disagreement Resolution
+    Style: Deeply technical culture. They probe until they find the edge
+    of your knowledge. Be honest about what you know and don't. When
+    discussing disagreements, show that you use benchmarks and data,
+    not seniority or opinion. They value people who change their mind
+    when presented with evidence.
+    Red flag: hand-waving or refusing to admit uncertainty.
+
+=============================================================================
+"""
+
+
+# =============================================================================
 # MAIN
 # =============================================================================
 
@@ -1187,6 +1368,7 @@ if __name__ == "__main__":
     print()
     for key, (name, _) in demos.items():
         print(f"  [{key}] {name}")
+    print(f"  [b] Behavioral Interview Prep")
     print(f"  [a] Run all demos")
     print()
 
@@ -1199,6 +1381,17 @@ if __name__ == "__main__":
             print(f"{'#' * 70}\n")
             func()
             print()
+        print()
+        print("=" * 70)
+        print("SECTION 6: BEHAVIORAL INTERVIEW PREP FOR HFT FIRMS")
+        print("=" * 70)
+        print(BEHAVIORAL_PREP)
+    elif choice == "b":
+        print()
+        print("=" * 70)
+        print("SECTION 6: BEHAVIORAL INTERVIEW PREP FOR HFT FIRMS")
+        print("=" * 70)
+        print(BEHAVIORAL_PREP)
     elif choice in demos:
         demos[choice][1]()
     else:
