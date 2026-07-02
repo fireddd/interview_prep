@@ -28,6 +28,57 @@ this phase" list, pulled out into its own file.
 
 ---
 
+## Ordering note (this curriculum is already high-yield-first)
+
+Unlike the networks and os repos, this schedule needs **no reordering**. The
+highest-ROI interview material is already front-loaded: locks, deadlock, and
+false sharing (Phase 1), producer-consumer + the LeetCode set (Phase 2), and
+thread pool / rate limiter / LRU cache (Phase 3) all come first. The later
+phases (async, multiprocessing, lock-free) are genuinely advanced and correctly
+sit last. Follow the phases in order.
+
+**If you must compress for a near-term interview,** prioritize: Ph1 (locks,
+deadlock, false sharing) → Ph2 D11 producer-consumer → Ph3 D19–23 (thread pool,
+rate limiter, LRU) → Ph4 D27 GIL + D32 deadlock debugging → Ph5 D39 spin
+locks/low-latency → Ph8 D58 memory ordering + D64 ring buffer. Backfill the rest.
+
+---
+
+## Spaced-Repetition Review Loop
+
+One pass + one buffer weekend per phase means the GIL and deadlock material
+(studied ~month 4) is cold by the lock-free phase (~month 10). Fix it with a
+cumulative review cadence that reuses each phase's `interview_questions.md` as a
+recall deck.
+
+**Every 4th weekend is a Review Weekend** (replaces/augments the buffer weekend):
+
+1. **Cold recall** — answer the `interview_questions.md` from your **two oldest
+   completed phases** + the **most recent** phase. No notes first; grade
+   yourself, then re-read only what you missed.
+2. **Re-run one prior capstone** end-to-end from memory of its design.
+3. **Log misses** in the Retention Ledger below and pull their revisit dates in.
+
+**Retention Ledger** — revisit each high-yield topic at expanding intervals
+(active recall, ~15 min each).
+
+| Topic | File | +2 wk | +6 wk | +14 wk |
+|-------|------|:-----:|:-----:|:------:|
+| Deadlock: 4 Coffman conditions + fix | Ph1 D9 | ☐ | ☐ | ☐ |
+| False sharing + fix (padding) | Ph1 D4 | ☐ | ☐ | ☐ |
+| Producer-consumer / bounded queue | Ph2 D11 / Ph3 D20 | ☐ | ☐ | ☐ |
+| Thread pool with graceful shutdown | Ph3 D19 | ☐ | ☐ | ☐ |
+| Thread-safe LRU + locking granularity | Ph3 D23 | ☐ | ☐ | ☐ |
+| The GIL + workarounds | Ph4 D27 | ☐ | ☐ | ☐ |
+| Spin lock vs mutex (low latency) | Ph5 D39 | ☐ | ☐ | ☐ |
+| Memory ordering (acquire/release) | Ph8 D58 | ☐ | ☐ | ☐ |
+| CAS + ABA problem | Ph8 D59–60 | ☐ | ☐ | ☐ |
+| SPSC ring buffer / Disruptor | Ph8 D64 | ☐ | ☐ | ☐ |
+
+Rule of thumb: if you can't cold-recall a ledger row, it resets to +2 wk.
+
+---
+
 ## Phase 1: Foundations (Days 1-10)
 
 | Weekend | Day | Topic | Files |

@@ -40,6 +40,70 @@ networks/
 
 ---
 
+## Fast-Track Order (high-yield first)
+
+**The phases below (Phase 1 → Phase 10) are the linear *reference* path.** They
+are ordered pedagogically, not by interview ROI. For a trading-systems
+candidate, the phases below front-load the *least*-asked material (physical
+layer, STP, VLAN trunking, LACP, OSPF/BGP, IPv6/NDP fill months 1–5) and
+back-load the highest-yield material (TCP, UDP multicast, sockets/epoll, kernel
+bypass live in Phases 4/5/7/9).
+
+**If you are interviewing within ~6 months, study in this order instead.** It
+pulls only the minimum prerequisites forward, then goes straight to what gets
+asked. Percentages are rough "share of networking questions at HFT firms."
+
+| Order | Block | Days / files | Why first |
+|-------|-------|--------------|-----------|
+| 1 | **Prereq essentials** (compressed) | Ph1 D1 layered, D2 PDUs/MTU, D4 bandwidth/latency/throughput, D6 addressing, D7 Wireshark; Ph3 D15 IPv4 header, D17 ARP | Minimum needed to reason about TCP/UDP. D4 (latency decomposition) is itself top-asked. |
+| 2 | **TCP core** ⭐ | Ph4 D23–31 (segment, handshake, state machine, flow/congestion control, Nagle/delayed-ACK, keepalive, tuning) | ~30% of questions. `TCP_NODELAY`, 3-way handshake, congestion control are near-universal. |
+| 3 | **UDP & multicast** ⭐ | Ph5 D33–39 (UDP, multicast, IGMP, reliable multicast, **market data feeds**, UDP perf) | Market data *is* UDP multicast. "Why multicast for market data?" is a guaranteed question. |
+| 4 | **Sockets & epoll** ⭐ | Ph7 D48–56 (socket API, non-blocking I/O, select/poll, **epoll/kqueue**, socket options, conn pooling) | "How does epoll work?" + level vs edge triggered. The API layer everything runs on. |
+| 5 | **Low-latency & kernel bypass** ⭐ | Ph9 D64–72 (latency anatomy, NIC arch, **DPDK, AF_XDP, RDMA**, PTP, tuning, debugging) | The differentiator for HFT roles. "What's kernel bypass and why?", RDMA, PTP timestamps. |
+| 6 | **HFT wire protocols** | Ph6 D44–47 (**FIX, ITCH/OUCH, SBE/FlatBuffers**, protocol design) | Exchange connectivity questions. Do D40–43 (DNS/HTTP/QUIC/WS) later — lower HFT yield. |
+| 7 | **HFT network architecture** | Ph10 D73–78 (exchange connectivity, colocation, market-data arch, order routing, redundancy, microwave) | Ties the stack together; system-design round material. |
+| — | **Backfill (lower yield, skim or do last)** | Ph2 Ethernet/Switching (STP, VLAN, LACP); Ph3 rest (subnetting depth, ICMP, fragmentation, OSPF/BGP, IPv6); Ph8 Security/TLS (keep TLS handshake, D58); Ph6 D40–43 | Rarely asked of trading candidates. Know them at a definitions level, not depth. |
+
+Prerequisite note: TCP (block 2) only needs IP addressing + the IPv4 header
+(pulled into block 1). Sockets (block 4) need TCP+UDP (blocks 2–3). Kernel
+bypass (block 5) needs the socket/NIC model (block 4). The order above respects
+every hard dependency.
+
+---
+
+## Spaced-Repetition Review Loop
+
+One pass + one buffer weekend per phase means TCP (studied ~month 4) is cold by
+the low-latency phase (~month 10). Fix it with a cumulative review cadence that
+reuses each phase's `interview_questions.md` as a recall deck.
+
+**Every 4th weekend is a Review Weekend** (replaces/augments the buffer weekend):
+
+1. **Cold recall** — answer, out loud or in writing, the `interview_questions.md`
+   from your **two oldest completed high-yield phases** + the **most recent**
+   phase. No notes first; grade yourself, then re-read only what you missed.
+2. **Re-run one prior capstone** end-to-end from memory of its design.
+3. **Log misses** in the Retention Ledger below and pull their revisit dates in.
+
+**Retention Ledger** — revisit each high-yield topic at expanding intervals
+(active recall, ~15 min each). Check the box at each interval.
+
+| Topic | File | +2 wk | +6 wk | +14 wk |
+|-------|------|:-----:|:-----:|:------:|
+| TCP handshake + state machine | Ph4 D24–25 | ☐ | ☐ | ☐ |
+| Congestion control (Reno/CUBIC/BBR) | Ph4 D27–28 | ☐ | ☐ | ☐ |
+| Nagle / delayed-ACK / `TCP_NODELAY` | Ph4 D29 | ☐ | ☐ | ☐ |
+| UDP multicast + market data feeds | Ph5 D33–38 | ☐ | ☐ | ☐ |
+| epoll level vs edge triggered | Ph7 D53 | ☐ | ☐ | ☐ |
+| Kernel bypass: DPDK / AF_XDP | Ph9 D66–67 | ☐ | ☐ | ☐ |
+| RDMA + PTP timestamps | Ph9 D68–69 | ☐ | ☐ | ☐ |
+| Latency decomposition | Ph1 D4 / Ph9 D64 | ☐ | ☐ | ☐ |
+| FIX / ITCH-OUCH framing | Ph6 D44–45 | ☐ | ☐ | ☐ |
+
+Rule of thumb: if you can't cold-recall a ledger row, it resets to +2 wk.
+
+---
+
 ## Phase 1: Network Fundamentals (Days 1-7)
 
 *Goal*: Build the mental model — how data moves between two machines, the

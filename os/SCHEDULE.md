@@ -54,6 +54,71 @@ os/
 
 ---
 
+## Fast-Track Order (high-yield first)
+
+**The phases below (Phase 1 → Phase 9) are the linear *reference* path**, ordered
+so each topic builds on the last. They are not ordered by interview ROI: the
+highest-yield material for a trading-systems candidate — cache/false-sharing,
+memory ordering, synchronization primitives, the network stack, and low-latency
+tuning — is spread from Phase 4 to Phase 8 (months ~4–10 at weekend pace), while
+scheduling theory and boot/init come first.
+
+**If you are interviewing within ~6 months, study in this order instead.** It
+pulls the minimum prerequisites forward, then goes straight to what gets asked.
+
+| Order | Block | Days / files | Why first |
+|-------|-------|--------------|-----------|
+| 1 | **Prereq essentials** (compressed) | Ph1 D3 processes, D4 threads, D5 syscalls, D6 interrupts; Ph1 D2 CPU arch (light) | Minimum process/thread/syscall model. Syscall cost is itself top-asked. |
+| 2 | **Cache & CPU** ⭐ | Ph4 D27–34 (cache hierarchy, cache lines, **false sharing**, coherence, branch prediction, prefetch, **memory ordering**, perf profiling) | ~top of the list. "What's false sharing?", MESI, acquire/release show up everywhere. |
+| 3 | **Memory essentials** ⭐ | Ph3 D17–19 (virtual memory, page tables, **TLB**), D22 huge pages, D23 mmap, D24 **NUMA** | "What's a TLB miss?", huge pages, NUMA effects. Defer D20–21/25–26 (faults/swap depth). |
+| 4 | **Synchronization** ⭐ | Ph5 D35–42 (**atomics, spinlocks, futexes**, rwlocks, RCU, barriers, lock-free, priority inversion) | "What's a spin lock?", futex, CAS. Needs memory ordering (block 2). |
+| 5 | **Scheduling for latency** | Ph2 D13 context switching, D14 CPU affinity, D16 low-latency scheduling | "Cost of a context switch?", core isolation. Skip classical-algo depth (D9–12/15) for now. |
+| 6 | **Network stack** ⭐ | Ph7 D51–60 (socket internals, TCP, UDP/multicast, **epoll, zero-copy**, DPDK, AF_XDP, RDMA, timestamps, tuning) | epoll, zero-copy, kernel bypass at the OS level. Pairs with the networks repo. |
+| 7 | **Low-latency engineering** ⭐ | Ph8 D61–68 (latency anatomy, **CPU pinning/isolation**, NUMA/huge-page practice, kernel-bypass practice, lock-free patterns, RT Linux, tuning checklist) | The HFT differentiator; consolidates blocks 2–6 into a tuning playbook. |
+| 8 | **High-yield I/O + advanced** | Ph6 D45 page cache, D46 direct I/O, **D47 io_uring**, D49 signals, D50 IPC; Ph9 D70 eBPF, D71 side channels, D73 HFT arch | io_uring and eBPF are increasingly asked; HFT arch is system-design material. |
+| — | **Backfill (lower yield, skim or do last)** | Ph1 D1/D7–8 (what-is-OS, boot, abstractions); Ph2 D9–12/15 (scheduling theory); Ph3 D20–21/25–26; Ph6 D43–44/48; Ph9 D69/72/74 (virtualization, modern kernel, containers) | Foundational/breadth, rarely the crux of a trading interview. |
+
+Prerequisite note: memory ordering (block 2) is required before synchronization
+(block 4). Low-latency engineering (block 7) consolidates memory, cache, sync,
+and the network stack, so it comes after blocks 2–6. Order respects all hard
+dependencies.
+
+---
+
+## Spaced-Repetition Review Loop
+
+One pass + one buffer weekend per phase means cache/false-sharing (studied
+~month 4) is cold by the low-latency phase (~month 9). Fix it with a cumulative
+review cadence that reuses each phase's `interview_questions.md` as a recall deck.
+
+**Every 4th weekend is a Review Weekend** (replaces/augments the buffer weekend):
+
+1. **Cold recall** — answer the `interview_questions.md` from your **two oldest
+   completed high-yield phases** + the **most recent** phase. No notes first;
+   grade yourself, then re-read only what you missed.
+2. **Re-run one prior capstone** end-to-end from memory of its design.
+3. **Log misses** in the Retention Ledger below and pull their revisit dates in.
+
+**Retention Ledger** — revisit each high-yield topic at expanding intervals
+(active recall, ~15 min each).
+
+| Topic | File | +2 wk | +6 wk | +14 wk |
+|-------|------|:-----:|:-----:|:------:|
+| False sharing + cache lines | Ph4 D28–29 | ☐ | ☐ | ☐ |
+| Cache coherence (MESI) | Ph4 D30 | ☐ | ☐ | ☐ |
+| Memory ordering (acquire/release, TSO) | Ph4 D33 | ☐ | ☐ | ☐ |
+| Virtual memory + TLB | Ph3 D17–19 | ☐ | ☐ | ☐ |
+| Huge pages + NUMA | Ph3 D22/D24 | ☐ | ☐ | ☐ |
+| Atomics / spinlocks / futexes | Ph5 D35–37 | ☐ | ☐ | ☐ |
+| Context-switch cost + CPU isolation | Ph2 D13 / Ph8 D62 | ☐ | ☐ | ☐ |
+| epoll + zero-copy | Ph7 D54–55 | ☐ | ☐ | ☐ |
+| Kernel bypass (DPDK/AF_XDP) | Ph7 D56–57 | ☐ | ☐ | ☐ |
+| io_uring | Ph6 D47 | ☐ | ☐ | ☐ |
+
+Rule of thumb: if you can't cold-recall a ledger row, it resets to +2 wk.
+
+---
+
 ## Phase 1: Foundations & Architecture (Days 1-8)
 
 *Goal*: Understand what an OS does, how it sits between hardware and software,
