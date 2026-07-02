@@ -1,297 +1,123 @@
 #include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
+#include <cassert>
+#include <cstdio>
+#include <limits>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 41: Lock-Free Programming Theory
-===============================================
+Exercise -- Day 41: The CAS retry loop (lock-free fetch_max)
+===========================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+There is no hardware fetch_max on most CPUs, so you build one with a
+compare-exchange retry loop: read a snapshot, compute the new value, CAS it in,
+retry if someone changed the target under you. Fill in atomic_fetch_max() so the
+asserts in tests() pass. Study content/day_41_lock_free_theory.cpp first.
+
+Rules to get right:
+  - atomic_fetch_max must NEVER lower target: only CAS when value > current.
+  - On a failed CAS, compare_exchange reloads `cur` with the live value; loop and
+    re-test `value > cur`, because another thread may already have raised it past
+    `value` (in which case you stop without writing).
+  - Use acq_rel on success so the winning write is published and each reader that
+    observes it also observes prior writes; relaxed on the failure reload.
+
+parallel_max() is provided; it is built entirely on atomic_fetch_max, so it only
+works once your loop is correct.
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
-
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
-
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
-
+Q1: Why is this only lock-free and not wait-free?
+A1: some thread always wins each CAS round (system progress), but one unlucky
+    thread can keep losing its CAS under load and retry unboundedly -- it is not
+    guaranteed to finish in a bounded number of its own steps.
+Q2: Why re-test `value > cur` after a failed CAS instead of just retrying?
+A2: a competing thread may have raised target above `value`; writing then would
+    LOWER the max. Re-testing lets us bail out and preserve the monotonic max.
+Q3: Why is the final maximum independent of thread interleaving?
+A3: max is commutative and associative, and the loop never lowers target, so any
+    order of updates converges to the same global maximum -- a deterministic test.
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// Raise target to max(target, value) without ever lowering it. Lock-free.
+void atomic_fetch_max(std::atomic<long long>& target, long long value) {
+    // TODO(you): load target (relaxed) into cur; while value > cur and the CAS
+    // (cur -> value, acq_rel on success, relaxed on failure) fails, loop. When
+    // value <= cur, stop without writing.
+    (void)target;
+    (void)value;
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
+// Built on atomic_fetch_max: split v across n_threads, each raising a shared hi.
+long long parallel_max(const std::vector<long long>& v, int n_threads) {
+    std::atomic<long long> hi{std::numeric_limits<long long>::min()};
+    if (v.empty()) return hi.load();
+    if (n_threads < 1) n_threads = 1;
+    n_threads = std::min<int>(n_threads, static_cast<int>(v.size()));
+    const std::size_t chunk = (v.size() + n_threads - 1) / n_threads;
+    std::vector<std::thread> ts;
+    for (int t = 0; t < n_threads; ++t) {
+        const std::size_t begin = static_cast<std::size_t>(t) * chunk;
+        const std::size_t end = std::min(begin + chunk, v.size());
+        if (begin >= end) break;
+        ts.emplace_back([&hi, &v, begin, end] {
+            for (std::size_t i = begin; i < end; ++i) atomic_fetch_max(hi, v[i]);
         });
     }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    for (auto& th : ts) th.join();
+    return hi.load();
 }
 
 }  // namespace curriculum
 
+static void tests() {
+    using curriculum::atomic_fetch_max;
+    using curriculum::parallel_max;
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 41: Lock-Free Programming Theory\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+    // 1) single-threaded: never lowers, raises correctly
+    std::atomic<long long> m{5};
+    atomic_fetch_max(m, 3);
+    assert(m.load() == 5);
+    atomic_fetch_max(m, 10);
+    assert(m.load() == 10);
+    atomic_fetch_max(m, 10);
+    assert(m.load() == 10);
 
-void solution_demo() {
-    curriculum::print_topics({
-        "CAS",
-        "lock-free vs wait-free",
-        "obstruction-free",
-        "ABA problem",
-        "linearizability and linearization points"
-    });
-    curriculum::demo_atomic();
+    // 2) negatives from a min-initialized target
+    std::atomic<long long> n{std::numeric_limits<long long>::min()};
+    atomic_fetch_max(n, -100);
+    assert(n.load() == -100);
+    atomic_fetch_max(n, -5);
+    assert(n.load() == -5);
+    atomic_fetch_max(n, -50);
+    assert(n.load() == -5);
+
+    // 3) concurrent: many threads raise one target; final == global max
+    std::atomic<long long> hi{std::numeric_limits<long long>::min()};
+    constexpr int kThreads = 8, kPer = 10000;
+    std::vector<std::thread> ts;
+    for (int t = 0; t < kThreads; ++t)
+        ts.emplace_back([&hi, t] {
+            for (int i = 0; i < kPer; ++i)
+                atomic_fetch_max(hi, static_cast<long long>(t) * kPer + i);
+        });
+    for (auto& th : ts) th.join();
+    assert(hi.load() == static_cast<long long>(kThreads) * kPer - 1);
+
+    // 4) parallel_max over a vector -- deterministic vs ground truth
+    std::vector<long long> data;
+    for (int i = 0; i < 1000; ++i) data.push_back((static_cast<long long>(i) * 7919) % 1000003);
+    const long long truth = *std::max_element(data.begin(), data.end());
+    assert(parallel_max(data, 4) == truth);
+    assert(parallel_max(data, 1) == truth);
+    assert(parallel_max(data, 64) == truth);
+    assert(parallel_max({42}, 4) == 42);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

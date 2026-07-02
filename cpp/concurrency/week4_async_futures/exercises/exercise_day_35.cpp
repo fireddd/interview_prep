@@ -1,296 +1,135 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
+#include <cassert>
+#include <cstdio>
+#include <functional>
 #include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
-#include <thread>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 35: Async I/O
-============================
+Exercise -- Day 35: The Reactor Pattern (Event Loop over Simulated Readiness)
+=============================================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem: finish the Reactor. Two methods are stubbed; implement them so the
+readiness events are dispatched to the right handlers, in order, and tests()
+passes. Do NOT open solutions/solution_day_35.cpp until you have tried.
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+  1. register_handler(fd, cb): store cb as the callback for fd (replacing any
+     existing one). After this, run() must call cb whenever an event for fd is
+     dispatched.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+  2. run(): the event loop / dispatcher. Repeatedly take the next ready event
+     (use the provided poll(out)), look up its fd's handler, and call it with
+     (fd, payload). Skip events whose fd has no registered handler. Return the
+     number of events actually dispatched to a handler.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Quiz (answer before you code):
+  Q1: In a reactor, what does poll() (the demultiplexer) return?
+  A1: The set of fds that are ready now (here, the next ready Event). Real code
+      gets this from epoll_wait/kevent; we drain an injected queue.
 
+  Q2: Reactor vs proactor -- what does each signal?
+  A2: Reactor signals READINESS ("you can read now; you do the read"; epoll/
+      kqueue). Proactor signals COMPLETION ("the read is already done; here is
+      the buffer"; IOCP/io_uring).
+
+  Q3: What happens if a callback blocks in a single-threaded reactor?
+  A3: The whole loop stalls -- every other connection is frozen until the
+      callback returns. Keep callbacks non-blocking; offload slow work.
+
+  Q4: Who owns the read buffer in a reactor vs a proactor?
+  A4: Reactor: the app supplies/owns the buffer at read time and reads into it.
+      Proactor: the app supplies the buffer up front and the system fills it.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+struct Event {
+    int fd;
+    std::string payload;
+};
+
+class Reactor {
+public:
+    using Handler = std::function<void(int fd, const std::string& payload)>;
+
+    // 1. Store cb as the handler for fd.
+    void register_handler(int fd, Handler cb) {
+        // TODO(you): record cb in handlers_ keyed by fd.
+        (void)fd;
+        (void)cb;
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    void post_event(int fd, std::string payload) {
+        ready_.push(Event{fd, std::move(payload)});
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
+    // Provided demultiplexer: pop the next ready event, false if none.
+    bool poll(Event& out) {
+        if (ready_.empty()) return false;
+        out = std::move(ready_.front());
+        ready_.pop();
         return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+    }
+
+    // 2. Dispatch every ready event to its handler; return the count dispatched.
+    int run() {
+        // TODO(you): loop poll(ev); find handlers_[ev.fd]; if present call it and
+        // count it; skip unknown fds. Return the number dispatched.
+        return -1;  // wrong sentinel
+    }
+
+private:
+    std::unordered_map<int, Handler> handlers_;
+    std::queue<Event> ready_;
+};
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 35: Async I/O\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "nonblocking sockets conceptually",
-        "completion queues",
-        "epoll/kqueue/IOCP overview",
-        "C++ library ecosystem: Boost.Asio, libuv, cppcoro"
+    Reactor reactor;
+
+    std::string transcript;
+    reactor.register_handler(1, [&transcript](int, const std::string& p) {
+        if (!transcript.empty()) transcript += "|";
+        transcript += p;
     });
-    curriculum::demo_future();
+
+    long long sum = 0;
+    reactor.register_handler(2, [&sum](int, const std::string& p) {
+        sum += std::stoll(p);
+    });
+
+    reactor.post_event(1, "hello");
+    reactor.post_event(2, "10");
+    reactor.post_event(1, "world");
+    reactor.post_event(2, "32");
+    reactor.post_event(1, "!");
+    reactor.post_event(9, "ignored");  // no handler for fd 9
+
+    int handled = reactor.run();
+
+    assert(handled == 5);                     // fd 9 event is skipped
+    assert(transcript == "hello|world|!");     // fd 1 callbacks fired in order
+    assert(sum == 42);                         // fd 2 callbacks summed 10 + 32
+
+    // Re-registering an fd replaces its handler.
+    int calls = 0;
+    reactor.register_handler(1, [&calls](int, const std::string&) { ++calls; });
+    reactor.post_event(1, "x");
+    reactor.post_event(1, "y");
+    int handled2 = reactor.run();
+    assert(handled2 == 2);
+    assert(calls == 2);
+    assert(transcript == "hello|world|!");  // old handler no longer runs
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

@@ -1,288 +1,167 @@
-#include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
+#include <cstddef>
+#include <cstdint>
 #include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
+#include <new>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 39: Shared Memory Advanced
-==============================
+Day 39: False Sharing and Cache Lines
+=====================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+CPUs do not move memory one byte at a time. They move it in fixed-size blocks
+called *cache lines* -- 64 bytes on x86-64, 128 bytes on Apple Silicon. When a
+core reads any byte, the whole line is pulled into that core's private L1/L2
+cache. When a core WRITES, the cache-coherence protocol (MESI) must give that
+core exclusive ownership of the line and invalidate every other core's copy.
 
-Topics Covered:
-    1. cache lines
-    2. false sharing
-    3. alignment
-    4. std::atomic_ref
-    5. NUMA awareness basics
+*False sharing* is the performance bug that falls out of this: two threads write
+to two DIFFERENT variables that happen to sit in the SAME cache line. Logically
+there is no conflict -- they never touch the same variable -- but the hardware
+tracks ownership per line, not per variable. So every write by thread A yanks the
+line away from thread B and vice-versa. The line ping-pongs between cores over
+the interconnect, and each "independent" increment now pays a cross-core cache
+miss. Nothing is incorrect -- the counts are exactly right -- but throughput can
+collapse by 10x. It is the classic "100% CPU, near-zero progress" symptom.
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+The fix does not change the algorithm at all: put each hot variable on its OWN
+cache line so no two threads ever share one. You do that with `alignas(N)` where
+N is the line size. The portable name for that size is
+`std::hardware_destructive_interference_size` (in <new>) -- "the minimum spacing
+that avoids destructive interference." Honesty note: on this libc++ toolchain
+that constant reports 64, but the physical line here is 128 bytes, so padding to
+64 removes almost all of the penalty while padding to the true 128 squeezes out
+the last bit. We use the standard constant and call out the gap.
+
+We demonstrate with the exact thing interviewers ask about: a per-thread counter
+array. Packed (8-byte atomics side by side), four threads share one or two lines
+and the array thrashes. Padded (each counter alignas'd to a line), the thrash is
+gone. Same increments, same final counts -- only the wall-clock time differs, and
+we print both so the speedup is visible, not asserted-away.
+
+(Related tool, mentioned for the interview: `std::atomic_ref<T>` lets you apply
+atomic operations to a plain, non-atomic object -- e.g. one element of an
+ordinary array shared across a pool -- without making the whole array atomic.
+The false-sharing rules are identical: pad the elements you hammer.)
+
+What you will be able to do after this lesson:
+    - Define a cache line and explain the MESI ping-pong behind false sharing.
+    - Reproduce false sharing on a per-thread counter array and measure it.
+    - Fix it with alignas + std::hardware_destructive_interference_size WITHOUT
+      touching the algorithm.
+    - Explain why the counts are still correct even in the slow version.
+
+Interview checkpoints:
+    - "What is false sharing? Detect and fix it in a per-thread counter array."
+    - "Two threads increment adjacent fields; throughput drops 10x. Explain, then
+      fix with alignas and hardware_destructive_interference_size."
+    - "Explain the L1/L2/L3 hierarchy and how line size drives per-worker layout."
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+using Clock = std::chrono::steady_clock;
+static double ms_since(Clock::time_point t0) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
+// The portable cache-line size. On this libc++ it is 64; the physical line on
+// Apple Silicon is 128, so 64 removes most (not quite all) false sharing. On x86
+// 64 is exact. If the constant is missing on some toolchain, fall back to 64.
+#ifdef __cpp_lib_hardware_interference_size
+constexpr std::size_t kCacheLine = std::hardware_destructive_interference_size;
+#else
+constexpr std::size_t kCacheLine = 64;
+#endif
+
+constexpr int kThreads = 4;
+constexpr long kIters = 8'000'000;   // per-thread increments
+
+// PACKED: four 8-byte atomics laid out back-to-back -> they land in the same
+// one or two cache lines. Adjacent threads' writes fight over those lines.
+struct PackedCounters {
+    std::atomic<long> c[kThreads];
+    PackedCounters() { for (auto& a : c) a.store(0); }
+};
+
+// PADDED: each counter is aligned to a full cache line, so no two counters ever
+// share a line. Same type, same operations -- just spaced out in memory.
+struct alignas(kCacheLine) PaddedCounter {
+    std::atomic<long> v{0};
+};
+
+template <class GetCounter>
+double hammer(GetCounter get, long& out_total) {
+    auto t0 = Clock::now();
     std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
+    for (int t = 0; t < kThreads; ++t) {
+        threads.emplace_back([t, get] {
+            std::atomic<long>& mine = get(t);   // each thread owns one counter
+            for (long i = 0; i < kIters; ++i)
+                mine.fetch_add(1, std::memory_order_relaxed);
         });
     }
-    for (auto& t : threads) t.join();
+    for (auto& th : threads) th.join();
+    long total = 0;
+    for (int t = 0; t < kThreads; ++t) total += get(t).load();
+    out_total = total;
+    return ms_since(t0);
 }
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
+void demo_false_sharing() {
+    std::cout << "Demo: " << kThreads << " threads, each incrementing its OWN "
+              << "counter " << kIters << " times\n";
+    std::cout << "  (cache line size in use: " << kCacheLine << " bytes)\n";
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+    // --- Slow: packed counters share cache lines (false sharing). ---
+    PackedCounters packed;
+    long total_packed = 0;
+    double t_packed = hammer([&](int t) -> std::atomic<long>& { return packed.c[t]; },
+                             total_packed);
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
+    // --- Fast: each counter on its own cache line (no false sharing). ---
+    std::vector<PaddedCounter> padded(kThreads);
+    long total_padded = 0;
+    double t_padded = hammer([&](int t) -> std::atomic<long>& { return padded[t].v; },
+                             total_padded);
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    const long expected = static_cast<long>(kThreads) * kIters;
+    std::cout << "  correctness: packed total=" << total_packed
+              << " padded total=" << total_padded
+              << " (both expected " << expected << ") -> "
+              << (total_packed == expected && total_padded == expected
+                      ? "both CORRECT\n" : "WRONG\n");
+    std::printf("  packed (shared lines) : %8.1f ms\n", t_packed);
+    std::printf("  padded (own lines)    : %8.1f ms  -> %.1fx faster\n",
+                t_padded, t_packed / t_padded);
+    std::cout << "  Same algorithm, same result. The only change was memory\n"
+              << "  layout: giving each counter its own cache line stops the\n"
+              << "  line from ping-ponging between cores.\n";
 }
 
 }  // namespace curriculum
 
-
 int main() {
-    std::cout << "Day 39: Shared Memory Advanced\n";
+    std::cout << "Day 39: False Sharing and Cache Lines\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "cache lines",
-        "false sharing",
-        "alignment",
-        "std::atomic_ref",
-        "NUMA awareness basics"
-    });
-    curriculum::demo_atomic();
+    curriculum::demo_false_sharing();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. CPUs cache memory in fixed-size lines (64B x86, 128B Apple Silicon)\n"
+        "     and track ownership PER LINE, not per variable.\n"
+        "  2. False sharing = two threads writing different variables in the same\n"
+        "     line. The line ping-pongs between cores; throughput can drop ~10x.\n"
+        "  3. Results stay CORRECT -- it is purely a performance bug. Symptom:\n"
+        "     100% CPU, near-zero throughput.\n"
+        "  4. Fix without touching the algorithm: alignas(cache line) each hot\n"
+        "     datum so no two threads share a line -- use\n"
+        "     std::hardware_destructive_interference_size for the size.\n"
+        "  5. That constant can under-report (64 here vs a 128B physical line);\n"
+        "     pad to the true line size to remove the last of the penalty.\n";
     return 0;
 }

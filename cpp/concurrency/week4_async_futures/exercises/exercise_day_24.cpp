@@ -1,296 +1,185 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
-#include <thread>
-#include <unordered_map>
-#include <unordered_set>
+#include <cassert>
+#include <coroutine>
+#include <cstdio>
+#include <exception>
+#include <utility>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 24: Cooperative Concurrency
-==========================================
+Exercise -- Day 24: Cooperative Concurrency with C++20 Coroutines
+=================================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+You are given a WORKING generator promise_type and RAII wrapper. Your job is to
+write the parts a coroutine user actually writes: the consume primitive
+(move_next) that resumes the coroutine frame, and three co_yield-based coroutine
+bodies. Everything you implement is marked TODO(you). The tests below FAIL until
+all stubs are correct.
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+A coroutine is a function that pauses at co_await / co_yield / co_return and can
+be resumed later; its state lives in a heap-allocated coroutine frame reached via
+a std::coroutine_handle. co_yield v calls promise.yield_value(v), which stashes v
+and suspends. handle.resume() runs the body to the next suspension point;
+handle.done() reports whether the body has finished.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Quiz (answer before you code):
+  Q1: What three keywords, appearing in a function body, turn it into a coroutine?
+  A1: co_await, co_yield, and co_return. Any one of them is sufficient.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+  Q2: Where does a coroutine's local state live across a suspension, and why can
+      it not stay on the stack like a normal function's locals?
+  A2: In a heap-allocated coroutine frame. The stack unwinds back to the caller
+      when the coroutine suspends, so locals cannot live there; the frame keeps
+      them (plus the promise and a resume pointer) alive until destroy().
 
+  Q3: A generator with initial_suspend() returning suspend_always is "lazy."
+      What does that mean for when the body first executes?
+  A3: The body does not run at creation; it runs only on the first resume(). So
+      the first value is produced when the consumer first pulls, not before.
+
+  Q4: Cooperative vs preemptive scheduling: why does a coroutine's own local
+      state need no mutex between its suspension points?
+  A4: A coroutine yields control only at explicit co_await/co_yield points; the
+      kernel never preempts it mid-statement. Between suspension points it runs
+      atomically with respect to other coroutines on the same thread, so there
+      is no interleaving to race against.
+
+  Q5: Who owns the coroutine frame, and what happens if you never destroy it?
+  A5: The wrapper object (here Generator) owns it via the handle and calls
+      handle.destroy() in its destructor. Forgetting to destroy leaks the frame.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
+// ---- Provided, correct: the generator machinery. Do not change this. --------
+template <class T>
+class Generator {
+public:
+    struct promise_type {
+        T current_value_{};
+        std::exception_ptr exception_{};
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
+        Generator get_return_object() {
+            return Generator{
+                std::coroutine_handle<promise_type>::from_promise(*this)};
         }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
+        std::suspend_always initial_suspend() noexcept { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        std::suspend_always yield_value(T value) {
+            current_value_ = std::move(value);
+            return {};
         }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
+        void return_void() noexcept {}
+        void unhandled_exception() { exception_ = std::current_exception(); }
     };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
 
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
+    using handle_t = std::coroutine_handle<promise_type>;
+
+    explicit Generator(handle_t h) : handle_(h) {}
+    Generator(const Generator&) = delete;
+    Generator& operator=(const Generator&) = delete;
+    Generator(Generator&& o) noexcept : handle_(std::exchange(o.handle_, {})) {}
+    Generator& operator=(Generator&& o) noexcept {
+        if (this != &o) {
+            if (handle_) handle_.destroy();
+            handle_ = std::exchange(o.handle_, {});
         }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+        return *this;
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
+    ~Generator() { if (handle_) handle_.destroy(); }
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    const T& value() const { return handle_.promise().current_value_; }
+
+    // TODO(you): the consume primitive.
+    // Resume the coroutine exactly once. Return true if, after resuming, a new
+    // value is available (the coroutine yielded again); return false if the
+    // coroutine has finished. Guard against a null/finished handle first, and if
+    // the body finished with a captured exception, rethrow it.
+    // Steps: if (!handle_ || handle_.done()) return false; resume(); if done()
+    //        rethrow any promise().exception_ and return false; else return true.
+    bool move_next() {
+        // TODO(you): replace this stub.
+        return false;   // wrong: pretends every generator is immediately empty
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
+
+private:
+    handle_t handle_;
+};
+
+// ---- TODO(you): write these coroutine bodies using co_yield. ----------------
+
+// Yield the integers start, start+1, ..., stop-1 (a half-open range).
+// The stub below is a valid but EMPTY coroutine (it yields nothing), so the
+// tests see an empty sequence and fail until you add the co_yield loop.
+Generator<int> range(int start, int stop) {
+    (void)start;
+    (void)stop;
+    // TODO(you): for (int i = start; i < stop; ++i) co_yield i;
+    co_return;
 }
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
+// Yield the first n Fibonacci numbers: 0, 1, 1, 2, 3, 5, ...  (n >= 0).
+Generator<long long> fibonacci(int n) {
+    (void)n;
+    // TODO(you): keep a,b = 0,1; loop n times, co_yield a, then advance.
+    co_return;
 }
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// Yield only the first k values produced by src (generator composition).
+// Pull from src with src.move_next()/src.value() and re-yield each value.
+Generator<int> take(Generator<int> src, int k) {
+    (void)src;
+    (void)k;
+    // TODO(you): for (int i = 0; i < k && src.move_next(); ++i) co_yield src.value();
+    co_return;
+}
+
+// Consume an entire generator and return the sum of its values.
+// Drive it with move_next()/value(). Return the running total.
+long long sum_all(Generator<long long> g) {
+    (void)g;
+    // TODO(you): long long s = 0; while (g.move_next()) s += g.value(); return s;
+    return -1;   // wrong sentinel
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 24: Cooperative Concurrency\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
+// ---- Tests: fail (assert or wrong value) until every stub is correct. --------
+static std::vector<int> collect(curriculum::Generator<int> g) {
+    std::vector<int> out;
+    while (g.move_next()) out.push_back(g.value());
+    return out;
 }
 
-void solution_demo() {
-    curriculum::print_topics({
-        "event loops",
-        "nonblocking I/O concepts",
-        "C++20 coroutine model",
-        "co_await, tasks, and cancellation concepts"
-    });
-    curriculum::demo_future();
+static std::vector<long long> collect_ll(curriculum::Generator<long long> g) {
+    std::vector<long long> out;
+    while (g.move_next()) out.push_back(g.value());
+    return out;
+}
+
+static void tests() {
+    using namespace curriculum;
+
+    // range produces the half-open interval.
+    assert((collect(range(1, 6)) == std::vector<int>{1, 2, 3, 4, 5}));
+    assert(collect(range(0, 0)).empty());        // empty range yields nothing
+
+    // fibonacci yields the first n values.
+    assert((collect_ll(fibonacci(8)) ==
+            std::vector<long long>{0, 1, 1, 2, 3, 5, 8, 13}));
+    assert(collect_ll(fibonacci(0)).empty());    // n == 0 yields nothing
+
+    // take composes generators lazily: first 3 of range(10, 100).
+    assert((collect(take(range(10, 100), 3)) == std::vector<int>{10, 11, 12}));
+
+    // sum_all consumes a whole generator.
+    assert(sum_all(fibonacci(10)) == 88);        // 0+1+1+2+3+5+8+13+21+34
+    assert(sum_all(fibonacci(1)) == 0);          // just the leading 0
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

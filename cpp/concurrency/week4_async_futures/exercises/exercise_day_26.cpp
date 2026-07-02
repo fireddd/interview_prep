@@ -1,297 +1,135 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
+#include <cassert>
+#include <cstdio>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 26: Lock-Free Concepts
-=====================================
+Exercise -- Day 26: Lock-Free Concepts (CAS, progress, a spinlock)
+=================================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Implement two building blocks of lock-free code, then let the tests prove
+    they are correct under contention.
+
+    1. cas_increment(std::atomic<int>& c): atomically add 1 using a
+       compare-and-swap RETRY LOOP (not fetch_add), and return the NEW value.
+       This is the general pattern for "new value depends on old value."
+
+    2. Spinlock: mutual exclusion built from a std::atomic<bool> using
+       compare_exchange, with correct acquire/release memory ordering.
+         - lock():   spin until you flip the flag from false to true.
+         - unlock(): publish the flag back to false.
+
+    The tests spawn many threads. If your ordering or your loop is wrong, the
+    final counts will not match and the asserts will fire.
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: compare_exchange_weak(expected, desired) returns false. What just happened
+    to your local variable `expected`?
+A1: It was overwritten with the CURRENT value of the atomic, so your retry loop
+    can immediately try again with the fresh value -- no separate reload needed.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: Why weak (not strong) inside the CAS loop?
+A2: weak may fail spuriously but is cheaper on LL/SC hardware (ARM/Power); inside
+    a loop a spurious failure just costs one extra iteration, so weak wins.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Q3: A CAS retry loop is lock-free. Is it wait-free? Why not?
+A3: No. Lock-free means the SYSTEM always advances (some thread's CAS succeeds).
+    But one unlucky thread can keep losing the race and retry unboundedly, so it
+    is not wait-free (which requires EVERY thread to finish in bounded steps).
 
+Q4: Why acquire in lock() and release in unlock()?
+A4: unlock()'s release publishes everything written in the critical section;
+    the next lock()'s acquire synchronizes-with it, so the incoming holder sees a
+    consistent view. Together they form the happens-before barrier that makes the
+    critical section mutually exclusive AND correctly ordered.
+
+Q5: When would you use fetch_add instead of this CAS loop?
+A5: When the update is a plain read-modify-write the hardware supports directly.
+    fetch_add is a single wait-free instruction; prefer it -- it cannot starve.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+// TODO(you): implement an atomic increment using a compare_exchange retry loop.
+// Return the new (incremented) value. Do NOT use fetch_add here -- the point is
+// to practice the CAS loop. Choose memory_order_relaxed (this counter guards no
+// other memory) and compare_exchange_weak.
+inline int cas_increment(std::atomic<int>& c) {
+    (void)c;
+    return -1;  // wrong sentinel: replace with the CAS loop.
+}
+
+// A spinlock built from std::atomic<bool>. false = free, true = held.
+class Spinlock {
+public:
+    // TODO(you): spin using compare_exchange until you flip held_ false->true.
+    // Use acquire ordering on success so you see the previous holder's writes.
+    void lock() {
+        // Replace this empty body with a correct CAS spin.
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    // TODO(you): release the lock. Use release ordering so your critical-section
+    // writes are published to the next thread that acquires.
+    void unlock() {
+        // Replace this empty body with a correct store.
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+private:
+    std::atomic<bool> held_{false};
+};
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 26: Lock-Free Concepts\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "compare_exchange_weak/strong",
-        "CAS retry loops",
-        "progress guarantees",
-        "ABA problem",
-        "linearizability"
-    });
-    curriculum::demo_atomic();
+    // 1) Single-threaded: cas_increment returns the running new value.
+    {
+        std::atomic<int> c{0};
+        assert(cas_increment(c) == 1);
+        assert(cas_increment(c) == 2);
+        assert(cas_increment(c) == 3);
+        assert(c.load() == 3);
+    }
+
+    // 2) Under contention: N threads x M increments == N*M exactly (no lost RMW).
+    {
+        constexpr int kThreads = 8, kIters = 20000;
+        std::atomic<int> c{0};
+        std::vector<std::thread> ts;
+        for (int t = 0; t < kThreads; ++t)
+            ts.emplace_back([&] {
+                for (int i = 0; i < kIters; ++i) cas_increment(c);
+            });
+        for (auto& th : ts) th.join();
+        assert(c.load() == kThreads * kIters);
+    }
+
+    // 3) The Spinlock must give mutual exclusion over a PLAIN (non-atomic) long.
+    {
+        constexpr int kThreads = 8, kIters = 20000;
+        Spinlock sl;
+        long counter = 0;
+        std::vector<std::thread> ts;
+        for (int t = 0; t < kThreads; ++t)
+            ts.emplace_back([&] {
+                for (int i = 0; i < kIters; ++i) {
+                    sl.lock();
+                    ++counter;          // protected critical section
+                    sl.unlock();
+                }
+            });
+        for (auto& th : ts) th.join();
+        assert(counter == static_cast<long>(kThreads) * kIters);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

@@ -1,297 +1,195 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
+#include <cassert>
+#include <cstdio>
 #include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
-#include <thread>
-#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 50: Distributed Task Queue
-=========================================
+Exercise -- Day 50: Distributed Task Queue (At-Least-Once + Idempotency)
+=======================================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Build the two pieces that make an at-least-once queue safe, then let the tests
+prove a redelivered task applies its effect EXACTLY ONCE.
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Time is a logical clock: an integer `now` you pass into lease(). There are no
+threads and no sleeps -- the redelivery race is reproduced deterministically by
+advancing `now` past a message's visibility deadline.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+What to implement (search for "TODO(you)"):
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+  1. Broker::lease(now)
+        - Return the first message whose visibility_deadline <= now.
+        - Before returning it, HIDE it: set visibility_deadline = now + timeout_
+          so no other lease() at a time < that deadline can see it.
+        - Return std::nullopt if no message is currently visible.
+  2. Broker::ack(request_id)
+        - Remove the message with that id (final acknowledgement). Return whether
+          one was removed.
+  3. IdempotentConsumer::apply(request_id, amount)
+        - Guard with a processed-set keyed on request_id: apply the amount only
+          the FIRST time an id is seen; every duplicate is a silent no-op.
 
+The stubs below fail on purpose. `tests()` will assert its way to the truth;
+`main()` prints "All tests passed." only once every assert holds.
+
+Quiz (answer before you code -- these are the interview questions):
+
+Q1: How does a visibility timeout stop two workers from running the same task?
+A1: lease() does not delete the message; it hides it until now + timeout. While
+    invisible, no other lease() can return it, so at most one worker holds the
+    task at a time. The task reappears only if the holder never acks and the
+    deadline lapses -- the mechanism doubles as the crash-recovery trigger.
+
+Q2: Contrast at-least-once with exactly-once and "effectively-once".
+A2: At-least-once = the transport guarantees >= 1 delivery, so duplicates are
+    possible. True exactly-once delivery is unachievable over an unreliable
+    network (an ack can always be lost, forcing a resend). Effectively-once =
+    at-least-once delivery + an IDEMPOTENT consumer, so the observable EFFECT
+    happens once even though delivery may not. The once comes from the consumer,
+    never from the broker alone.
+
+Q3: Idempotency key vs processed-set -- what is the difference and the cost?
+A3: The idempotency key is the STABLE id the producer stamps on the message
+    (here, request_id); it is the same across redeliveries. The processed-set is
+    the consumer-side store of keys already applied, used to detect a repeat.
+    Cost: the set must be durable and shared across all workers (or the effect
+    itself must be a conditional write, e.g. INSERT ... ON CONFLICT DO NOTHING),
+    which adds storage and a read-before-write latency on every task. A per-
+    delivery id would NOT work -- it differs each redelivery, so it can never
+    match and would never dedup.
+
+Q4: What is a dead-letter queue and when does a task go there?
+A4: A separate queue for messages that have been delivered N times without a
+    successful ack (a "poison" task that fails every worker). Routing it aside
+    after a bounded number of attempts stops an infinite redelivery loop and
+    surfaces the bad message for a human to inspect, instead of it clogging the
+    main queue forever.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+struct Msg {
+    int request_id;
+    int amount;
+    long visibility_deadline = 0;   // visible to lease() when this <= now
+};
+
+class Broker {
+public:
+    explicit Broker(long visibility_timeout) : timeout_(visibility_timeout) {}
+
+    void enqueue(int request_id, int amount) {
+        messages_.push_back(Msg{request_id, amount, /*visible now*/ 0});
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    // Return the first message whose visibility_deadline <= now, after hiding it
+    // until now + timeout_. Return std::nullopt if nothing is visible.
+    std::optional<Msg> lease(long now) {
+        (void)now;
+        // TODO(you): scan messages_ for the first with visibility_deadline <= now;
+        //            set its visibility_deadline = now + timeout_; return a copy.
+        //            Return std::nullopt when none is visible.
+        return std::nullopt;  // wrong sentinel: never leases anything yet
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    // Remove the message with this id (final ack). Return true if one existed.
+    bool ack(int request_id) {
+        (void)request_id;
+        // TODO(you): erase the message with matching request_id; report success.
+        return false;  // wrong: pretends nothing was ever acked
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+    std::size_t size() const { return messages_.size(); }
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
+private:
+    std::vector<Msg> messages_;
+    [[maybe_unused]] long timeout_;   // you will use this in lease()
+};
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
+class IdempotentConsumer {
+public:
+    // Apply `amount` only the first time `request_id` is seen; a duplicate id is
+    // a no-op. Return true if the effect was applied, false if it was skipped.
+    bool apply(int request_id, int amount) {
+        // TODO(you): use processed_ (an unordered_set<int>) to dedup. On a fresh
+        //            id: record it, do balance_ += amount, return true. On a
+        //            repeat: return false without changing balance_.
+        balance_ += amount;      // BUG on purpose: applies every time (no dedup)
+        (void)request_id;
         return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+    }
+
+    long balance() const { return balance_; }
+
+private:
+    long balance_ = 0;
+    std::unordered_set<int> processed_;
+};
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 50: Distributed Task Queue\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using curriculum::Broker;
+    using curriculum::IdempotentConsumer;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "at-least-once processing",
-        "deduplication",
-        "visibility timeouts",
-        "dead-letter queues",
-        "worker heartbeats"
-    });
-    curriculum::demo_distributed();
+    // --- Visibility timeout: lease hides the message; ack removes it ----------
+    {
+        Broker b(/*visibility_timeout=*/10);
+        b.enqueue(/*request_id=*/42, /*amount=*/100);
+
+        auto a = b.lease(/*now=*/0);         // worker A leases at t=0
+        assert(a.has_value());
+        assert(a->request_id == 42);
+        assert(a->amount == 100);
+
+        // Still invisible before the deadline: no second worker can grab it.
+        assert(!b.lease(/*now=*/5).has_value());
+
+        // A crashes without acking; at t=10 the deadline lapses -> redelivery.
+        auto redelivered = b.lease(/*now=*/10);
+        assert(redelivered.has_value());
+        assert(redelivered->request_id == 42);
+
+        // Worker B acks; the message is gone and cannot be leased again.
+        assert(b.ack(42));
+        assert(b.size() == 0);
+        assert(!b.lease(/*now=*/100).has_value());
+        assert(!b.ack(42));                  // acking an unknown id fails
+    }
+
+    // --- Idempotency: a redelivered task applies its effect EXACTLY ONCE ------
+    {
+        Broker b(/*visibility_timeout=*/10);
+        IdempotentConsumer consumer;
+        b.enqueue(/*request_id=*/7, /*amount=*/100);
+
+        auto first = b.lease(0);             // worker A leases and applies
+        assert(first.has_value());
+        assert(consumer.apply(first->request_id, first->amount));   // applied
+        // A crashes before ack; task reappears at t=10.
+        auto again = b.lease(10);            // worker B gets the duplicate
+        assert(again.has_value());
+        assert(!consumer.apply(again->request_id, again->amount));  // no-op
+        assert(b.ack(again->request_id));
+
+        // Delivered twice, applied once.
+        assert(consumer.balance() == 100);
+    }
+
+    // --- A distinct request_id is a distinct effect (dedup is per-id) ---------
+    {
+        IdempotentConsumer consumer;
+        assert(consumer.apply(1, 100));
+        assert(consumer.apply(2, 100));
+        assert(!consumer.apply(1, 100));     // repeat of id 1: skipped
+        assert(consumer.balance() == 200);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

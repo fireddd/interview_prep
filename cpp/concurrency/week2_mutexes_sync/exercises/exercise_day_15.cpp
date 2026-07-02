@@ -1,298 +1,189 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
+#include <cassert>
 #include <condition_variable>
-#include <deque>
+#include <cstddef>
+#include <cstdio>
+#include <functional>
 #include <future>
-#include <iostream>
-#include <latch>
-#include <map>
+#include <memory>
 #include <mutex>
-#include <numeric>
-#include <optional>
 #include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
+#include <stdexcept>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
+#include <type_traits>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 15: Thread Pool
-==============================
+Exercise -- Day 15: A Fixed-Size Thread Pool
+============================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Finish the ThreadPool below so that:
+      - submit(callable) enqueues the work and returns a std::future<R> that
+        yields the callable's result -- or re-throws its exception -- when the
+        worker eventually runs it. (Hint: std::packaged_task<R()>.)
+      - worker_loop() is the body each worker thread runs: block until a task is
+        available or the pool is stopping, then run one task and repeat. On a
+        drain shutdown it must finish every queued task before exiting.
+    The scaffolding (members, constructor that launches the workers, close(),
+    join(), and the destructor) is provided. Fill only the two TODO blocks.
+
+    Run this file: it FAILS an assertion until your implementation is correct.
+    When every assertion passes it prints "All tests passed."
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: Why wrap the task in std::packaged_task instead of a bare std::function?
+A1: packaged_task binds the call to a std::future, capturing the RETURN VALUE
+    and any EXCEPTION so the caller's future.get() can surface both across the
+    thread boundary. A bare std::function<void()> discards the result.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: packaged_task is move-only; a std::function must be copyable. How do you
+    store one inside the queue of std::function<void()> jobs?
+A2: Wrap it in a std::shared_ptr and capture the shared_ptr by value in the job
+    lambda: [task]{ (*task)(); }. The shared_ptr is copyable.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Q3: What is the worker's wait predicate, and why can it not be a bare `if`?
+A3: cv.wait(lock, [&]{ return stopping_ || !queue_.empty(); }). It must loop
+    (which wait(pred) does) to survive spurious wakeups and to re-check after a
+    notify_all races another worker that already took the task.
 
+Q4: Drain vs cancel shutdown -- what is the difference?
+A4: Drain finishes every queued task before workers exit; cancel discards the
+    pending queue and keeps only tasks already running. Both set the stop flag,
+    notify_all, and JOIN every worker (never detach -- that leaks threads).
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
+class ThreadPool {
+public:
+    explicit ThreadPool(std::size_t num_threads) {
+        if (num_threads == 0) num_threads = 1;
+        workers_.reserve(num_threads);
+        for (std::size_t i = 0; i < num_threads; ++i) {
+            workers_.emplace_back([this] { worker_loop(); });
         }
+    }
+
+    ThreadPool(const ThreadPool&) = delete;
+    ThreadPool& operator=(const ThreadPool&) = delete;
+
+    ~ThreadPool() {
+        close(/*drain=*/true);
+        join();
+    }
+
+    // TODO(you): implement submit.
+    //   1. using R = std::invoke_result_t<F>;
+    //   2. make a std::shared_ptr<std::packaged_task<R()>> from f.
+    //   3. grab its future BEFORE enqueuing.
+    //   4. under mu_: if stopping_ throw; else queue_.emplace([task]{ (*task)(); }).
+    //   5. notify_one on not_empty_ and return the future.
+    template <class F>
+    auto submit(F&& f) -> std::future<std::invoke_result_t<F>> {
+        using R = std::invoke_result_t<F>;
+        (void)f;  // remove once you use f
+        // WRONG sentinel: returns a default-constructed result without ever
+        // running the task, so the value/exception tests fail until you fix it.
+        std::promise<R> p;
+        p.set_value(R{});
+        return p.get_future();
+    }
+
+    // Provided: set the stop policy and wake everyone. Never joins here.
+    void close(bool drain) {
         {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
+            std::unique_lock<std::mutex> lk(mu_);
+            if (stopping_) return;
+            stopping_ = true;
+            if (!drain) {
+                std::queue<std::function<void()>> empty;
+                std::swap(queue_, empty);
             }
-            cv.notify_one();
         }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+        not_empty_.notify_all();
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    // Provided: join every worker (idempotent).
+    void join() {
+        for (auto& w : workers_) {
+            if (w.joinable()) w.join();
+        }
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
+private:
+    // TODO(you): implement the worker loop.
+    //   for (;;) {
+    //     std::function<void()> job;
+    //     { unique_lock lk(mu_);
+    //       not_empty_.wait(lk, [&]{ return stopping_ || !queue_.empty(); });
+    //       if (queue_.empty()) return;          // stopping and drained -> exit
+    //       job = std::move(queue_.front()); queue_.pop(); }
+    //     job();
+    //   }
+    void worker_loop() {
+        // Stub: exit immediately (runs no tasks). Replace with the loop above.
+        return;
+    }
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+    std::mutex mu_;
+    std::condition_variable not_empty_;
+    std::queue<std::function<void()>> queue_;
+    std::vector<std::thread> workers_;
+    bool stopping_ = false;
+};
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 15: Thread Pool\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using curriculum::ThreadPool;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "work queues",
-        "worker lifecycle",
-        "shutdown protocols",
-        "std::packaged_task",
-        "backpressure",
-        "exception propagation"
-    });
-    curriculum::demo_future();
+    // 1. Fan-out / fan-in: every task's value comes back intact.
+    {
+        ThreadPool pool(4);
+        std::vector<std::future<int>> fs;
+        int expected = 0;
+        for (int i = 0; i < 100; ++i) {
+            fs.push_back(pool.submit([i] { return i; }));
+            expected += i;
+        }
+        int sum = 0;
+        for (auto& f : fs) sum += f.get();
+        assert(sum == expected);
+    }
+
+    // 2. A throwing task surfaces its exception at future.get().
+    {
+        ThreadPool pool(2);
+        std::future<int> fut = pool.submit([]() -> int {
+            throw std::runtime_error("boom");
+        });
+        bool threw = false;
+        try {
+            (void)fut.get();
+        } catch (const std::exception&) {
+            threw = true;
+        }
+        assert(threw);
+    }
+
+    // 3. Drain shutdown runs every queued task before join() returns.
+    {
+        ThreadPool pool(2);
+        std::atomic<int> ran{0};
+        for (int i = 0; i < 50; ++i) {
+            pool.submit([&ran] { ran.fetch_add(1); return 0; });
+        }
+        pool.close(/*drain=*/true);
+        pool.join();
+        assert(ran.load() == 50);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

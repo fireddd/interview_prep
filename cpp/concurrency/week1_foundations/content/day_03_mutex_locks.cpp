@@ -1,290 +1,200 @@
-#include <algorithm>
-#include <atomic>
 #include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 using namespace std::chrono_literals;
 
 /*
-Day 3: Mutex Locks
-==================
+Day 3: Mutexes and RAII Locks -- Fixing the Data Race
+=====================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+Day 1 raced a counter and lost updates because `counter = counter + 1` is three
+steps (load, add, store) that can interleave. Day 3 is the standard fix: a MUTEX
+("MUTual EXclusion"). A `std::mutex` is a lock that at most one thread can hold
+at a time. The stretch of code between acquiring and releasing it is a CRITICAL
+SECTION: only one thread executes it at once, so a read-modify-write inside it
+runs to completion before any other thread can start its own -- no lost updates.
 
-Topics Covered:
-    1. std::mutex
-    2. std::lock_guard
-    3. std::unique_lock
-    4. RAII locking
-    5. protecting invariants
-    6. minimizing shared mutable state
+The invariant/primitive discipline you must state out loud in interviews: "the
+counter's invariant is 'every increment is applied exactly once'; the primitive
+that protects it is a std::mutex, and every access to the counter happens while
+that mutex is held." A datum protected by a mutex you sometimes forget to take
+is not protected at all.
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+You almost never call `mu.lock()` / `mu.unlock()` by hand, because any early
+return, break, or thrown exception between them leaks the lock forever (a
+deadlock). Instead you use RAII (Resource Acquisition Is Initialization): a guard
+object locks in its constructor and unlocks in its destructor, so the unlock is
+automatic on EVERY exit path, including exceptions. The three you need:
+
+  - std::lock_guard   -- simplest: lock now, unlock at scope end. No flexibility.
+  - std::unique_lock  -- movable, can unlock/relock early, works with condition
+                         variables and deferred/timed locking. Slightly heavier.
+  - std::scoped_lock  -- locks ONE OR MORE mutexes at once, deadlock-free (Day 7).
+
+This is the exception-safety guarantee interviewers probe: a lock_guard releases
+the mutex even if the critical section throws, so you can't strand the lock.
+
+Two more mutex tools shown today:
+  - try_lock(): take the lock only if it's free right now; otherwise return false
+    and do something else instead of blocking.
+  - std::timed_mutex + try_lock_for(): block for at most a timeout, then give up.
+
+Cost note (HFT angle): holding a mutex serializes threads, so keep critical
+sections SHORT. Do expensive work (parsing, formatting, computing) OUTSIDE the
+lock; only the shared-state update goes inside.
+
+What you will be able to do after this lesson:
+    - Protect a shared counter with a mutex and get the exact expected total.
+    - Choose lock_guard vs unique_lock vs scoped_lock for a situation.
+    - Use try_lock and a timed mutex to avoid blocking forever.
+    - Explain the exception-safety guarantee RAII locking gives you.
+
+Interview checkpoints:
+    - "What is RAII locking and why prefer lock_guard over manual lock/unlock?"
+    - "lock_guard vs unique_lock -- when do you actually need unique_lock?"
+    - "Why does holding a lock across expensive work kill throughput?"
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+// A counter whose invariant ("every increment applied exactly once") is
+// protected by mu_. Rule: touch value_ ONLY while holding mu_.
+class Counter {
+public:
+    void increment() {
+        std::lock_guard<std::mutex> lk(mu_);  // lock; auto-unlock at scope end
+        ++value_;                             // critical section (one line)
     }
-    std::cout << '\n';
+    long long get() const {
+        std::lock_guard<std::mutex> lk(mu_);
+        return value_;
+    }
+private:
+    mutable std::mutex mu_;   // mutable: get() is const but must still lock
+    long long value_ = 0;
+};
+
+// --- Demo 1: mutex fixes the racy counter ------------------------------------
+void demo_fix_racy_counter() {
+    std::cout << "Demo 1: mutex-protected counter (fixes Day 1's race)\n";
+    constexpr int kThreads = 4, kPer = 10000;
+    Counter c;
+    std::vector<std::thread> ts;
+    for (int t = 0; t < kThreads; ++t)
+        ts.emplace_back([&c] { for (int i = 0; i < kPer; ++i) c.increment(); });
+    for (auto& t : ts) t.join();
+    const long long expected = static_cast<long long>(kThreads) * kPer;
+    std::cout << "  expected=" << expected << " actual=" << c.get()
+              << (c.get() == expected ? "  <- correct, every run\n" : "  BUG\n");
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
+// --- Demo 2: RAII releases the lock even when the body throws -----------------
+// If we hand-locked and the body threw, we'd never unlock and the next taker
+// would deadlock. lock_guard's destructor runs during stack unwinding, so the
+// mutex is free again after the catch -- we prove it by locking it once more.
+void demo_raii_exception_safety() {
+    std::cout << "Demo 2: RAII lock releases on the exception path\n";
     std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    try {
+        std::lock_guard<std::mutex> lk(mu);
+        std::cout << "  locked; now throwing inside the critical section...\n";
+        throw std::runtime_error("boom");
+    } catch (const std::exception& e) {
+        std::cout << "  caught: " << e.what() << " (stack unwound -> lock released)\n";
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
+    // If the lock had leaked, this try_lock would fail. It succeeds -> released.
+    bool reacquired = mu.try_lock();
+    std::cout << "  mutex free after the throw? " << std::boolalpha << reacquired << '\n';
+    if (reacquired) mu.unlock();
 }
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
+// --- Demo 3: unique_lock's extra flexibility ---------------------------------
+// unique_lock can unlock EARLY so the expensive part runs without the lock held.
+// Here we read shared state under the lock, unlock, then do slow work -- keeping
+// the critical section tiny. lock_guard can't do this (no manual unlock).
+void demo_unique_lock_shrink_critical_section() {
+    std::cout << "Demo 3: unique_lock to shrink the critical section\n";
     std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
+    int shared_input = 21;
+    std::unique_lock<std::mutex> lk(mu);   // lock to read shared state
+    int snapshot = shared_input;           // grab what we need...
+    lk.unlock();                           // ...then RELEASE before slow work
+    long long expensive = 0;               // "expensive" work done lock-free
+    for (int i = 0; i < snapshot; ++i) expensive += i;
+    std::cout << "  read under lock, computed " << expensive
+              << " AFTER unlocking (lock held for only the read)\n";
 }
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
+// --- Demo 4: try_lock -- do something else instead of blocking ---------------
+void demo_try_lock() {
+    std::cout << "Demo 4: try_lock (non-blocking acquire)\n";
     std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+    mu.lock();  // pretend another thread holds it
+    if (mu.try_lock()) {
+        std::cout << "  BUG: try_lock should have failed\n";
+        mu.unlock();
+    } else {
+        std::cout << "  try_lock on a held mutex returned false -> we skip work "
+                     "instead of blocking\n";
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    mu.unlock();
+    if (mu.try_lock()) {  // now it's free
+        std::cout << "  try_lock on a free mutex returned true -> we take it\n";
+        mu.unlock();
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
 }
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// --- Demo 5: timed mutex -- block, but only for a bounded time ----------------
+void demo_timed_mutex() {
+    std::cout << "Demo 5: std::timed_mutex with try_lock_for\n";
+    std::timed_mutex tmu;
+    tmu.lock();  // held by "us"; a helper thread will fail to get it in time
+    std::thread other([&tmu] {
+        auto start = std::chrono::steady_clock::now();
+        bool got = tmu.try_lock_for(20ms);   // wait up to 20ms, then give up
+        auto waited = std::chrono::steady_clock::now() - start;
+        auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(waited).count();
+        std::cout << "  helper waited ~" << ms << "ms then "
+                  << (got ? "acquired" : "gave up (timed out)") << "\n";
+        if (got) tmu.unlock();
+    });
+    other.join();
+    tmu.unlock();
 }
 
 }  // namespace curriculum
 
 
 int main() {
-    std::cout << "Day 3: Mutex Locks\n";
+    std::cout << "Day 3: Mutexes and RAII Locks\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "std::mutex",
-        "std::lock_guard",
-        "std::unique_lock",
-        "RAII locking",
-        "protecting invariants",
-        "minimizing shared mutable state"
-    });
-    curriculum::demo_mutex();
+    curriculum::demo_fix_racy_counter();
+    std::cout << '\n';
+    curriculum::demo_raii_exception_safety();
+    std::cout << '\n';
+    curriculum::demo_unique_lock_shrink_critical_section();
+    std::cout << '\n';
+    curriculum::demo_try_lock();
+    std::cout << '\n';
+    curriculum::demo_timed_mutex();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. A std::mutex serializes its critical section: at most one thread\n"
+        "     inside, so read-modify-write can't interleave. State the invariant\n"
+        "     and the mutex that guards it -- and lock on EVERY access.\n"
+        "  2. Use RAII guards, never hand lock()/unlock(): the destructor unlocks\n"
+        "     on every path, including exceptions (the exception-safety guarantee).\n"
+        "  3. lock_guard = simplest; unique_lock = movable, early unlock, works\n"
+        "     with condition variables; scoped_lock = many mutexes, deadlock-free.\n"
+        "  4. try_lock / timed_mutex.try_lock_for let you avoid blocking forever.\n"
+        "  5. Keep critical sections short: do expensive work OUTSIDE the lock,\n"
+        "     only the shared-state update goes inside.\n";
     return 0;
 }

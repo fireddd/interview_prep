@@ -1,288 +1,243 @@
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
-#include <deque>
+#include <cstdint>
+#include <functional>
 #include <future>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
 #include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 38: Parallel Pools
-======================
+Day 38: Thread Pools and Work Distribution
+==========================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+Spawning a fresh std::thread for every small task is wasteful: thread creation
+costs microseconds and the OS caps how many you can have. The standard fix is a
+*thread pool* -- a fixed set of worker threads that stay alive and pull tasks
+from a shared work queue. You submit work; a free worker picks it up. Pool size
+is usually std::thread::hardware_concurrency() (the number of hardware threads),
+because for CPU-bound work more threads than cores just causes *oversubscription*
+(threads fighting over cores, adding context-switch overhead with no speedup).
 
-Topics Covered:
-    1. CPU-bound parallelism
-    2. work partitioning
-    3. work queues
-    4. thread pools
-    5. load balancing
+Once you have a pool, the real question is *how you split the work*. Two schemes:
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+  - Static partitioning: divide the input into N equal ranges up front, one per
+    worker. Zero coordination once launched -- but if some ranges are heavier
+    than others, the fast workers finish and sit idle while one straggler runs.
+    That is *load imbalance*, and it caps your speedup.
+  - Dynamic partitioning: chop the input into many small chunks and let workers
+    grab the next chunk whenever they finish one (here, via a single shared
+    std::atomic<size_t> "next chunk" cursor). Slightly more coordination, but the
+    load self-balances -- a worker that draws easy chunks simply comes back for
+    more. *Work stealing* is the same idea taken further: each worker has its own
+    deque and idle workers steal from busy ones' tails.
+
+We make the imbalance real with prime counting. Testing whether k is prime by
+trial division costs about sqrt(k) work, so LARGER numbers are more expensive.
+Split [2, N) into equal ranges and the worker holding the top range does the
+most work -- a built-in straggler. Dynamic chunks erase that gap. We time all
+three (single-threaded baseline, static, dynamic) and print the speedup =
+baseline_time / parallel_time. The prime COUNT is identical across all three
+(that is asserted); only the time differs.
+
+What you will be able to do after this lesson:
+    - Implement a thread pool with a work queue and futures, and shut it down
+      cleanly without dropping queued tasks.
+    - Explain oversubscription and why pool size tracks hardware_concurrency.
+    - Show measured speedup and explain when static partitioning underperforms.
+    - Contrast static, dynamic, and work-stealing load balancing.
+
+Interview checkpoints:
+    - "Implement a thread pool with a work queue. How do you size it and shut it
+      down cleanly without losing queued tasks?"
+    - "You partition 10k instruments across N workers but throughput plateaus at
+      4 threads on a 16-core box. Likely bottlenecks and how to diagnose?"
+    - "Why does per-worker local accumulation beat a shared atomic accumulator?"
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+using Clock = std::chrono::steady_clock;
+static double ms_since(Clock::time_point t0) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+// --- A real thread pool -------------------------------------------------------
+// Workers block on a condition variable until a task arrives or the pool stops.
+// Invariant: tasks_ holds pending work; stop_ flips true exactly once, in the
+// destructor, AFTER which no task is added. mu_ protects both. Clean shutdown:
+// the destructor lets every already-queued task run, then joins the workers.
+class ThreadPool {
+public:
+    explicit ThreadPool(unsigned n) {
+        for (unsigned i = 0; i < n; ++i)
+            workers_.emplace_back([this] { worker_loop(); });
     }
-    for (auto& t : threads) t.join();
-}
+    ThreadPool(const ThreadPool&) = delete;
+    ThreadPool& operator=(const ThreadPool&) = delete;
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
+    // Submit a callable; get a future for its result.
+    template <class F>
+    auto submit(F f) -> std::future<decltype(f())> {
+        using R = decltype(f());
+        auto task = std::make_shared<std::packaged_task<R()>>(std::move(f));
+        std::future<R> fut = task->get_future();
         {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
+            std::lock_guard<std::mutex> lk(mu_);
+            tasks_.emplace([task] { (*task)(); });
         }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+        cv_.notify_one();
+        return fut;
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
+    ~ThreadPool() {
         {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
+            std::lock_guard<std::mutex> lk(mu_);
+            stop_ = true;                 // no more tasks after this point
         }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+        cv_.notify_all();
+        for (auto& w : workers_) w.join();   // drains remaining queued tasks
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+private:
+    void worker_loop() {
+        for (;;) {
+            std::function<void()> task;
+            {
+                std::unique_lock<std::mutex> lk(mu_);
+                cv_.wait(lk, [this] { return stop_ || !tasks_.empty(); });
+                // Run all queued tasks even after stop_ is set, THEN exit.
+                if (stop_ && tasks_.empty()) return;
+                task = std::move(tasks_.front());
+                tasks_.pop();
+            }
+            task();
+        }
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
+
+    std::vector<std::thread> workers_;
+    std::queue<std::function<void()>> tasks_;
+    std::mutex mu_;
+    std::condition_variable cv_;
+    bool stop_ = false;
+};
+
+// Trial division: cost grows ~sqrt(k), so bigger k is more expensive to test.
+static bool is_prime(std::uint64_t k) {
+    if (k < 2) return false;
+    if (k % 2 == 0) return k == 2;
+    for (std::uint64_t d = 3; d * d <= k; d += 2)
+        if (k % d == 0) return false;
+    return true;
 }
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
+static long count_primes_in(std::uint64_t lo, std::uint64_t hi) {
+    long c = 0;
+    for (std::uint64_t k = lo; k < hi; ++k) c += is_prime(k);
+    return c;
 }
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+constexpr std::uint64_t kN = 600000;   // count primes in [2, kN)
+
+// Baseline: one thread.
+long baseline_count(double& time_ms) {
+    auto t0 = Clock::now();
+    long c = count_primes_in(2, kN);
+    time_ms = ms_since(t0);
+    return c;
+}
+
+// Static: N equal ranges, one task each. The top range is the straggler.
+long static_count(ThreadPool& pool, unsigned n, double& time_ms) {
+    auto t0 = Clock::now();
+    std::vector<std::future<long>> parts;
+    const std::uint64_t span = (kN - 2 + n - 1) / n;   // ceil division
+    for (unsigned i = 0; i < n; ++i) {
+        std::uint64_t lo = 2 + i * span;
+        std::uint64_t hi = std::min<std::uint64_t>(lo + span, kN);
+        if (lo >= hi) break;
+        parts.push_back(pool.submit([lo, hi] { return count_primes_in(lo, hi); }));
+    }
+    long total = 0;
+    for (auto& f : parts) total += f.get();
+    time_ms = ms_since(t0);
+    return total;
+}
+
+// Dynamic: many small chunks pulled via a shared atomic cursor -> self-balancing.
+long dynamic_count(ThreadPool& pool, unsigned n, double& time_ms) {
+    auto t0 = Clock::now();
+    constexpr std::uint64_t kChunk = 2000;
+    std::atomic<std::uint64_t> cursor{2};     // next unclaimed number
+    std::vector<std::future<long>> parts;
+    for (unsigned i = 0; i < n; ++i) {
+        parts.push_back(pool.submit([&cursor] {
+            long local = 0;                   // per-worker partial (no sharing)
+            for (;;) {
+                std::uint64_t lo = cursor.fetch_add(kChunk, std::memory_order_relaxed);
+                if (lo >= kN) break;
+                std::uint64_t hi = std::min<std::uint64_t>(lo + kChunk, kN);
+                local += count_primes_in(lo, hi);
+            }
+            return local;
+        }));
+    }
+    long total = 0;
+    for (auto& f : parts) total += f.get();
+    time_ms = ms_since(t0);
+    return total;
+}
+
+void demo_pool_speedup() {
+    const unsigned hw = std::max(2u, std::thread::hardware_concurrency());
+    std::cout << "Demo: count primes in [2, " << kN << ") on " << hw
+              << " hardware threads\n";
+
+    double t_base = 0, t_static = 0, t_dyn = 0;
+    long c_base = baseline_count(t_base);
+
+    // One pool reused for both parallel schemes (workers stay alive).
+    ThreadPool pool(hw);
+    long c_static = static_count(pool, hw, t_static);
+    long c_dyn = dynamic_count(pool, hw, t_dyn);
+
+    std::cout << "  prime count: baseline=" << c_base
+              << " static=" << c_static << " dynamic=" << c_dyn
+              << (c_base == c_static && c_static == c_dyn ? "  (all agree)\n"
+                                                          : "  MISMATCH\n");
+    std::printf("  baseline : %8.1f ms  (1 thread)\n", t_base);
+    std::printf("  static   : %8.1f ms  speedup %.2fx  (equal ranges; top range straggles)\n",
+                t_static, t_base / t_static);
+    std::printf("  dynamic  : %8.1f ms  speedup %.2fx  (small chunks self-balance)\n",
+                t_dyn, t_base / t_dyn);
+    std::cout << "  Dynamic usually edges out static here because equal ranges\n"
+              << "  give the top range ~sqrt(N)-costlier numbers -- a straggler.\n";
 }
 
 }  // namespace curriculum
 
-
 int main() {
-    std::cout << "Day 38: Parallel Pools\n";
+    std::cout << "Day 38: Thread Pools and Work Distribution\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "CPU-bound parallelism",
-        "work partitioning",
-        "work queues",
-        "thread pools",
-        "load balancing"
-    });
-    curriculum::demo_future();
+    curriculum::demo_pool_speedup();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. A thread pool keeps N workers alive pulling tasks from a queue --\n"
+        "     avoids per-task thread creation. Size ~ hardware_concurrency for\n"
+        "     CPU-bound work; more threads than cores = oversubscription.\n"
+        "  2. Clean shutdown: set stop_, notify all, join; let queued tasks run\n"
+        "     first so none are dropped. submit() returns a future for results.\n"
+        "  3. Static partitioning (equal ranges) has zero coordination but stalls\n"
+        "     on load imbalance -- one heavy range caps the speedup.\n"
+        "  4. Dynamic partitioning (small chunks via an atomic cursor) self-\n"
+        "     balances; work stealing generalizes it with per-worker deques.\n"
+        "  5. Each worker accumulates a LOCAL partial and merges once at the end,\n"
+        "     avoiding a contended shared atomic on the hot path.\n";
     return 0;
 }

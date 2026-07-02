@@ -1,297 +1,134 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
+#include <cassert>
+#include <cstdio>
 #include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
 #include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 6: Semaphores, Latches, and Barriers
+Exercise - Day 6: Semaphores (bounding concurrency)
 ===================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    A std::counting_semaphore holds a fixed number of PERMITS. acquire() takes a
+    permit (blocking if none are left); release() returns one. That bounds how
+    many threads may be inside a region at once -- a connection pool, a concurrency
+    cap, etc. Implement two functions in namespace curriculum:
+
+    1. exhausts_at_capacity(permits)  [single-threaded, deterministic]
+         Given a fresh semaphore with `permits` permits, take all of them, verify
+         the pool is now empty (a non-blocking try_acquire() must FAIL), then
+         release one and verify a blocking acquire() succeeds again. Return true
+         iff the pool behaved exactly like a capacity-`permits` resource.
+
+    2. max_concurrent(n_threads, permits)  [multithreaded invariant]
+         Launch n_threads workers that each enter a region guarded by the
+         semaphore. Track and return the high-water mark of threads inside at
+         once. With the permit correctly acquired/released, that mark can NEVER
+         exceed `permits`.
+
+    Fill in the cores marked // TODO(you). The tests() harness fails until the
+    semaphore is used correctly. Do NOT peek at solutions/solution_day_06.cpp.
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: How does a counting_semaphore differ from a mutex?
+A1: A mutex allows exactly one holder and must be released by the thread that
+    locked it. A counting_semaphore holds N permits (up to N concurrent holders),
+    and a permit may be released by a DIFFERENT thread than acquired it -- so it
+    also works as a cross-thread signal.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: try_acquire() on an EXHAUSTED semaphore -- can it wrongly succeed?
+A2: No. It may fail spuriously (a false negative), but it never returns true when
+    no permit is available. So "exhausted => try_acquire()==false" is guaranteed,
+    which is why the deterministic test checks failure, and uses blocking
+    acquire() (not try_acquire) for the case that must succeed.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
-
+Q3: Why assert the INVARIANT max <= permits rather than an exact concurrency?
+A3: The exact peak is timing-dependent; the always-true property a semaphore
+    guarantees is "never more than `permits` inside at once".
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// (1) Single-threaded capacity check. Returns true iff the semaphore behaves as
+// a resource pool of exactly `permits` permits. Precondition: permits >= 1.
+bool exhausts_at_capacity(int permits) {
+    std::counting_semaphore<64> pool(permits);
+    // TODO(you): acquire all `permits` permits (each blocking acquire() must
+    // return promptly since permits are available). Then the pool is empty, so
+    // pool.try_acquire() must return FALSE. Release one permit, then a blocking
+    // acquire() must succeed again. Return true only if try_acquire() failed on
+    // the empty pool.
+    (void)pool;
+    return false;  // stub: reports the pool never bounds capacity
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
+// (2) Multithreaded invariant: at most `permits` threads inside the region.
+int max_concurrent(int n_threads, int permits) {
+    std::counting_semaphore<64> pool(permits);
+    std::latch start(1);                 // release all workers together
     std::atomic<int> inside{0};
     std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
+    std::atomic<long long> sink{0};
+
+    std::vector<std::thread> ts;
+    ts.reserve(n_threads);
+    for (int i = 0; i < n_threads; ++i) {
+        ts.emplace_back([&] {
+            start.wait();
+            // TODO(you): acquire a permit from `pool` before entering the region.
+
+            int now = inside.fetch_add(1, std::memory_order_relaxed) + 1;
+            int prev = max_inside.load(std::memory_order_relaxed);
+            while (now > prev &&
+                   !max_inside.compare_exchange_weak(prev, now,
+                                                     std::memory_order_relaxed)) {}
+            for (int k = 0; k < 2000; ++k)          // brief hold to build overlap
+                sink.fetch_add(inside.load(std::memory_order_relaxed),
+                               std::memory_order_relaxed);
+            inside.fetch_sub(1, std::memory_order_relaxed);
+
+            // TODO(you): release the permit back to `pool`.
         });
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    start.count_down();
+    for (auto& t : ts) t.join();
+    return max_inside.load();
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 6: Semaphores, Latches, and Barriers\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using curriculum::exhausts_at_capacity;
+    using curriculum::max_concurrent;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "std::counting_semaphore",
-        "std::binary_semaphore",
-        "std::latch",
-        "std::barrier",
-        "bounded resource access"
-    });
-    curriculum::demo_semaphore();
+    // 1) Deterministic capacity behavior (single-threaded).
+    assert(exhausts_at_capacity(1) == true);
+    assert(exhausts_at_capacity(3) == true);
+    assert(exhausts_at_capacity(8) == true);
+
+    // 2) Invariant under contention: the peak never exceeds the permit count.
+    {
+        int m = max_concurrent(12, 3);
+        assert(m >= 1);
+        assert(m <= 3);
+    }
+    {
+        int m = max_concurrent(16, 4);
+        assert(m >= 1);
+        assert(m <= 4);
+    }
+    {
+        int m = max_concurrent(8, 1);   // permits==1 behaves like a mutex
+        assert(m == 1);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

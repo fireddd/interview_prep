@@ -1,296 +1,143 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
+#include <cassert>
+#include <cstdio>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
+#include <stdexcept>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
-
-using namespace std::chrono_literals;
 
 /*
 Exercise - Day 18: Thread-Safe Singleton
 ========================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Implement a CORRECT thread-safe lazy singleton. `Registry::instance()` must
+    return a reference to a single shared Registry. When many threads race to
+    call it for the first time, the constructor must run EXACTLY ONCE and every
+    caller must receive the SAME address.
+
+    Registry's constructor increments a static atomic `ctor_calls`. The test
+    below spawns many threads, collects the pointer each one sees, and asserts:
+        - all pointers are identical (one instance), AND
+        - ctor_calls == 1 (constructed exactly once).
+
+    Fill in the TODO(you) blocks. Use EITHER approach:
+        (a) std::call_once + std::once_flag, or
+        (b) std::atomic<Registry*> with an acquire load on the fast path and a
+            mutex + release store on the slow path (double-checked locking).
+
+    Do NOT use a plain (non-atomic) pointer for double-checked locking -- that
+    is a data race and undefined behavior (see Quiz Q2/Q3).
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: Why is a function-local `static` (the Meyers singleton) the idiomatic
+    thread-safe singleton in modern C++?
+A1: Since C++11 the standard guarantees that initialization of a function-local
+    static is thread-safe and runs exactly once: the first thread runs the
+    constructor while any concurrent caller blocks, and construction
+    happens-before every thread's use. The compiler emits the guard variable and
+    the memory ordering for you, so `static T x; return x;` is complete.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: Why is the classic plain-pointer double-checked locking idiom a data race?
+A2: The fast-path read `if (!p)` runs with no lock and `p` is not atomic, while
+    another thread writes `p = new T()`. Two conflicting accesses (one a write)
+    with no synchronization between them is a data race, which is undefined
+    behavior in C++. The mutex does not help the fast-path reader because it
+    never acquires the lock.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Q3: Even ignoring the race, what second bug does plain-pointer DCLP have?
+A3: `p = new T()` is allocate -> construct -> store-address. Nothing orders the
+    constructor's writes before the store to `p`, so `p` can become non-null
+    while `*p` is still being built. A peer sees non-null `p`, skips the lock,
+    and dereferences a not-yet-constructed object. Fix: std::atomic<T*> with a
+    release store (publish) paired with an acquire load (observe).
 
+Q4: In std::atomic<T*> DCLP, what is the happens-before edge that makes it safe?
+A4: The release store of the pointer synchronizes-with the acquire load that
+    reads it. Everything the constructor wrote (sequenced before the release
+    store) therefore happens-before any reader's use of the pointer, so a reader
+    that sees non-null also sees the fully-constructed object.
+
+Build:
+    clang++ -std=c++20 -Wall -Wextra -O2 exercise_day_18.cpp -o /tmp/ex18 -pthread
+This file FAILS its asserts until you implement the stubs correctly.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+class Registry {
+public:
+    static std::atomic<int> ctor_calls;  // must end at 1 after the test
+
+    // Constructor deliberately does a little work so a second thread can arrive
+    // mid-construction; correctness must come from YOUR synchronization.
+    Registry() {
+        for (volatile int spin = 0; spin < 1'000'000; ) { spin = spin + 1; }
+        value_ = 7;
+        ctor_calls.fetch_add(1, std::memory_order_relaxed);
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    int value() const { return value_; }
+
+    // TODO(you): return a reference to the single shared Registry, constructed
+    // lazily and exactly once even under concurrent first-time callers.
+    //
+    // Implement with std::call_once OR std::atomic<Registry*> + mutex (release
+    // store / acquire load). Remove the throw once implemented.
+    static Registry& instance() {
+        // TODO(you): replace this stub with a correct thread-safe lazy init.
+        throw std::logic_error("Registry::instance() not implemented");
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
+private:
+    int value_ = 0;
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+    // TODO(you): declare whatever static state your chosen approach needs
+    // (e.g. std::once_flag + Registry*, or std::atomic<Registry*> + std::mutex).
+    // Define them out-of-line below the class, next to ctor_calls.
+};
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+std::atomic<int> Registry::ctor_calls{0};
+// TODO(you): define your out-of-line static members here.
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 18: Thread-Safe Singleton\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using curriculum::Registry;
+    Registry::ctor_calls.store(0, std::memory_order_relaxed);
 
-void solution_demo() {
-    curriculum::print_topics({
-        "function-local statics",
-        "std::call_once",
-        "std::once_flag",
-        "double-checked locking pitfalls"
-    });
-    curriculum::demo_once();
+    constexpr int kThreads = 32;
+    std::vector<Registry*> seen(kThreads, nullptr);
+    std::vector<std::thread> ts;
+    ts.reserve(kThreads);
+    for (int i = 0; i < kThreads; ++i) {
+        ts.emplace_back([i, &seen] {
+            Registry& r = Registry::instance();
+            seen[static_cast<std::size_t>(i)] = &r;
+        });
+    }
+    for (auto& t : ts) t.join();
+
+    // 1) Every thread saw the SAME instance.
+    for (int i = 0; i < kThreads; ++i) {
+        assert(seen[static_cast<std::size_t>(i)] != nullptr);
+        assert(seen[static_cast<std::size_t>(i)] == seen[0]);
+    }
+    // 2) The constructor ran EXACTLY ONCE.
+    assert(Registry::ctor_calls.load() == 1);
+    // 3) The instance is fully constructed (value published, not garbage/zero).
+    assert(seen[0]->value() == 7);
+
+    // 4) A later call still returns the same instance, no new construction.
+    Registry& again = Registry::instance();
+    assert(&again == seen[0]);
+    assert(Registry::ctor_calls.load() == 1);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

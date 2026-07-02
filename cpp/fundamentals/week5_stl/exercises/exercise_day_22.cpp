@@ -1,5 +1,6 @@
+#include <cassert>
 #include <cstddef>
-#include <iostream>
+#include <cstdio>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -10,11 +11,13 @@ Exercise - Day 22: Associative and Unordered Containers
 
 Problem:
     Build a word-frequency counter over a list of tokens using unordered_map,
-    then return the tokens sorted by descending count (ties broken by token).
-    Also demonstrate a custom hash for a small POD key. Requirements:
-      - reserve() the map to the expected distinct-key count to avoid rehashes,
-      - use find/operator[] correctly (no accidental default insertions on read),
-      - a Point key type with a custom hash + equality used in a second map.
+    then read counts back WITHOUT mutating the table. Also demonstrate a custom
+    hash for a small POD key. Requirements:
+      - count_words: reserve() the map to the expected distinct-key count to avoid
+        rehashes, then tally each token,
+      - lookup: a pure read that returns 0 for a missing key and must NOT insert
+        (use find(), never operator[] on the read path),
+      - a Point key type with a custom hash + equality usable in a second map.
 
 Quiz:
 Q1: Why can operator[] on an unordered_map be a subtle bug in a read path?
@@ -28,24 +31,26 @@ A2: it grows the bucket array so n insertions fit under max_load_factor without
 Q3: What two things must a user-defined key provide to be used in unordered_map?
 A3: a hash functor (or std::hash specialization) and an equality comparison.
 
-Fill in the TODO blocks, then compare with solution_demo().
+Fill in the TODO blocks so tests() passes, then compare with the solution file.
 */
 
 
 namespace curriculum {
 
-// Reference solution: frequency count with a reserved table + correct lookups.
+// Count occurrences of each token. Reserve up front, then tally.
 std::unordered_map<std::string, int> count_words(const std::vector<std::string>& tokens) {
     std::unordered_map<std::string, int> freq;
-    freq.reserve(tokens.size());                 // pin table, avoid rehashing
-    for (const auto& t : tokens) ++freq[t];      // [] insert-then-increment is fine here
+    // TODO(you): reserve(tokens.size()) then increment freq[t] for each token.
+    (void)tokens;
     return freq;
 }
 
+// Pure read: return the count, or 0 if absent. MUST NOT insert.
 int lookup(const std::unordered_map<std::string, int>& freq, const std::string& key) {
-    // Read path must NOT mutate: use find, never operator[] on a const/read.
-    auto it = freq.find(key);
-    return it == freq.end() ? 0 : it->second;
+    // TODO(you): use find(); return 0 when key is absent.
+    (void)freq;
+    (void)key;
+    return -1;   // wrong sentinel on purpose
 }
 
 // A small POD key needs a hash + equality to live in an unordered_map.
@@ -57,40 +62,44 @@ struct Point {
 
 struct PointHash {
     std::size_t operator()(const Point& p) const noexcept {
-        std::size_t hx = std::hash<int>{}(p.x);
-        std::size_t hy = std::hash<int>{}(p.y);
-        return hx ^ (hy * 0x9e3779b97f4a7c15ULL);   // mix so (x,y) != (y,x)
+        // TODO(you): combine hashes of x and y so (x,y) and (y,x) differ.
+        (void)p;
+        return 0;   // constant hash -> everything collides (wrong, but compiles)
     }
 };
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 22: Associative and Unordered Containers\n";
-    std::cout << "  - Implement count_words with reserve() and correct lookups.\n";
-    std::cout << "  - Add a Point key with a custom hash + equality.\n";
-    std::cout << "  - Show how a constant hash collapses lookups to O(n).\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    std::cout << "Reference solution demo:\n";
-    auto freq = curriculum::count_words({"buy", "sell", "buy", "buy", "sell", "hold"});
-    std::cout << "  count(buy)=" << curriculum::lookup(freq, "buy")
-              << " count(sell)=" << curriculum::lookup(freq, "sell")
-              << " count(missing)=" << curriculum::lookup(freq, "missing") << '\n';
+    auto freq = count_words({"buy", "sell", "buy", "buy", "sell", "hold"});
+    assert(lookup(freq, "buy") == 3);
+    assert(lookup(freq, "sell") == 2);
+    assert(lookup(freq, "hold") == 1);
+    assert(lookup(freq, "missing") == 0);
 
-    std::unordered_map<curriculum::Point, std::string, curriculum::PointHash> grid;
+    // lookup must be a pure read: the table size must not change.
+    const std::size_t before = freq.size();
+    (void)lookup(freq, "definitely_absent");
+    assert(freq.size() == before);
+
+    // Custom-hash map distinguishes (1,2) from (2,1).
+    std::unordered_map<Point, std::string, PointHash> grid;
     grid[{1, 2}] = "A";
     grid[{2, 1}] = "B";
-    std::cout << "  grid(1,2)=" << grid[{1, 2}]
-              << " grid(2,1)=" << grid[{2, 1}]
-              << " distinct keys=" << grid.size() << '\n';
+    assert(grid.size() == 2);
+    assert(grid.at({1, 2}) == "A");
+    assert(grid.at({2, 1}) == "B");
+
+    // The hash itself should separate the two keys (not a constant).
+    PointHash h;
+    assert(h(Point{1, 2}) != h(Point{2, 1}));
 }
 
 int main() {
-    todo_practice();
-    std::cout << '\n';
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

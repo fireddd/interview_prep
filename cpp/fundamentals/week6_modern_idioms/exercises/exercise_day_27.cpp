@@ -1,102 +1,95 @@
-#include <array>
-#include <iostream>
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
 #include <map>
 #include <string>
 #include <tuple>
-#include <type_traits>
-#include <utility>
 #include <vector>
 
 /*
 Exercise - Day 27: auto, Structured Bindings, and Init-Statements
 =================================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Implement three small functions in namespace `curriculum` that exercise the
+    modern deduction/binding idioms. All are checked by `tests()` below.
+
+    1. summarize(xs): return {min, max, average} of a non-empty vector<int> as a
+       std::tuple so the caller can unpack it with structured bindings.
+    2. lookup_symbol(book, id): use an if-init-statement `if (auto it = ...; ...)`
+       to scope a map::find, and a structured binding to read the found Fill.
+       Return the Fill's symbol, or "" when the id is absent.
+    3. bump_scores(m, by): iterate the map with `auto& [name, score]` and add
+       `by` to every value IN PLACE. Return the total of the values afterwards.
 
 Quiz:
 Q1: Deduce the type of `x` in `const int c = 0; auto x = c;`.
-A1: int -- `auto` uses template deduction and strips top-level const and &.
+A1: int -- plain `auto` uses template-argument deduction, which strips top-level
+    const and reference. Use `const auto&` / `decltype(auto)` to preserve them.
 
 Q2: Why does `for (auto [k, v] : big_map)` hurt performance?
-A2: it copies every key/value pair; use `for (const auto& [k, v] : big_map)`.
+A2: it copies every key/value pair into the binding; prefer
+    `for (const auto& [k, v] : big_map)` (or `auto&` to mutate in place).
 
 Q3: What problem does `if (auto it = m.find(k); it != m.end())` solve?
-A3: it scopes the iterator to the if/else so it cannot leak or be misused after.
-
+A3: it scopes the iterator to the if/else, so it cannot leak or be misused after
+    the branch -- and it keeps the search result next to the test that uses it.
 */
 
 
 namespace curriculum {
 
-// Reference solution helpers -------------------------------------------------
-
 // A tiny record type to unpack with structured bindings.
 struct Fill { std::string symbol; double price; int qty; };
 
-// Return multiple values via a tuple so callers can use structured bindings.
+// Return {min, max, average}. Precondition: xs is non-empty.
 std::tuple<int, int, double> summarize(const std::vector<int>& xs) {
-    int lo = xs.front(), hi = xs.front(), sum = 0;
-    for (int x : xs) { lo = std::min(lo, x); hi = std::max(hi, x); sum += x; }
-    return {lo, hi, static_cast<double>(sum) / xs.size()};
+    // TODO(you): compute lo/hi/sum in one pass and return the tuple.
+    (void)xs;
+    return {};
 }
 
-void solution_structured() {
-    std::cout << "Solution: structured bindings + init-statement\n";
-    std::map<std::string, Fill> book{
-        {"A", {"AAPL", 191.0, 100}}, {"M", {"MSFT", 430.0, 50}}};
+// Return the symbol for `id`, or "" if absent. Use an if-init-statement + binding.
+std::string lookup_symbol(const std::map<std::string, Fill>& book,
+                          const std::string& id) {
+    // TODO(you): if (auto it = book.find(id); it != book.end()) { ... }
+    (void)book;
+    (void)id;
+    return {};
+}
 
-    // const auto& avoids copying each Fill.
-    for (const auto& [id, fill] : book) {
-        std::cout << "  " << id << ": " << fill.symbol
-                  << " x" << fill.qty << " @ " << fill.price << '\n';
-    }
-
-    // init-statement scopes the iterator to this if/else.
-    if (auto it = book.find("M"); it != book.end()) {
-        const auto& [id, fill] = *it;
-        std::cout << "  found " << id << " -> " << fill.symbol << '\n';
-    }
-
-    auto [lo, hi, avg] = summarize({5, 2, 9, 1, 7});
-    std::cout << "  summary lo=" << lo << " hi=" << hi << " avg=" << avg << '\n';
+// Add `by` to every value in place (via `auto& [k, v]`); return the new total.
+int bump_scores(std::map<std::string, int>& m, int by) {
+    // TODO(you): mutate each value through a non-const structured binding.
+    (void)m;
+    (void)by;
+    return 0;
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 27: auto & structured bindings\n";
-    std::cout << "  - Iterate a map with const auto& [k, v] and mutate values via auto&.\n";
-    std::cout << "  - Return three stats as a tuple and unpack them at the call site.\n";
-    std::cout << "  - Use an if-init-statement to scope a find() iterator.\n";
+static void tests() {
+    auto [lo, hi, avg] = curriculum::summarize({5, 2, 9, 1, 7});
+    assert(lo == 1);
+    assert(hi == 9);
+    assert(avg > 4.79 && avg < 4.81);  // 24 / 5 == 4.8
 
-    // TODO: replace the copying loop below with `const auto& [name, score]`
-    // and confirm no per-element copy happens.
+    std::map<std::string, curriculum::Fill> book{
+        {"A", {"AAPL", 191.0, 100}}, {"M", {"MSFT", 430.0, 50}}};
+    assert(curriculum::lookup_symbol(book, "M") == "MSFT");
+    assert(curriculum::lookup_symbol(book, "A") == "AAPL");
+    assert(curriculum::lookup_symbol(book, "Z") == "");
+
     std::map<std::string, int> scores{{"alice", 91}, {"bob", 88}};
-    for (const auto& [name, score] : scores) {         // <-- already const-ref here
-        std::cout << "    " << name << '=' << score << '\n';
-    }
-
-    // TODO: use a switch init-statement to classify the count.
-    switch (int n = static_cast<int>(scores.size()); n) {
-        case 0:  std::cout << "    no scores\n"; break;
-        default: std::cout << "    have " << n << " scores\n"; break;
-    }
-
-    // Sanity check on auto deduction (should compile):
-    const int c = 7;
-    auto copy = c;                 // int, mutable
-    copy += 1;
-    static_assert(std::is_same_v<decltype(copy), int>);
-    std::cout << "    auto-copied and mutated: " << copy << '\n';
+    int total = curriculum::bump_scores(scores, 10);
+    assert(scores["alice"] == 101);
+    assert(scores["bob"] == 98);
+    assert(total == 199);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution_structured();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

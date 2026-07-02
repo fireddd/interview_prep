@@ -1,4 +1,5 @@
-#include <iostream>
+#include <cassert>
+#include <cstdio>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -11,9 +12,10 @@ Problem:
     You receive a stream of raw quote prices. Build a LAZY view pipeline that:
       - keeps only valid quotes (price > 0),
       - converts each price to basis points relative to a reference,
+        bps = (p - reference) / reference * 10000, truncated to long,
       - takes the first N results.
-    The pipeline must allocate NO intermediate container. Then use a projection
-    to find the best (lowest-price) order in a small book.
+    The pipeline must allocate NO intermediate container (materialize only at the
+    sink). Then use a projection to find the best (lowest-price) order in a book.
 
 Quiz:
 Q1: How many intermediate vectors does a filter|transform|take pipeline allocate?
@@ -26,7 +28,7 @@ Q3: What does the projection argument to ranges::min_element do?
 A3: it maps each element to a key (e.g. &Order::price) that the comparator uses,
     so you sort/search "by" a field without writing a custom comparator.
 
-Fill in the TODO blocks, then compare with solution_demo().
+Fill in the TODO blocks so tests() passes, then compare with the solution file.
 */
 
 
@@ -40,54 +42,45 @@ struct Order {
     double price;
 };
 
-// Reference solution: a lazy pipeline that materializes only at the sink.
+// A lazy pipeline that materializes only at the sink.
 std::vector<long> first_n_bps(const std::vector<double>& prices,
                               double reference, int n) {
-    auto pipeline = prices
-        | views::filter([](double p) { return p > 0.0; })            // valid only
-        | views::transform([reference](double p) {                    // to basis points
-              return static_cast<long>((p - reference) / reference * 10000.0);
-          })
-        | views::take(n);                                             // first n
-
-    std::vector<long> out;                        // the ONLY allocation, at the sink
-    for (long bps : pipeline) out.push_back(bps);
-    return out;
+    // TODO(you): build prices | filter(>0) | transform(to bps) | take(n),
+    // then copy the pipeline into a single output vector and return it.
+    (void)prices;
+    (void)reference;
+    (void)n;
+    return {};
 }
 
-// Reference solution: find the cheapest order using a projection.
+// Find the cheapest order using a projection (compare by .price).
 const Order& best_order(const std::vector<Order>& book) {
-    auto it = ranges::min_element(book, {}, &Order::price);  // compare by .price
-    return *it;
+    // TODO(you): use ranges::min_element with the &Order::price projection.
+    return book.front();   // wrong: ignores price
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 25: Ranges and Views\n";
-    std::cout << "  - Build a filter|transform|take pipeline with no temp vector.\n";
-    std::cout << "  - Use a projection to find the min-price order.\n";
-    std::cout << "  - Explain where evaluation actually happens (the sink loop).\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    std::cout << "Reference solution demo:\n";
     std::vector<double> prices{100.5, -1.0, 101.0, 0.0, 102.0, 103.0};
-    auto bps = curriculum::first_n_bps(prices, 100.0, 3);
-    std::cout << "  first 3 valid bps vs 100.0:";
-    for (long b : bps) std::cout << ' ' << b;
-    std::cout << '\n';
+    // valid: 100.5,101.0,102.0,103.0 -> bps 50,100,200,300 ; take 3
+    auto bps = first_n_bps(prices, 100.0, 3);
+    assert((bps == std::vector<long>{50, 100, 200}));
 
-    std::vector<curriculum::Order> book{
-        {"A", 101.5}, {"B", 100.0}, {"C", 102.3}};
-    const auto& best = curriculum::best_order(book);
-    std::cout << "  best order id=" << best.id << " price=" << best.price << '\n';
+    // Fewer than n valid results: take() just yields what exists.
+    std::vector<double> few{-5.0, 200.0, 0.0};
+    auto only_one = first_n_bps(few, 100.0, 3);
+    assert((only_one == std::vector<long>{10000}));  // (200-100)/100*10000
+
+    std::vector<Order> book{{"A", 101.5}, {"B", 100.0}, {"C", 102.3}};
+    assert(best_order(book).id == "B");
 }
 
 int main() {
-    todo_practice();
-    std::cout << '\n';
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

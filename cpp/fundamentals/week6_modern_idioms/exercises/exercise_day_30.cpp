@@ -1,4 +1,5 @@
-#include <iostream>
+#include <cassert>
+#include <cstdio>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -9,10 +10,18 @@
 Exercise - Day 30: std::optional, std::variant, std::any
 ========================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Implement the vocabulary-type helpers in `curriculum`.
+
+    1. to_int(s): parse a run of ASCII digits into an int; return std::nullopt on
+       an empty string or any non-digit character.
+    2. kind_of(t): given Token = variant<int,double,string>, use std::visit with a
+       full overload set (the `overloaded` helper is provided) to return the name
+       of the active alternative: "int", "double", or "string".
+    3. sum_parseable(inputs): sum only the strings that to_int() accepts; ignore
+       the rest.
+    4. holds_int(t, out): use std::get_if to peek at the int alternative WITHOUT
+       throwing. If present, write it to `out` and return true; else return false.
 
 Quiz:
 Q1: When would you return std::optional<T> instead of T with a sentinel?
@@ -21,26 +30,21 @@ A1: whenever "no value" is a valid result -- optional makes absence part of the
 
 Q2: How does std::visit choose which lambda runs?
 A2: it dispatches on the variant's currently active alternative; the visitor must
-    provide a callable for EVERY alternative.
+    provide a callable for EVERY alternative (else it fails to compile).
 
 Q3: What does get_if return on a type mismatch?
-A3: a null pointer (the non-throwing checked accessor), unlike std::get which throws.
-
+A3: a null pointer -- it is the non-throwing checked accessor, unlike std::get
+    which throws std::bad_variant_access.
 */
 
 
 namespace curriculum {
 
-// Reference solution helpers -------------------------------------------------
-
+// Parse s as a non-negative decimal integer, or nullopt on empty/non-digit.
 std::optional<int> to_int(std::string_view s) {
-    if (s.empty()) return std::nullopt;
-    int v = 0;
-    for (char c : s) {
-        if (c < '0' || c > '9') return std::nullopt;
-        v = v * 10 + (c - '0');
-    }
-    return v;
+    // TODO(you): reject empty; fold digits; reject any non-digit char.
+    (void)s;
+    return std::nullopt;
 }
 
 // A closed set of "token" alternatives to visit.
@@ -49,52 +53,55 @@ using Token = std::variant<int, double, std::string>;
 template <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
 template <class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
 
+// Return "int" / "double" / "string" for the active alternative.
 std::string kind_of(const Token& t) {
-    return std::visit(overloaded{
-        [](int)                { return std::string("int"); },
-        [](double)             { return std::string("double"); },
-        [](const std::string&) { return std::string("string"); },
-    }, t);
+    // TODO(you): return std::visit(overloaded{ ... }, t);
+    (void)t;
+    return {};
 }
 
-void solution_vocab() {
-    std::cout << "Solution: optional parse + variant visit\n";
-    std::cout << "  to_int(\"123\").value_or(-1)=" << to_int("123").value_or(-1) << '\n';
-    std::cout << "  to_int(\"1x\").value_or(-1)=" << to_int("1x").value_or(-1) << '\n';
-    std::vector<Token> toks{7, 3.5, std::string("hi")};
-    for (const auto& t : toks) std::cout << "  token kind=" << kind_of(t) << '\n';
+// Sum only the inputs that parse as integers.
+int sum_parseable(const std::vector<std::string>& inputs) {
+    // TODO(you): accumulate to_int(s) where it has a value.
+    (void)inputs;
+    return 0;
+}
+
+// Peek at the int alternative without throwing; write it to out if present.
+bool holds_int(const Token& t, int& out) {
+    // TODO(you): if (const int* p = std::get_if<int>(&t)) { out = *p; return true; }
+    (void)t;
+    (void)out;
+    return false;
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 30: optional / variant / any\n";
-    std::cout << "  - Parse a string into optional<int> and handle absence.\n";
-    std::cout << "  - Visit a variant with a full overload set.\n";
-    std::cout << "  - Use get_if to peek at a variant alternative safely.\n";
+static void tests() {
+    assert(curriculum::to_int("123") == 123);
+    assert(curriculum::to_int("0") == 0);
+    assert(!curriculum::to_int("1x").has_value());
+    assert(!curriculum::to_int("").has_value());
+    assert(curriculum::to_int("42").value_or(-1) == 42);
 
-    // TODO: sum only the successfully parsed integers.
-    std::vector<std::string> inputs{"10", "oops", "32", ""};
-    int total = 0;
-    for (const auto& s : inputs) {
-        if (auto v = curriculum::to_int(s); v.has_value()) total += *v;
-    }
-    std::cout << "    sum of parseable ints=" << total << '\n';
+    assert(curriculum::kind_of(curriculum::Token{7}) == "int");
+    assert(curriculum::kind_of(curriculum::Token{3.5}) == "double");
+    assert(curriculum::kind_of(curriculum::Token{std::string("hi")}) == "string");
 
-    // TODO: use get_if to extract the int alternative without throwing.
-    curriculum::Token t = 42;
-    if (const int* p = std::get_if<int>(&t)) {
-        std::cout << "    variant holds int=" << *p << '\n';
-    }
-    if (std::get_if<double>(&t) == nullptr) {
-        std::cout << "    variant does NOT hold double (get_if returned null)\n";
-    }
+    assert(curriculum::sum_parseable({"10", "oops", "32", ""}) == 42);
+    assert(curriculum::sum_parseable({"bad"}) == 0);
+
+    int out = -1;
+    assert(curriculum::holds_int(curriculum::Token{42}, out));
+    assert(out == 42);
+    out = -1;
+    assert(!curriculum::holds_int(curriculum::Token{3.5}, out));
+    assert(out == -1);  // unchanged on mismatch
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution_vocab();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

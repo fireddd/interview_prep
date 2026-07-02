@@ -6,13 +6,28 @@ Where `cpp/concurrency/` teaches concurrency, this module teaches the core
 language: how objects live and die, how ownership and moves work, how templates
 and the STL fit together, and where undefined behavior and performance bite.
 
-It is a beginner-to-expert path over **8 weeks / 40 lesson-days**, plus 8
-capstones. Layout is week-first; each week folder has `content/`, `exercises/`,
-`capstone/`, and `interview_questions.md`. Every `.cpp` file is a standalone
-program with its own `main()`.
+It takes you from **working C++ programmer to expert** over **8 weeks / 40
+lesson-days**, plus 8 capstones. It is *not* an introduction to programming: it
+assumes you can already read and write basic C++ (the LeetCode level — loops,
+`vector`/`unordered_map`, functions, classes) and teaches the language and
+runtime *underneath* that. If the build system, headers, references-vs-pointers,
+or "what is undefined behavior" feel shaky, start with
+[`week0_onramp/`](week0_onramp/) first.
+
+Layout is week-first; each week folder has `content/`, `exercises/`, `capstone/`,
+and `interview_questions.md`. Every `.cpp` file is a standalone program with its
+own `main()`.
+
+The **exercises are do-it-yourself**: each `exercises/exercise_day_NN.cpp` gives
+you a problem, a quiz, and stubbed functions with `// TODO(you)` markers plus an
+`assert`-based test harness that fails until your implementation is correct. The
+worked reference lives separately in `solutions/solution_day_NN.cpp` — open it
+only after you've tried. See [`../CONTENT_STANDARD.md`](../CONTENT_STANDARD.md)
+for the authoring bar every lesson meets.
 
 ## Weeks
 
+- `week0_onramp` (4 lessons) — **start here if you only know LeetCode C++**: how a C++ program builds, values/references/pointers, stack/heap/ownership, and undefined behavior + sanitizers
 - `week1_object_model` (Days 1-5) — value/reference semantics, object lifetime & storage duration, stack/heap/alignment, trivial/standard-layout/POD, const-correctness
 - `week2_raii_smart_pointers` (Days 6-10) — RAII/destructors, rule of 0/3/5, `unique_ptr`, `shared_ptr`/`weak_ptr`, `make_*` & pitfalls
 - `week3_move_semantics` (Days 11-15) — value categories, move ctor/assignment, copy elision/RVO, perfect forwarding, move-only & `noexcept`

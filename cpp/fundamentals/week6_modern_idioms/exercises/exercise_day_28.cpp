@@ -1,6 +1,7 @@
 #include <algorithm>
+#include <cassert>
+#include <cstdio>
 #include <functional>
-#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -9,84 +10,95 @@
 Exercise - Day 28: Lambdas and Closures
 =======================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Implement four closure-returning / closure-using helpers in `curriculum`.
+
+    1. make_sequence(start): return a callable that yields start, start+1, ...
+       Use an init-capture `[n = start]` plus `mutable` so each closure owns and
+       advances its OWN counter.
+    2. make_accumulator(): return a callable int(int) that keeps a running total
+       captured by value and returns the total so far after adding its argument.
+    3. read_via_moved_ptr(payload): build a unique_ptr<string>, MOVE it into a
+       closure with an init-capture, then invoke the closure and return the
+       string it reads through the owned pointer.
+    4. count_above(data, threshold): use std::count_if with a lambda that
+       captures `threshold` to count values strictly greater than it.
 
 Quiz:
 Q1: What is a closure, concretely?
 A1: an instance of the compiler-generated class for a lambda, whose data members
-    are the captured variables.
+    are the captured variables. The lambda expression is the "type"; the closure
+    is the object.
 
 Q2: When does a lambda need `mutable`?
-A2: when it must modify a by-value capture; operator() is const by default.
+A2: when it must modify a by-value capture; the generated operator() is const by
+    default, so writing to a captured-by-value member is otherwise ill-formed.
 
 Q3: Why is capturing by reference and returning the lambda dangerous?
-A3: the closure outlives the referent, so the captured reference dangles -> UB.
-
+A3: the closure can outlive the referent, so the captured reference dangles and
+    calling it is undefined behavior. Capture by value (or move) to make it own
+    its state.
 */
 
 
 namespace curriculum {
 
-// Reference solution helpers -------------------------------------------------
-
-// A stateful generator built with init-capture + mutable.
+// A stateful generator: yields start, start+1, start+2, ...
 std::function<int()> make_sequence(int start) {
-    return [n = start]() mutable { return n++; };  // owns its counter (by value)
+    // TODO(you): [n = start]() mutable { return n++; }
+    (void)start;
+    return [] { return 0; };
 }
 
-void solution_lambdas() {
-    std::cout << "Solution: captures, mutable, init-capture, generic lambda\n";
+// A running total: each call adds its argument to a by-value sum and returns it.
+std::function<int(int)> make_accumulator() {
+    // TODO(you): [sum = 0](int x) mutable { sum += x; return sum; }
+    return [](int) { return 0; };
+}
 
-    // mutable per-closure state:
-    auto seq = make_sequence(10);
-    std::cout << "  seq: " << seq() << ' ' << seq() << ' ' << seq() << '\n';
+// Move a unique_ptr into a closure, then read the payload through it.
+std::string read_via_moved_ptr(std::string payload) {
+    // TODO(you): auto p = make_unique<string>(payload);
+    //            auto reader = [q = std::move(p)] { return *q; };
+    //            return reader();
+    (void)payload;
+    return {};
+}
 
-    // init-capture moves a unique_ptr into the closure:
-    auto owner = std::make_unique<std::string>("payload");
-    auto reader = [p = std::move(owner)] { return *p; };
-    std::cout << "  moved-in closure: " << reader() << '\n';
-
-    // generic lambda as an inlined comparator:
-    std::vector<int> v{5, 1, 4, 2, 3};
-    std::sort(v.begin(), v.end(), [](auto a, auto b) { return a < b; });
-    std::cout << "  sorted front=" << v.front() << " back=" << v.back() << '\n';
+// Count values strictly greater than threshold using count_if + a capturing lambda.
+int count_above(const std::vector<int>& data, int threshold) {
+    // TODO(you): return count_if(..., [threshold](int x){ return x > threshold; });
+    (void)data;
+    (void)threshold;
+    return 0;
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 28: lambdas & closures\n";
-    std::cout << "  - Write a mutable counter lambda with an init-capture.\n";
-    std::cout << "  - Move a unique_ptr into a closure and read through it.\n";
-    std::cout << "  - Use count_if with a lambda predicate.\n";
+static void tests() {
+    auto seq = curriculum::make_sequence(10);
+    assert(seq() == 10);
+    assert(seq() == 11);
+    assert(seq() == 12);
+    // A second sequence has independent state.
+    auto seq2 = curriculum::make_sequence(0);
+    assert(seq2() == 0);
+    assert(seq() == 13);  // first sequence unaffected
 
-    // TODO: implement a running total as a mutable closure that adds each call's
-    // argument to an accumulated sum captured by value.
-    auto accumulate = [sum = 0](int x) mutable { sum += x; return sum; };
-    std::cout << "    running total: " << accumulate(3) << ' '
-              << accumulate(4) << ' ' << accumulate(5) << '\n';
+    auto acc = curriculum::make_accumulator();
+    assert(acc(3) == 3);
+    assert(acc(4) == 7);
+    assert(acc(5) == 12);
 
-    // TODO: count how many values are strictly greater than a captured threshold.
-    std::vector<int> data{1, 6, 3, 8, 2, 9};
-    int threshold = 5;
-    auto above = std::count_if(data.begin(), data.end(),
-                               [threshold](int x) { return x > threshold; });
-    std::cout << "    values > " << threshold << ": " << above << '\n';
+    assert(curriculum::read_via_moved_ptr("payload") == "payload");
 
-    // Demonstrate the SAFE (owning) escaping closure.
-    std::function<std::string()> greeter = [name = std::string("world")] {
-        return "hello, " + name;
-    };
-    std::cout << "    " << greeter() << '\n';
+    assert(curriculum::count_above({1, 6, 3, 8, 2, 9}, 5) == 3);  // 6, 8, 9
+    assert(curriculum::count_above({1, 2, 3}, 5) == 0);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution_lambdas();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

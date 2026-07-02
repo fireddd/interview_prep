@@ -1,6 +1,6 @@
-#include <iostream>
-#include <string>
-#include <utility>
+#include <cassert>
+#include <cstddef>
+#include <cstdio>
 #include <vector>
 
 /*
@@ -13,13 +13,14 @@ Problem:
     objects and writable access on mutable ones. Add a logical-const cache for a
     derived value (the total resting quantity) using a mutable member.
 
-    1. Provide a const/non-const overload pair for best_bid() so:
-         - on a mutable book you can modify the returned level
-         - on a const book you get a read-only reference
+    1. best_bid() (given) is a const/non-const overload pair.
     2. Implement total_qty() const that lazily computes and CACHES its result in
-       a mutable member (logical const), invalidated by any mutation.
-    3. Show a const& parameter giving a zero-copy read-only view, and contrast a
-       reference (mandatory) with a pointer (optional/nullable).
+       the mutable member cached_total_ (logical const), invalidated by any
+       mutation via dirty_.
+    3. Implement sum_view() (zero-copy const& read) and apply() (reference =
+       mandatory, pointer = optional/nullable).
+
+    Fill in every TODO(you) below until tests() passes.
 
 Quiz:
 Q1: How does the compiler pick between the const and non-const overload?
@@ -45,13 +46,12 @@ public:
     int& best_bid() { dirty_ = true; return top(); }        // writable
     const int& best_bid() const { return top_const(); }     // read-only
 
-    // Logical const: caches the sum; mutation sets dirty_ to invalidate it.
+    // Logical const: cache the sum in cached_total_; a mutation sets dirty_ to
+    // invalidate it. Recompute only when dirty_.
     long long total_qty() const {
-        if (dirty_) {
-            cached_total_ = 0;
-            for (int p : bids_) cached_total_ += p;
-            dirty_ = false;
-        }
+        // TODO(you): if dirty_, recompute the sum of bids_ into cached_total_
+        // and clear dirty_; then return cached_total_.
+        cached_total_ = 0;   // placeholder: always 0 (wrong)
         return cached_total_;
     }
 
@@ -68,57 +68,65 @@ private:
 
 // Zero-copy read-only view via const&.
 long long sum_view(const std::vector<int>& v) {
-    long long s = 0;
-    for (int x : v) s += x;
-    return s;
+    (void)v;
+    // TODO(you): return the sum of all elements (no copy of v).
+    return 0;
 }
 
 // Reference = mandatory; pointer = optional/nullable.
 void apply(int& required_out, const int* optional_bonus) {
-    required_out += 1;
-    if (optional_bonus) required_out += *optional_bonus;
-}
-
-void solution() {
-    std::cout << "Solution: const-correct OrderBook + logical const cache\n";
-    OrderBook book;
-    book.add_bid(101);
-    book.add_bid(102);
-    book.add_bid(103);
-
-    book.best_bid() = 110;                 // non-const overload -> writable
-    std::cout << "  after write, best_bid=" << book.best_bid() << '\n';
-
-    const OrderBook& view = book;          // const view
-    std::cout << "  const view best_bid=" << view.best_bid()
-              << " depth=" << view.depth() << '\n';
-
-    std::cout << "  total_qty (computes+caches)=" << view.total_qty() << '\n';
-    std::cout << "  total_qty (served from cache)=" << view.total_qty() << '\n';
-
-    std::vector<int> data{5, 6, 7};
-    std::cout << "  const& zero-copy sum_view=" << sum_view(data) << '\n';
-
-    int cfg = 10;
-    apply(cfg, nullptr);                   // optional absent
-    int bonus = 5;
-    apply(cfg, &bonus);                    // optional present
-    std::cout << "  reference-required/pointer-optional result=" << cfg << '\n';
+    (void)required_out;
+    (void)optional_bonus;
+    // TODO(you): always add 1 to required_out; if optional_bonus is non-null,
+    // also add *optional_bonus.
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 5: Const Correctness / References / Pointers\n";
-    std::cout << "  - Add best_ask() with the same const/non-const overload pair.\n";
-    std::cout << "  - Prove const_cast-ing away const on a truly-const object is UB.\n";
-    std::cout << "  - Replace the pointer parameter with std::optional<int>.\n";
+static void tests() {
+    using curriculum::OrderBook;
+
+    OrderBook book;
+    book.add_bid(101);
+    book.add_bid(102);
+    book.add_bid(103);
+    assert(book.depth() == 3);
+
+    // non-const overload is writable
+    book.best_bid() = 110;
+    assert(book.best_bid() == 110);
+
+    // const overload yields a read-only view with the same value
+    const OrderBook& view = book;
+    assert(view.best_bid() == 110);
+    assert(view.depth() == 3);
+
+    // total_qty computes then serves from cache; both calls agree
+    long long t1 = view.total_qty();  // 101 + 102 + 110
+    long long t2 = view.total_qty();
+    assert(t1 == 313);
+    assert(t2 == 313);
+
+    // a mutation must invalidate the cache
+    book.add_bid(7);
+    assert(view.total_qty() == 320);
+
+    // zero-copy const& view
+    std::vector<int> data{5, 6, 7};
+    assert(curriculum::sum_view(data) == 18);
+
+    // reference mandatory, pointer optional
+    int cfg = 10;
+    curriculum::apply(cfg, nullptr);
+    assert(cfg == 11);
+    int bonus = 5;
+    curriculum::apply(cfg, &bonus);
+    assert(cfg == 17);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

@@ -1,9 +1,11 @@
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
+#include <cstdio>
 #include <memory_resource>
-#include <string>
+#include <new>
+#include <stdexcept>
 #include <vector>
 
 /*
@@ -14,11 +16,12 @@ Problem:
     Implement a fixed-size, single-type pool allocator suitable for an STL
     container, backed by a caller-provided byte buffer. It must:
       - satisfy the minimal Allocator requirements (value_type, allocate,
-        deallocate, rebind copy, operator==),
-      - hand out chunks from the buffer (bump-pointer), throwing bad_alloc when
-        exhausted,
+        deallocate, rebind copy ctor, operator==),
+      - hand out chunks from the buffer (bump-pointer, honoring alignof(T)),
+        throwing std::bad_alloc when exhausted,
       - be usable as std::vector<int, PoolAllocator<int>>.
-    Then reproduce the same effect with std::pmr::monotonic_buffer_resource.
+    The pmr counterpart (std::pmr::monotonic_buffer_resource) is shown in tests()
+    as the standard-library equivalent of the same arena idea.
 
 Quiz:
 Q1: Why can malloc be unacceptable on an HFT hot path?
@@ -33,7 +36,7 @@ Q3: Why must an allocator provide a templated (rebind) converting constructor?
 A3: node-based containers allocate internal node types, not T, so they rebind the
     allocator to Allocator<Node>; the converting ctor lets them share state.
 
-Fill in the TODO blocks, then compare with solution_demo().
+Fill in the TODO blocks so tests() passes, then compare with the solution file.
 */
 
 
@@ -46,7 +49,7 @@ struct PoolState {
     std::size_t used = 0;
 };
 
-// Reference solution: a bump-pointer pool allocator meeting Allocator reqs.
+// A bump-pointer pool allocator meeting the minimal Allocator requirements.
 template <typename T>
 class PoolAllocator {
 public:
@@ -57,16 +60,13 @@ public:
     PoolAllocator(const PoolAllocator<U>& o) noexcept : state_(o.state_) {}  // rebind
 
     T* allocate(std::size_t n) {
-        std::size_t bytes = n * sizeof(T);
-        std::size_t base = reinterpret_cast<std::uintptr_t>(state_->buf + state_->used);
-        std::size_t aligned = (base + alignof(T) - 1) & ~(alignof(T) - 1);
-        std::size_t pad = aligned - base;
-        if (state_->used + pad + bytes > state_->cap) throw std::bad_alloc{};
-        state_->used += pad;
-        T* p = reinterpret_cast<T*>(state_->buf + state_->used);
-        state_->used += bytes;
-        return p;
+        // TODO(you): align state_->used up to alignof(T), check that
+        // pad + n*sizeof(T) fits in the remaining pool (throw std::bad_alloc if
+        // not), advance state_->used, and return the freshly-bumped pointer.
+        (void)n;
+        throw std::logic_error("not implemented");
     }
+
     void deallocate(T*, std::size_t) noexcept { /* bulk-freed via the pool */ }
 
     template <typename U>
@@ -78,37 +78,43 @@ public:
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 26: Allocators\n";
-    std::cout << "  - Implement PoolAllocator (bump-pointer, throws on exhaustion).\n";
-    std::cout << "  - Back a std::vector<int> with it and fill without malloc.\n";
-    std::cout << "  - Reproduce with std::pmr::monotonic_buffer_resource.\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    std::cout << "Reference solution demo:\n";
-    std::array<std::byte, 4096> buffer;
-    curriculum::PoolState state{buffer.data(), buffer.size()};
-    std::vector<int, curriculum::PoolAllocator<int>> v{
-        curriculum::PoolAllocator<int>{&state}};
+    // Fill a vector entirely out of a stack buffer (no heap allocation).
+    std::array<std::byte, 4096> buffer{};
+    PoolState state{buffer.data(), buffer.size()};
+    std::vector<int, PoolAllocator<int>> v{PoolAllocator<int>{&state}};
     v.reserve(300);
     for (int i = 0; i < 300; ++i) v.push_back(i);
-    std::cout << "  custom pool: size=" << v.size()
-              << " back=" << v.back()
-              << " pool bytes used=" << state.used << '\n';
+    assert(v.size() == 300);
+    assert(v.back() == 299);
+    assert(v.front() == 0);
+    assert(state.used >= 300 * sizeof(int));   // storage came from the pool
 
-    // Same idea with the standard pmr arena.
-    std::array<std::byte, 4096> pmr_buf;
+    // Exhausting the pool must throw std::bad_alloc.
+    std::array<std::byte, 16> tiny{};
+    PoolState small{tiny.data(), tiny.size()};
+    PoolAllocator<int> a{&small};
+    bool threw = false;
+    try {
+        a.allocate(1000);                      // far more than 16 bytes
+    } catch (const std::bad_alloc&) {
+        threw = true;
+    }
+    assert(threw);
+
+    // Standard-library equivalent: a monotonic arena over a stack buffer.
+    std::array<std::byte, 4096> pmr_buf{};
     std::pmr::monotonic_buffer_resource arena{pmr_buf.data(), pmr_buf.size()};
     std::pmr::vector<int> pv{&arena};
     for (int i = 0; i < 300; ++i) pv.push_back(i * 2);
-    std::cout << "  pmr arena: size=" << pv.size()
-              << " back=" << pv.back() << '\n';
+    assert(pv.size() == 300);
+    assert(pv.back() == 598);
 }
 
 int main() {
-    todo_practice();
-    std::cout << '\n';
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

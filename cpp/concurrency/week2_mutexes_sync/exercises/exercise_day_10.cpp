@@ -1,297 +1,153 @@
-#include <algorithm>
+// Exercise -- Day 10: Readers-Writers Lock (std::shared_mutex)
+// ============================================================
+// Fill in the TODO(you) bodies in class Registry so tests() passes. Do not edit
+// tests() or main(). With the stubs as shipped, tests() FAILS at an assertion --
+// that is expected. Make it print "All tests passed."
+//
+//   clang++ -std=c++20 -Wall -Wextra -O2 exercise_day_10.cpp -o ex10 -pthread
+//   ./ex10        # fails on an assert until you implement the stubs
+//
+// Reference answer: solutions/solution_day_10.cpp (open it only after trying).
+//
+// TASK
+//   Implement a thread-safe key/value Registry backed by std::map<int,int>.
+//   The map is shared mutable state, so EVERY access must be synchronized:
+//     - reads  (get, sum, size)  take a std::shared_lock  (many at once)
+//     - writes (put)             take a std::unique_lock  (exclusive)
+//   Both lock a single std::shared_mutex. Prefer RAII lock guards.
+//
+// QUIZ (answer before you code)
+//   Q1: Which lock type does a reader take, which does a writer take, and what
+//       is the invariant between them?
+//   A1: Reader = std::shared_lock (shared ownership, many concurrent). Writer =
+//       std::unique_lock (exclusive). Invariant: while any unique_lock is held,
+//       zero shared_locks are held, and vice versa.
+//
+//   Q2: You only read one int in get(). Is std::shared_mutex always faster than
+//       a plain std::mutex here?
+//   A2: No. A shared_lock still does atomic reader-count bookkeeping. For a tiny
+//       critical section it can cost MORE than a plain mutex; the win needs
+//       frequent, genuinely concurrent, non-trivial reads.
+//
+//   Q3: You store bid and ask as two independent atomics instead of locking.
+//       What can a reader observe, and why does a single lock fix it?
+//   A3: A torn snapshot -- the new bid with the old ask (ask <= bid). Per-field
+//       atomicity is not snapshot atomicity; one lock makes the two updates a
+//       single atomic step to any reader.
+//
+//   Q4: For a market-data snapshot read by many threads and written by one, is
+//       reader-preference or writer-preference better, and why?
+//   A4: Writer-preference: it blocks new readers once a writer is queued, so the
+//       published snapshot stays fresh instead of starving the writer.
+
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
+#include <cassert>
+#include <cstddef>
+#include <cstdio>
 #include <map>
 #include <mutex>
-#include <numeric>
 #include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
 #include <shared_mutex>
-#include <sstream>
-#include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
-
-using namespace std::chrono_literals;
-
-/*
-Exercise - Day 10: Readers-Writers Problem
-==========================================
-
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
-
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
-
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
-
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
-
-*/
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+class Registry {
+public:
+    // WRITER: exclusive. Insert or update m_[key] = value.
+    void put(int key, int value) {
+        // TODO(you): take a std::unique_lock<std::shared_mutex> on mu_, then
+        //            m_[key] = value;  (Stub does nothing -> tests fail.)
+        (void)key;
+        (void)value;
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    // READER: shared. Return the value for key, or std::nullopt if absent.
+    std::optional<int> get(int key) const {
+        // TODO(you): take a std::shared_lock<std::shared_mutex> on mu_, look up
+        //            key in m_, return its value or std::nullopt.
+        (void)key;
+        return std::nullopt;                 // wrong sentinel until implemented
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    // READER: shared. Return the sum of all stored values.
+    long sum() const {
+        // TODO(you): shared_lock, then sum every value in m_.
+        return -1;                           // wrong sentinel until implemented
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+    // READER: shared. Return the number of stored keys.
+    std::size_t size() const {
+        // TODO(you): shared_lock, then return m_.size().
+        return 0;                            // wrong sentinel until implemented
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+private:
+    mutable std::shared_mutex mu_;
+    std::map<int, int> m_;
+};
 
 }  // namespace curriculum
 
+static void tests() {
+    using curriculum::Registry;
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 10: Readers-Writers Problem\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+    // --- Single-threaded correctness ---
+    Registry r;
+    r.put(1, 10);
+    r.put(2, 20);
+    assert(r.get(1) == std::optional<int>(10));
+    assert(r.get(2) == std::optional<int>(20));
+    assert(r.get(3) == std::nullopt);       // absent key -> nullopt
+    assert(r.size() == 2);
+    assert(r.sum() == 30);
+    r.put(1, 15);                            // update, not insert
+    assert(r.get(1) == std::optional<int>(15));
+    assert(r.size() == 2);
+    assert(r.sum() == 35);
 
-void solution_demo() {
-    curriculum::print_topics({
-        "std::shared_mutex",
-        "std::shared_lock",
-        "exclusive writers",
-        "reader preference vs writer preference",
-        "starvation risk"
-    });
-    curriculum::demo_shared_mutex();
+    // --- Concurrent writers (distinct key ranges) + concurrent readers ---
+    // Writers share one Registry, so map mutations MUST be under unique_lock or
+    // the std::map corrupts. Readers hammer the shared path concurrently.
+    Registry big;
+    constexpr int W = 4;      // writers
+    constexpr int K = 500;    // keys per writer
+    std::atomic<bool> stop{false};
+
+    std::vector<std::thread> writers;
+    for (int w = 0; w < W; ++w) {
+        writers.emplace_back([&big, w] {
+            for (int i = 0; i < K; ++i) {
+                int key = w * K + i;
+                big.put(key, key + 1);        // value = key + 1
+            }
+        });
+    }
+    std::vector<std::thread> readers;
+    for (int rr = 0; rr < 4; ++rr) {
+        readers.emplace_back([&big, &stop] {
+            while (!stop.load()) {
+                (void)big.sum();
+                (void)big.get(0);
+                (void)big.size();
+            }
+        });
+    }
+    for (auto& t : writers) t.join();
+    stop.store(true);
+    for (auto& t : readers) t.join();
+
+    // Every key 0..W*K-1 present once, value = key+1.
+    const std::size_t expected_size = static_cast<std::size_t>(W) * K;
+    const long n = static_cast<long>(W) * K;
+    const long expected_sum = n * (n + 1) / 2;   // sum of (key+1) for key in [0,n)
+    assert(big.size() == expected_size);
+    assert(big.sum() == expected_sum);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

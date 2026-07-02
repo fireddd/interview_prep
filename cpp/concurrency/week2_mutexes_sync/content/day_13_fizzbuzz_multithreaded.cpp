@@ -1,286 +1,229 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
+#include <cassert>
 #include <condition_variable>
-#include <deque>
-#include <future>
+#include <functional>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 13: FizzBuzz Multithreaded
-==============================
+Day 13: Fizz Buzz Multithreaded  (LeetCode 1195)
+================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+The problem, from LeetCode 1195 ("Fizz Buzz Multithreaded"): you are given an
+integer n and FOUR threads sharing one object. They must cooperatively print the
+FizzBuzz sequence for 1..n, but each thread owns exactly one job:
 
-Topics Covered:
-    1. multi-condition coordination
-    2. turn-taking
-    3. notify_all
-    4. guarded state machines
+    - the "fizzbuzz" thread prints "fizzbuzz" for numbers divisible by 15,
+    - the "fizz" thread prints "fizz"     for numbers divisible by 3 (not 5),
+    - the "buzz" thread prints "buzz"     for numbers divisible by 5 (not 3),
+    - the "number" thread prints the integer itself for all other numbers.
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+For n = 15 the required output is:
+    1 2 fizz 4 buzz fizz 7 8 fizz buzz 11 fizz 13 14 fizzbuzz
+
+All four threads run at once, so at any moment three of them must be ASLEEP while
+the one that owns the current number does its single print and steps the counter.
+This turn-taking coordination is the exact thing SIG and Jane Street ask you to
+build by hand.
+
+The mental model is a single shared counter `current_` (the number about to be
+printed) guarded by a mutex, plus a condition variable that every thread sleeps
+on. Each thread's wait predicate is "either we are done, OR it is my turn for
+current_". Exactly one thread's predicate is true for any given value of
+current_, so exactly one wakes, prints, increments current_, and re-notifies.
+The others check their predicate, find it false, and go back to sleep.
+
+Why notify_all and not notify_one? -- the question Jane Street drills:
+notify_one wakes ONE waiter chosen by the implementation, and it may not be the
+one whose predicate is now true. Concretely, suppose current_ = 3 (a "fizz"
+turn). The number thread just printed "2", set current_ = 3, and called
+notify_one. Three threads are asleep: fizz, buzz, fizzbuzz. The runtime happens
+to wake the BUZZ thread. buzz re-checks its predicate (3 % 5 != 0) -> false, so
+it returns to wait() WITHOUT notifying anyone. Now all four threads are asleep
+with no pending notification: the whole program is deadlocked, permanently, even
+though fizz was ready to run. notify_all wakes every waiter, so the one true
+predicate (fizz) always gets its chance; the spurious wakers just re-sleep. With
+a single shared condition and heterogeneous predicates, notify_all is the correct
+choice; notify_one is only safe when every waiter is interchangeable.
+
+What you will be able to do after this lesson:
+    - Coordinate N threads around one shared counter with a cv state machine.
+    - Write per-thread wait predicates that isolate exactly one runnable thread.
+    - Explain precisely why notify_one deadlocks here and notify_all does not.
+    - Signal termination to all worker threads cleanly (current_ > n).
+
+Interview checkpoints:
+    - "Implement multithreaded FizzBuzz with four coordinating threads. How does
+       a guarded state variable + notify_all let exactly one proceed?" (SIG)
+    - "Why notify_all instead of notify_one? Show the stalling interleaving."
+       (Jane Street)
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
+// Records the produced tokens in order, guarded so there is no data race on the
+// vector (the ORDER is what the coordination guarantees).
+struct TokenLog {
     std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    std::vector<std::string> tokens;
+    void push(const std::string& t) {
+        std::lock_guard<std::mutex> lock(mu);
+        tokens.push_back(t);
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
+};
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+class FizzBuzz {
+public:
+    explicit FizzBuzz(int n) : n_(n) {}
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
+    // printFizz/printBuzz/printFizzBuzz take no argument; printNumber takes the
+    // integer -- matching the LeetCode 1195 callback signatures.
+    void fizz(const std::function<void()>& printFizz) {
         while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this] { return done_() || isFizz_(current_); });
+            if (done_()) return;
+            printFizz();
+            advance_();
         }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
+    }
+    void buzz(const std::function<void()>& printBuzz) {
+        while (true) {
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this] { return done_() || isBuzz_(current_); });
+            if (done_()) return;
+            printBuzz();
+            advance_();
         }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    void fizzbuzz(const std::function<void()>& printFizzBuzz) {
+        while (true) {
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this] { return done_() || isFizzBuzz_(current_); });
+            if (done_()) return;
+            printFizzBuzz();
+            advance_();
+        }
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
+    void number(const std::function<void(int)>& printNumber) {
+        while (true) {
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this] { return done_() || isNumber_(current_); });
+            if (done_()) return;
+            printNumber(current_);
+            advance_();
+        }
+    }
+
+private:
+    // All of these read current_/n_ under the held lock.
+    bool done_() const { return current_ > n_; }
+    static bool isFizzBuzz_(int v) { return v % 15 == 0; }
+    static bool isFizz_(int v)     { return v % 3 == 0 && v % 5 != 0; }
+    static bool isBuzz_(int v)     { return v % 5 == 0 && v % 3 != 0; }
+    static bool isNumber_(int v)   { return v % 3 != 0 && v % 5 != 0; }
+
+    void advance_() {
+        ++current_;
+        cv_.notify_all();  // wake ALL waiters; only the next owner will proceed
+    }
+
+    const int n_;
+    int current_ = 1;          // shared datum: the number about to be printed
+    std::mutex mu_;            // protects current_
+    std::condition_variable cv_;
+};
+
+// Single-threaded reference so we can assert the concurrent run matches exactly.
+std::vector<std::string> reference_sequence(int n) {
+    std::vector<std::string> out;
+    for (int i = 1; i <= n; ++i) {
+        if (i % 15 == 0)      out.push_back("fizzbuzz");
+        else if (i % 3 == 0)  out.push_back("fizz");
+        else if (i % 5 == 0)  out.push_back("buzz");
+        else                  out.push_back(std::to_string(i));
+    }
+    return out;
 }
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
+std::vector<std::string> run_concurrent(int n) {
+    FizzBuzz fb(n);
+    TokenLog log;
+    std::thread tf([&] { fb.fizz([&]      { log.push("fizz"); }); });
+    std::thread tb([&] { fb.buzz([&]      { log.push("buzz"); }); });
+    std::thread tfb([&]{ fb.fizzbuzz([&]  { log.push("fizzbuzz"); }); });
+    std::thread tn([&] { fb.number([&](int v){ log.push(std::to_string(v)); }); });
+    tf.join(); tb.join(); tfb.join(); tn.join();
+    return log.tokens;
 }
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+void demo_correct_sequence() {
+    std::cout << "Demo 1: four threads coordinate to print FizzBuzz 1..15\n";
+    const int n = 15;
+    auto expected = reference_sequence(n);
+    auto got = run_concurrent(n);
+    bool ok = (got == expected);
+    std::cout << "  produced: ";
+    for (const auto& t : got) std::cout << t << ' ';
+    std::cout << "\n  matches single-threaded reference -> " << (ok ? "OK\n" : "MISMATCH\n");
+    assert(ok);
+}
+
+void demo_stress_determinism() {
+    std::cout << "Demo 2: run n=100 many times; output must be IDENTICAL each run\n";
+    constexpr int kTrials = 200;
+    const int n = 100;
+    auto expected = reference_sequence(n);
+    for (int t = 0; t < kTrials; ++t) {
+        if (run_concurrent(n) != expected) {
+            std::cout << "  FAIL: nondeterministic output on trial " << t << "\n";
+            return;
+        }
+    }
+    std::cout << "  " << kTrials << "/" << kTrials
+              << " runs produced the exact same " << expected.size()
+              << "-token sequence -> OK\n";
+}
+
+void demo_why_notify_all() {
+    std::cout << "Demo 3: why notify_all, not notify_one\n";
+    std::cout <<
+        "  State: current_ = 3 (a 'fizz' turn). Asleep: fizz, buzz, fizzbuzz.\n"
+        "  The number thread printed '2', set current_=3, called notify_one.\n"
+        "  Runtime wakes BUZZ. buzz checks 3%5!=0 -> predicate false -> re-waits\n"
+        "  WITHOUT notifying anyone. Now all four threads sleep with no pending\n"
+        "  wakeup: permanent deadlock, even though fizz was ready.\n"
+        "  notify_all wakes fizz, buzz AND fizzbuzz; only fizz's predicate is\n"
+        "  true, so fizz runs and the spurious wakers just re-sleep. Rule: with a\n"
+        "  single cv and DIFFERENT per-thread predicates, use notify_all.\n";
 }
 
 }  // namespace curriculum
 
-
 int main() {
-    std::cout << "Day 13: FizzBuzz Multithreaded\n";
+    std::cout << "Day 13: Fizz Buzz Multithreaded (LeetCode 1195)\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "multi-condition coordination",
-        "turn-taking",
-        "notify_all",
-        "guarded state machines"
-    });
-    curriculum::demo_condition();
+
+    curriculum::demo_correct_sequence();
+    std::cout << '\n';
+    curriculum::demo_stress_determinism();
+    std::cout << '\n';
+    curriculum::demo_why_notify_all();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. Turn-taking = one guarded shared counter (current_) + a cv every\n"
+        "     thread sleeps on. The mutex protects current_.\n"
+        "  2. Each thread's wait predicate isolates exactly one runnable thread\n"
+        "     per value of current_, so exactly one wakes and prints.\n"
+        "  3. Wait on a PREDICATE (cv.wait(lock, pred)) to absorb spurious\n"
+        "     wakeups and re-check after every notify.\n"
+        "  4. Use notify_all: with heterogeneous predicates, notify_one can wake\n"
+        "     the wrong waiter, which re-sleeps and deadlocks the whole system.\n"
+        "  5. Terminate by letting current_ exceed n; every predicate then admits\n"
+        "     a 'done' branch so all four threads exit and can be joined.\n";
     return 0;
 }

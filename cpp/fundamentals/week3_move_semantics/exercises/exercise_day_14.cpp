@@ -1,107 +1,87 @@
-#include <iostream>
+#include <cassert>
+#include <cstdio>
 #include <memory>
 #include <string>
-#include <type_traits>
 #include <utility>
-#include <vector>
 
 /*
 Exercise - Day 14: Perfect Forwarding
 =====================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Task:
+    Implement relay() and factory() so both preserve the caller's value category.
+      * relay(x): forward x to consume() so an lvalue stays an lvalue and an
+        rvalue stays an rvalue (hint: std::forward<T>).
+      * factory<T>(args...): forward the whole pack into make_unique so each
+        argument keeps its category.
+    consume()'s overloads and Record report which category actually arrived, so
+    the copy/lvalue-losing stubs below will abort until you forward correctly.
 
 Quiz:
 Q1: When is `T&&` a forwarding reference rather than an rvalue reference?
 A1: only when T is a deduced template parameter of that same function; a concrete
-    type like Widget&& is a plain rvalue reference
+    type like Widget&& is a plain rvalue reference.
 
 Q2: What does T deduce to for an lvalue argument vs an rvalue argument?
-A2: lvalue -> T = U& (then U& && collapses to U&); rvalue -> T = U (parameter U&&)
+A2: lvalue -> T = U& (then U& && collapses to U&); rvalue -> T = U (parameter U&&).
 
 Q3: Why use std::forward<T> instead of std::move inside a generic wrapper?
 A3: std::forward casts to rvalue only when T is a non-reference (rvalue caller),
     preserving the category; std::move always casts to rvalue and would wrongly
-    move lvalue arguments the caller still owns
+    move lvalue arguments the caller still owns.
 */
 
 
-namespace curriculum {
+namespace practice {
 
 std::string consume(int&)       { return "lvalue"; }
 std::string consume(const int&) { return "const lvalue"; }
 std::string consume(int&&)      { return "rvalue"; }
 
-template <class T>
-std::string wrap_forward(T&& x) { return consume(std::forward<T>(x)); }
-
-void solution_demo() {
-    std::cout << "Reference solution: forwarding preserves value category\n";
-    int lv = 1;
-    const int cv = 2;
-    std::cout << "  lvalue -> " << wrap_forward(lv) << '\n';
-    std::cout << "  const  -> " << wrap_forward(cv) << '\n';
-    std::cout << "  rvalue -> " << wrap_forward(42) << '\n';
-}
-
-}  // namespace curriculum
-
-
-// TODO: implement my_forward-based wrapper. Complete relay() so it forwards its
-// argument to consume() while preserving the caller's value category. Do NOT
-// use std::move here.
-namespace practice {
-
-using curriculum::consume;
-
+// TODO(you): forward x preserving its value category (hint: std::forward<T>).
+// This stub passes x by name, so everything looks like an lvalue -- wrong.
 template <class T>
 std::string relay(T&& x) {
-    // TODO: forward x preserving its category (hint: std::forward<T>).
-    return consume(std::forward<T>(x));
+    return consume(x);
 }
 
-// A record type to prove a factory forwards into the right constructor.
+// A record type that reports which constructor a factory forwarded into.
 struct Record {
     std::string how;
     Record(const std::string&) : how("copied") {}
     Record(std::string&&)      : how("moved") {}
 };
 
+// TODO(you): forward the pack into make_unique preserving each category.
+// This stub drops std::forward, so rvalue args arrive as lvalues -- wrong.
 template <class T, class... Args>
 std::unique_ptr<T> factory(Args&&... args) {
-    // TODO: forward the pack into make_unique preserving each category.
-    return std::make_unique<T>(std::forward<Args>(args)...);
+    return std::make_unique<T>(args...);
 }
 
 }  // namespace practice
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 14: Perfect Forwarding\n";
+static void tests() {
+    // relay must preserve each caller value category.
     int lv = 5;
-    if (practice::relay(lv) != "lvalue")
-        std::cout << "  [ ] relay mis-forwarded an lvalue\n";
-    if (practice::relay(9) != "rvalue")
-        std::cout << "  [ ] relay mis-forwarded an rvalue\n";
+    const int cv = 7;
+    assert(practice::relay(lv) == "lvalue");
+    assert(practice::relay(cv) == "const lvalue");
+    assert(practice::relay(9) == "rvalue");
+    assert(practice::relay(std::move(lv)) == "rvalue");
 
+    // factory must forward, so an lvalue copies and an rvalue moves.
     std::string name = "x";
-    auto a = practice::factory<practice::Record>(name);              // copy
-    auto b = practice::factory<practice::Record>(std::string("y"));  // move
-    if (a->how != "copied")
-        std::cout << "  [ ] factory should copy an lvalue argument\n";
-    if (b->how != "moved")
-        std::cout << "  [ ] factory should move an rvalue argument\n";
-
-    std::cout << "  - Replace std::forward with std::move and observe the lvalue break.\n";
+    auto a = practice::factory<practice::Record>(name);              // lvalue -> copy
+    auto b = practice::factory<practice::Record>(std::string("y"));  // rvalue -> move
+    assert(a->how == "copied");
+    assert(b->how == "moved");   // fails if factory forgot std::forward
 }
 
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

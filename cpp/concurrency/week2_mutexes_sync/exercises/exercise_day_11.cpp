@@ -1,296 +1,130 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
+// Exercise -- Day 11: Dining Philosophers, Deadlock-Free
+// ======================================================
+// Fill in the two TODO(you) functions so tests() passes. Do not edit tests() or
+// main(). With the stubs as shipped, tests() FAILS at an assertion -- expected.
+// Make it print "All tests passed."
+//
+//   clang++ -std=c++20 -Wall -Wextra -O2 exercise_day_11.cpp -o ex11 -pthread
+//   ./ex11        # fails on an assert until you implement the stubs
+//
+// WARNING: a WRONG implementation can HANG (that is a deadlock -- exactly the bug
+// this lesson is about). If ./ex11 never returns, you introduced a circular
+// wait. The correct implementations below never hang.
+//
+// Reference answer: solutions/solution_day_11.cpp (open it only after trying).
+//
+// TASK 1 -- dine_once():
+//   Each philosopher p uses forks[p] (left) and forks[(p+1)%N] (right). A fork is
+//   a std::mutex shared by two neighbors. Acquire BOTH forks with no deadlock,
+//   then increment uses[left] and uses[right] WHILE both forks are held. The
+//   count uses[f] is only safe when you hold forks[f], so correct locking is
+//   what keeps the totals exact. Deadlock-free options:
+//     - lock the LOWER index first (resource ordering), or
+//     - std::scoped_lock(forks[left], forks[right])  (locks both atomically).
+//
+// TASK 2 -- guarded_bump():
+//   Acquire mutexes a and b, then ++counter. The two test threads pass a and b
+//   in OPPOSITE orders, so naive "lock a then b" DEADLOCKS. Fix it (scoped_lock,
+//   or always lock the same one first).
+//
+// QUIZ (answer before you code)
+//   Q1: Name the four Coffman conditions. Which does resource ordering break?
+//   A1: Mutual exclusion, hold-and-wait, no preemption, circular wait. Ordering
+//       (lock the lower index first) breaks CIRCULAR WAIT.
+//
+//   Q2: How does std::scoped_lock(m1, m2) avoid deadlock even if another thread
+//       does std::scoped_lock(m2, m1)?
+//   A2: It locks all mutexes as one all-or-nothing step (the std::lock algorithm:
+//       lock/try_lock/back-off), so it never holds one while blocked on another
+//       -- hold-and-wait never arises, order is irrelevant.
+//
+//   Q3: try_lock + backoff never deadlocks. What failure can it still hit?
+//   A3: Livelock -- all threads grab-and-release in lockstep, forever busy but
+//       making no progress. Randomized/staggered backoff avoids it.
+//
+//   Q4: Your solution is deadlock-free but one philosopher never eats. What is
+//       that, and how do you fix it?
+//   A4: Starvation (no bounded waiting). Add an arbitrator -- e.g. a counting
+//       semaphore seating at most N-1 philosophers -- so a seat always frees and
+//       no one waits indefinitely.
+
+#include <cassert>
+#include <cstddef>
+#include <cstdio>
 #include <mutex>
 #include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
-
-using namespace std::chrono_literals;
-
-/*
-Exercise - Day 11: Dining Philosophers
-======================================
-
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
-
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
-
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
-
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
-
-*/
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// TASK 1: acquire both forks deadlock-free, then bump both use counts.
+void dine_once(std::vector<std::mutex>& forks, std::vector<long>& uses,
+               int left, int right) {
+    // TODO(you): lock forks[left] and forks[right] WITHOUT deadlock (lower index
+    //            first, or std::scoped_lock), then ++uses[left]; ++uses[right];
+    //            while both are held. Stub does nothing -> counts stay 0 -> fail.
+    (void)forks;
+    (void)uses;
+    (void)left;
+    (void)right;
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// TASK 2: acquire a and b deadlock-free, then ++counter.
+void guarded_bump(std::mutex& a, std::mutex& b, long& counter) {
+    // TODO(you): lock a and b without deadlock (callers pass them in opposite
+    //            orders), then ++counter;  Stub does nothing -> counter stays 0.
+    (void)a;
+    (void)b;
+    (void)counter;
 }
 
 }  // namespace curriculum
 
+static void tests() {
+    constexpr int N = 5;           // philosophers / forks
+    constexpr int MEALS = 2000;    // meals per philosopher
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 11: Dining Philosophers\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+    // --- Task 1: the dining table never deadlocks and makes full progress ---
+    {
+        std::vector<std::mutex> forks(N);
+        std::vector<long> uses(N, 0);
+        std::vector<std::thread> table;
+        for (int p = 0; p < N; ++p) {
+            table.emplace_back([&, p] {
+                int left = p, right = (p + 1) % N;
+                for (int m = 0; m < MEALS; ++m)
+                    curriculum::dine_once(forks, uses, left, right);
+            });
+        }
+        for (auto& t : table) t.join();   // returns only if there was no deadlock
 
-void solution_demo() {
-    curriculum::print_topics({
-        "resource ordering",
-        "std::scoped_lock",
-        "deadlock prevention",
-        "fairness and starvation"
-    });
-    curriculum::demo_deadlock();
+        // Fork f is used by philosopher f (as left) and philosopher f-1 (as
+        // right), MEALS times each -> exactly 2*MEALS uses per fork.
+        for (long u : uses) assert(u == 2L * MEALS);
+        long total = std::accumulate(uses.begin(), uses.end(), 0L);
+        assert(total == 2L * N * MEALS);
+    }
+
+    // --- Task 2: two mutexes, opposite orders, no deadlock, no lost update ---
+    {
+        std::mutex m1, m2;
+        long counter = 0;
+        constexpr long ITERS = 100000;
+        std::thread t1([&] {
+            for (long i = 0; i < ITERS; ++i) curriculum::guarded_bump(m1, m2, counter);
+        });
+        std::thread t2([&] {
+            for (long i = 0; i < ITERS; ++i) curriculum::guarded_bump(m2, m1, counter);
+        });
+        t1.join();
+        t2.join();
+        assert(counter == 2 * ITERS);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

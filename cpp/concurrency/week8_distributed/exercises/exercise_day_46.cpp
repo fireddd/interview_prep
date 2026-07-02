@@ -1,298 +1,187 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
+#include <cassert>
+#include <cstdio>
 #include <map>
-#include <mutex>
-#include <numeric>
 #include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
-#include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 46: Distributed Concurrency Concepts
-===================================================
+Exercise - Day 46: CAP, Quorums, and Consistency Models
+=======================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+This is an in-process SIMULATION of a replicated key/value store. Replicas are
+plain objects; the "network" is just which replica ids the coordinator is allowed
+to reach. No sockets, no threads -- the algorithm is what matters.
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Your job: implement the three TODO stubs so the assertions in tests() pass. The
+file will FAIL an assertion until every stub is correct. Do not peek at
+solutions/solution_day_46.cpp until you have tried.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+What you must implement:
+    1. quorum_overlaps(N, R, W)          -- the R + W > N rule.
+    2. QuorumStore::put(view, W, k, v)   -- write quorum: need W acks or fail.
+    3. QuorumStore::get(view, R, k)      -- read quorum: need R responses, then
+                                            reconcile by highest version.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Quiz (answer before you code):
+Q1: State the CAP theorem, and under a partition which of C/A do trading systems
+    give up, and why?
+A1: You cannot simultaneously guarantee Consistency (every read sees the latest
+    write) and Availability (every request gets a non-error response) while the
+    network is Partitioned; you must drop one. Trading/financial systems give up
+    Availability (they are "CP"): they would rather reject a request than serve a
+    stale price or let two partitions accept conflicting orders (split-brain).
 
+Q2: You have N replicas. What is the exact rule that guarantees a read sees the
+    latest write, and why does it work? What is the minimum N to tolerate one
+    node failure, and the matching majority quorum?
+A2: R + W > N. By pigeonhole, any W-replica write set and any R-replica read set
+    must then share at least one replica, so the read observes at least one copy
+    of the newest write (reconciled by highest version). Minimum N = 3; a majority
+    quorum is 2, so losing one node still leaves a reachable quorum.
+
+Q3: Rank linearizability, sequential consistency, and eventual consistency, and
+    give one anomaly each weaker-than-strongest model permits.
+A3: linearizable (strongest: reads see the latest completed write in real time)
+    > sequential (all clients agree on one operation order, but not real time --
+    anomaly: a read can miss a write that already completed on the wall clock)
+    > eventual (replicas only converge once writes stop -- anomaly: two replicas
+    return different values for the same key).
+
+Q4: What are at-most-once / at-least-once / exactly-once semantics, which is
+    achievable end-to-end, and what makes at-least-once safe?
+A4: at-most-once may lose a message (no retry); at-least-once may duplicate it
+    (retry until acked); exactly-once DELIVERY is impossible end-to-end. You get
+    exactly-once EFFECT by making the handler idempotent -- applying it twice
+    equals once (e.g. dedup on a request id) -- which is what makes at-least-once
+    retries safe.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+// A value stamped with the version that wrote it. version == 0 means "absent".
+struct VersionedValue {
+    long version = 0;
+    std::string value;
+};
+
+// One replica -- fully provided. INVARIANT: a key only moves forward in version.
+class Replica {
+public:
+    void apply(const std::string& key, const VersionedValue& v) {
+        auto it = store_.find(key);
+        if (it == store_.end() || v.version > it->second.version) store_[key] = v;
     }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    VersionedValue get(const std::string& key) const {
+        auto it = store_.find(key);
+        return it == store_.end() ? VersionedValue{} : it->second;
     }
-    for (auto& t : threads) t.join();
+private:
+    std::map<std::string, VersionedValue> store_;
+};
+
+// TODO(you): return true iff a W-write and an R-read over N replicas are
+// guaranteed to overlap. (Hint: it is a one-line inequality.)
+inline bool quorum_overlaps(int N, int R, int W) {
+    (void)N; (void)R; (void)W;
+    return true;  // WRONG sentinel: replace with the real rule so tests pass.
 }
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+// A cluster of N replicas plus the coordinator's monotonic version source.
+class QuorumStore {
+public:
+    explicit QuorumStore(int n) {
+        replicas_.resize(static_cast<std::size_t>(n));
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
+    int size() const { return static_cast<int>(replicas_.size()); }
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+    // put: the coordinator can reach the replica ids in `view`. A write needs W
+    // acks. If it cannot get them it must FAIL without committing.
+    //
+    // TODO(you):
+    //   - if fewer than W replicas are reachable (view.size() < W), return false
+    //     WITHOUT writing anything;
+    //   - otherwise: stamp a fresh version (++clock_), apply {version, value} to
+    //     every replica id in `view`, and return true.
+    bool put(const std::vector<int>& view, int W,
+             const std::string& key, const std::string& value) {
+        (void)view; (void)W; (void)key; (void)value;
+        return true;  // WRONG sentinel: implement the write-quorum logic.
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+    // get: a read needs R responses. If fewer than R replicas are reachable it
+    // must FAIL (return std::nullopt). Otherwise reconcile the reachable replicas
+    // by HIGHEST version (last-write-wins) and return that value.
+    //
+    // TODO(you):
+    //   - if view.size() < R, return std::nullopt;
+    //   - otherwise: among the replicas in `view`, find the one with the highest
+    //     version for `key` and return its value (return "" if none has the key).
+    std::optional<std::string> get(const std::vector<int>& view, int R,
+                                   const std::string& key) const {
+        (void)view; (void)R; (void)key;
+        return std::nullopt;  // WRONG sentinel: implement the read-quorum logic.
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+private:
+    std::vector<Replica> replicas_;
+    [[maybe_unused]] long clock_ = 0;  // you will use this in put() (++clock_)
+};
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 46: Distributed Concurrency Concepts\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "CAP theorem",
-        "network partitions",
-        "idempotency",
-        "delivery semantics",
-        "consistency models",
-        "quorum and split-brain"
-    });
-    curriculum::demo_distributed();
+    // --- 1. the quorum-overlap rule R + W > N ---------------------------------
+    assert(quorum_overlaps(3, 2, 2) == true);   // 4 > 3
+    assert(quorum_overlaps(3, 1, 1) == false);  // 2 !> 3
+    assert(quorum_overlaps(5, 3, 3) == true);   // 6 > 5
+    assert(quorum_overlaps(5, 2, 2) == false);  // 4 !> 5
+    assert(quorum_overlaps(3, 3, 1) == true);   // 4 > 3 (edge: W=1)
+
+    // --- 2. a proper quorum returns the FRESH value via overlap ----------------
+    {
+        QuorumStore s(3);
+        assert(s.put({0, 1, 2}, 2, "acct", "100"));  // baseline everywhere
+        assert(s.put({0, 1}, 2, "acct", "200"));      // update on a 2-quorum
+        // read set {1,2} overlaps write set {0,1} at replica 1; replica 2 is stale
+        auto r = s.get({1, 2}, 2, "acct");
+        assert(r.has_value());
+        assert(*r == "200");
+    }
+
+    // --- 3. a too-weak config (R+W<=N) can read STALE --------------------------
+    {
+        QuorumStore s(3);
+        assert(s.put({0, 1, 2}, 1, "k", "100"));  // baseline
+        assert(s.put({0}, 1, "k", "200"));         // update reached only replica 0
+        auto r = s.get({2}, 1, "k");               // read replica 2 only
+        assert(r.has_value());
+        assert(*r == "100");                       // stale: missed the write
+    }
+
+    // --- 4. CAP: minority partition FAILS, majority SUCCEEDS -------------------
+    {
+        QuorumStore s(5);
+        assert(s.put({0, 1, 2, 3, 4}, 3, "order", "100"));  // healthy baseline
+
+        // minority side {3,4}: only 2 reachable, needs W=3 / R=3 -> both fail
+        assert(s.put({3, 4}, 3, "order", "999") == false);
+        assert(s.get({3, 4}, 3, "order") == std::nullopt);
+
+        // majority side {0,1,2}: 3 reachable -> both succeed
+        assert(s.put({0, 1, 2}, 3, "order", "200") == true);
+        auto r = s.get({0, 1, 2}, 3, "order");
+        assert(r.has_value());
+        assert(*r == "200");  // minority's "999" was never committed
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

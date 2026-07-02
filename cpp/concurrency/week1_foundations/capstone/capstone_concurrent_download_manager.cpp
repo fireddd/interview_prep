@@ -1,276 +1,264 @@
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
-#include <deque>
-#include <future>
+#include <cstdint>
 #include <iostream>
 #include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
 #include <optional>
 #include <queue>
-#include <random>
 #include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 using namespace std::chrono_literals;
 
 /*
-Capstone: Concurrent Download Manager
-=====================================
+Week 1 Capstone: A Concurrent Download Manager
+==============================================
 
-This capstone pulls together the week concepts in a compact, runnable C++20
-simulation. Extend it by adding stronger tests, failure injection, metrics, and
-real I/O where appropriate.
+This program integrates the whole week into one working system: a fixed pool of
+worker threads that "download" a list of items concurrently, with a hard cap on
+how many downloads may be in flight at once, live progress reporting, and a clean
+one-shot completion signal. Nothing here is a toy demo function -- it is a small
+but real bounded thread pool.
+
+Primitives used, and why (state the invariant + the primitive -- Week 1's habit):
+
+  - std::mutex + std::condition_variable  -> the TASK QUEUE (Day 3, Day 5).
+      Invariant: the queue is FIFO and only touched under `mu_`. Workers block on
+      `cv_` while it's empty instead of busy-waiting; a "closed" flag plus
+      notify_all() wakes everyone for shutdown (a legitimate notify_all: the
+      shutdown state concerns every waiter).
+
+  - std::counting_semaphore  -> the IN-FLIGHT CONCURRENCY CAP (Day 6).
+      Invariant: at most `max_in_flight` downloads run their network phase at
+      once (like a bandwidth/connection budget), even though there may be more
+      worker threads than that. A worker acquires a permit before the transfer
+      and releases it after -- and, crucially, the permit models a resource that
+      could be released by a different actor, exactly the semaphore semantics.
+
+  - std::latch  -> COMPLETION (Day 6).
+      Invariant: main() proceeds past `all_done.wait()` only after every one of
+      the N items has been fully processed. One-shot: perfect for "join on work,
+      not on threads".
+
+  - std::atomic counters  -> PROGRESS without a lock on the hot path (Day 1).
+      completed_/succeeded_/failed_/bytes_ are atomics so any thread can bump
+      them cheaply; a separate reporter thread reads them to print progress.
+
+  - std::jthread  -> workers and reporter auto-join on scope exit (Day 2), so
+      there is no way to forget a join and std::terminate.
+
+Shape: producer (main) enqueues Task{id,size}; K worker jthreads pop tasks,
+gate on the semaphore, simulate a transfer, update atomics, count_down the
+latch; a reporter jthread prints progress until the latch opens. Clean shutdown
+closes the queue and notify_all()s.
+
+Extension TODOs (clearly marked, core works without them) are listed at the end.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
+// One unit of work: a simulated download of `size_bytes` bytes for a URL id.
+struct Task {
+    int id;
+    std::uint32_t size_bytes;
+};
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
+// A closable, thread-safe FIFO task queue (Day 5's bounded-queue idea, minus the
+// upper bound: the producer finishes enqueuing before workers drain, and close()
+// provides orderly shutdown). Invariants below are all protected by mu_.
+class TaskQueue {
+public:
+    void push(Task t) {
         {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
+            std::lock_guard<std::mutex> lk(mu_);
+            q_.push(t);
         }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+        cv_.notify_one();     // one queued item -> wake one worker
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
+
+    // Blocks until an item is available or the queue is closed & drained.
+    // Returns nullopt only when closed and empty (the worker's exit signal).
+    std::optional<Task> pop() {
+        std::unique_lock<std::mutex> lk(mu_);
+        cv_.wait(lk, [this] { return closed_ || !q_.empty(); });
+        if (q_.empty()) return std::nullopt;   // implies closed_
+        Task t = q_.front();
+        q_.pop();
+        return t;
+    }
+
+    void close() {
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            closed_ = true;
+        }
+        cv_.notify_all();     // shutdown concerns EVERY waiter -> notify_all
+    }
+
+private:
+    std::mutex mu_;
+    std::condition_variable cv_;
+    std::queue<Task> q_;
+    bool closed_ = false;
+};
+
+// Deterministic pseudo-work: a tiny hash over the "bytes" so runtime scales with
+// size without relying on sleep for correctness (only for a touch of realism).
+inline std::uint64_t simulate_transfer(const Task& t) {
+    std::uint64_t h = 1469598103934665603ULL;      // FNV-ish
+    std::uint32_t chunks = (t.size_bytes / 1024) + 1;
+    for (std::uint32_t i = 0; i < chunks; ++i) {
+        h ^= (t.id * 2654435761u) + i;
+        h *= 1099511628211ULL;
+    }
+    return h;
 }
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
+class DownloadManager {
+public:
+    DownloadManager(int num_workers, std::ptrdiff_t max_in_flight, int total_tasks)
+        : in_flight_(max_in_flight),
+          all_done_(total_tasks),
+          total_tasks_(total_tasks),
+          num_workers_(num_workers),
+          cap_(static_cast<int>(max_in_flight)) {}
+
+    // Enqueue every task, launch workers + a reporter, wait on the latch, and
+    // shut down cleanly. Returns when all tasks are processed.
+    void run(const std::vector<Task>& tasks) {
+        std::cout << "Starting: " << total_tasks_ << " downloads, "
+                  << num_workers_ << " workers, max "
+                  << max_in_flight_str() << " in flight\n";
+
+        // Producer: fill the queue up front, then close it. Workers exit when
+        // they pop nullopt (closed & drained).
+        for (const Task& t : tasks) queue_.push(t);
+        queue_.close();
+
+        std::vector<std::jthread> workers;
+        for (int w = 0; w < num_workers_; ++w)
+            workers.emplace_back([this, w] { worker_loop(w); });
+
+        // Reporter prints progress until the latch opens. jthread's stop_token
+        // lets us end it right after completion.
+        std::jthread reporter([this](std::stop_token st) { report_loop(st); });
+
+        all_done_.wait();          // <-- completion gate: all tasks processed
+        reporter.request_stop();   // stop the reporter; jthreads auto-join here
+    }                              // (workers already drained the closed queue)
+
+    void print_summary() const {
+        std::cout << "\nAll downloads finished.\n"
+                  << "  completed = " << completed_.load() << " / " << total_tasks_ << "\n"
+                  << "  succeeded = " << succeeded_.load() << "\n"
+                  << "  failed    = " << failed_.load() << "\n"
+                  << "  bytes     = " << bytes_.load() << "\n"
+                  << "  checksum  = " << (checksum_.load() & 0xffff) << "\n";
+    }
+
+private:
+    std::string max_in_flight_str() const {
+        // in_flight_ has no query API; report the configured cap we stored.
+        return std::to_string(cap_);
+    }
+
+    void worker_loop(int worker_id) {
+        (void)worker_id;
         while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
+            std::optional<Task> task = queue_.pop();
+            if (!task) break;                     // closed & drained -> done
+
+            // Concurrency cap: acquire a permit before the "network" phase, so
+            // at most `cap_` transfers run at once regardless of worker count.
+            in_flight_.acquire();
+            std::uint64_t result = simulate_transfer(*task);
+            std::this_thread::sleep_for(1ms);     // pretend I/O latency
+            in_flight_.release();
+
+            // A deterministic "failure" rule so the demo exercises both paths:
+            // every 7th id fails (e.g. simulated 404). Update atomics lock-free.
+            bool ok = (task->id % 7 != 0);
+            checksum_.fetch_add(result, std::memory_order_relaxed);
+            if (ok) {
+                succeeded_.fetch_add(1, std::memory_order_relaxed);
+                bytes_.fetch_add(task->size_bytes, std::memory_order_relaxed);
+            } else {
+                failed_.fetch_add(1, std::memory_order_relaxed);
+            }
+            completed_.fetch_add(1, std::memory_order_relaxed);
+            all_done_.count_down();               // one task fully processed
         }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+    }
 
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
+    void report_loop(std::stop_token st) {
+        int last = -1;
+        while (!st.stop_requested()) {
+            int done = completed_.load(std::memory_order_relaxed);
+            if (done != last) {
+                int pct = total_tasks_ ? (done * 100 / total_tasks_) : 100;
+                std::cout << "  progress: " << done << "/" << total_tasks_
+                          << " (" << pct << "%)\n";
+                last = done;
+            }
+            std::this_thread::sleep_for(2ms);
         }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+    TaskQueue queue_;
+    std::counting_semaphore<64> in_flight_;   // template max >= any cap we use
+    std::latch all_done_;
+    std::atomic<int> completed_{0};
+    std::atomic<int> succeeded_{0};
+    std::atomic<int> failed_{0};
+    std::atomic<std::uint64_t> bytes_{0};
+    std::atomic<std::uint64_t> checksum_{0};
+    int total_tasks_;
+    int num_workers_;
+    int cap_;                                  // mirror of max_in_flight for print
+};
 
 }  // namespace curriculum
 
 
 int main() {
-    std::cout << "Capstone: Concurrent Download Manager\n";
+    std::cout << "Week 1 Capstone: Concurrent Download Manager\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "worker threads",
-        "bounded concurrency",
-        "progress accounting",
-        "cancellation-ready design"
-    });
-    curriculum::demo_queue();
-    curriculum::demo_future();
-    curriculum::demo_atomic();
-    curriculum::demo_mutex();
+
+    constexpr int kTasks = 40;
+    constexpr int kWorkers = 8;
+    constexpr int kMaxInFlight = 4;   // fewer than workers -> the cap actually bites
+
+    std::vector<curriculum::Task> tasks;
+    tasks.reserve(kTasks);
+    for (int i = 1; i <= kTasks; ++i)
+        tasks.push_back({i, static_cast<std::uint32_t>(i * 1024)});  // varied sizes
+
+    curriculum::DownloadManager mgr(kWorkers, kMaxInFlight, kTasks);
+    mgr.run(tasks);
+    mgr.print_summary();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. A real worker pool = task queue (mutex+cv) + N worker threads that\n"
+        "     block instead of busy-wait, with an orderly close()+notify_all.\n"
+        "  2. A counting_semaphore caps concurrent in-flight work independently of\n"
+        "     the number of worker threads (a bandwidth/connection budget).\n"
+        "  3. A std::latch is the completion gate: main() waits on WORK finishing,\n"
+        "     not on thread handles. jthreads then auto-join on scope exit.\n"
+        "  4. Progress/counters are atomics: any thread bumps them lock-free while\n"
+        "     a reporter reads them -- no lock on the hot path.\n"
+        "  5. Every shared datum names its invariant and the primitive guarding it.\n";
+
+    // ---- Extension TODOs (core above is complete and correct) ----------------
+    // TODO(you): add per-task retry with capped attempts on simulated failure.
+    // TODO(you): make the queue bounded so producers apply backpressure (Day 5).
+    // TODO(you): return per-task results via std::future instead of atomics.
+    // TODO(you): add cooperative cancellation of remaining tasks via stop_token.
     return 0;
 }

@@ -1,297 +1,138 @@
-#include <algorithm>
 #include <atomic>
+#include <cassert>
 #include <chrono>
-#include <condition_variable>
-#include <deque>
+#include <cstdio>
+#include <functional>
 #include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
+#include <stop_token>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 using namespace std::chrono_literals;
 
 /*
-Exercise - Day 34: Async Patterns
-=================================
+Exercise -- Day 34: Async Composition (Continuations, Timeouts, Cancellation)
+=============================================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem: implement three composition helpers and make the assertions in tests()
+pass. Do NOT peek at solutions/solution_day_34.cpp until you have tried.
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+  1. then_value(f, g): the simplest continuation -- run f() to get a value, then
+     feed it to g and return g's result. (No pool needed; this is the pure
+     data-flow shape of a continuation: g runs only after f's value exists.)
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+  2. wait_with_timeout(fut, budget_ms): wait at most budget_ms milliseconds for
+     the future. Return true if the value became ready in time, false on
+     timeout. Do not call .get() -- that would block past the budget.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+  3. cancellable_sum(token, values): sum 'values', but check token every step
+     and stop early (returning the partial sum so far) if stop was requested.
 
+Quiz (answer before you code):
+  Q1: std::future has no .then(). Name one way to implement continuations.
+  A1: Schedule a task (e.g. on a thread pool) that blocks on the input future's
+      .get(), applies f, and stores the result into a new promise/future.
+
+  Q2: future.wait_for returns three statuses. What are they?
+  A2: ready (value available), timeout (budget elapsed first), deferred (a lazy
+      std::async task not yet started -- runs only when you .get() it).
+
+  Q3: Why can't you forcibly kill a slow thread in standard C++?
+  A3: There is no std::thread::kill. A thread killed mid-op could hold a locked
+      mutex forever, corrupt half-updated state, or leak resources. Cancellation
+      must be cooperative: the worker polls a stop flag and unwinds cleanly.
+
+  Q4: After wait_for returns timeout, is the background work still running?
+  A4: Yes. The future stays valid and the task keeps consuming resources; you
+      must still reap it (or cancel it) -- a timeout only stops YOU from waiting.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// 1. Run f, then feed its result to g. Return g's result.
+template <class F, class G>
+auto then_value(F f, G g) -> decltype(g(f())) {
+    // TODO(you): call f(), pass the value to g, return g's result.
+    (void)f;
+    return g(0);  // wrong: ignores f() entirely
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
+// 2. Wait at most budget_ms for fut. Return true iff it became ready in time.
+template <class T>
+bool wait_with_timeout(std::future<T>& fut, int budget_ms) {
+    // TODO(you): use fut.wait_for(...) and compare against std::future_status::ready.
+    (void)fut;
+    (void)budget_ms;
+    return true;  // wrong sentinel: claims ready even when it timed out
 }
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// 3. Sum values, but stop early (return the partial sum) if stop is requested.
+long long cancellable_sum(std::stop_token token, const std::vector<long long>& values) {
+    // TODO(you): loop over values, break if token.stop_requested(), accumulate.
+    (void)token;
+    (void)values;
+    return -1;  // wrong sentinel
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 34: Async Patterns\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "timeouts",
-        "retries",
-        "circuit breakers",
-        "bulkheads",
-        "bounded queues and backpressure"
-    });
-    curriculum::demo_queue();
+    // 1. Continuation: load a number, then square it -> (7*7)=49.
+    {
+        int r = then_value([] { return 7; }, [](int x) { return x * x; });
+        assert(r == 49);
+
+        // Chain three stages: 3 -> +10 -> *2 = 26.
+        int chained = then_value(
+            [] { return then_value([] { return 3; }, [](int x) { return x + 10; }); },
+            [](int y) { return y * 2; });
+        assert(chained == 26);
+    }
+
+    // 2a. A fast task must be reported ready within a generous budget.
+    {
+        std::future<int> fast = std::async(std::launch::async, [] {
+            std::this_thread::sleep_for(10ms);
+            return 5;
+        });
+        bool ready = wait_with_timeout(fast, 500);
+        assert(ready);
+        assert(fast.get() == 5);
+    }
+
+    // 2b. A slow task must be reported NOT ready within a tiny budget.
+    {
+        std::future<int> slow = std::async(std::launch::async, [] {
+            std::this_thread::sleep_for(300ms);
+            return 9;
+        });
+        bool ready = wait_with_timeout(slow, 10);
+        assert(!ready);
+        slow.get();  // reap the background task so its thread joins cleanly
+    }
+
+    // 3a. No cancellation: full sum of 1..5 = 15.
+    {
+        std::stop_source src;  // never signalled
+        long long s = cancellable_sum(src.get_token(), {1, 2, 3, 4, 5});
+        assert(s == 15);
+    }
+
+    // 3b. Pre-cancelled token: must stop before summing anything -> 0.
+    {
+        std::stop_source src;
+        src.request_stop();  // already requested before we start
+        long long s = cancellable_sum(src.get_token(), {1, 2, 3, 4, 5});
+        assert(s == 0);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

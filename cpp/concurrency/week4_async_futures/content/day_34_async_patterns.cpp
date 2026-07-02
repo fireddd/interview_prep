@@ -1,288 +1,310 @@
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
-#include <deque>
+#include <functional>
 #include <future>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
 #include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
+#include <stop_token>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 using namespace std::chrono_literals;
 
 /*
-Day 34: Async Patterns
-======================
+Day 34: Async Composition -- Continuations, Timeouts, Cancellation
+==================================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+You already know how to *start* asynchronous work: hand a callable to
+std::async or push a task onto a thread pool and get back a std::future<T>
+(a handle you can later .get() to block until the result is ready). The hard
+part of real systems is not starting one task -- it is *composing* many:
+"when this finishes, do that", "give up if it takes too long", and "stop this
+cleanly when I no longer need the answer". Those three shapes -- continuation,
+timeout, cancellation -- are the grammar of async programming, and this lesson
+builds each one from primitives you can hold in your hand.
 
-Topics Covered:
-    1. timeouts
-    2. retries
-    3. circuit breakers
-    4. bulkheads
-    5. bounded queues and backpressure
+(a) CONTINUATION. A continuation is follow-up work chained onto an existing
+future: "compute A, and *when A is ready* feed it to B, and *when B is ready*
+feed it to C." Standard C++ futures do not have a .then() member (it was
+proposed for the Concurrency TS but never landed in std). So we build it: given
+a future<T> and a function f, we schedule a task on a thread pool that blocks on
+the input future's .get(), calls f on the value, and stores f's result into a
+new promise -- handing back a future<U> for the chained result. A promise<U> is
+the write-end of a future: you set_value on the promise and whoever holds the
+matching future observes it. Chaining these lets us express load -> transform ->
+reduce as data flowing through futures, with the pool doing the work.
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+(b) TIMEOUT. future.get() blocks forever; that is a liability when the producer
+might be slow or wedged. future.wait_for(duration) instead returns a
+std::future_status: `ready` (the value is available now), `timeout` (the
+duration elapsed first), or `deferred` (a lazy std::async task that has not
+started -- it only runs when you .get() it). The pattern is: wait_for the
+budget; if ready, take the real result; if timeout, do NOT block -- proceed with
+a fallback. Note the future is still valid after a timeout; the work keeps
+running in the background, so a real system also needs cancellation (below) to
+stop paying for a result it abandoned.
+
+(c) COOPERATIVE CANCELLATION. C++ gives you no safe way to forcibly kill a
+thread. There is no std::thread::kill, and for good reason: a thread murdered
+mid-operation might hold a locked mutex (now permanently locked), own a
+half-updated data structure (now corrupt), or leak a resource it was about to
+release. Cancellation must be *cooperative*: the worker periodically checks a
+flag and, when it sees a stop request, unwinds normally -- running its
+destructors, releasing its locks, returning cleanly. C++20 packages this as
+std::stop_source (the requester) and std::stop_token (the observer the worker
+polls via stop_requested()). A std::jthread carries its own stop_source and
+requests stop automatically in its destructor, so it always joins cleanly.
+
+What you will be able to do after this lesson:
+    - Build a minimal fixed-size thread pool that runs std::function<void()> tasks.
+    - Implement then(pool, future<T>, f) -> future<U> and chain load/transform/reduce.
+    - Use wait_for to enforce a deadline and fall back instead of blocking forever.
+    - Cancel a long-running worker cooperatively with std::stop_token and join it.
+
+Interview checkpoints:
+    - "std::future has no .then(). How would you add continuations?"
+    - "What are the three std::future_status values and when does each occur?"
+    - "Why can't you just kill a thread that is taking too long? What do you do instead?"
+    - "After wait_for returns timeout, is the future still valid? Is the work still running?"
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// A mutex-guarded print helper. std::cout is not synchronized: two threads
+// writing at once can interleave characters. libc++ here lacks std::osyncstream,
+// so we serialize whole lines behind one mutex. This is for tidy output only,
+// never for correctness of the algorithms below.
+std::mutex g_cout_mu;
+template <class... Args>
+void say(Args&&... args) {
+    std::scoped_lock lk(g_cout_mu);
+    (std::cout << ... << args) << '\n';
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+// --- A tiny fixed-size thread pool -------------------------------------------
+// Invariant: tasks_ (the work queue) and done_ are only touched while holding
+// mu_. Worker threads sleep on cv_ until either a task arrives or shutdown is
+// requested. enqueue() returns a future<R> for the task's result so callers can
+// wait on it -- this is the hook our then() continuation uses.
+class ThreadPool {
+public:
+    explicit ThreadPool(unsigned n) {
+        for (unsigned i = 0; i < n; ++i)
+            workers_.emplace_back([this] { worker_loop(); });
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
+    ~ThreadPool() {
         {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
+            std::scoped_lock lk(mu_);
+            done_ = true;
         }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+        cv_.notify_all();
+        for (auto& w : workers_) w.join();  // always join
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
+    ThreadPool(const ThreadPool&) = delete;
+    ThreadPool& operator=(const ThreadPool&) = delete;
+
+    // Submit f() and get a future for its result. We wrap f in a
+    // packaged_task<R()> -- a callable that, when invoked, runs f and pushes its
+    // return value into an associated future. We move the packaged_task into a
+    // std::function<void()> queue entry via a shared_ptr because packaged_task
+    // is move-only and std::function requires a copyable target.
+    template <class F>
+    auto enqueue(F f) -> std::future<decltype(f())> {
+        using R = decltype(f());
+        auto task = std::make_shared<std::packaged_task<R()>>(std::move(f));
+        std::future<R> fut = task->get_future();
         {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
+            std::scoped_lock lk(mu_);
+            tasks_.emplace([task] { (*task)(); });
         }
-        cv.notify_all();
+        cv_.notify_one();
+        return fut;
+    }
+
+private:
+    void worker_loop() {
+        for (;;) {
+            std::function<void()> job;
+            {
+                std::unique_lock lk(mu_);
+                cv_.wait(lk, [this] { return done_ || !tasks_.empty(); });
+                if (done_ && tasks_.empty()) return;
+                job = std::move(tasks_.front());
+                tasks_.pop();
+            }
+            job();  // run outside the lock so other workers can proceed
+        }
+    }
+
+    std::mutex mu_;
+    std::condition_variable cv_;
+    std::queue<std::function<void()>> tasks_;
+    std::vector<std::thread> workers_;
+    bool done_ = false;
+};
+
+// --- The continuation combinator ---------------------------------------------
+// then(pool, fut, f): schedule "when fut is ready, call f(fut.get())" on the
+// pool, and return a future for f's result. The scheduled task blocks on
+// fut.get() (which is cheap if fut is already done, or waits otherwise), so the
+// pool thread is only busy once the input exists. Chaining then() calls builds
+// a pipeline where each stage's output future is the next stage's input.
+template <class T, class F>
+auto then(ThreadPool& pool, std::future<T> fut, F f)
+        -> std::future<decltype(f(std::declval<T>()))> {
+    // Capture the input future by moving it into the task (futures are move-only).
+    return pool.enqueue([fut = std::move(fut), f = std::move(f)]() mutable {
+        T value = fut.get();   // block until the previous stage published its result
+        return f(std::move(value));
     });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
+}
+
+// Demo (a): chain load -> transform -> reduce entirely through futures.
+void demo_continuations() {
+    say("Demo (a): continuations -- load -> transform -> reduce via then()");
+    ThreadPool pool(4);
+
+    // Stage 0: "load" a vector of numbers (pretend this is I/O).
+    std::future<std::vector<int>> loaded = pool.enqueue([] {
+        return std::vector<int>{1, 2, 3, 4, 5};
     });
-    producer.join();
-    consumer.join();
-}
 
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
+    // Stage 1: transform -- square each element. Runs when 'loaded' is ready.
+    std::future<std::vector<int>> squared =
+        then(pool, std::move(loaded), [](std::vector<int> v) {
+            for (int& x : v) x *= x;
+            return v;
         });
+
+    // Stage 2: reduce -- sum the squares. Runs when 'squared' is ready.
+    std::future<long long> total =
+        then(pool, std::move(squared), [](std::vector<int> v) {
+            long long s = 0;
+            for (int x : v) s += x;
+            return s;
+        });
+
+    long long result = total.get();  // block once, at the end of the pipeline
+    // 1 + 4 + 9 + 16 + 25 = 55
+    say("  pipeline result = ", result, " (expected 55) -> ",
+        (result == 55 ? "OK" : "WRONG"));
+}
+
+// --- Timeouts -----------------------------------------------------------------
+// wait_with_timeout: wait at most 'budget' for fut. Return true if the value
+// arrived (caller may then safely .get() without blocking), false on timeout.
+template <class T>
+bool wait_with_timeout(std::future<T>& fut, std::chrono::milliseconds budget) {
+    return fut.wait_for(budget) == std::future_status::ready;
+}
+
+// Demo (b): one task beats the deadline (ready), one blows it (timeout+fallback).
+void demo_timeouts() {
+    say("Demo (b): timeouts -- wait_for returns ready vs timeout");
+
+    // Fast task: finishes well within a generous budget.
+    std::future<int> fast = std::async(std::launch::async, [] {
+        std::this_thread::sleep_for(20ms);
+        return 42;
+    });
+    bool fast_ready = wait_with_timeout(fast, 500ms);
+    // The budget (500ms) dwarfs the work (20ms), so this is robust, not a race.
+    int fast_value = fast_ready ? fast.get() : -1;
+    say("  fast task within 500ms budget: ready=", fast_ready,
+        " value=", fast_value, " -> ",
+        (fast_ready && fast_value == 42 ? "OK" : "WRONG"));
+
+    // Slow task: deliberately outlives a tiny budget. We do NOT block on it; we
+    // fall back. The task keeps running in the background -- which is exactly why
+    // abandoning results needs real cancellation (Demo c), not just a timeout.
+    std::future<int> slow = std::async(std::launch::async, [] {
+        std::this_thread::sleep_for(300ms);
+        return 99;
+    });
+    bool slow_ready = wait_with_timeout(slow, 20ms);
+    int used = slow_ready ? slow.get() : -1;  // -1 is our fallback value
+    say("  slow task within 20ms budget: ready=", slow_ready,
+        " -> using fallback value ", used,
+        " (", (!slow_ready ? "OK, timed out" : "unexpected"), ")");
+    // The future is still valid; we must still reap it before it is destroyed,
+    // otherwise ~future would block on the running task anyway. Reap it now.
+    slow.get();
+    say("  (reaped the background slow task so its thread joins cleanly)");
+}
+
+// --- Cooperative cancellation -------------------------------------------------
+// A cancellable counter: count upward, but check the stop_token every iteration
+// and return early if stop was requested. The return value is how far it got.
+long long cancellable_count(std::stop_token token, long long limit) {
+    long long i = 0;
+    for (; i < limit; ++i) {
+        if (token.stop_requested()) break;  // the cooperative checkpoint
+        // Real work would go here; we sleep a hair so a stop can land mid-run.
+        std::this_thread::sleep_for(1ms);
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
+    return i;  // how many iterations completed before we stopped or finished
 }
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
+// Demo (c): request stop and watch the worker observe it and unwind cleanly.
+void demo_cancellation() {
+    say("Demo (c): cooperative cancellation via std::stop_source/stop_token");
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
+    std::stop_source src;
+    std::atomic<long long> reached{-1};
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    // Launch a worker that would count to a million (~1000s at 1ms each) unless
+    // cancelled. A std::jthread would also work; we use a plain thread + explicit
+    // stop_source here to show the two halves separately.
+    std::thread worker([token = src.get_token(), &reached] {
+        reached.store(cancellable_count(token, 1'000'000));
+    });
+
+    std::this_thread::sleep_for(30ms);  // let it make some progress
+    src.request_stop();                 // ask it to stop
+    worker.join();                      // it unwinds and returns; we join it
+
+    long long got = reached.load();
+    say("  worker was asked to stop and exited after ", got,
+        " iterations (far below 1,000,000) -> ",
+        (got >= 0 && got < 1'000'000 ? "OK, stopped cooperatively" : "WRONG"));
+    say("  Contrast: there is NO std::thread::kill. Forcibly killing a thread"
+        " mid-op would leak locks/resources and corrupt shared state, so std C++"
+        " only offers this poll-and-unwind model.");
 }
 
 }  // namespace curriculum
 
 
 int main() {
-    std::cout << "Day 34: Async Patterns\n";
+    std::cout << "Day 34: Async Composition -- Continuations, Timeouts, Cancellation\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "timeouts",
-        "retries",
-        "circuit breakers",
-        "bulkheads",
-        "bounded queues and backpressure"
-    });
-    curriculum::demo_queue();
+    curriculum::demo_continuations();
+    std::cout << '\n';
+    curriculum::demo_timeouts();
+    std::cout << '\n';
+    curriculum::demo_cancellation();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. A continuation is chained work: then(pool, fut, f) schedules f on\n"
+        "     the pool to run when fut is ready and returns a future<U>. Standard\n"
+        "     std::future has no .then(); you build it from packaged_task+promise.\n"
+        "  2. future.wait_for(d) returns ready / timeout / deferred. On timeout the\n"
+        "     future stays valid and the work keeps running -- proceed with a\n"
+        "     fallback instead of blocking, but reap or cancel the task.\n"
+        "  3. There is no safe forcible thread kill: a murdered thread leaks locks\n"
+        "     and corrupts state. Cancellation is cooperative -- the worker polls\n"
+        "     stop_requested() and unwinds cleanly.\n"
+        "  4. std::stop_source requests, std::stop_token observes; std::jthread\n"
+        "     wires them up and requests stop in its destructor so it joins clean.\n"
+        "  5. Timeout and cancellation are complementary: wait_for stops YOU from\n"
+        "     waiting; stop_token stops the WORKER from working.\n";
     return 0;
 }
