@@ -1,0 +1,28 @@
+# Interview Questions — week6_advanced_lock_free
+
+_Concurrency curriculum (C++ track). Firm-attributed questions for this phase, extracted from `SCHEDULE.md`. Day numbers point to the content/exercise file that prepares you for each question._
+
+- "Define lock-free, wait-free, and obstruction-free. Which guarantee does a CAS-loop counter give you, and why is it not wait-free?" — Jane Street (Day 41)
+- "What is a linearization point? Identify it for a lock-free stack push." — Jane Street (Day 41)
+- "Explain the ABA problem. Give a concrete interleaving where a CAS succeeds but the data structure is corrupted." — HRT (Day 41, 42)
+- "How do tagged/versioned pointers or a double-width CAS defeat ABA? What are the portability costs on x86-64?" — Jump Trading (Day 41, 42)
+- "Implement a Treiber stack using `std::atomic<Node*>` and `compare_exchange_weak`. Why weak instead of strong in the retry loop?" — Optiver/IMC (Day 42)
+- "Your lock-free stack leaks or use-after-frees under contention. Walk through the memory reclamation problem and how hazard pointers solve it." — Citadel (Day 42)
+- "Compare hazard pointers vs epoch-based reclamation vs reference counting for freeing nodes in a lock-free structure. What are the latency and memory trade-offs?" — Two Sigma (Day 42, 43)
+- "Implement the Michael-Scott lock-free queue. Why is the dummy node necessary, and what invariant does it preserve for the empty-queue case?" — DE Shaw (Day 43)
+- "In the Michael-Scott queue, why does a dequeuer sometimes have to advance the tail pointer before it can proceed? Show the interleaving." — Jane Street (Day 43)
+- "Why can't you safely `delete` a dequeued node immediately in an MS-queue? What breaks?" — Jump Trading (Day 43)
+- "Build a single-producer/single-consumer ring buffer with no locks. Which memory orderings do the head and tail loads/stores need, and why is `seq_cst` overkill?" — Optiver/IMC (Day 44)
+- "What is a seqlock? Implement a reader that retrieves a consistent snapshot of a multi-word struct without blocking writers. When does the reader retry?" — Tower Research (Day 44)
+- "`fetch_add` vs a CAS loop for a shared counter under heavy contention — which is faster and why? What does the hardware do differently (LOCK XADD vs CMPXCHG retry)?" — Quantbox (Day 44)
+- "When is `std::atomic::exchange` the right primitive over `compare_exchange`? Give a lock-free use case." — HRT (Day 44)
+- "Design a concurrent hash map for a market-data cache. Compare a sharded/striped-lock map vs a fully lock-free map. When is blocking actually the right call?" — Citadel (Day 45)
+- "Explain RCU (read-copy-update). Why are readers effectively zero-cost, and what determines when a stale copy can be reclaimed?" — Two Sigma (Day 45)
+- "You have a read-mostly config structure read on the hot path and updated rarely. Compare copy-on-write, a seqlock, and RCU for this workload." — QRT (Day 44, 45)
+- "How do striped locks reduce contention versus a single mutex? How do you pick the stripe count, and how does false sharing sneak back in?" — Headlands Technologies (Day 45)
+- "Prove that lock-free does not imply faster. Describe a workload where a well-tuned mutex beats a lock-free structure." — DRW (Day 41, 45)
+- "A junior claims their structure is lock-free because it has no mutex. It uses a CAS spin that can livelock. Is it lock-free? Justify using the progress definitions." — Five Rings Capital (Day 41)
+- "Design a lock-free order pool (allocate/free order slots) for a low-latency matching engine. How do you reclaim freed slots safely and avoid ABA on the free list?" — Akuna Capital (Day 42, 45)
+- "You benchmark a lock-free queue against a mutex-guarded `std::queue` and the lock-free one is slower at low thread counts. Explain why and when it flips." — WorldQuant (Day 43, 45)
+- "What memory ordering does a Treiber-stack push need on the successful CAS to publish the new node's `next` pointer safely to a concurrent pop? Explain release/acquire pairing." — Flow Traders (Day 42)
+- "Implement a wait-free SPSC queue and prove each `enqueue`/`dequeue` completes in a bounded number of steps regardless of the other thread." — SIG (Day 44)

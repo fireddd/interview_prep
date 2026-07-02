@@ -1,0 +1,28 @@
+# Interview Questions — week5_parallel_algorithms
+
+_Concurrency curriculum (C++ track). Firm-attributed questions for this phase, extracted from `SCHEDULE.md`. Day numbers point to the content/exercise file that prepares you for each question. Emphasis on modern C++20/23 vocabulary: `std::execution` parallel algorithms, `std::atomic_ref`, `std::latch`, hardware interference sizes, and process/IPC primitives._
+
+- "Explain the difference between a thread and a process at the OS level. What's shared and what's not?" — Tower Research (Day 36)
+- "What's copy-on-write? How does fork() use it, and what happens to a C++ object's destructors in the child?" — DRW (Day 36)
+- "Walk through the lifecycle of a child process: fork, exec, wait, and exit status. How do you avoid zombies?" — Jane Street (Day 36)
+- "Compare pipes, Unix domain sockets, and shared memory for IPC between a market data receiver process and a strategy process. What are the latency characteristics of each?" — NK Securities (Day 37)
+- "You serialize a struct across a pipe between two processes. What can go wrong with padding, endianness, and ABI? How do you define a stable wire format in C++?" — Optiver/IMC (Day 37)
+- "Design a lowest-latency IPC channel between a feed handler and a strategy process on the same box. When does shared memory beat a Unix domain socket, and what synchronization do you place in the shared region?" — Jump Trading (Day 37, 39)
+- "You have a large dataset that needs to be processed in parallel. How do you split work across threads while minimizing synchronization overhead?" — AQR Capital Management (Day 38)
+- "Implement a thread pool with a work queue. How do you size the pool, and how do you shut it down cleanly without losing queued tasks?" — Citadel (Day 38)
+- "Compare `std::for_each(std::execution::par, ...)` against a hand-rolled thread pool for a CPU-bound reduction. When does the standard parallel algorithm win, and what are its hidden costs?" — Two Sigma (Day 38, 40)
+- "You partition 10,000 instruments across N worker threads but throughput plateaus at 4 threads on a 16-core box. Name the likely bottlenecks and how you'd diagnose them." — Flow Traders (Day 38)
+- "What is false sharing? How would you detect and fix it in a per-thread counter array?" — HRT (Day 39)
+- "Two threads increment adjacent fields in a struct. Throughput drops 10x versus separate cache lines. Explain why, then fix it using `alignas` and `std::hardware_destructive_interference_size` without changing the algorithm." — Quadeye (Day 39)
+- "When would you reach for `std::atomic_ref` instead of `std::atomic`? Show how it lets you apply atomic operations to an element of a plain array shared across a thread pool." — Quantbox (Day 39)
+- "Explain NUMA. You allocate a large buffer in one thread and process it from threads pinned to another socket — why does it get slow, and how does first-touch allocation help?" — Headlands Technologies (Day 39)
+- "Design a map-reduce over a few billion trade records to compute per-symbol VWAP. Describe the map, shuffle/group, and reduce phases and where you parallelize each." — WorldQuant (Day 40)
+- "Your parallel reduction gives slightly different results on each run. Why does floating-point associativity break determinism, and how do you get reproducible results without giving up parallelism?" — Jane Street (Day 40)
+- "Prove that a reduction operation must be associative to be safely parallelized. Give an example of an operation that looks associative but isn't, and what breaks." — Five Rings Capital (Day 40)
+- "Implement a parallel aggregation where each worker accumulates into a local partial result before a single final merge. Why is this faster than a shared atomic accumulator?" — QRT (Day 38, 40)
+- "You're building a parallel data processor: N workers consume from a shared queue, each produces partial aggregates, and a coordinator merges them. What primitive minimizes coordinator contention, and how do you signal completion?" — Squarepoint Capital (Day 38, 40)
+- "A batch job forks worker processes that write results into a shared-memory segment. How do you synchronize writers and the parent reader across the process boundary — what can't you use, and what can?" — DE Shaw (Day 37, 39)
+- "You have a CPU-bound backtest over historical bars. Walk through how you'd map it onto `std::execution::par_unseq` and what constraints `par_unseq` places on the loop body." — Akuna Capital (Day 38, 40)
+- "Design a parallel data loader that reads financial time-series from multiple files concurrently, then map-reduces them into daily summaries. How do you avoid overloading the I/O subsystem while keeping cores busy?" — AQR Capital Management (Day 37, 38, 40)
+- "Explain the L1/L2/L3 cache hierarchy. How does cache line size drive the layout of the per-worker state in a parallel algorithm?" — Headlands Technologies (Day 39)
+- "You see 100% CPU but near-zero throughput in a parallel map-reduce. Name three failure modes — false sharing, oversubscription, lock convoy — and how you'd tell them apart." — Point72 (Day 38, 39, 40)
