@@ -273,6 +273,84 @@ class RaftNode:
         self.log.append(LogEntry(term=self.current_term, command=command))
         return len(self.log) - 1
 
+    # -- Follower side of the AppendEntries RPC -----------------------------
+    def append_entries(self, leader_term, prev_log_index, prev_log_term,
+                       entries, leader_commit):
+        """Handle an AppendEntries RPC.  Returns True on success, False on a
+        consistency-check failure.  This is the heart of Raft's Log Matching
+        property -- the follower only accepts entries that extend a prefix it
+        already agrees with, and it truncates any conflicting suffix.
+
+        Raft paper, receiver implementation (Section 5.3):
+          1. Reply false if leader_term < currentTerm.
+          2. Reply false if log doesn't contain an entry at prevLogIndex
+             whose term matches prevLogTerm.
+          3. If an existing entry conflicts with a new one (same index,
+             different term), delete it and everything after it.
+          4. Append any new entries not already in the log.
+          5. Advance commitIndex toward leaderCommit.
+        """
+        # (1) Stale leader -- reject and keep our (newer) term.
+        if leader_term < self.current_term:
+            return False
+        if leader_term > self.current_term:
+            self.current_term = leader_term
+            self.voted_for = None
+        self.state = State.FOLLOWER
+
+        # (2) CONSISTENCY CHECK: our log must already contain a matching entry
+        #     at prevLogIndex.  prevLogIndex == -1 means "start of log" and
+        #     always matches (nothing precedes the first entry).
+        if prev_log_index >= 0:
+            if prev_log_index >= len(self.log):
+                return False                       # our log is too short
+            if self.log[prev_log_index].term != prev_log_term:
+                return False                       # term mismatch at the join
+
+        # (3)+(4) Splice in the new entries, truncating on the FIRST real
+        #         conflict.  We never blindly delete the tail -- an identical
+        #         prefix is left untouched so a stale/duplicate RPC can't wipe
+        #         out committed entries.
+        insert_at = prev_log_index + 1
+        for offset, entry in enumerate(entries):
+            pos = insert_at + offset
+            if pos < len(self.log):
+                if self.log[pos].term != entry.term:
+                    del self.log[pos:]             # conflict: drop this + rest
+                    self.log.append(entry)
+                # else: identical entry already present -> idempotent, skip
+            else:
+                self.log.append(entry)
+
+        # (5) Learn about newly committed entries from the leader.
+        if leader_commit > self.commit_index:
+            self.commit_index = min(leader_commit, len(self.log) - 1)
+        return True
+
+    # -- Leader side: replicate to one follower, backing off on rejection ----
+    def replicate_to_follower(self, follower):
+        """Push our log to `follower`, honoring the consistency check.  On a
+        rejection we DECREMENT nextIndex[follower] and retry, walking back
+        until we find the last index where the logs agree; then we ship the
+        divergent tail.  Returns the number of AppendEntries attempts made
+        (>1 means we had to back off past divergent/missing entries).
+        """
+        attempts = 0
+        while True:
+            attempts += 1
+            ni = self.next_index[follower.node_id]
+            prev_index = ni - 1
+            prev_term = self.log[prev_index].term if prev_index >= 0 else 0
+            entries = self.log[ni:]
+            ok = follower.append_entries(self.current_term, prev_index,
+                                         prev_term, entries, self.commit_index)
+            if ok:
+                self.match_index[follower.node_id] = len(self.log) - 1
+                self.next_index[follower.node_id] = len(self.log)
+                return attempts
+            # Rejected: back off one slot and try an earlier match point.
+            self.next_index[follower.node_id] = max(0, ni - 1)
+
     def step_down(self, new_term):
         self.current_term = new_term
         self.state = State.FOLLOWER
@@ -283,6 +361,12 @@ class RaftNode:
                           candidate_last_log_term):
         if candidate_term < self.current_term:
             return False
+        if candidate_term > self.current_term:
+            # Discovering a higher term: revert to follower and clear the vote
+            # from the (now stale) older term so we may vote in the new one.
+            self.current_term = candidate_term
+            self.voted_for = None
+            self.state = State.FOLLOWER
         if self.voted_for is not None and self.voted_for != -1:
             return False
         my_last_term = self.log[-1].term if self.log else 0
@@ -328,33 +412,71 @@ class RaftCluster:
             return True, votes
         return False, votes
 
-    def replicate_entry(self, command):
+    def _followers(self, followers):
+        if followers is None:
+            return [i for i in range(self.size) if i != self.leader_id]
+        return list(followers)
+
+    def advance_commit_index(self):
+        """Advance commitIndex to the highest N such that (a) N is replicated
+        on a MAJORITY (match_index[i] >= N for a quorum, counting the leader)
+        AND (b) log[N] is from the CURRENT term.  The current-term restriction
+        (Raft Section 5.4.2, Figure 8) is what stops a leader from mistakenly
+        committing an entry from an earlier term merely because it is stored
+        on a majority -- such an entry could still be overwritten.  Earlier-
+        term entries commit indirectly once a current-term entry above them
+        commits.
+        """
+        leader = self.nodes[self.leader_id]
+        for n in range(len(leader.log) - 1, leader.commit_index, -1):
+            if leader.log[n].term != leader.current_term:
+                continue
+            count = 1  # the leader stores every entry in its own log
+            for i in range(self.size):
+                if i == self.leader_id:
+                    continue
+                if leader.match_index.get(i, -1) >= n:
+                    count += 1
+            if count > self.size // 2:
+                leader.commit_index = n
+                break
+
+    def _heartbeat(self, followers):
+        """Empty AppendEntries round to propagate the (possibly advanced)
+        leaderCommit to followers."""
+        leader = self.nodes[self.leader_id]
+        for i in self._followers(followers):
+            f = self.nodes[i]
+            prev = leader.next_index.get(i, len(leader.log)) - 1
+            prev_term = leader.log[prev].term if 0 <= prev < len(leader.log) else 0
+            f.append_entries(leader.current_term, prev, prev_term, [],
+                            leader.commit_index)
+
+    def replicate_entry(self, command, followers=None):
+        """Leader appends `command`, replicates via AppendEntries (with the
+        consistency check + backoff), then advances commitIndex per the
+        majority/current-term rule and propagates the commit."""
         if self.leader_id is None:
             return False, -1
         leader = self.nodes[self.leader_id]
         idx = leader.append_entry(command)
 
-        acks = 1
-        for i, node in enumerate(self.nodes):
-            if i == self.leader_id:
-                continue
-            node.log.append(LogEntry(term=leader.current_term, command=command))
-            node.current_term = leader.current_term
-            leader.match_index[i] = idx
-            acks += 1
+        for i in self._followers(followers):
+            leader.replicate_to_follower(self.nodes[i])
 
-        if acks > self.size // 2:
-            leader.commit_index = idx
-            for node in self.nodes:
-                node.commit_index = idx
-            return True, idx
-        return False, idx
+        self.advance_commit_index()
+        self._heartbeat(followers)
+        return leader.commit_index >= idx, idx
 
     def crash_node(self, node_id):
         if node_id == self.leader_id:
             self.leader_id = None
         self.nodes[node_id].state = State.FOLLOWER
         self.nodes[node_id].voted_for = None
+
+
+def fmt_log(log):
+    return " ".join(f"[{e.term}:{e.command}]" for e in log) or "(empty)"
 
 
 def demo_leader_election():
@@ -483,6 +605,103 @@ def demo_split_vote():
     print(f"  make split votes rare in practice\n")
 
 
+def demo_log_divergence_repair():
+    print("=" * 70)
+    print("DEMO 5: Log Divergence and Repair (AppendEntries consistency check)")
+    print("=" * 70)
+    print("""
+  This is the scenario DE Shaw / Five Rings love to probe: a follower whose
+  log has diverged from the leader's (stale, uncommitted entries from an old
+  term). The leader must DETECT the mismatch, back off nextIndex to the last
+  agreed point, TRUNCATE the follower's conflicting tail, and re-replicate.
+""")
+
+    cluster = RaftCluster(5)
+    leader = cluster.nodes[0]
+    cluster.leader_id = 0
+    leader.state = State.LEADER
+    leader.current_term = 3
+    # Leader's authoritative log: entries from terms 1, 2, and the current 3.
+    leader.log = [
+        LogEntry(1, "x=1"),
+        LogEntry(1, "y=2"),
+        LogEntry(2, "x=3"),
+        LogEntry(3, "z=4"),
+        LogEntry(3, "y=9"),
+    ]
+
+    # Nodes 2 and 3 already hold the full log -> the leader's entries are on a
+    # majority (nodes 0, 2, 3), so they are committable this term.
+    for i in (2, 3):
+        cluster.nodes[i].log = list(leader.log)
+        cluster.nodes[i].current_term = 3
+
+    # Node 1 is the DIVERGENT follower. It agrees through index 1, then carries
+    # two stale entries from term 1 that an old, since-deposed leader appended
+    # during a partition and never committed. They MUST be truncated.
+    divergent = cluster.nodes[1]
+    divergent.current_term = 2
+    divergent.log = [
+        LogEntry(1, "x=1"),
+        LogEntry(1, "y=2"),
+        LogEntry(1, "w=7"),   # stale: conflicts with leader's [2:x=3]
+        LogEntry(1, "w=8"),   # stale: never committed anywhere
+    ]
+
+    # On election the leader sets nextIndex optimistically to the log end, and
+    # match_index to -1 (nothing confirmed yet).
+    for i in range(cluster.size):
+        if i != 0:
+            leader.next_index[i] = len(leader.log)
+            leader.match_index[i] = -1
+    # Nodes 2 and 3 have already acked the whole log.
+    leader.match_index[2] = len(leader.log) - 1
+    leader.match_index[3] = len(leader.log) - 1
+
+    print("  BEFORE repair:")
+    print(f"    Leader   (node 0): {fmt_log(leader.log)}")
+    print(f"    In-sync  (node 2): {fmt_log(cluster.nodes[2].log)}")
+    print(f"    DIVERGENT(node 1): {fmt_log(divergent.log)}")
+    print(f"    nextIndex[1] = {leader.next_index[1]} (optimistic guess)\n")
+
+    # The leader's entries sit on a majority (0,2,3) and the top one is from the
+    # current term -> commit rule fires even before we fix node 1.
+    cluster.advance_commit_index()
+    print(f"  Commit rule: top entry is term {leader.current_term}, replicated on "
+          f"nodes {{0,2,3}} (majority) -> commitIndex = {leader.commit_index}\n")
+
+    print("  Leader replicates to the divergent follower (with backoff)...")
+    match_prefix = 2  # indices 0,1 agree; everything after diverges
+    stale = len(divergent.log) - match_prefix
+    attempts = leader.replicate_to_follower(divergent)
+    print(f"    AppendEntries attempts: {attempts} "
+          f"(each rejection decremented nextIndex until the logs matched)")
+    print(f"    Matched at index {match_prefix - 1}; truncated {stale} stale "
+          f"entr{'y' if stale == 1 else 'ies'}, shipped the leader's tail")
+    print(f"    nextIndex[1] now = {leader.next_index[1]}, "
+          f"matchIndex[1] = {leader.match_index[1]}\n")
+
+    # Propagate the commit index to the freshly repaired follower.
+    cluster._heartbeat([1])
+
+    print("  AFTER repair:")
+    print(f"    Leader   (node 0): {fmt_log(leader.log)}  committed={leader.commit_index}")
+    print(f"    Follower (node 1): {fmt_log(divergent.log)}  committed={divergent.commit_index}")
+
+    # The follower's log is now byte-for-byte the leader's log.
+    assert divergent.log == leader.log, \
+        "follower log must equal leader log after repair"
+    up_to = leader.commit_index + 1
+    assert divergent.log[:up_to] == leader.log[:up_to], \
+        "committed prefix of follower must match leader"
+    assert divergent.commit_index == leader.commit_index, \
+        "commit index must have propagated to the follower"
+    assert LogEntry(1, "w=7") not in divergent.log, \
+        "stale divergent entries must have been truncated"
+    print("\n  ASSERT PASSED: divergent log truncated and repaired to exactly")
+    print("  match the leader (Log Matching property restored).\n")
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("  DAY 69b: RAFT CONSENSUS INTERNALS")
@@ -492,6 +711,7 @@ if __name__ == "__main__":
     demo_log_replication()
     demo_leader_crash()
     demo_split_vote()
+    demo_log_divergence_repair()
 
     print("=" * 70)
     print("KEY TAKEAWAYS")
@@ -499,8 +719,11 @@ if __name__ == "__main__":
     print("""
   1. Raft decomposes consensus into leader election + log replication
   2. Terms are logical clocks; each term has at most one leader
-  3. Committed entries survive leader crashes (Leader Completeness)
-  4. Randomized timeouts prevent perpetual split votes
-  5. Real-world: etcd, CockroachDB, TiKV all use Raft
-  6. Know the RPCs: RequestVote and AppendEntries
+  3. AppendEntries carries prevLogIndex/prevLogTerm; a follower REJECTS if it
+     has no matching entry there. The leader backs off nextIndex and retries
+     until the logs agree, truncating the follower's conflicting tail.
+  4. commitIndex advances only when an entry is on a MAJORITY and is from the
+     CURRENT term (earlier-term entries commit indirectly -- Figure 8).
+  5. Committed entries survive leader crashes (Leader Completeness)
+  6. Real-world: etcd, CockroachDB, TiKV all use Raft
 """)

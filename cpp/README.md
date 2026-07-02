@@ -55,7 +55,7 @@ Layout is week-first; each week folder has `content/`, `exercises/`,
 - `week3_atomics_memory_model` (Days 17-23) — rate limiter, LRU, logger, the C++ memory model, IPC
 - `week4_async_futures` (Days 24-35) — futures/promises, coroutines, async patterns, testing/debugging
 - `week5_parallel_algorithms` (Days 36-40) — processes, IPC, parallel pools, shared memory, map-reduce
-- `week6_advanced_lock_free` (Days 41-45) — CAS, Treiber stack, Michael-Scott queue, concurrent structures
+- `week6_advanced_lock_free` (Days 41-45, +45b) — CAS, Treiber stack, Michael-Scott queue, seqlock/SPSC ring, concurrent structures, and hazard-pointer reclamation (day 45b: real safe memory reclamation under concurrent pop)
 - `week7_architecture_patterns` — synthesis week (patterns applied across Weeks 4-8; no standalone lessons)
 - `week8_distributed` (Days 46-50) — CAP, distributed locking, leader election, sagas, task queues
 

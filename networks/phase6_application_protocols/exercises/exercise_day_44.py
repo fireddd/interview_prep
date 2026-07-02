@@ -253,6 +253,49 @@ def exercise_5(msg_type: str) -> tuple:
     pass
 
 
+# Admin/session message types -- collapsed into GapFill during a resend.
+ADMIN_MSG_TYPES = {"0", "1", "2", "4", "5", "A"}
+
+
+def exercise_6(message_store: dict, begin: int, end: int) -> list:
+    """
+    Resend Responder (ResendRequest -> replay + SequenceReset-GapFill)
+
+    This is THE FIX recovery question interviewers at HFT firms actually ask.
+
+    You are the SENDER. The peer detected a sequence gap and sent you a
+    ResendRequest for the inclusive range [begin..end]. Build the replay plan.
+
+    Rules:
+    - Application (business) messages MUST be replayed individually, at their
+      ORIGINAL sequence number, with PossDupFlag(43)=Y. Represent each as:
+          ("RESEND", seq)
+    - Administrative/session messages (types in ADMIN_MSG_TYPES) are worthless
+      to replay -- a stale heartbeat helps nobody. A CONTIGUOUS run of them,
+      AND any seqnum missing from the store (nothing to resend), is COLLAPSED
+      into a single SequenceReset-GapFill. Represent each collapsed run as:
+          ("GAPFILL", run_begin, new_seq)
+      where run_begin is the first seqnum of the run and new_seq (NewSeqNo, the
+      seqnum the peer should expect next) is one past the last seqnum of the run.
+    - Output order must match ascending sequence number.
+
+    Args:
+        message_store: dict {seq(int): msg_type(str)} of what you originally sent.
+                       A seq absent from this dict means "not stored" -> treat
+                       as admin (fill it).
+        begin: BeginSeqNo (first seqnum to resend, inclusive).
+        end:   EndSeqNo   (last seqnum to resend, inclusive).
+
+    Returns:
+        List of tuples, e.g. for store {3:"0",4:"8",5:"0"} range 3..5:
+          [("GAPFILL", 3, 4), ("RESEND", 4), ("GAPFILL", 5, 6)]
+    """
+    # TODO: Walk begin..end. Accumulate contiguous admin/missing runs and flush
+    #       them as ("GAPFILL", run_start, next_seq) whenever you hit an app
+    #       message (emit ("RESEND", seq)) or reach the end of the range.
+    pass
+
+
 # ╔═══════════════════════════════════════════════════════════════════╗
 # ║                    STOP — SOLUTIONS BELOW                        ║
 # ║   Try all exercises above before scrolling past this point.      ║
@@ -389,6 +432,31 @@ def solution_5(msg_type: str) -> tuple:
         return ("unknown", "Unknown")
 
 
+def solution_6(message_store: dict, begin: int, end: int) -> list:
+    """Resend Responder -- Solution"""
+    plan = []
+    run_start = None  # first seqnum of the pending admin/missing run
+
+    def flush(next_seq):
+        nonlocal run_start
+        if run_start is not None:
+            plan.append(("GAPFILL", run_start, next_seq))
+            run_start = None
+
+    for seq in range(begin, end + 1):
+        msg_type = message_store.get(seq)
+        # Not stored -> nothing to replay -> treat as admin (fill over it).
+        is_admin = msg_type is None or msg_type in ADMIN_MSG_TYPES
+        if is_admin:
+            if run_start is None:
+                run_start = seq
+        else:
+            flush(seq)                 # GapFill covers [run_start..seq-1]
+            plan.append(("RESEND", seq))
+    flush(end + 1)                     # trailing admin run advances peer past end
+    return plan
+
+
 # =============================================================================
 # EDGE CASE TESTS
 # =============================================================================
@@ -522,6 +590,35 @@ def test_edge_cases():
     else:
         print(f"  FAIL: Checksum mismatch: embedded={reparsed[10]}, computed={computed_cs}")
 
+    # Test 13: Resend responder collapses admin runs, replays app messages
+    total += 1
+    store = {3: "0", 4: "8", 5: "0", 6: "8"}   # HB, ExecReport, HB, ExecReport
+    plan = solution_6(store, 3, 6)
+    expected = [("GAPFILL", 3, 4), ("RESEND", 4), ("GAPFILL", 5, 6), ("RESEND", 6)]
+    if plan == expected:
+        print("  PASS: Resend plan collapses admin -> GapFill, replays app msgs")
+        passed += 1
+    else:
+        print(f"  FAIL: Resend plan was {plan}")
+
+    # Test 14: All-admin range collapses to a single GapFill spanning the range
+    total += 1
+    plan = solution_6({7: "0", 8: "1", 9: "5"}, 7, 9)
+    if plan == [("GAPFILL", 7, 10)]:
+        print("  PASS: All-admin range collapses to one GapFill(7->10)")
+        passed += 1
+    else:
+        print(f"  FAIL: All-admin range gave {plan}")
+
+    # Test 15: Missing seqnum (not stored) is gap-filled, not resent
+    total += 1
+    plan = solution_6({10: "8", 12: "8"}, 10, 12)  # 11 absent
+    if plan == [("RESEND", 10), ("GAPFILL", 11, 12), ("RESEND", 12)]:
+        print("  PASS: Missing seqnum treated as GapFill, stored app msgs resent")
+        passed += 1
+    else:
+        print(f"  FAIL: Missing-seqnum handling gave {plan}")
+
     print(f"\n  Edge case results: {passed}/{total} passed")
 
 
@@ -653,6 +750,26 @@ if __name__ == "__main__":
     result = tracker2.validate_inbound_seq(inbound_seq)
     print(f"  Received Logon response, seq {inbound_seq}: {result}")
     print(f"  Session established. Tracker: {tracker2}")
+
+    # --- Solution 6: Resend Responder (gap recovery) ---
+    print("\n--- Solution 6: Resend Responder (ResendRequest -> replay/GapFill) ---\n")
+
+    # We sent seq 3..6: Heartbeat, ExecutionReport, Heartbeat, ExecutionReport.
+    # The peer missed the whole run and sent ResendRequest(3, 6).
+    demo_store = {3: "0", 4: "8", 5: "0", 6: "8"}
+    print("  Original store (seq -> MsgType):")
+    for seq, mt in sorted(demo_store.items()):
+        _, name = solution_5(mt)
+        print(f"    seq {seq}: 35={mt} ({name})")
+    plan = solution_6(demo_store, 3, 6)
+    print("\n  ResendRequest(3, 6) -> replay plan:")
+    for entry in plan:
+        if entry[0] == "GAPFILL":
+            print(f"    SequenceReset-GapFill  34={entry[1]} 123=Y 36={entry[2]}"
+                  f"  (collapses stale admin msg {entry[1]})")
+        else:
+            print(f"    Resend                 34={entry[1]} 43=Y (PossDup)"
+                  f"        (business message replayed)")
 
     test_edge_cases()
 

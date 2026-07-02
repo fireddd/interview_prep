@@ -11,6 +11,7 @@ rubric, ending in a per-section scorecard and a go / not-yet readiness verdict.
 
 It ORCHESTRATES the other cross-curriculum tools rather than duplicating them:
   - coding      -> leetcode_concurrency.run_timed_set / validate
+  - c++ coding  -> cpp_interview_coding.validate (timed, compiled C++ drills)
   - estimation  -> estimation_practice.run_timed_drill
   - system design -> system_design_methodology (the 45-min framework)
   - debugging   -> debugging_playbook (symptom -> tool hierarchy)
@@ -21,6 +22,7 @@ Usage
     >>> from mock_interview import run_mock, list_profiles
     >>> list_profiles()
     >>> run_mock("hft_systems")                   # interactive, timed, scored
+    >>> run_mock("hft_cpp_coding")                # C++ low-latency coding round
     >>> run_mock("market_making")
 
 Scoring: each question is self-graded 0-3
@@ -104,6 +106,23 @@ DEEP_DIVE = [
      "Poll-mode driver in userspace, no per-packet syscalls/IRQs/copies, "
      "hugepages, pinned cores. Give up: kernel stack/tools, a whole core to "
      "busy-poll, portability, and you must reimplement TCP or use UDP."),
+    ("Your lock-free stack use-after-frees under load. Fix it with hazard "
+     "pointers -- walk the protect / retire / scan cycle.",
+     "Before dereferencing a node, publish it in your single-writer hazard slot "
+     "(seq_cst) then RE-READ head to validate (closes the race). On pop, RETIRE "
+     "the node instead of freeing; when the retire list grows, SCAN every "
+     "thread's hazard slot and free only nodes nobody protects. Alternatives: "
+     "epoch-based reclamation (cheap reads, a stalled thread pins memory) or "
+     "atomic refcounting (simplest, slowest -- a write on every read)."),
+    ("std::atomic memory_order: when is relaxed enough, when acquire/release, "
+     "when seq_cst?",
+     "relaxed: standalone counters/flags where only atomicity matters, no "
+     "ordering of surrounding data (fetch_add on a stat). acquire/release: "
+     "publish/consume a payload -- a release-store on a flag makes prior writes "
+     "visible to an acquire-load reader (SPSC ring, seqlock, Treiber push/pop). "
+     "seq_cst: only when you need one global total order across multiple atomics "
+     "(store-load pairs that must not reorder, Dekker/Peterson); costs an mfence "
+     "on x86."),
 ]
 
 SYSTEM_DESIGN = [
@@ -167,6 +186,16 @@ PROFILES = {
             ("System design", "design", 1, 1800),
             ("Debugging", "debug", 1, 420),
             ("Estimation drill", "estimation", 2, 90),
+        ],
+    },
+    "hft_cpp_coding": {
+        "label": "C++ low-latency coding screen (HRT/Jump/Optiver/Citadel Sec style)",
+        "sections": [
+            ("Rapid fire", "rapid", 6, 45),
+            ("Deep dive", "deep", 2, 300),
+            ("C++ coding #1 (drill)", "cpp_coding", 1, 1500),
+            ("C++ coding #2 (drill)", "cpp_coding", 1, 1500),
+            ("System design", "design", 1, 1800),
         ],
     },
 }
@@ -242,6 +271,30 @@ def _run_external_section(title, kind, count, interactive):
                 return _grade(), 3
         except Exception as exc:                       # noqa: BLE001
             print(f"  (could not load leetcode_concurrency: {exc})")
+        return 0, 3
+    if kind == "cpp_coding":
+        print("  C++ coding round -> implement a drill from its stub, then compile + pass.")
+        try:
+            import cpp_interview_coding as cpp
+            pid = random.choice(list(cpp.PROBLEMS))
+            p = cpp.PROBLEMS[pid]
+            firms = ", ".join(p.get("firms", []))
+            print(f"  YOUR TASK: implement '{p['title']}' [{p.get('difficulty', '')}]")
+            print(f"      file: cross_curriculum/cpp_drills/{pid}_stub.cpp")
+            if firms:
+                print(f"      (representative of the style asked at: {firms})")
+            print(f"      >>> from cpp_interview_coding import validate")
+            print(f"      >>> validate('{pid}', which='stub')   # compiles + runs; must print PASS")
+            if interactive:
+                s = time.perf_counter()
+                input("      [press Enter when validate() passes] ")
+                tgt = p.get("target_minutes", 20) * 60
+                elapsed = time.perf_counter() - s
+                over = "  *** OVER TIME ***" if elapsed > tgt else ""
+                print(f"      [{elapsed:.0f}s]  target <= {tgt}s{over}")
+                return _grade(), 3
+        except Exception as exc:                       # noqa: BLE001
+            print(f"  (could not load cpp_interview_coding: {exc})")
         return 0, 3
     if kind == "estimation":
         print("  Estimation round -> run the timed drill and score it there:")
@@ -348,4 +401,4 @@ if __name__ == "__main__":
     demo()
     print("\nTo take it for real (timed + interactive):")
     print("  >>> from mock_interview import run_mock, list_profiles")
-    print("  >>> run_mock('hft_systems')")
+    print("  >>> run_mock('hft_systems')       # or 'hft_cpp_coding' for the C++ coding round")
