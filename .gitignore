@@ -4,3 +4,8 @@ __pycache__/
 .DS_Store
 .idea/
 .serena/
+
+# C++ build artifacts
+build/
+*.o
+*.d
