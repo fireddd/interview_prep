@@ -5,8 +5,8 @@ import struct
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from exercises.phase4_tcp.exercise_day_29 import solution_1_simulate_nagle
-from exercises.phase6_application_protocols.exercise_day_45 import solution_1 as itch_solution_1
+from phase4_tcp.exercises.exercise_day_29 import solution_1_simulate_nagle
+from phase6_application_protocols.exercises.exercise_day_45 import solution_1 as itch_solution_1
 
 
 # =========================================================================

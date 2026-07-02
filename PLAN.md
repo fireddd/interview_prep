@@ -14,25 +14,25 @@ These are credibility-damaging bugs. Fix before studying the affected material.
 
 | # | File | What to Fix | Effort |
 |---|------|-------------|--------|
-| 1.1 | `os/content/phase8_low_latency/day_68_tuning_checklist.py` | Remove `mce=off` from boot parameters. Add note: "Never disable MCE in production — hardware errors go unreported" | 10 min |
-| 1.2 | `os/content/phase7_network_stack/day_57_af_xdp.py` | Remove `net.ipv4.tcp_low_latency = 1` (deleted from kernel 4.14). Also check `day_68_tuning_checklist.py` for same sysctl | 15 min |
-| 1.3 | `os/content/phase7_network_stack/day_57_af_xdp.py` | Update io_uring zero-copy section: `IORING_OP_SEND_ZC` available since Linux 6.0, `IORING_OP_RECV_ZC` in development | 15 min |
-| 1.4 | `os/content/phase5_synchronization/day_41_lockfree_structures.py` | Fix LMAX Disruptor description: it's a ring buffer with sequence barriers, NOT a Michael-Scott queue variant. Rewrite the paragraph to explain the distinction | 20 min |
-| 1.5 | `os/content/phase2_scheduling/day_13_context_switching.py` | Update FPU save section: modern kernels (since ~4.14) use eager XSAVE instead of lazy FPU via CR0.TS (Spectre mitigations drove this change) | 20 min |
-| 1.6 | `networks/exercises/phase4_tcp/exercise_day_29.py` | Fix Nagle simulation: `has_unacked` is never set to True, making the else branch dead code. Add proper ACK tracking so the simulation actually demonstrates Nagle buffering | 30 min |
-| 1.7 | `networks/content/phase6_application_protocols/day_45_itch_ouch.py` + `networks/exercises/phase6_application_protocols/exercise_day_45.py` | Reconcile ITCH Add Order size: content says 36 bytes, exercise uses 32. ITCH 5.0 spec has Add Order 'A' at 36 bytes (including message type + stock locate + tracking number). Fix exercise to match | 20 min |
-| 1.8 | `os/exercises/phase4_cache_cpu/exercise_day_29.py` | Fix false sharing exercise: indices 0 and 7 in int64[8] are on the SAME cache line (8 x 8 = 64 bytes). Change to indices 0 and 8 (or use int64[16] with indices 0 and 8) to actually cross cache line boundary | 15 min |
-| 1.9 | `os/capstone/phase4_cache_cpu/capstone_cache_aware_data_structures.py` | Rename "cache-oblivious" to "sorted-array (binary search)" throughout. Add a comment explaining what actual cache-oblivious algorithms are (van Emde Boas layout) for reference | 15 min |
-| 1.10 | `networks/capstone/phase5_udp_multicast/capstone_market_data_feed.py` | Fix `OrderBook.apply()` — remove `price < 100` heuristic for side determination. Make `side` a required parameter. Update all callers | 20 min |
+| 1.1 | `os/phase8_low_latency/content/day_68_tuning_checklist.py` | Remove `mce=off` from boot parameters. Add note: "Never disable MCE in production — hardware errors go unreported" | 10 min |
+| 1.2 | `os/phase7_network_stack/content/day_57_af_xdp.py` | Remove `net.ipv4.tcp_low_latency = 1` (deleted from kernel 4.14). Also check `day_68_tuning_checklist.py` for same sysctl | 15 min |
+| 1.3 | `os/phase7_network_stack/content/day_57_af_xdp.py` | Update io_uring zero-copy section: `IORING_OP_SEND_ZC` available since Linux 6.0, `IORING_OP_RECV_ZC` in development | 15 min |
+| 1.4 | `os/phase5_synchronization/content/day_41_lockfree_structures.py` | Fix LMAX Disruptor description: it's a ring buffer with sequence barriers, NOT a Michael-Scott queue variant. Rewrite the paragraph to explain the distinction | 20 min |
+| 1.5 | `os/phase2_scheduling/content/day_13_context_switching.py` | Update FPU save section: modern kernels (since ~4.14) use eager XSAVE instead of lazy FPU via CR0.TS (Spectre mitigations drove this change) | 20 min |
+| 1.6 | `networks/phase4_tcp/exercises/exercise_day_29.py` | Fix Nagle simulation: `has_unacked` is never set to True, making the else branch dead code. Add proper ACK tracking so the simulation actually demonstrates Nagle buffering | 30 min |
+| 1.7 | `networks/phase6_application_protocols/content/day_45_itch_ouch.py` + `networks/phase6_application_protocols/exercises/exercise_day_45.py` | Reconcile ITCH Add Order size: content says 36 bytes, exercise uses 32. ITCH 5.0 spec has Add Order 'A' at 36 bytes (including message type + stock locate + tracking number). Fix exercise to match | 20 min |
+| 1.8 | `os/phase4_cache_cpu/exercises/exercise_day_29.py` | Fix false sharing exercise: indices 0 and 7 in int64[8] are on the SAME cache line (8 x 8 = 64 bytes). Change to indices 0 and 8 (or use int64[16] with indices 0 and 8) to actually cross cache line boundary | 15 min |
+| 1.9 | `os/phase4_cache_cpu/capstone/capstone_cache_aware_data_structures.py` | Rename "cache-oblivious" to "sorted-array (binary search)" throughout. Add a comment explaining what actual cache-oblivious algorithms are (van Emde Boas layout) for reference | 15 min |
+| 1.10 | `networks/phase5_udp_multicast/capstone/capstone_market_data_feed.py` | Fix `OrderBook.apply()` — remove `price < 100` heuristic for side determination. Make `side` a required parameter. Update all callers | 20 min |
 
 **Additional minor fixes discovered during review:**
 
 | # | File | What to Fix | Effort |
 |---|------|-------------|--------|
-| 1.11 | `concurrency/content/*/day_*.py` (multiple) | Fix day number inconsistency in `__main__` print banners — day_04 prints "DAY 59", day_05 prints "DAY 3", etc. Audit all content files and fix banners to match actual day numbers | 45 min |
-| 1.12 | `os/content/phase7_network_stack/day_57_af_xdp.py` | Remove obsolete `net.ipv4.tcp_low_latency = 1` sysctl reference (same as 1.2 but ensure all occurrences) | 10 min |
-| 1.13 | `os/exercises/phase5_synchronization/exercise_day_41.py` | Fix race condition: stats accumulation `total_attempts[0] += attempts` from multiple threads without synchronization | 10 min |
-| 1.14 | `os/capstone/phase7_network_stack/capstone_market_data_handler.py` | Switch `time.time_ns()` to `time.monotonic_ns()` for latency measurement (wall-clock time subject to NTP slewing) | 10 min |
+| 1.11 | `concurrency/*/content/day_*.py` (multiple) | Fix day number inconsistency in `__main__` print banners — day_04 prints "DAY 59", day_05 prints "DAY 3", etc. Audit all content files and fix banners to match actual day numbers | 45 min |
+| 1.12 | `os/phase7_network_stack/content/day_57_af_xdp.py` | Remove obsolete `net.ipv4.tcp_low_latency = 1` sysctl reference (same as 1.2 but ensure all occurrences) | 10 min |
+| 1.13 | `os/phase5_synchronization/exercises/exercise_day_41.py` | Fix race condition: stats accumulation `total_attempts[0] += attempts` from multiple threads without synchronization | 10 min |
+| 1.14 | `os/phase7_network_stack/capstone/capstone_market_data_handler.py` | Switch `time.time_ns()` to `time.monotonic_ns()` for latency measurement (wall-clock time subject to NTP slewing) | 10 min |
 
 ---
 
@@ -43,7 +43,7 @@ These are topics that interviewers at target firms actively ask about.
 **Estimated effort:** 3-4 sessions (~6-8 hours total)
 
 ### 2.1 FPGA-CPU Interface Supplementary Topic
-- **Where:** `os/content/supplementary/supp_fpga_cpu_interface.py` (new file)
+- **Where:** `os/supplementary/content/supp_fpga_cpu_interface.py` (new file)
 - **Why:** Headlands, Jump, Citadel ask about this. Currently only in interview questions, no content.
 - **Content to cover:**
   - PCIe BAR registers and MMIO for device communication
@@ -56,7 +56,7 @@ These are topics that interviewers at target firms actively ask about.
 - **Add to:** OS SCHEDULE.md supplementary topics table
 
 ### 2.2 Raft Consensus Internals
-- **Where:** `concurrency/content/week8_distributed/day_69b_raft_internals.py` (new file, or expand existing day_69)
+- **Where:** `concurrency/week8_distributed/content/day_69b_raft_internals.py` (new file, or expand existing day_69)
 - **Why:** DE Shaw, Rubrik, Five Rings ask about this. Current day_69 covers generic leader election (bully algorithm) but not Raft.
 - **Content to cover:**
   - Raft leader election protocol (terms, RequestVote RPC)
@@ -106,7 +106,7 @@ These are topics that interviewers at target firms actively ask about.
 - **Add to:** All three SCHEDULE.md files
 
 ### 2.5 First-Touch NUMA Allocation
-- **Where:** `os/content/phase3_memory/day_24_numa.py` (edit existing file)
+- **Where:** `os/phase3_memory/content/day_24_numa.py` (edit existing file)
 - **Why:** Jump, HRT, Graviton ask about this. Currently implicit but not explicitly taught.
 - **Content to add:**
   - Explain first-touch policy: physical page allocated on first access, NOT at mmap/malloc time
@@ -117,7 +117,7 @@ These are topics that interviewers at target firms actively ask about.
 - **Effort:** 30 min
 
 ### 2.6 LMAX Disruptor Deep Dive
-- **Where:** Expand `concurrency/content/week7_lock_free/day_64_ring_buffers.py` OR create new supplementary file
+- **Where:** Expand `concurrency/week7_lock_free/content/day_64_ring_buffers.py` OR create new supplementary file
 - **Why:** HRT, Jump ask about this. Currently mentioned but not fully explained.
 - **Content to add:**
   - Disruptor vs traditional queue: no locks, no CAS on the critical path (single producer)
@@ -129,7 +129,7 @@ These are topics that interviewers at target firms actively ask about.
 - **Effort:** 45 min
 
 ### 2.7 BPF CO-RE Section
-- **Where:** `os/content/phase9_advanced/day_70_*.py` (edit existing eBPF file)
+- **Where:** `os/phase9_advanced/content/day_70_*.py` (edit existing eBPF file)
 - **Why:** QRT, Graviton ask about eBPF at depth where CO-RE awareness matters.
 - **Content to add:**
   - BPF CO-RE: Compile Once, Run Everywhere
@@ -146,7 +146,7 @@ These are topics that interviewers at target firms actively ask about.
 **Estimated effort:** 2-3 sessions (~4-5 hours total)
 
 ### 3.1 Add Real Multicast to Market Data Feed Capstone (Networks Phase 5)
-- **File:** `networks/capstone/phase5_udp_multicast/capstone_market_data_feed.py`
+- **File:** `networks/phase5_udp_multicast/capstone/capstone_market_data_feed.py`
 - **Problem:** Uses in-memory queues, student never touches real sockets
 - **Fix:** Add a "real networking" mode alongside the simulation:
   - Publisher process: `socket(AF_INET, SOCK_DGRAM)` → `setsockopt(IP_MULTICAST_TTL)` → `sendto()`
@@ -157,7 +157,7 @@ These are topics that interviewers at target firms actively ask about.
 - **Effort:** 1.5 hours
 
 ### 3.2 Create ITCH Feed Handler Capstone (Networks Phase 6)
-- **File:** `networks/capstone/phase6_application_protocols/capstone_itch_feed_handler.py` (new file)
+- **File:** `networks/phase6_application_protocols/capstone/capstone_itch_feed_handler.py` (new file)
 - **Why:** ITCH parsing is the #1 coding question at HFT firms. No existing capstone covers this end-to-end.
 - **Content:**
   - SoupBinTCP framing (2-byte length prefix)
@@ -169,17 +169,17 @@ These are topics that interviewers at target firms actively ask about.
 - **Effort:** 2 hours
 
 ### 3.3 Fix FIX Engine Capstone Delimiter
-- **File:** `networks/capstone/phase6_application_protocols/capstone_fix_engine.py`
+- **File:** `networks/phase6_application_protocols/capstone/capstone_fix_engine.py`
 - **Fix:** Add constant `SOH = '\x01'` and use it throughout. Keep `|` as display format but compute CheckSum with SOH. Add note explaining the difference.
 - **Effort:** 30 min
 
 ### 3.4 Fix Low-Latency Receiver Latency Labeling
-- **File:** `networks/capstone/phase9_low_latency_networking/capstone_low_latency_receiver.py`
+- **File:** `networks/phase9_low_latency_networking/capstone/capstone_low_latency_receiver.py`
 - **Fix:** Rename "Wire-to-Application Latency" to "Software Pipeline Latency". Add section explaining how hardware timestamps (SO_TIMESTAMPNS, NIC PTP) differ from `time.perf_counter_ns()` measurements.
 - **Effort:** 15 min
 
 ### 3.5 Fix Concurrency Capstone Atomicity Issues
-- **File:** `concurrency/capstone/week7_lock_free/capstone_lock_free_library.py`
+- **File:** `concurrency/week7_lock_free/capstone/capstone_lock_free_library.py`
 - **Fixes:**
   - TreiberStack: make size tracking atomic with CAS, or remove size() and document why
   - MichaelScottQueue: add prominent comment that all three "CAS" operations share one lock, making this effectively lock-based. Add a note about what would change in C++ with real atomics
@@ -201,7 +201,7 @@ These are topics that interviewers at target firms actively ask about.
 - **Effort:** 4-5 hours (12-15 test files)
 
 ### 4.2 Add Edge Case Tests to Binary Protocol Exercises
-- **Files:** `networks/exercises/phase6_application_protocols/exercise_day_44.py`, `exercise_day_45.py`, `exercise_day_46.py`
+- **Files:** `networks/phase6_application_protocols/exercises/exercise_day_44.py`, `exercise_day_45.py`, `exercise_day_46.py`
 - **Add test cases for:**
   - Empty payload
   - Truncated messages (partial header, partial body)

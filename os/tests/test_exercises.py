@@ -4,8 +4,8 @@ import os
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from exercises.phase4_cache_and_cpu.exercise_day_29 import solution_1 as false_sharing_solution_1
-from exercises.phase5_synchronization.exercise_day_41 import (
+from phase4_cache_and_cpu.exercises.exercise_day_29 import solution_1 as false_sharing_solution_1
+from phase5_synchronization.exercises.exercise_day_41 import (
     solution_cas_atomic_counter,
 )
 

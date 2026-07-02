@@ -35,6 +35,23 @@ Weekend rhythm (same as concurrency repo):
 - Production-scale project combining all phase concepts
 - 200-400 lines, fully runnable, stdlib only
 
+**Folder layout** — everything for a phase lives in that phase's folder:
+
+```
+os/
+  phase1_foundations/
+    content/               # day_NN_*.py teaching files
+    exercises/             # exercise_day_NN.py practice files
+    capstone/              # the phase project
+    interview_questions.md # firm-attributed questions for this phase
+  phase2_scheduling/
+    ...
+  interview_prep/          # final review (Day 75): content/ + exercises/
+  bonus/  supplementary/   # advanced extras: content/ + exercises/
+  tests/                   # pytest harness
+  SCHEDULE.md  PROGRESS.md
+```
+
 ---
 
 ## Phase 1: Foundations & Architecture (Days 1-8)
@@ -1197,7 +1214,7 @@ interview.
 | B9 | Crash Analysis | Core dumps, dmesg, /proc deep dive, PSI | "App crashed with no logs — now what?" |
 | B10 | Co-location Architecture | Exchange connectivity, FPGA, FIX/ITCH | "Walk me through a co-lo trading system" |
 
-**Files**: `content/bonus/bonus_NN_topic.py` + `exercises/bonus/exercise_bonus_NN.py`
+**Files**: `bonus/content/bonus_NN_topic.py` + `bonus/exercises/exercise_bonus_NN.py`
 
 ---
 

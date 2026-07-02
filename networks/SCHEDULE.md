@@ -21,6 +21,23 @@ Weekend rhythm:
   Buffer    → Review weak spots, capture packets, read RFCs
 ```
 
+**Folder layout** — everything for a phase lives in that phase's folder:
+
+```
+networks/
+  phase1_fundamentals/
+    content/               # day_NN_*.py teaching files
+    exercises/             # exercise_day_NN.py practice files
+    capstone/              # the phase project
+    interview_questions.md # firm-attributed questions for this phase
+  phase2_ethernet_switching/
+    ...
+  interview_prep/          # final review (Day 79): content/
+  supplementary/           # advanced extras: content/
+  tests/                   # pytest harness
+  SCHEDULE.md  PROGRESS.md
+```
+
 ---
 
 ## Phase 1: Network Fundamentals (Days 1-7)
@@ -682,7 +699,7 @@ testing, and latency measurement at every hop.
 ## Supplementary Topics
 
 Topics identified from real HFT interview experiences that extend the main curriculum.
-Files are in `content/supplementary/`.
+Files are in `supplementary/content/`.
 
 | # | Topic | Covers Gap In | Asked At |
 |---|-------|---------------|----------|

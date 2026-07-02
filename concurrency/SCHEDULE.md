@@ -6,21 +6,43 @@
 
 ---
 
+## Folder layout
+
+Everything for a week lives in that week's folder:
+
+```
+concurrency/
+  week1_foundations/
+    content/               # day_NN_*.py teaching files
+    exercises/             # exercise_day_NN.py practice files
+    capstone/              # the phase project
+    interview_questions.md # firm-attributed questions for this phase
+  week2_classic_problems/
+    ...
+  interview_prep/          # final review (Day 74): content/ + exercises/
+  SCHEDULE.md  PROGRESS.md
+```
+
+Each week's `interview_questions.md` is the phase's "Interview questions for
+this phase" list, pulled out into its own file.
+
+---
+
 ## Phase 1: Foundations (Days 1-10)
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 1 | Day 1 | Concurrency fundamentals | `content/week1_foundations/day_01_*` |
-| 1 | Day 2 | Threading basics | `content/week1_foundations/day_02_*` |
-| 2 | Day 3 | OS memory model -- virtual memory, heap vs stack, page tables, TLB, CoW, RSS measurement | `content/week1_foundations/day_03_*` |
-| 2 | Day 4 | CPU caches, cache lines, false sharing -- L1/L2/L3 hierarchy, MESI protocol, cache line bouncing, branch prediction, false sharing demo + fix with padding | `content/week1_foundations/day_04_*` |
-| 3 | Day 5 | Locks | `content/week1_foundations/day_05_*` |
-| 3 | Day 6 | RLock & lock granularity | `content/week1_foundations/day_06_*` |
-| 4 | Day 7 | Condition variables | `content/week1_foundations/day_07_*` |
-| 4 | Day 8 | Semaphores | `content/week1_foundations/day_08_*` |
-| 5 | Day 9 | Deadlocks | `content/week1_foundations/day_09_*` |
-| 5 | Day 10 | Failure modes beyond deadlock -- livelock, priority inversion (Mars Pathfinder), thundering herd, starvation | `content/week1_foundations/day_10_*` |
-| 6 | -- | **Capstone: Concurrent Download Manager** | `capstone/week1_foundations/` |
+| 1 | Day 1 | Concurrency fundamentals | `week1_foundations/content/day_01_*` |
+| 1 | Day 2 | Threading basics | `week1_foundations/content/day_02_*` |
+| 2 | Day 3 | OS memory model -- virtual memory, heap vs stack, page tables, TLB, CoW, RSS measurement | `week1_foundations/content/day_03_*` |
+| 2 | Day 4 | CPU caches, cache lines, false sharing -- L1/L2/L3 hierarchy, MESI protocol, cache line bouncing, branch prediction, false sharing demo + fix with padding | `week1_foundations/content/day_04_*` |
+| 3 | Day 5 | Locks | `week1_foundations/content/day_05_*` |
+| 3 | Day 6 | RLock & lock granularity | `week1_foundations/content/day_06_*` |
+| 4 | Day 7 | Condition variables | `week1_foundations/content/day_07_*` |
+| 4 | Day 8 | Semaphores | `week1_foundations/content/day_08_*` |
+| 5 | Day 9 | Deadlocks | `week1_foundations/content/day_09_*` |
+| 5 | Day 10 | Failure modes beyond deadlock -- livelock, priority inversion (Mars Pathfinder), thundering herd, starvation | `week1_foundations/content/day_10_*` |
+| 6 | -- | **Capstone: Concurrent Download Manager** | `week1_foundations/capstone/` |
 | **6** | **--** | **Buffer: review Phase 1, redo exercises, rest** | |
 
 **Interview questions for this phase:**
@@ -72,15 +94,15 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files | LeetCode |
 |---------|-----|-------|-------|----------|
-| 7 | Day 11 | Producer-consumer | `content/week2_classic_problems/day_11_*` | |
-| 7 | Day 12 | Readers-writers | `content/week2_classic_problems/day_12_*` | |
-| 8 | Day 13 | Dining philosophers | `content/week2_classic_problems/day_13_*` | **LC 1226** |
-| 8 | Day 14 | Print in order | `content/week2_classic_problems/day_14_*` | **LC 1114** |
-| 9 | Day 15 | Print FooBar alternately | `content/week2_classic_problems/day_15_*` | **LC 1115** |
-| 9 | Day 16 | FizzBuzz multithreaded | `content/week2_classic_problems/day_16_*` | **LC 1195** |
-| 10 | Day 17 | Zero-even-odd | `content/week2_classic_problems/day_17_*` | **LC 1116** |
-| 10 | Day 18 | Building H2O | `content/week2_classic_problems/day_18_*` | **LC 1117** |
-| 11 | -- | **Capstone: Traffic Intersection** | `capstone/week2_classic_problems/` | **LC 1279** |
+| 7 | Day 11 | Producer-consumer | `week2_classic_problems/content/day_11_*` | |
+| 7 | Day 12 | Readers-writers | `week2_classic_problems/content/day_12_*` | |
+| 8 | Day 13 | Dining philosophers | `week2_classic_problems/content/day_13_*` | **LC 1226** |
+| 8 | Day 14 | Print in order | `week2_classic_problems/content/day_14_*` | **LC 1114** |
+| 9 | Day 15 | Print FooBar alternately | `week2_classic_problems/content/day_15_*` | **LC 1115** |
+| 9 | Day 16 | FizzBuzz multithreaded | `week2_classic_problems/content/day_16_*` | **LC 1195** |
+| 10 | Day 17 | Zero-even-odd | `week2_classic_problems/content/day_17_*` | **LC 1116** |
+| 10 | Day 18 | Building H2O | `week2_classic_problems/content/day_18_*` | **LC 1117** |
+| 11 | -- | **Capstone: Traffic Intersection** | `week2_classic_problems/capstone/` | **LC 1279** |
 | **11** | **--** | **Buffer: review classic problems, revisit any tricky ones** | | |
 
 **Interview questions for this phase:**
@@ -124,15 +146,15 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files | LeetCode |
 |---------|-----|-------|-------|----------|
-| 12 | Day 19 | Thread pool | `content/week3_real_world/day_19_*` | |
-| 12 | Day 20 | Blocking queue | `content/week3_real_world/day_20_*` | **LC 1188** |
-| 13 | Day 21 | Rate limiter | `content/week3_real_world/day_21_*` | |
-| 13 | Day 22 | Thread-safe singleton | `content/week3_real_world/day_22_*` | |
-| 14 | Day 23 | Thread-safe LRU cache | `content/week3_real_world/day_23_*` | |
-| 14 | Day 24 | Multithreaded web crawler | `content/week3_real_world/day_24_*` | **LC 1242** |
-| 15 | Day 25 | Thread-safe logger | `content/week3_real_world/day_25_*` | |
-| 15 | Day 26 | Thread-local storage and context variables -- threading.local(), contextvars, request ID propagation, copy_context() | `content/week3_real_world/day_26_*` | |
-| 16 | -- | **Capstone: Thread-Safe Web Server** | `capstone/week3_real_world/` | |
+| 12 | Day 19 | Thread pool | `week3_real_world/content/day_19_*` | |
+| 12 | Day 20 | Blocking queue | `week3_real_world/content/day_20_*` | **LC 1188** |
+| 13 | Day 21 | Rate limiter | `week3_real_world/content/day_21_*` | |
+| 13 | Day 22 | Thread-safe singleton | `week3_real_world/content/day_22_*` | |
+| 14 | Day 23 | Thread-safe LRU cache | `week3_real_world/content/day_23_*` | |
+| 14 | Day 24 | Multithreaded web crawler | `week3_real_world/content/day_24_*` | **LC 1242** |
+| 15 | Day 25 | Thread-safe logger | `week3_real_world/content/day_25_*` | |
+| 15 | Day 26 | Thread-local storage and context variables -- threading.local(), contextvars, request ID propagation, copy_context() | `week3_real_world/content/day_26_*` | |
+| 16 | -- | **Capstone: Thread-Safe Web Server** | `week3_real_world/capstone/` | |
 | **16** | **--** | **Buffer: build something small of your own using Phases 1-3** | | |
 
 **Interview questions for this phase:**
@@ -183,15 +205,15 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 17 | Day 27 | GIL deep dive | `content/week4_advanced/day_27_*` |
-| 17 | Day 28 | Multiprocessing intro *(preview — why processes escape the GIL; full API in Phase 7)* | `content/week4_advanced/day_28_*` |
-| 18 | Day 29 | Threads vs processes quantitative -- memory overhead, context switching, Amdahl's law, 1x8 vs 8x1, thread count tuning | `content/week4_advanced/day_29_*` |
-| 18 | Day 30 | Python internals for concurrency -- refcounting races, cyclic GC pauses, pymalloc thread safety, free-threaded Python (PEP 703) | `content/week4_advanced/day_30_*` |
-| 19 | Day 31 | Async thinking *(preview — event-driven vs threaded I/O model; full async in Phase 6)* | `content/week4_advanced/day_31_*` |
-| 19 | Day 32 | Deadlock detection | `content/week4_advanced/day_32_*` |
-| 20 | Day 33 | Lock-free thinking *(preview — CAS and progress guarantees; full lock-free in Phase 8)* | `content/week4_advanced/day_33_*` |
-| 20 | Day 34 | concurrent.futures advanced | `content/week4_advanced/day_34_*` |
-| 21 | Day 35 | System design patterns | `content/week4_advanced/day_35_*` |
+| 17 | Day 27 | GIL deep dive | `week4_advanced/content/day_27_*` |
+| 17 | Day 28 | Multiprocessing intro *(preview — why processes escape the GIL; full API in Phase 7)* | `week4_advanced/content/day_28_*` |
+| 18 | Day 29 | Threads vs processes quantitative -- memory overhead, context switching, Amdahl's law, 1x8 vs 8x1, thread count tuning | `week4_advanced/content/day_29_*` |
+| 18 | Day 30 | Python internals for concurrency -- refcounting races, cyclic GC pauses, pymalloc thread safety, free-threaded Python (PEP 703) | `week4_advanced/content/day_30_*` |
+| 19 | Day 31 | Async thinking *(preview — event-driven vs threaded I/O model; full async in Phase 6)* | `week4_advanced/content/day_31_*` |
+| 19 | Day 32 | Deadlock detection | `week4_advanced/content/day_32_*` |
+| 20 | Day 33 | Lock-free thinking *(preview — CAS and progress guarantees; full lock-free in Phase 8)* | `week4_advanced/content/day_33_*` |
+| 20 | Day 34 | concurrent.futures advanced | `week4_advanced/content/day_34_*` |
+| 21 | Day 35 | System design patterns | `week4_advanced/content/day_35_*` |
 | **21** | **--** | **Buffer: review Phase 4, revisit GIL and deadlock topics** | |
 
 **Interview questions for this phase:**
@@ -239,14 +261,14 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 22 | Day 36 | Backpressure deep dive -- bounded queues, dropping strategies (tail/head/RED), load shedding, async backpressure | `content/week4_advanced/day_36_*` |
-| 22 | Day 37 | Actor model -- actors vs shared state, thread-based actors, async actors, supervision, let-it-crash | `content/week4_advanced/day_37_*` |
-| 23 | Day 38 | Hybrid concurrency pipelines -- asyncio + processes + threads in one pipeline | `content/week4_advanced/day_38_*` |
-| 23 | Day 39 | Low-latency concurrency patterns -- huge pages, CPU pinning, NUMA, spin locks, cache warming, latency percentiles (p50/p99/p99.9), FPGA | `content/week4_advanced/day_39_*` |
-| 24 | Day 40 | Testing & debugging | `content/week4_advanced/day_40_*` |
-| 24 | Day 41 | Profiling tools -- cProfile, py-spy, perf stat, perf c2c, ftrace, eBPF/bpftrace | `content/week4_advanced/day_41_*` |
-| 25 | Day 42 | Capstone review | `content/week4_advanced/day_42_*` |
-| 25 | -- | **Capstone: Distributed Task Processor** | `capstone/week4_advanced/` |
+| 22 | Day 36 | Backpressure deep dive -- bounded queues, dropping strategies (tail/head/RED), load shedding, async backpressure | `week4_advanced/content/day_36_*` |
+| 22 | Day 37 | Actor model -- actors vs shared state, thread-based actors, async actors, supervision, let-it-crash | `week4_advanced/content/day_37_*` |
+| 23 | Day 38 | Hybrid concurrency pipelines -- asyncio + processes + threads in one pipeline | `week4_advanced/content/day_38_*` |
+| 23 | Day 39 | Low-latency concurrency patterns -- huge pages, CPU pinning, NUMA, spin locks, cache warming, latency percentiles (p50/p99/p99.9), FPGA | `week4_advanced/content/day_39_*` |
+| 24 | Day 40 | Testing & debugging | `week4_advanced/content/day_40_*` |
+| 24 | Day 41 | Profiling tools -- cProfile, py-spy, perf stat, perf c2c, ftrace, eBPF/bpftrace | `week4_advanced/content/day_41_*` |
+| 25 | Day 42 | Capstone review | `week4_advanced/content/day_42_*` |
+| 25 | -- | **Capstone: Distributed Task Processor** | `week4_advanced/capstone/` |
 | **26** | **--** | **Buffer: profile your own code, try py-spy on a real program** | |
 
 **Interview questions for this phase:**
@@ -298,16 +320,16 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 27 | Day 43 | Coroutine internals -- generators as coroutines, send/throw, yield from, __await__ protocol, building a minimal coroutine scheduler from generators | `content/week5_async/day_43_*` |
-| 27 | Day 44 | Async fundamentals | `content/week5_async/day_44_*` |
-| 28 | Day 45 | Tasks and gather | `content/week5_async/day_45_*` |
-| 28 | Day 46 | Structured concurrency -- TaskGroup, ExceptionGroup, except*, gather() vs TaskGroup migration | `content/week5_async/day_46_*` |
-| 29 | Day 47 | Async sync primitives | `content/week5_async/day_47_*` |
-| 29 | Day 48 | Async patterns | `content/week5_async/day_48_*` |
-| 30 | Day 49 | Cancellation, timeouts, and graceful shutdown -- CancelledError, wait_for, asyncio.timeout, shield, signal handling, shutdown ordering | `content/week5_async/day_49_*` |
-| 30 | Day 50 | I/O multiplexing -- select/poll/epoll/kqueue, selectors module, building a socket-based event loop using selectors, level vs edge triggered | `content/week5_async/day_50_*` |
-| 31 | Day 51 | Async I/O | `content/week5_async/day_51_*` |
-| 31 | -- | **Capstone: Async Chat Server** | `capstone/week5_async/` |
+| 27 | Day 43 | Coroutine internals -- generators as coroutines, send/throw, yield from, __await__ protocol, building a minimal coroutine scheduler from generators | `week5_async/content/day_43_*` |
+| 27 | Day 44 | Async fundamentals | `week5_async/content/day_44_*` |
+| 28 | Day 45 | Tasks and gather | `week5_async/content/day_45_*` |
+| 28 | Day 46 | Structured concurrency -- TaskGroup, ExceptionGroup, except*, gather() vs TaskGroup migration | `week5_async/content/day_46_*` |
+| 29 | Day 47 | Async sync primitives | `week5_async/content/day_47_*` |
+| 29 | Day 48 | Async patterns | `week5_async/content/day_48_*` |
+| 30 | Day 49 | Cancellation, timeouts, and graceful shutdown -- CancelledError, wait_for, asyncio.timeout, shield, signal handling, shutdown ordering | `week5_async/content/day_49_*` |
+| 30 | Day 50 | I/O multiplexing -- select/poll/epoll/kqueue, selectors module, building a socket-based event loop using selectors, level vs edge triggered | `week5_async/content/day_50_*` |
+| 31 | Day 51 | Async I/O | `week5_async/content/day_51_*` |
+| 31 | -- | **Capstone: Async Chat Server** | `week5_async/capstone/` |
 | **32** | **--** | **Buffer: convert a threading exercise to async, compare** | |
 
 **Interview questions for this phase:**
@@ -350,13 +372,13 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 33 | Day 52 | Process basics | `content/week6_multiprocessing/day_52_*` |
-| 33 | Day 53 | IPC | `content/week6_multiprocessing/day_53_*` |
-| 34 | Day 54 | Pool | `content/week6_multiprocessing/day_54_*` |
-| 34 | Day 55 | Shared memory advanced | `content/week6_multiprocessing/day_55_*` |
-| 35 | Day 56 | Memory pools, mmap, allocation strategies -- memory pools, arena allocators, mmap IPC, object pooling, pymalloc internals | `content/week6_multiprocessing/day_56_*` |
-| 35 | Day 57 | MapReduce | `content/week6_multiprocessing/day_57_*` |
-| 36 | -- | **Capstone: Parallel Data Processor** | `capstone/week6_multiprocessing/` |
+| 33 | Day 52 | Process basics | `week6_multiprocessing/content/day_52_*` |
+| 33 | Day 53 | IPC | `week6_multiprocessing/content/day_53_*` |
+| 34 | Day 54 | Pool | `week6_multiprocessing/content/day_54_*` |
+| 34 | Day 55 | Shared memory advanced | `week6_multiprocessing/content/day_55_*` |
+| 35 | Day 56 | Memory pools, mmap, allocation strategies -- memory pools, arena allocators, mmap IPC, object pooling, pymalloc internals | `week6_multiprocessing/content/day_56_*` |
+| 35 | Day 57 | MapReduce | `week6_multiprocessing/content/day_57_*` |
+| 36 | -- | **Capstone: Parallel Data Processor** | `week6_multiprocessing/capstone/` |
 | **36** | **--** | **Buffer: benchmark threads vs processes for CPU-bound work** | |
 
 **Interview questions for this phase:**
@@ -398,14 +420,14 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 37 | Day 58 | Memory ordering and barriers -- acquire/release, seq_cst, happens-before, TSO, store buffers, Dekker's algorithm | `content/week7_lock_free/day_58_*` |
-| 37 | Day 59 | Lock-free theory (+ Python reality check) | `content/week7_lock_free/day_59_*` |
-| 38 | Day 60 | Lock-free stack | `content/week7_lock_free/day_60_*` |
-| 38 | Day 61 | Lock-free queue | `content/week7_lock_free/day_61_*` |
-| 39 | Day 62 | Atomic patterns | `content/week7_lock_free/day_62_*` |
-| 39 | Day 63 | Concurrent data structures -- striped hash map, COW, seqlock, RCU, sharded counters | `content/week7_lock_free/day_63_*` |
-| 40 | Day 64 | SPSC/MPMC ring buffers and Disruptor -- lock-free ring buffer, wait strategies (spin/yield/sleep/block), LMAX Disruptor, bounded queues | `content/week7_lock_free/day_64_*` |
-| 40 | -- | **Capstone: Lock-Free Library** | `capstone/week7_lock_free/` |
+| 37 | Day 58 | Memory ordering and barriers -- acquire/release, seq_cst, happens-before, TSO, store buffers, Dekker's algorithm | `week7_lock_free/content/day_58_*` |
+| 37 | Day 59 | Lock-free theory (+ Python reality check) | `week7_lock_free/content/day_59_*` |
+| 38 | Day 60 | Lock-free stack | `week7_lock_free/content/day_60_*` |
+| 38 | Day 61 | Lock-free queue | `week7_lock_free/content/day_61_*` |
+| 39 | Day 62 | Atomic patterns | `week7_lock_free/content/day_62_*` |
+| 39 | Day 63 | Concurrent data structures -- striped hash map, COW, seqlock, RCU, sharded counters | `week7_lock_free/content/day_63_*` |
+| 40 | Day 64 | SPSC/MPMC ring buffers and Disruptor -- lock-free ring buffer, wait strategies (spin/yield/sleep/block), LMAX Disruptor, bounded queues | `week7_lock_free/content/day_64_*` |
+| 40 | -- | **Capstone: Lock-Free Library** | `week7_lock_free/capstone/` |
 | **41** | **--** | **Buffer: review lock-free week, benchmark your implementations** | |
 
 **Interview questions for this phase:**
@@ -458,16 +480,16 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 42 | Day 65 | Distributed concepts | `content/week8_distributed/day_65_*` |
-| 42 | Day 66 | CAP theorem, consistency models, and idempotency -- CAP, strong/eventual/causal consistency, vector clocks, at-least-once/exactly-once, idempotency keys, CRDTs | `content/week8_distributed/day_66_*` |
-| 43 | Day 67 | Real networking / sockets | `content/week8_distributed/day_67_*` |
-| 43 | Day 68 | Distributed locking | `content/week8_distributed/day_68_*` |
-| 44 | Day 69 | Leader election | `content/week8_distributed/day_69_*` |
-| 44 | Day 70 | Saga pattern | `content/week8_distributed/day_70_*` |
-| 45 | Day 71 | Distributed task queue | `content/week8_distributed/day_71_*` |
-| 45 | Day 72 | Event-driven architecture and message queues -- pub/sub, competing consumers, partitioned consumption (Kafka-style), dead letter queues, ordering guarantees | `content/week8_distributed/day_72_*` |
-| 46 | Day 73 | Order matching engine -- price-time priority, concurrent multi-symbol engine, per-symbol sharding, deterministic replay, HFT system design | `content/week8_distributed/day_73_*` |
-| 46 | -- | **Capstone: Distributed KV Store** | `capstone/week8_distributed/` |
+| 42 | Day 65 | Distributed concepts | `week8_distributed/content/day_65_*` |
+| 42 | Day 66 | CAP theorem, consistency models, and idempotency -- CAP, strong/eventual/causal consistency, vector clocks, at-least-once/exactly-once, idempotency keys, CRDTs | `week8_distributed/content/day_66_*` |
+| 43 | Day 67 | Real networking / sockets | `week8_distributed/content/day_67_*` |
+| 43 | Day 68 | Distributed locking | `week8_distributed/content/day_68_*` |
+| 44 | Day 69 | Leader election | `week8_distributed/content/day_69_*` |
+| 44 | Day 70 | Saga pattern | `week8_distributed/content/day_70_*` |
+| 45 | Day 71 | Distributed task queue | `week8_distributed/content/day_71_*` |
+| 45 | Day 72 | Event-driven architecture and message queues -- pub/sub, competing consumers, partitioned consumption (Kafka-style), dead letter queues, ordering guarantees | `week8_distributed/content/day_72_*` |
+| 46 | Day 73 | Order matching engine -- price-time priority, concurrent multi-symbol engine, per-symbol sharding, deterministic replay, HFT system design | `week8_distributed/content/day_73_*` |
+| 46 | -- | **Capstone: Distributed KV Store** | `week8_distributed/capstone/` |
 | **47** | **--** | **Buffer: final review, pick a capstone to extend** | |
 
 **Interview questions for this phase:**
@@ -517,8 +539,8 @@ LeetCode concurrency problems are integrated after the topic that teaches the un
 
 | Weekend | Day | Topic | Files |
 |---------|-----|-------|-------|
-| 48 | Day 74 | Concurrency interview prep -- 15 rapid-fire questions, 5 spot-the-bug code reviews, 5 timed design exercises, behavioral/depth probes, mock interview drills | `content/interview_prep/day_74_*` |
-| 48 | -- | **Timed mock interview practice** -- do exercises under time pressure | `exercises/interview_prep/exercise_day_74.py` |
+| 48 | Day 74 | Concurrency interview prep -- 15 rapid-fire questions, 5 spot-the-bug code reviews, 5 timed design exercises, behavioral/depth probes, mock interview drills | `interview_prep/content/day_74_*` |
+| 48 | -- | **Timed mock interview practice** -- do exercises under time pressure | `interview_prep/exercises/exercise_day_74.py` |
 
 ---
 
