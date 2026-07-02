@@ -637,9 +637,9 @@ def demo_latency_calculator():
         ("Same data center (cross-rack)", 5.0),
         ("Campus network (same building)", 50.0),
         ("Metro fiber (NYC <-> NJ)", 200.0),
-        ("Cross-country fiber (NYC <-> Chicago)", 7000.0),
-        ("Transatlantic (NYC <-> London)", 35000.0),
-        ("Microwave link (NYC <-> Chicago)", 4200.0),
+        ("Cross-country fiber (NYC <-> Chicago)", 13000.0),
+        ("Transatlantic (NYC <-> London)", 70000.0),
+        ("Microwave link (NYC <-> Chicago)", 8000.0),
     ]
 
     print(f"\n  {'Scenario':<42s} {'RTT':>10s} {'Handshake':>12s} {'TFO':>10s}")
@@ -662,7 +662,7 @@ def demo_latency_calculator():
     print(f"\n  Detailed breakdown: NYC data center to CME (Chicago)")
     print(f"  " + "-" * 55)
 
-    rtt = 7000.0  # ~7 ms fiber, ~4.2 ms microwave
+    rtt = 13000.0  # ~13 ms RTT fiber (~8 ms microwave); one-way ~6.5 ms fiber
     one_way = rtt / 2
 
     print(f"""

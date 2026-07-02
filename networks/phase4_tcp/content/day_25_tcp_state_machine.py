@@ -45,9 +45,11 @@ incoming segments and application requests.
                     FIN (not ACK of our FIN yet). Rare in practice.
     LAST_ACK        We were in CLOSE_WAIT, our application called close(),
                     we sent FIN, waiting for the final ACK.
-    TIME_WAIT       We have received the final FIN and sent ACK. Connection
-                    stays in this state for 2*MSL (Maximum Segment Lifetime,
-                    typically 60 seconds, so 2*MSL = 120 seconds on Linux).
+    TIME_WAIT       We have received the final FIN and sent ACK. RFC 793
+                    defines the duration as 2*MSL, but Linux hardcodes it to
+                    60 seconds (TCP_TIMEWAIT_LEN) -- it is NOT tunable, and
+                    net.ipv4.tcp_fin_timeout does NOT control it (that governs
+                    FIN_WAIT_2).
                     [HFT: TIME_WAIT accumulation on rapid reconnects to exchanges
                     can exhaust ephemeral ports and prevent new connections.]
 
@@ -133,17 +135,20 @@ WHY TIME_WAIT EXISTS (two reasons):
        mistakenly delivered to the new one. TIME_WAIT (2*MSL) ensures all
        old segments have expired from the network.
 
-    Duration:  2 * MSL (Maximum Segment Lifetime)
-               MSL = 60 seconds on Linux (net.ipv4.tcp_fin_timeout = 60)
-               So TIME_WAIT = 120 seconds by default on Linux.
-               On some BSDs, MSL = 30 seconds, so TIME_WAIT = 60 seconds.
+    Duration:  RFC 793 defines TIME_WAIT as 2 * MSL (Maximum Segment Lifetime).
+               Linux does NOT derive it from MSL or any sysctl: it is hardcoded
+               to 60 seconds (TCP_TIMEWAIT_LEN in include/net/tcp.h) and cannot
+               be changed without recompiling the kernel.
+               COMMON MISCONCEPTION: net.ipv4.tcp_fin_timeout (default 60s) does
+               NOT control TIME_WAIT -- it controls how long an orphaned socket
+               stays in FIN_WAIT_2. TIME_WAIT and FIN_WAIT_2 are different states.
 
     HFT IMPACT:
     - An HFT system connecting/disconnecting to exchange feeds rapidly can
       accumulate thousands of TIME_WAIT sockets, exhausting ephemeral ports
       (default range: 32768-60999 = ~28000 ports on Linux).
-    - At 120s TIME_WAIT with ~28000 ports, max sustained reconnect rate to
-      a single destination is ~233 connections/second before port exhaustion.
+    - At 60s TIME_WAIT with ~28000 ports, max sustained reconnect rate to
+      a single destination is ~470 connections/second before port exhaustion.
 
     MITIGATIONS:
     - SO_REUSEADDR: Allows bind() to succeed on a port in TIME_WAIT.
@@ -152,8 +157,9 @@ WHY TIME_WAIT EXISTS (two reasons):
     - tcp_tw_reuse (Linux): Allows reusing TIME_WAIT sockets for outbound
       connections if the timestamp is newer. Safe with TCP timestamps.
     - tcp_tw_recycle (removed in Linux 4.12): Was unsafe behind NAT.
-    - Reduce tcp_fin_timeout: Shortens TIME_WAIT duration (not recommended
-      unless you understand the duplicate segment risk).
+    - Note: TIME_WAIT duration is fixed at 60s on Linux and is NOT tunable.
+      Reducing tcp_fin_timeout does NOT shorten it (that only affects
+      FIN_WAIT_2). Use SO_REUSEADDR / tcp_tw_reuse / pooling instead.
 
 TIME_WAIT ASSASSINATION (RFC 1337):
     If a RST arrives for a connection in TIME_WAIT, some implementations
@@ -232,7 +238,8 @@ A4: (1) Use SO_REUSEADDR on the socket before bind().
     (3) Use connection pooling to avoid creating/destroying connections.
     (4) Consider persistent connections instead of reconnecting.
     (5) Widen the ephemeral port range (net.ipv4.ip_local_port_range).
-    (6) In extreme cases, reduce tcp_fin_timeout (with caution).
+    (6) Note: you cannot shorten TIME_WAIT on Linux -- it is hardcoded to
+        60s. tcp_fin_timeout only affects FIN_WAIT_2, not TIME_WAIT.
 
 Q5: What is simultaneous close? What states does each side pass through?
 A5: Both sides send FIN at the same time. Each side transitions:
@@ -396,7 +403,7 @@ def demo_state_machine_simulator():
         (TCPEvent.CLOSE, "Application calls close()"),
         (TCPEvent.RCV_ACK, "Remote ACKs our FIN"),
         (TCPEvent.RCV_FIN, "Remote sends its FIN"),
-        (TCPEvent.TIMEOUT_2MSL, "2*MSL timer expires (120 seconds)"),
+        (TCPEvent.TIMEOUT_2MSL, "TIME_WAIT timer expires (60 seconds on Linux)"),
     ]
 
     print(f"\n  Starting state: {sm.state.name}")
@@ -506,15 +513,14 @@ def demo_time_wait_analysis():
     print("=" * 60)
 
     # Simulate rapid connect/disconnect cycles
-    MSL = 60        # seconds (Linux default)
-    TIME_WAIT_DURATION = 2 * MSL
+    # Linux fixes TIME_WAIT at 60s (TCP_TIMEWAIT_LEN) -- NOT 2*MSL, NOT tunable.
+    TIME_WAIT_DURATION = 60   # seconds, hardcoded in the Linux kernel
     EPHEMERAL_LOW = 32768
     EPHEMERAL_HIGH = 60999
     TOTAL_PORTS = EPHEMERAL_HIGH - EPHEMERAL_LOW + 1
 
     print(f"\n  System parameters:")
-    print(f"    MSL:                     {MSL} seconds")
-    print(f"    TIME_WAIT duration:      {TIME_WAIT_DURATION} seconds (2*MSL)")
+    print(f"    TIME_WAIT duration:      {TIME_WAIT_DURATION} seconds (Linux TCP_TIMEWAIT_LEN, fixed)")
     print(f"    Ephemeral port range:    {EPHEMERAL_LOW}-{EPHEMERAL_HIGH}")
     print(f"    Total ephemeral ports:   {TOTAL_PORTS}")
 
@@ -805,8 +811,9 @@ if __name__ == "__main__":
 
     2. TIME_WAIT exists for two reasons: (a) reliable retransmission of
        the final ACK, and (b) preventing old duplicate segments from
-       corrupting a new connection on the same 4-tuple. Duration = 2*MSL
-       (120 seconds on Linux). This is by design, not a bug.
+       corrupting a new connection on the same 4-tuple. RFC duration is
+       2*MSL, but Linux hardcodes it to 60 seconds (not tunable;
+       tcp_fin_timeout controls FIN_WAIT_2, not this). By design, not a bug.
 
     3. CLOSE_WAIT accumulation is ALWAYS an application bug -- the remote
        side closed the connection but your code never called close().

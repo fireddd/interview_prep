@@ -179,9 +179,11 @@ SECTION 5: HFT INTERVIEW Q&A
 Q1: What is the minimum and maximum TCP header size?
 A1: Minimum is 20 bytes (Data Offset = 5, meaning 5 x 32-bit words).
     Maximum is 60 bytes (Data Offset = 15, meaning 15 x 32-bit words),
-    leaving 40 bytes for options. In practice, a SYN segment with MSS,
-    Window Scale, SACK Permitted, Timestamps, and NOP padding typically
-    has a 32-byte header (Data Offset = 8).
+    leaving 40 bytes for options. In practice, a typical Linux SYN carries
+    MSS (4) + SACK-Permitted (2) + Timestamps (10) + NOP (1) + Window
+    Scale (3) = 20 option bytes, giving a 40-byte header (20 base + 20
+    options, Data Offset = 10). Those options cannot fit in 32 bytes -- the
+    "40-byte SYN" is the common real-world case.
 
 Q2: How does the TCP sequence number work, and why does it matter for HFT?
 A2: The sequence number counts bytes, not segments. Each byte of data
