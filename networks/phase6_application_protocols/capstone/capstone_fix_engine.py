@@ -78,9 +78,20 @@ class FIXMessage:
         return MSG_TYPE_NAMES.get(self.msg_type, self.msg_type)
 
     def serialize(self) -> str:
-        """Serialize to FIX wire format: 8=...|9=...|...|10=...|"""
+        """Serialize to FIX wire format: 8=...|9=...|35=...|...|10=...|
+
+        FIX field order is NOT arbitrary: 35=MsgType MUST be the first field
+        of the body (immediately after 9=BodyLength), followed by the rest of
+        the standard header in canonical order (49,56,34,52), then the message
+        body fields. A pure numeric sort would place 34 before 35 and get the
+        message rejected by a strict exchange gateway.
+        """
         body_tags = {k: v for k, v in self.tags.items() if k not in (8, 9, 10)}
-        body = SOH.join(f"{t}={body_tags[t]}" for t in sorted(body_tags)) + SOH
+        # Canonical standard-header order; 35=MsgType leads.
+        HEADER_ORDER = [35, 49, 56, 34, 52]
+        ordered = [t for t in HEADER_ORDER if t in body_tags]
+        ordered += [t for t in sorted(body_tags) if t not in HEADER_ORDER]
+        body = SOH.join(f"{t}={body_tags[t]}" for t in ordered) + SOH
         header = f"8=FIX.4.2{SOH}9={len(body)}{SOH}"
         checksum = sum(ord(c) for c in header + body) % 256
         return f"{header}{body}10={checksum:03d}{SOH}"

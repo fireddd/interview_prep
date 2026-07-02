@@ -153,6 +153,12 @@ The real power is in COMBINING all mechanisms. Full boot parameters:
   processor.max_cstate=0 idle=poll intel_pstate=disable
   transparent_hugepage=never skew_tick=1
 
+  CAVEAT: idle=poll pins every core at max power/heat even when idle and
+  can trigger thermal throttling that INCREASES jitter. Prefer bounding
+  wake latency (processor.max_cstate=1 / intel_idle.max_cstate=1, or
+  per-core PM-QoS via /dev/cpu_dma_latency) unless you have measured that
+  your cooling/power can sustain full-time polling.
+
   FULL STACK ISOLATION:
   ~~~~~~~~~~~~~~~~~~~~~
                     Housekeeping          Isolated (Trading)

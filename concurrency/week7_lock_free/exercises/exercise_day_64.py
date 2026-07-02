@@ -5,7 +5,7 @@ Exercise -- Day 64: SPSC Ring Buffers and Disruptor
 Instructions:
     1. Answer the quiz (multiple choice) by filling in your answers.
     2. Complete the TODO exercises below.
-    3. Run this file: python exercise_day_62.py
+    3. Run this file: python exercise_day_64.py
     4. Solutions are at the bottom -- try before peeking!
 
 =============================================================================
@@ -259,33 +259,10 @@ def solution_1_spsc_ring_buffer():
 
 def solution_2_benchmark_spsc_vs_queue():
     N = 500_000
-    SENTINEL = None  # signals consumer to stop
 
     # --- SPSC Ring Buffer ---
-    rb = SPSCRingBuffer(1024)
-
-    def spsc_producer():
-        for i in range(N):
-            while not rb.put(i):
-                pass  # spin if full
-        while not rb.put(SENTINEL):
-            pass
-
-    consumed_spsc = [0]
-
-    def spsc_consumer():
-        while True:
-            item = rb.get()
-            if item is None and rb.empty():
-                # Might be empty or sentinel
-                # Peek again to distinguish "empty" from "sentinel"
-                continue
-            if item is SENTINEL:
-                break
-            consumed_spsc[0] += 1
-
-    # Need a different sentinel strategy since None is used for "empty"
-    # Use a special object instead
+    # The buffer returns None to mean "empty", so we cannot use None as the
+    # stop signal. Use a unique sentinel object instead.
     STOP = object()
     rb2 = SPSCRingBuffer(1024)
 

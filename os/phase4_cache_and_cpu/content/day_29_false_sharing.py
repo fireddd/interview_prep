@@ -407,14 +407,16 @@ def demo_3_comparison(time_adjacent, time_padded):
 
     if speedup > 1.0:
         print(f"  Result: Padding gave {speedup:.2f}x speedup ({improvement_pct:.1f}% faster)")
-        print()
-        print("  In a real C/C++ program, the difference is typically 2-10x.")
-        print("  Python's interpreter overhead masks some of the effect,")
-        print("  but the pattern is clearly visible.")
     else:
-        print("  Result: No significant difference observed.")
-        print("  This can happen on single-core or low-contention systems.")
-        print("  In C/C++ the difference would be dramatic (2-10x).")
+        print(f"  Result: No clear difference this run (ratio {speedup:.2f}x).")
+    print()
+    print("  HONESTY CAVEAT: In CPython each `arr[i] += 1` costs ~100-300ns of")
+    print("  ctypes/interpreter dispatch, which DWARFS the ~tens-of-ns cache-")
+    print("  coherence penalty this demo is trying to expose. So the measured")
+    print("  adjacent-vs-padded ratio is usually small and noisy -- padded can")
+    print("  even look slower on a given run. Do NOT quote these Python numbers.")
+    print("  In C/C++ the gap is a real 2-10x; prove it with `perf c2c` on the")
+    print("  equivalent C program (see the C reference near the top of this file).")
 
     print()
     print("  WHY THE SPEEDUP?")

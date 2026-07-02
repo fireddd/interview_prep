@@ -410,6 +410,181 @@ ESTIMATION_PROBLEMS = [
 
 
 # ---------------------------------------------------------------------------
+# 8 additional problems (order-of-magnitude reasoning under time pressure)
+# ---------------------------------------------------------------------------
+
+ESTIMATION_PROBLEMS.extend([
+    {
+        "question": "How many market-data messages/sec can one core parse (binary vs FIX)?",
+        "firms": ["HRT", "Headlands", "Jump Trading"],
+        "approach": [
+            "Binary (ITCH/SBE): fixed-offset field reads, no branching/allocation.",
+            "  ~20-50 ns per message on a hot core => 20-50M msgs/sec.",
+            "FIX (tag=value|): tokenize on SOH, parse ints, dict/map per field.",
+            "  ~1-5 us per message => 200K-1M msgs/sec, 20-100x slower.",
+            "This is WHY exchanges use binary feeds and FIX is only for order entry.",
+        ],
+        "answer": "~20-50M msgs/sec binary; ~0.2-1M msgs/sec FIX (per core)",
+        "key_numbers": ["binary ~20-50 ns/msg", "FIX ~1-5 us/msg", "20-100x gap"],
+    },
+    {
+        "question": "How many small orders/sec can you push through a 10 GbE link?",
+        "firms": ["Optiver", "Citadel Securities", "Tower Research"],
+        "approach": [
+            "10 GbE = 10 Gbit/s = 1.25 GB/s of L1 payload (ignore for a sec).",
+            "An order msg on the wire: ~100 B app + 40 B TCP/IP + 24 B framing/IFG.",
+            "  ~164 B/frame => 1.25e9 / 164 ~= 7.6M orders/sec (bandwidth bound).",
+            "But you are LATENCY bound, not bandwidth bound: 1 order per RTT if",
+            "  synchronous. Real systems pipeline; PPS cap (~14.8 Mpps at 64 B)",
+            "  and NIC/kernel per-packet cost dominate long before 10G fills.",
+        ],
+        "answer": "~a few million orders/sec bandwidth-bound; PPS/latency is the real cap",
+        "key_numbers": ["10 GbE ~1.25 GB/s", "64 B line rate ~14.8 Mpps", "+24 B framing/IFG"],
+    },
+    {
+        "question": "In a 1 us tick-to-trade budget, how many DRAM misses can you afford?",
+        "firms": ["Jump Trading", "Headlands", "Quadeye"],
+        "approach": [
+            "Reference latencies: L1 ~1 ns, L2 ~4 ns, L3 ~12-40 ns, DRAM ~60-100 ns.",
+            "1 us = 1000 ns total budget for the whole path.",
+            "If DRAM miss ~80 ns: 1000 / 80 ~= 12 misses would blow most of it.",
+            "Realistically parsing + strategy + send leaves ~200-300 ns of stalls:",
+            "  => budget ~2-4 DRAM misses on the hot path, hence cache-resident books.",
+        ],
+        "answer": "~2-4 DRAM misses max => keep the hot path in L1/L2",
+        "key_numbers": ["DRAM ~80 ns", "L1 ~1 ns / L2 ~4 ns / L3 ~12-40 ns", "1 us = 1000 ns"],
+    },
+    {
+        "question": "What is the peak bandwidth of the full OPRA options feed?",
+        "firms": ["Akuna", "SIG", "IMC"],
+        "approach": [
+            "OPRA = consolidated US options quotes/trades, the largest US feed.",
+            "Peak message rates have grown to ~30-70M msgs/sec in bursts.",
+            "Each message ~ tens of bytes (compact binary).",
+            "  50M msgs/sec * ~40 B ~= 2 GB/s, spread across many multicast lines.",
+            "Firms size NIC/switch capacity and line-handler counts around this.",
+        ],
+        "answer": "~1-3 GB/s peak across OPRA multicast channels (tens of M msgs/sec)",
+        "key_numbers": ["~30-70M msgs/sec peak", "~40 B/msg", "many multicast lines"],
+    },
+    {
+        "question": "How many syscalls/sec can a hot loop afford before they dominate?",
+        "firms": ["HRT", "DRW", "Two Sigma"],
+        "approach": [
+            "A syscall round trip (mode switch + work) ~ 100-1000 ns; ~200-300 ns typical.",
+            "If your loop must run at 1M iterations/sec => 1 us/iter budget.",
+            "  One ~300 ns syscall/iter eats ~30% of the budget: too much.",
+            "This is why HFT uses kernel bypass, batching, io_uring, busy-poll",
+            "  to get syscalls OFF the hot path entirely.",
+        ],
+        "answer": "Effectively zero on the hot path; batch or bypass (~300 ns each is too much)",
+        "key_numbers": ["syscall ~200-300 ns", "1M iters/sec = 1 us each", "vDSO avoids some"],
+    },
+    {
+        "question": "At what reconnect rate do you exhaust ephemeral ports to one venue?",
+        "firms": ["NK Securities", "Akuna", "Optiver"],
+        "approach": [
+            "Linux ephemeral range ~32768-60999 => ~28,000 ports.",
+            "A closed connection sits in TIME_WAIT for 60 s on Linux (hardcoded).",
+            "Steady-state TIME_WAIT sockets = rate * 60.",
+            "  28,000 / 60 ~= 467 => ~470 reconnects/sec to ONE dst before exhaustion.",
+            "Mitigate: SO_REUSEADDR, tcp_tw_reuse, connection pooling, more dst tuples.",
+        ],
+        "answer": "~470 reconnects/sec to a single destination (28k ports / 60 s)",
+        "key_numbers": ["~28,000 ephemeral ports", "TIME_WAIT = 60 s (Linux, fixed)", "~470/s"],
+    },
+    {
+        "question": "How much storage for one day of US equity tick data?",
+        "firms": ["Two Sigma", "AQR", "WorldQuant"],
+        "approach": [
+            "~10-20 billion messages on a busy consolidated day (see ITCH problem).",
+            "Compact binary record ~ 20-40 B; call it ~30 B.",
+            "  15e9 * 30 B ~= 450 GB/day raw.",
+            "Compression (columnar, delta-of-delta timestamps) ~5-10x => ~50-100 GB/day.",
+            "A year ~ 250 trading days => ~15-25 TB/year compressed for one market.",
+        ],
+        "answer": "~450 GB/day raw, ~50-100 GB/day compressed; ~15-25 TB/year",
+        "key_numbers": ["~15B msgs/day", "~30 B/record raw", "5-10x compression"],
+    },
+    {
+        "question": "How many machines to backtest 10,000 strategies over 5 years of data?",
+        "firms": ["AQR", "Squarepoint", "WorldQuant"],
+        "approach": [
+            "5 years * ~15 TB/year compressed ~= 75 TB of history (one market).",
+            "Say each strategy backtest streams the data once at ~1 GB/s effective.",
+            "  75 TB / 1 GB/s ~= 75,000 s ~= ~21 hours PER strategy single-threaded.",
+            "10,000 strategies * 21 h = 210,000 core-hours.",
+            "  To finish overnight (~10 h): 210,000 / 10 ~= 21,000 cores ~= ~650 32-core boxes.",
+            "Real systems cache hot windows, share scans, and prune early to cut this.",
+        ],
+        "answer": "~10^5 core-hours => hundreds of multicore machines for an overnight run",
+        "key_numbers": ["~75 TB history", "~21 core-h/strategy", "~200k core-hours total"],
+    },
+])
+
+
+# ---------------------------------------------------------------------------
+# Timed drill (interactive) -- practice estimating under a clock
+# ---------------------------------------------------------------------------
+
+def run_timed_drill(n: int = 5, seconds_per_problem: int = 90):
+    """Interactive timed estimation drill with self-scoring.
+
+    Presents `n` random problems. For each, you type an order-of-magnitude
+    estimate before the clock runs out, then self-grade against the answer.
+    HFT estimation is judged on reasoning + right order of magnitude under
+    time pressure, so this drills the clock, not just the content.
+    """
+    import time as _time
+    problems = random.sample(ESTIMATION_PROBLEMS, min(n, len(ESTIMATION_PROBLEMS)))
+    print("=" * 70)
+    print(f"TIMED ESTIMATION DRILL -- {len(problems)} problems, "
+          f"{seconds_per_problem}s each")
+    print("=" * 70)
+    print("State assumptions out loud, then commit to a number. Go.\n")
+
+    scores = []
+    total_start = _time.perf_counter()
+    for i, p in enumerate(problems, 1):
+        print(f"{'-' * 70}")
+        print(f"Q{i}: {p['question']}")
+        print(f"(asked at: {', '.join(p['firms'])})")
+        t0 = _time.perf_counter()
+        try:
+            your = input(f"  Your estimate (<= {seconds_per_problem}s): ").strip()
+        except EOFError:
+            print("  [non-interactive: skipping input]")
+            your = ""
+        elapsed = _time.perf_counter() - t0
+        over = " OVER TIME" if elapsed > seconds_per_problem else ""
+        print(f"  [you took {elapsed:.0f}s{over}]")
+        print("  Approach:")
+        for step in p["approach"]:
+            print(f"    - {step}")
+        print(f"  >>> ANSWER: {p['answer']}")
+        try:
+            grade = input("  Self-grade -- within 2x=3, 5x=2, 10x=1, off=0: ").strip()
+            scores.append(int(grade) if grade in {"0", "1", "2", "3"} else 0)
+        except (EOFError, ValueError):
+            scores.append(0)
+        print()
+
+    total = _time.perf_counter() - total_start
+    got = sum(scores)
+    best = 3 * len(problems)
+    print("=" * 70)
+    print(f"RESULT: {got}/{best} points  ({100*got//best if best else 0}%)  "
+          f"in {total:.0f}s total")
+    if best and got / best >= 0.8:
+        print("Interview-ready pace and accuracy. Keep the reference card warm.")
+    elif best and got / best >= 0.5:
+        print("Solid. Tighten the weak categories and re-drill.")
+    else:
+        print("Study the reference numbers (demo_reference_numbers) and re-drill.")
+    print("=" * 70)
+
+
+# ---------------------------------------------------------------------------
 # Demo functions
 # ---------------------------------------------------------------------------
 
@@ -508,6 +683,8 @@ if __name__ == "__main__":
     print("\n")
     demo_estimation_walkthrough()
     print("\n")
-    print("Run demo_practice_quiz() interactively for self-testing.")
-    print("  >>> from estimation_practice import demo_practice_quiz")
-    print("  >>> demo_practice_quiz()")
+    print(f"\nProblem bank: {len(ESTIMATION_PROBLEMS)} problems.")
+    print("Run interactively for self-testing:")
+    print("  >>> from estimation_practice import demo_practice_quiz, run_timed_drill")
+    print("  >>> demo_practice_quiz()          # untimed, reveal-on-Enter")
+    print("  >>> run_timed_drill(n=5, seconds_per_problem=90)   # timed + scored")

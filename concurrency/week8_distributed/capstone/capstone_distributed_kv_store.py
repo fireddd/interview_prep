@@ -3,7 +3,7 @@ Week 8 Capstone: Distributed Key-Value Store
 ==============================================
 Combines all distributed concepts from Week 8.
 """
-import threading, time, queue, hashlib, logging
+import threading, time, queue, hashlib, logging, bisect
 from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any
@@ -11,6 +11,9 @@ from typing import Any
 logging.basicConfig(level=logging.INFO, datefmt="%H:%M:%S",
                     format="%(asctime)s [%(threadName)-14s] %(levelname)-5s %(message)s")
 log = logging.getLogger("dkv")
+
+REPLICATION = 2    # copies of each key across distinct nodes
+VNODES      = 64   # virtual nodes per physical node (hash-ring balance)
 
 # -- 1. KVNode: stores key-value pairs, handles GET/SET/DEL ----------------
 class KVNode:
@@ -59,36 +62,92 @@ class KVNode:
 
 # -- 2. Broker: routes requests to nodes, manages node registry -------------
 class Broker:
-    """Routes client requests to nodes using hash-based sharding."""
-    def __init__(self):
+    """Routes client requests using consistent hashing + replication.
+
+    Keys are placed on a hash ring built from ALL registered nodes (with
+    virtual nodes for balance). Each key lives on the next REPLICATION
+    distinct physical nodes clockwise. Crucially, the ring is built from the
+    fixed membership -- NOT just the currently-live set -- so losing a node
+    does not remap every key (the bug in a naive `hash(key) % len(live)`
+    scheme, where one death makes previously-stored keys unreachable). The
+    surviving replica keeps serving the key.
+    """
+    def __init__(self, replication: int = REPLICATION):
         self.nodes: dict[int, KVNode] = {}
         self.lock = threading.RLock()
         self.request_count = 0
+        self.replication = replication
+        self._ring: list[tuple[int, int]] = []   # sorted (point, node_id)
 
     def register(self, node: KVNode) -> None:
         with self.lock:
             self.nodes[node.node_id] = node
-            log.info("Broker: registered node %d", node.node_id)
+            self._rebuild_ring()
+            log.info("Broker: registered node %d (ring=%d points, R=%d)",
+                     node.node_id, len(self._ring), self.replication)
 
-    def _pick_node(self, key: str) -> KVNode:
+    def _rebuild_ring(self) -> None:
+        ring = []
+        for nid in self.nodes:
+            for v in range(VNODES):
+                point = int(hashlib.md5(f"{nid}#{v}".encode()).hexdigest(), 16)
+                ring.append((point, nid))
+        ring.sort()
+        self._ring = ring
+
+    def _replica_ids(self, key: str) -> list[int]:
+        """REPLICATION distinct nodes clockwise from the key's hash point.
+
+        Stable across failures: derived from full membership, so a key's
+        replica set does not change merely because a node went down.
+        """
         with self.lock:
-            live = {nid: n for nid, n in self.nodes.items() if n.alive}
-            if not live:
-                raise RuntimeError("No live nodes available")
+            if not self._ring:
+                raise RuntimeError("No nodes registered")
+            want = min(self.replication, len(self.nodes))
             h = int(hashlib.md5(key.encode()).hexdigest(), 16)
-            ids = sorted(live.keys())
-            return live[ids[h % len(ids)]]
+            start = bisect.bisect(self._ring, (h,))
+            out: list[int] = []
+            for i in range(len(self._ring)):
+                _, nid = self._ring[(start + i) % len(self._ring)]
+                if nid not in out:
+                    out.append(nid)
+                    if len(out) == want:
+                        break
+            return out
 
-    def request(self, op: str, key: str, value: Any = None) -> dict:
-        node = self._pick_node(key)
+    def _live_replicas(self, key: str) -> list[KVNode]:
+        with self.lock:
+            return [self.nodes[nid] for nid in self._replica_ids(key)
+                    if self.nodes[nid].alive]
+
+    @staticmethod
+    def _send(node: KVNode, op: str, key: str, value: Any) -> dict:
         rq: queue.Queue = queue.Queue()
         node.inbox.put({"op": op, "key": key, "value": value, "reply": rq})
-        with self.lock:
-            self.request_count += 1
         try:
             return rq.get(timeout=2.0)
         except queue.Empty:
             return {"ok": False, "error": "timeout"}
+
+    def request(self, op: str, key: str, value: Any = None) -> dict:
+        replicas = self._live_replicas(key)
+        with self.lock:
+            self.request_count += 1
+        if not replicas:
+            return {"ok": False, "error": "no live replica for key"}
+        if op == "GET":
+            # Read from the first live replica (read-repair left as an exercise).
+            return self._send(replicas[0], op, key, value)
+        # SET / DEL: write to ALL live replicas; succeed if at least one acks.
+        resp, acked = {"ok": False, "error": "no replica acked"}, 0
+        for node in replicas:
+            r = self._send(node, op, key, value)
+            if r.get("ok"):
+                resp, acked = r, acked + 1
+        resp = dict(resp)
+        resp["replicas_acked"] = acked
+        return resp
 
     def set(self, k: str, v: Any) -> dict: return self.request("SET", k, v)
     def get(self, k: str) -> dict: return self.request("GET", k)
@@ -304,10 +363,21 @@ class HealthMonitor:
                             log.error("HealthMonitor: re-election failed")
 
 # -- Helpers ----------------------------------------------------------------
-def make_transfer_saga(broker: Broker, src: str, dst: str,
-                       amount: int) -> SagaCoordinator:
-    """Build a saga that transfers an integer value between two keys."""
+def make_transfer_saga(broker: Broker, src: str, dst: str, amount: int,
+                       lock: "DistributedLock | None" = None,
+                       owner: str | None = None) -> SagaCoordinator:
+    """Build a saga that transfers an integer value between two keys.
+
+    If a DistributedLock is supplied, the transfer ACQUIRES it first so the
+    read-modify-write on both balances is atomic with respect to other
+    concurrent transfers. Without the lock, two overlapping transfers can
+    interleave their get()/set() and lose an update -- a classic TOCTOU race
+    (get reads 1000, another txn also reads 1000, both write back). The lock
+    is acquired as the first saga step (its compensator releases on any later
+    failure) and released as the final step on the success path.
+    """
     saga = SagaCoordinator(f"transfer-{src}->{dst}")
+    owner = owner or saga.name
     def debit():
         cur = broker.get(src).get("value", 0) or 0
         if cur < amount:
@@ -323,8 +393,18 @@ def make_transfer_saga(broker: Broker, src: str, dst: str,
     def undo_credit():
         cur = broker.get(dst).get("value", 0) or 0
         broker.set(dst, cur - amount)
+    if lock is not None:
+        saga.add_step(f"Acquire lock '{lock.name}'",
+                      lambda: lock.acquire(owner),
+                      lambda: lock.release(owner))
     saga.add_step(f"Debit {amount} from {src}", debit, undo_debit)
     saga.add_step(f"Credit {amount} to {dst}", credit, undo_credit)
+    if lock is not None:
+        # release() is idempotent (owner-checked), so `or True` guarantees the
+        # success-path release step never spuriously triggers compensation.
+        saga.add_step(f"Release lock '{lock.name}'",
+                      lambda: (lock.release(owner) or True),
+                      lambda: None)
     return saga
 
 def print_stats(broker, elector, monitor, pool) -> None:
@@ -369,21 +449,23 @@ def main() -> None:
     for k in ("account_A", "account_B", "config:version"):
         print(f"    {k} = {broker.get(k).get('value')}")
 
-    # 4. Distributed lock
+    # 4. Distributed lock (this same lock now guards the transfer sagas below)
     print("\n[3] Distributed lock demo...")
-    dlock = DistributedLock("accounts", ttl=3.0)
+    dlock = DistributedLock("accounts", ttl=5.0)
     print(f"    Acquired: {dlock.acquire('saga-txn-1')}")
     print(f"    Released: {dlock.release('saga-txn-1')}")
 
-    # 5. Run a multi-key saga (transfer value between keys)
-    print("\n[4] Saga: transfer 200 from account_A -> account_B...")
-    ok = make_transfer_saga(broker, "account_A", "account_B", 200).execute()
+    # 5. Run a multi-key saga (transfer value between keys), lock-guarded
+    print("\n[4] Saga: transfer 200 from account_A -> account_B (lock-guarded)...")
+    ok = make_transfer_saga(broker, "account_A", "account_B", 200,
+                            lock=dlock).execute()
     print(f"    Success={ok}  A={broker.get('account_A')['value']}  "
           f"B={broker.get('account_B')['value']}")
 
-    # 6. Failed saga with compensation
+    # 6. Failed saga with compensation (lock still released via compensation)
     print("\n[5] Saga: transfer 5000 (should fail + compensate)...")
-    ok = make_transfer_saga(broker, "account_A", "account_B", 5000).execute()
+    ok = make_transfer_saga(broker, "account_A", "account_B", 5000,
+                            lock=dlock).execute()
     print(f"    Success={ok}  A={broker.get('account_A')['value']}  "
           f"B={broker.get('account_B')['value']}  (unchanged)")
 
@@ -405,6 +487,10 @@ def main() -> None:
     time.sleep(1.0)
     new_leader = elector.elect()
     print(f"    New leader: node {new_leader}")
+    # Consistent hashing + replication: keys written BEFORE the failure survive
+    # on their other replica instead of remapping/vanishing.
+    print(f"    account_A (written pre-failure) = "
+          f"{broker.get('account_A').get('value')}  <- survived node loss")
     broker.set("post_failure", "still_working")
     print(f"    post_failure = {broker.get('post_failure').get('value')}")
 

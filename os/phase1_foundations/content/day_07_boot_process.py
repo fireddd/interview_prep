@@ -98,6 +98,9 @@ SECTION 4: HFT-CRITICAL KERNEL BOOT PARAMETERS
     intel_pstate=disable    | Allow userspace governor, fixed frequency
     processor.max_cstate=0  | Lock to C0 (no deep sleep wake-up latency)
     idle=poll               | Busy-spin in idle loop; zero wake-up cost
+                            |   (CAUTION: maxes power on ALL cores -> heat;
+                            |    can cause thermal throttling that WORSENS
+                            |    jitter. See caveat below.)
     nosoftlockup            | Disable lockup detector (false alarms)
     transparent_hugepage=   | Disable THP compaction (multi-ms stalls)
       never                 |
@@ -108,6 +111,14 @@ SECTION 4: HFT-CRITICAL KERNEL BOOT PARAMETERS
     isolcpus=1-23 nohz_full=1-23 rcu_nocbs=1-23 intel_pstate=disable
     processor.max_cstate=0 idle=poll nosoftlockup transparent_hugepage=never
     skew_tick=1 tsc=reliable hugepagesz=1G hugepages=4
+
+    CAVEAT on idle=poll: it holds every core at 100% / max power even when
+    idle. On many boxes that raises package temperature enough to trigger
+    thermal throttling -- which ADDS jitter, defeating the purpose. Safer
+    modern default: cap the wake latency instead, e.g. processor.max_cstate=1
+    (or intel_idle.max_cstate=1), or per-core PM-QoS via
+    /dev/cpu_dma_latency. Reach for idle=poll only after measuring that your
+    thermals/power delivery can sustain it. (Interviewers like this nuance.)
 
 =============================================================================
 SECTION 5: INITRAMFS AND MODULE LOADING

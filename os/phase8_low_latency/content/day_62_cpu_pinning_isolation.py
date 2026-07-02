@@ -141,6 +141,25 @@ specific CPU and memory node assignments.
     threads from landing on the CPUs (isolcpus is still needed for
     truly exclusive access).
 
+    NOTE -- cgroups v1 vs v2: the tree above shows the LEGACY v1 layout
+    (dedicated /sys/fs/cgroup/cpuset/ hierarchy, a `tasks` file). Modern
+    distros (2020+) default to the v2 UNIFIED hierarchy -- expect questions
+    on it. v2 equivalents:
+
+        # enable the cpuset controller for children
+        echo "+cpuset" > /sys/fs/cgroup/cgroup.subtree_control
+        mkdir /sys/fs/cgroup/trading
+        echo 2-5 > /sys/fs/cgroup/trading/cpuset.cpus
+        echo 0   > /sys/fs/cgroup/trading/cpuset.mems
+        # make it an EXCLUSIVE partition (v2's answer to isolcpus)
+        echo root > /sys/fs/cgroup/trading/cpuset.cpus.partition
+        # move a process in (v2 uses cgroup.procs, not `tasks`)
+        echo $PID > /sys/fs/cgroup/trading/cgroup.procs
+
+    `cpuset.cpus.partition=root` gives exclusive CPUs dynamically, and is
+    increasingly preferred over the static boot-time `isolcpus=` (which is
+    effectively deprecated in favour of cpuset partitions + nohz_full).
+
 
 =============================================================================
 SECTION 4: TASKSET AND SCHED_SETAFFINITY()

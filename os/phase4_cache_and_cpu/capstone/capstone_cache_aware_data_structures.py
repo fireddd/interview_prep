@@ -405,6 +405,21 @@ def main() -> None:
     print("CACHE BEHAVIOR ANALYSIS")
     print("=" * 70)
     print("""
+*** HONESTY DISCLAIMER -- READ BEFORE QUOTING ANY NUMBER ABOVE ***
+The benchmark above does NOT actually measure the hardware cache effects
+described below. In CPython every element access goes through ~50-300ns of
+interpreter + ctypes dispatch, which dwarfs the ~4ns-L1-vs-~60ns-DRAM cache
+delta. Linear probing beats chaining here mainly because chaining allocates
+Python node OBJECTS (heap + refcount + GC pressure), not because of cache
+lines. The *reasoning* below is correct for a C/C++ implementation; the
+Python timings are directional at best. To actually observe the hardware
+effect, port these structures to C and measure with:
+    perf stat -e L1-dcache-load-misses,LLC-load-misses ./a.out
+    perf c2c record ./a.out    # for false sharing / cache-to-cache traffic
+Never cite the Python throughput as evidence of cache behavior in an interview.
+
+The theory (true for C/C++, approximated in this Python model):
+
 1. Separate Chaining (cache-hostile)
    Each chain node is a separate Python object scattered on the heap.
    Following node.nxt causes a pointer dereference to an unpredictable
@@ -415,8 +430,9 @@ def main() -> None:
    Keys and values sit in contiguous ctypes arrays.  When a collision
    occurs, the probe advances to the *next* slot -- which is likely
    already in the same 64-byte cache line fetched by the first access.
-   This makes collision resolution essentially free from a cache
-   perspective, yielding the best lookup throughput.
+   In C this makes short-probe collision resolution nearly free from a
+   cache perspective. (In this Python model the win instead comes from
+   avoiding per-node object allocation -- see the disclaimer above.)
 
 3. Sorted Array + Binary Search (cache-friendly sequential)
    The data itself is contiguous (good for prefetch), but binary search

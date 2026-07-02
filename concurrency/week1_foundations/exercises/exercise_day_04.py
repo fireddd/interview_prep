@@ -5,7 +5,7 @@ Exercise -- Day 4: CPU Caches, Cache Lines, False Sharing
 Instructions:
     1. Answer the quiz (multiple choice) by filling in your answers.
     2. Complete the TODO exercises below.
-    3. Run this file: python exercise_day_59.py
+    3. Run this file: python exercise_day_04.py
     4. Solutions are at the bottom -- try before peeking!
 
 =============================================================================
@@ -78,13 +78,13 @@ import array
 def exercise_1_false_sharing():
     """
     TODO:
-    Create a multiprocessing shared Array of 8 integers.
+    Create a multiprocessing shared Array of 64 C longs (ctypes.c_long).
     - "Adjacent" test: spawn 4 processes that each increment arr[i]
       (indices 0, 1, 2, 3) in a tight loop (1_000_000 times).
       These adjacent indices sit on the same cache line -> false sharing.
-    - "Padded" test: use indices 0, 16, 32, 48 instead (each 16 ints
-      apart = 64 bytes apart at 4 bytes/int), so each process writes to
-      its own cache line.
+    - "Padded" test: use indices 0, 16, 32, 48 instead (each 16 longs
+      apart = 128 bytes apart at 8 bytes/long, i.e. two 64-byte cache
+      lines apart), so each process writes to its own cache line.
     - Time both and print the ratio.
 
     Return: dict {"adjacent_ms": float, "padded_ms": float, "ratio": float}
@@ -304,7 +304,7 @@ def solution_3_sequential_vs_random():
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("Day 59 Exercises -- CPU Caches, Cache Lines, False Sharing")
+    print("Day 4 Exercises -- CPU Caches, Cache Lines, False Sharing")
     print("=" * 60)
 
     print("\n--- Solution 1: False Sharing ---")
