@@ -7,6 +7,36 @@ that interviews for C++ roles actually test.
 
 ## Modules
 
+### `fundamentals/` — C++20 Language Fundamentals
+
+The core-language track: a beginner-to-expert path over **8 weeks / 40
+lesson-days**, plus 8 capstones, covering the language and runtime model that
+C++ interviews (especially low-latency / HFT roles) actually test. Start here
+before `concurrency/` if you're building C++ from the ground up.
+
+Layout is week-first; each week folder has `content/`, `exercises/`,
+`capstone/`, and `interview_questions.md`:
+
+- `week1_object_model` (Days 1-5) — value/reference semantics, object lifetime, storage duration, alignment, trivial/standard-layout/POD
+- `week2_raii_smart_pointers` (Days 6-10) — RAII, rule of 0/3/5, `unique_ptr`/`shared_ptr`/`weak_ptr`, custom deleters
+- `week3_move_semantics` (Days 11-15) — value categories, move ctor/assignment, copy elision/RVO, perfect forwarding, `noexcept` moves
+- `week4_templates_generics` (Days 16-20) — templates, deduction, SFINAE, C++20 concepts, variadics/CRTP
+- `week5_stl` (Days 21-26) — sequence & associative containers, iterators, algorithms, ranges, allocators
+- `week6_modern_idioms` (Days 27-31) — `auto`/structured bindings, lambdas, `constexpr`/`consteval`, `optional`/`variant`/`any`, `string_view`/`span`
+- `week7_ub_performance` (Days 32-36) — undefined behavior & sanitizers, strict aliasing/`bit_cast`, inlining/ABI/linkage, cache-friendly layout, branch prediction
+- `week8_error_handling` (Days 37-40) — exception safety guarantees, `noexcept`, error codes/`std::expected`, RTTI/`dynamic_cast`
+
+Start here:
+- [`fundamentals/SCHEDULE.md`](fundamentals/SCHEDULE.md) — weekend-by-weekend study plan
+- [`fundamentals/PROGRESS.md`](fundamentals/PROGRESS.md) — per-week / per-day progress tracker
+
+Build (every day, exercise, and capstone becomes its own runnable target):
+
+```sh
+cmake -S cpp/fundamentals -B cpp/fundamentals/build
+cmake --build cpp/fundamentals/build
+```
+
 ### `concurrency/` — C++20 Concurrency & Distributed Systems
 
 The C++20 counterpart to the Python `concurrency/` track: a beginner-to-expert
@@ -42,15 +72,14 @@ cmake --build cpp/concurrency/build
 
 ## Planned modules
 
-`cpp/` is intended to grow into a full language track. Future core-language
-modules (not yet written) include:
+`cpp/` is intended to grow into a full language track. The core language
+(RAII/ownership, move semantics, templates, the STL, smart pointers, error
+handling) is now covered by `fundamentals/`. Candidate future modules include:
 
-- **RAII & ownership** — object lifetime, scope-bound resource management, the rule of 0/3/5
-- **Move semantics** — value categories, `std::move`, perfect forwarding, copy vs move elision
-- **Templates & generics** — function/class templates, concepts, CRTP, template metaprogramming
-- **The STL** — containers, iterators, algorithms, ranges, allocators
-- **Smart pointers & memory** — `unique_ptr`/`shared_ptr`/`weak_ptr`, custom allocators
-- **Error handling** — exceptions vs `std::expected`, `noexcept`, RAII-based cleanup
+- **Build systems & tooling** — CMake in depth, sanitizers, `perf`, compiler flags/LTO/PGO
+- **Template metaprogramming** — deeper TMP, type traits, `constexpr` computation, reflection (C++26)
+- **Coroutines** — the language feature end-to-end (promise types, awaiters, generators)
+- **Networking & systems** — sockets, `io_uring`, kernel-bypass, serialization for low-latency
 
-Each new module follows the same shape as `concurrency/`: content, exercises,
-capstones, and a `SCHEDULE.md` / `PROGRESS.md` pair.
+Each new module follows the same shape as the existing ones: content,
+exercises, capstones, and a `SCHEDULE.md` / `PROGRESS.md` pair.
