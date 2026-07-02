@@ -1,298 +1,180 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
+// Exercise -- Day 9: Bounded MPMC queue with graceful shutdown
+// ============================================================
+// Compile:  clang++ -std=c++20 -Wall -Wextra -O2 exercise_day_09.cpp -o d9 -pthread
+// Run:      ./d9      (fails an assertion until you implement the TODOs)
+//
+// PROBLEM
+// -------
+// Implement BoundedBlockingQueue<T>: one bounded FIFO shared by MANY producers
+// and MANY consumers, with a graceful shutdown protocol.
+//   - bool push(v): block while full; return true after enqueuing. If the queue
+//                   is closed, do NOT enqueue and return false.
+//   - optional<T> pop(): block while empty; return the next item. If the queue
+//                   is closed AND empty (drained), return nullopt.
+//   - void close(): mark the queue closed and wake EVERY blocked thread so
+//                   consumers drain remaining items then exit, and blocked
+//                   producers return false.
+// Use ONE std::mutex, TWO std::condition_variables (not_full_, not_empty_), and
+// a bool closed_. Steady-state push/pop use notify_one; close() uses notify_all.
+//
+// Fill in the three TODO(you) sites. main() runs tests() then prints
+// "All tests passed." when correct.
+//
+// QUIZ (answer before you code)
+// -----------------------------
+// Q1. With ONE cv shared by producers and consumers, why can notify_one lose a
+//     wakeup? How do two cvs fix it?
+// A1. notify_one may wake a thread of the wrong kind (e.g. a push wakes another
+//     producer, who still can't proceed) while the consumer that could take the
+//     item stays asleep -- a lost wakeup / stall. With not_full_ and not_empty_,
+//     a push only ever wakes a consumer and a pop only ever wakes a producer, so
+//     every signal reaches a thread that can make progress. notify_one is then
+//     both correct and cheap.
+//
+// Q2. What must pop() return after close(), and why must consumers still drain?
+// A2. pop() returns a real item as long as one remains, and nullopt only once
+//     the queue is closed AND empty. Draining first guarantees in-flight items
+//     are consumed exactly once before consumers exit -- no lost work.
+//
+// Q3. close() flag vs poison pills for stopping N consumers?
+// A3. A close() flag is O(1) and needs no head count: one notify_all wakes all N
+//     and each sees closed_ and exits after draining. Poison pills need one
+//     sentinel per consumer (you must know N) and are easy to lose or
+//     double-count under work-stealing/re-queueing. close() is cleaner.
+//
+// Q4. You call notify_all on 200 waiters every push. What goes wrong?
+// A4. The thundering herd: all 200 wake, contend for the one mutex, 199 re-check
+//     their predicate, fail, and sleep again -- O(N) wasted wakeups per item.
+//     Use two cvs + notify_one so each push wakes exactly one useful consumer;
+//     reserve notify_all for the one-shot close() broadcast.
+
+#include <cassert>
 #include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
+#include <cstdio>
 #include <mutex>
-#include <numeric>
 #include <optional>
 #include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
-
-using namespace std::chrono_literals;
-
-/*
-Exercise - Day 9: Producer-Consumer Advanced
-============================================
-
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
-
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
-
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
-
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
-
-*/
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+template <class T>
+class BoundedBlockingQueue {
+public:
+    explicit BoundedBlockingQueue(std::size_t capacity) : capacity_(capacity) {}
+
+    // TODO(you): wait on not_full_ until (size < capacity_ || closed_). If
+    // closed_, return false. Otherwise enqueue, unlock, notify_one on
+    // not_empty_, return true.
+    bool push(T value) {
+        (void)value;
+        return false;   // stub: wrong sentinel -> the tests below will fail
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    // TODO(you): wait on not_empty_ until (!empty || closed_). If the queue is
+    // empty (i.e. closed and drained), return nullopt. Otherwise dequeue front,
+    // unlock, notify_one on not_full_, return the item.
+    std::optional<T> pop() {
+        return std::nullopt;   // stub: wrong sentinel -> the tests below will fail
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    // TODO(you): set closed_ = true under the lock, then notify_all on BOTH cvs
+    // so every blocked producer and consumer wakes to re-test its predicate.
+    void close() {
+        // stub: does nothing yet -> the tests below will fail
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+private:
+    const std::size_t capacity_;
+    std::queue<T> q_;
+    bool closed_ = false;
+    std::mutex mutex_;
+    std::condition_variable not_full_;
+    std::condition_variable not_empty_;
+};
 
 }  // namespace curriculum
 
-
-void todo_practice() {
-    std::cout << "TODO practice for Day 9: Producer-Consumer Advanced\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
+// Single-threaded first: catches unimplemented stubs cleanly before any threads.
+static void test_basic_semantics() {
+    curriculum::BoundedBlockingQueue<int> q(4);
+    assert(q.push(10) == true);
+    assert(q.push(20) == true);
+    auto a = q.pop();
+    assert(a.has_value() && *a == 10);      // FIFO
+    auto b = q.pop();
+    assert(b.has_value() && *b == 20);
+    q.close();
+    assert(q.push(30) == false);            // rejected after close
+    assert(q.pop() == std::nullopt);        // closed and drained
 }
 
-void solution_demo() {
-    curriculum::print_topics({
-        "multiple producers and consumers",
-        "close semantics",
-        "poison-pill alternatives",
-        "bounded capacity",
-        "fair wakeups",
-        "throughput and latency measurement"
-    });
-    curriculum::demo_queue();
+static void test_push_after_close_rejected() {
+    curriculum::BoundedBlockingQueue<int> q(4);
+    assert(q.push(1) == true);
+    q.close();
+    assert(q.push(2) == false);
+    int drained = 0;
+    while (auto v = q.pop()) { (void)v; ++drained; }
+    assert(drained == 1);
+}
+
+static void test_close_wakes_blocked_consumers() {
+    curriculum::BoundedBlockingQueue<int> q(4);
+    std::vector<int> exited(3, 0);
+    std::vector<std::thread> consumers;
+    for (int c = 0; c < 3; ++c) {
+        consumers.emplace_back([&q, &exited, c] {
+            while (auto v = q.pop()) { (void)v; }
+            exited[c] = 1;
+        });
+    }
+    q.close();
+    for (auto& t : consumers) t.join();
+    for (int c = 0; c < 3; ++c) assert(exited[c] == 1);
+}
+
+static void test_mpmc_exactly_once() {
+    constexpr int kProducers = 4;
+    constexpr int kConsumers = 3;
+    constexpr int kPer = 5000;
+    curriculum::BoundedBlockingQueue<long long> q(16);
+
+    std::vector<std::thread> producers;
+    for (int p = 0; p < kProducers; ++p) {
+        producers.emplace_back([&q, p] {
+            for (int i = 0; i < kPer; ++i)
+                q.push(static_cast<long long>(p) * kPer + i);
+        });
+    }
+    std::vector<long long> counts(kConsumers, 0), sums(kConsumers, 0);
+    std::vector<std::thread> consumers;
+    for (int c = 0; c < kConsumers; ++c) {
+        consumers.emplace_back([&q, &counts, &sums, c] {
+            while (auto v = q.pop()) { counts[c] += 1; sums[c] += *v; }
+        });
+    }
+    for (auto& t : producers) t.join();
+    q.close();
+    for (auto& t : consumers) t.join();
+
+    long long total_count = 0, total_sum = 0;
+    for (int c = 0; c < kConsumers; ++c) { total_count += counts[c]; total_sum += sums[c]; }
+    const long long n = static_cast<long long>(kProducers) * kPer;
+    assert(total_count == n);
+    assert(total_sum == n * (n - 1) / 2);
+}
+
+static void tests() {
+    test_basic_semantics();
+    test_push_after_close_rejected();
+    test_close_wakes_blocked_consumers();
+    test_mpmc_exactly_once();
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

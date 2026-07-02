@@ -1,9 +1,8 @@
 #include <atomic>
-#include <chrono>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
-#include <new>
+#include <cstdio>
 #include <string>
 #include <thread>
 #include <vector>
@@ -13,26 +12,30 @@ Exercise - Day 35: Cache-Friendly Data Layout
 =============================================
 
 Problem:
-    Tune the layout of a per-symbol statistics accumulator.
+    Tune the layout of a per-symbol statistics accumulator. This exercise is
+    about OBSERVABLE layout facts (offsets, sizeof) and correct column sums --
+    NOT wall-clock timing.
 
       1. struct HotStatsBad / HotStatsGood
          Two per-thread counters incremented independently by two threads.
          In the Bad version they share a cache line (false sharing); in the
-         Good version each is aligned to its own line with alignas. Provide
-         both and a timing harness `race(counters)` to compare.
+         Good version each counter is aligned to its OWN cache line with
+         alignas(kLine) so the two live on separate lines. `race(counters)`
+         drives both threads; whatever the layout, each counter must end at
+         exactly kRaceIters.
 
       2. sum_field_soa vs sum_field_aos
          Given N (price, size, venue) records, sum only the `size` field.
-         Implement an AoS scan and an SoA scan; the SoA version should touch
-         only contiguous size bytes.
+         Implement an AoS scan and an SoA scan; both return the same total.
 
-      3. tight_sizeof(): reorder the fields of a record to minimize padding and
-         return the improved sizeof so the caller can print Bad vs Good.
+      3. tight_sizeof(): reorder the fields of RecordGood to minimize padding
+         and return its sizeof (should be smaller than sizeof(RecordBad)).
 
 Instructions:
     1. Fill in the TODO blocks.
-    2. Compile clean. For real numbers build at -O2 and pin threads.
-    3. Compare against solution_demo() only after attempting it.
+    2. Compile clean. For real timing numbers build at -O2 and pin threads,
+       but the tests here only check correctness and layout, not speed.
+    3. See solutions/solution_day_35.cpp only after attempting it.
 
 Quiz:
 Q1: Why does false sharing hurt even though each thread writes its OWN counter?
@@ -62,44 +65,46 @@ constexpr std::size_t kLine =
     64;
 #endif
 
-// TODO 1: two counters sharing a line (bad) vs padded to own lines (good).
+constexpr int kRaceIters = 100'000;
+
+// Bad layout: two counters packed adjacently on the same cache line.
 struct HotStatsBad {
     std::atomic<std::uint64_t> a{0};
     std::atomic<std::uint64_t> b{0};
 };
 
+// TODO 1: pad each counter onto its OWN cache line with alignas(kLine)
+// so &b - &a spans at least kLine bytes. (This stub still shares a line.)
 struct HotStatsGood {
-    alignas(kLine) std::atomic<std::uint64_t> a{0};
-    alignas(kLine) std::atomic<std::uint64_t> b{0};
+    std::atomic<std::uint64_t> a{0};  // TODO(you): alignas(kLine)
+    std::atomic<std::uint64_t> b{0};  // TODO(you): alignas(kLine)
 };
 
 template <class Stats>
-long long race(Stats& s) {
-    constexpr int kIters = 1'000'000;
-    auto t0 = std::chrono::steady_clock::now();
+void race(Stats& s) {
     std::thread ta([&] {
-        for (int i = 0; i < kIters; ++i) s.a.fetch_add(1, std::memory_order_relaxed);
+        for (int i = 0; i < kRaceIters; ++i)
+            s.a.fetch_add(1, std::memory_order_relaxed);
     });
     std::thread tb([&] {
-        for (int i = 0; i < kIters; ++i) s.b.fetch_add(1, std::memory_order_relaxed);
+        for (int i = 0; i < kRaceIters; ++i)
+            s.b.fetch_add(1, std::memory_order_relaxed);
     });
     ta.join();
     tb.join();
-    auto t1 = std::chrono::steady_clock::now();
-    return std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
 }
 
-// TODO 2: AoS vs SoA scan over one field.
+// AoS vs SoA scan over one field.
 struct RecordAoS {
     double price;
     std::uint32_t size;
     std::uint32_t venue;
 };
 
-std::uint64_t sum_field_aos(const std::vector<RecordAoS>& v) {
-    std::uint64_t s = 0;
-    for (const auto& r : v) s += r.size;  // strided: skips price+venue
-    return s;
+// TODO 2a: sum only the `size` field across an AoS vector.
+std::uint64_t sum_field_aos(const std::vector<RecordAoS>& /*v*/) {
+    // TODO(you): accumulate r.size for each record.
+    return 0;
 }
 
 struct RecordsSoA {
@@ -108,22 +113,23 @@ struct RecordsSoA {
     std::vector<std::uint32_t> venue;
 };
 
-std::uint64_t sum_field_soa(const RecordsSoA& v) {
-    std::uint64_t s = 0;
-    for (std::uint32_t sz : v.size) s += sz;  // dense contiguous scan
-    return s;
+// TODO 2b: sum the contiguous `size` column of an SoA layout.
+std::uint64_t sum_field_soa(const RecordsSoA& /*v*/) {
+    // TODO(you): accumulate over v.size (the dense column).
+    return 0;
 }
 
-// TODO 3: reordered record to cut padding; return its sizeof.
+// Fields deliberately ordered to waste padding.
 struct RecordBad {  // char, double, char -> padding around the double
     char flag;
     double px;
     char venue;
 };
 
-struct RecordGood {  // double first, chars pack together
-    double px;
+// TODO 3: reorder these fields (largest first) to minimize padding.
+struct RecordGood {  // TODO(you): reorder to pack tightly
     char flag;
+    double px;
     char venue;
 };
 
@@ -132,22 +138,23 @@ std::size_t tight_sizeof() { return sizeof(RecordGood); }
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 35: Cache-Friendly Data Layout\n";
-    std::cout << "  - Pad the two counters onto separate lines and time the diff.\n";
-    std::cout << "  - Scan one field via AoS and via SoA; compare bytes touched.\n";
-    std::cout << "  - Reorder a record to minimize padding; print both sizeofs.\n";
-}
-
-void solution_demo() {
+static void tests() {
     using namespace curriculum;
-    HotStatsBad bad;
-    HotStatsGood good;
-    std::cout << "  false-sharing race  = " << race(bad) << " us\n";
-    std::cout << "  padded race         = " << race(good)
-              << " us (usually faster; machine-dependent)\n";
 
-    constexpr int n = 50'000;
+    // Correctness: each counter ends at exactly kRaceIters (layout-independent).
+    HotStatsGood good;
+    race(good);
+    assert(good.a.load() == static_cast<std::uint64_t>(kRaceIters));
+    assert(good.b.load() == static_cast<std::uint64_t>(kRaceIters));
+
+    // Layout: the Good version separates the counters onto distinct cache lines.
+    auto sep = reinterpret_cast<const char*>(&good.b) -
+               reinterpret_cast<const char*>(&good.a);
+    assert(static_cast<std::size_t>(sep) >= kLine);
+
+    // AoS and SoA column scans agree on the known sum 0+1+...+(n-1).
+    constexpr int n = 1000;
+    const std::uint64_t expected = static_cast<std::uint64_t>(n) * (n - 1) / 2;
     std::vector<RecordAoS> aos(n);
     RecordsSoA soa;
     soa.price.resize(n);
@@ -157,17 +164,15 @@ void solution_demo() {
         aos[i] = {1.0, static_cast<std::uint32_t>(i), 0};
         soa.size[i] = static_cast<std::uint32_t>(i);
     }
-    std::cout << "  AoS size-sum = " << sum_field_aos(aos)
-              << "  SoA size-sum = " << sum_field_soa(soa) << '\n';
+    assert(sum_field_aos(aos) == expected);
+    assert(sum_field_soa(soa) == expected);
 
-    std::cout << "  sizeof(RecordBad) = " << sizeof(RecordBad)
-              << "  sizeof(RecordGood) = " << tight_sizeof()
-              << " (less padding)\n";
+    // Reordered record removes padding relative to the wasteful layout.
+    assert(tight_sizeof() < sizeof(RecordBad));
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

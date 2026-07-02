@@ -1,298 +1,96 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
+#include <cassert>
+#include <cstdio>
 #include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
 #include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
+#include <stdexcept>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 27: Futures Advanced
-===================================
+Exercise -- Day 27: Futures, Promises, and shared_future
+========================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Implement three small functions that exercise the future/promise machinery.
+
+    1. produce_via_promise(int value): run a producer on a SEPARATE std::thread
+       that sets `value` into a std::promise; return what the connected future's
+       get() yields. (Join the thread; do not leak it.)
+
+    2. capture_exception_through_future(): run a task that THROWS on another
+       thread, route the exception through the future, and return true iff the
+       consumer's get() rethrew (caught here). Return false if no exception
+       surfaced.
+
+    3. broadcast_sum(int value, int readers): create ONE shared_future carrying
+       `value`, have `readers` threads each call get() on their own copy, and
+       return the SUM of everything the readers observed (should be value*readers).
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: Why is std::future move-only and its get() single-shot?
+A1: get() MOVES the value out of the shared state, so there is nothing left to
+    return a second time; a second get() is undefined behavior. Move-only
+    ownership makes that single-consumer contract explicit.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: How does an exception thrown in a worker reach the waiting thread?
+A2: It is stored in the shared state (via promise.set_exception, or by letting a
+    packaged_task/async task throw). The consumer's future.get() RETHROWS it on
+    the consumer thread, so a try/catch around get() sees it.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Q3: What does wait_for return, and why is that useful?
+A3: A std::future_status: ready, timeout, or deferred. It lets you wait with a
+    deadline (a latency budget) instead of blocking indefinitely.
 
+Q4: Why can many threads safely call get() on copies of the same shared_future?
+A4: shared_future is copyable and its get() is repeatable and read-only against a
+    value published exactly once; the set-value happens-before every get(), so
+    there is no data race among the readers.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// TODO(you): set `value` into a promise on ANOTHER thread; return future.get().
+inline int produce_via_promise(int value) {
+    (void)value;
+    return -1;  // wrong sentinel: replace with a promise/future handoff.
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
+// TODO(you): make a task throw, route it through a future, and return whether
+// the consumer's get() rethrew.
+inline bool capture_exception_through_future() {
+    return false;  // wrong: replace so a real thrown exception is observed.
 }
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// TODO(you): broadcast `value` to `readers` threads via a single shared_future
+// and return the sum of what they each observed (expected value*readers).
+inline long broadcast_sum(int value, int readers) {
+    (void)value;
+    (void)readers;
+    return -1;  // wrong sentinel: replace with a shared_future fan-out.
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 27: Futures Advanced\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "std::future",
-        "std::promise",
-        "std::packaged_task",
-        "std::async launch policies",
-        "exception propagation",
-        "fan-out and fan-in"
-    });
-    curriculum::demo_future();
+    // 1) Value handoff across a thread.
+    assert(produce_via_promise(5050) == 5050);
+    assert(produce_via_promise(-7) == -7);
+
+    // 2) An exception thrown in a worker must resurface at get().
+    assert(capture_exception_through_future() == true);
+
+    // 3) shared_future fan-out: every reader sees the same value.
+    assert(broadcast_sum(7, 6) == 42);
+    assert(broadcast_sum(3, 10) == 30);
+    assert(broadcast_sum(0, 4) == 0);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

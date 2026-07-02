@@ -1,296 +1,197 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
+#include <cassert>
+#include <cstdio>
+#include <functional>
 #include <string>
-#include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 49: Saga Pattern
-===============================
+Exercise - Day 49: The Saga Pattern (Orchestration Style)
+=========================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+This is an in-process SIMULATION of a distributed saga: the "services" are
+plain fields of one `Ledger` struct and the steps are lambdas. There are no
+sockets or real transactions. Execution is deterministic and single-threaded.
+The algorithm you implement is the real one.
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Problem:
+    Implement
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+        bool run_saga(std::vector<Step>& steps, Ledger& state);
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+    that drives a trade-settlement saga:
+      - Execute each step's forward() in order.
+      - If EVERY forward() returns true, the saga committed: return true.
+      - If some step's forward() returns false, that step did NOT commit (so it
+        needs no undo). Roll back by calling compensate() on the steps that DID
+        commit, in strict REVERSE order (newest committed step first), then
+        return false.
 
+    The tests assert:
+      - success path: run_saga returns true and the ledger equals the committed
+        state (funds/shares reserved, order confirmed);
+      - rollback path: run_saga returns false and the ledger is byte-for-byte
+        equal to its initial state (every committed step was compensated);
+      - reverse order: compensations run newest-committed-first.
+
+Quiz (answer these before you code -- they are the interview):
+Q1: When do you choose a saga with compensating transactions over a distributed
+    two-phase commit (2PC)?
+A1: When you cannot afford a blocking protocol. 2PC holds locks across all
+    participants for the whole PREPARE->COMMIT window and stalls indefinitely if
+    the coordinator dies after PREPARE. A saga uses independent local commits and
+    compensations, holds no global lock, and stays available -- at the cost of
+    strict atomicity (you get eventual consistency instead).
+
+Q2: What exactly is a "compensating transaction," and why is it not a rollback?
+A2: It is a NEW local transaction that semantically undoes a step that already
+    committed (release the funds you reserved, cancel the order). A DB rollback
+    erases an uncommitted change; a compensation cannot -- the forward step is
+    already visible to other services -- so it must apply a real inverse action.
+
+Q3: A compensating action may be retried after a coordinator crash or a timeout
+    of unknown outcome. Why must it therefore be idempotent and retryable?
+A3: Because the coordinator cannot always tell whether a compensation already
+    ran. It may call it again. If the compensation converges on a known target
+    state (e.g. "reserved := 0") rather than blindly repeating a raw delta,
+    applying it once or five times yields the same result -- so a retry is safe.
+
+Q4: A saga trades away which ACID guarantee, and what do you get for it?
+A4: It gives up ATOMICITY across services (there is a window where some steps
+    have committed and others have not). In exchange you get AVAILABILITY and no
+    cross-service locking; consistency becomes eventual, restored by forward
+    completion or by compensation.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+// --- Domain state the saga mutates (one struct = the whole "distributed" world).
+struct Ledger {
+    long cash_available   = 10'000;
+    long cash_reserved    = 0;
+    long shares_available = 500;
+    long shares_reserved  = 0;
+    bool order_confirmed  = false;
+
+    bool operator==(const Ledger& o) const {
+        return cash_available == o.cash_available &&
+               cash_reserved == o.cash_reserved &&
+               shares_available == o.shares_available &&
+               shares_reserved == o.shares_reserved &&
+               order_confirmed == o.order_confirmed;
     }
-    std::cout << '\n';
-}
+};
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
+// --- A saga step: a forward local transaction and its compensation.
+struct Step {
+    std::string name;
+    std::function<bool()> forward;      // returns true if it committed
+    std::function<void()> compensate;   // undoes a committed forward()
+};
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
+// Provided harness: builds the 3-leg trade saga. Not part of the exercise.
+// The *_ok flags let a test force a chosen leg to fail. `log` (optional) records
+// the order compensations ran so a test can check reverse ordering.
+inline std::vector<Step> make_trade_saga(Ledger& L, long funds, long units,
+                                         bool funds_ok, bool inventory_ok,
+                                         bool confirm_ok,
+                                         std::vector<std::string>* log = nullptr) {
+    return {
+        Step{"reserve funds",
+             [&L, funds, funds_ok] {
+                 if (!funds_ok || L.cash_available < funds) return false;
+                 L.cash_available -= funds; L.cash_reserved += funds; return true;
+             },
+             [&L, funds, log] {
+                 L.cash_reserved -= funds; L.cash_available += funds;
+                 if (log) log->push_back("reserve funds");
+             }},
+        Step{"reserve inventory",
+             [&L, units, inventory_ok] {
+                 if (!inventory_ok || L.shares_available < units) return false;
+                 L.shares_available -= units; L.shares_reserved += units; return true;
+             },
+             [&L, units, log] {
+                 L.shares_reserved -= units; L.shares_available += units;
+                 if (log) log->push_back("reserve inventory");
+             }},
+        Step{"confirm order",
+             [&L, confirm_ok] {
+                 if (!confirm_ok) return false;
+                 L.order_confirmed = true; return true;
+             },
+             [&L, log] {
+                 L.order_confirmed = false;
+                 if (log) log->push_back("confirm order");
+             }},
     };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
 }
 
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// TODO(you): implement the orchestration-style saga.
+//   1. Run each step's forward() in order.
+//   2. If all succeed, return true.
+//   3. On the first forward() that returns false, compensate the steps that
+//      already committed, in REVERSE order, then return false. Do NOT compensate
+//      the failed step (it never committed) or any later step (never ran).
+// The stub below returns a wrong sentinel so the tests FAIL until you fix it.
+inline bool run_saga(std::vector<Step>& steps, Ledger& state) {
+    (void)steps;
+    (void)state;
+    return false;  // TODO(you): replace with the real forward/compensate loop
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 49: Saga Pattern\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+// --- Tests: fail until run_saga is correct -----------------------------------
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "distributed transactions",
-        "compensating actions",
-        "orchestration vs choreography",
-        "idempotent retryable steps"
-    });
-    curriculum::demo_distributed();
+    // 1) Success path: all legs commit; ledger reflects a committed trade.
+    {
+        Ledger L;
+        auto steps = make_trade_saga(L, /*funds=*/2'000, /*units=*/100,
+                                     true, true, true);
+        bool ok = run_saga(steps, L);
+        assert(ok == true);
+        assert(L.cash_available == 8'000 && L.cash_reserved == 2'000);
+        assert(L.shares_available == 400 && L.shares_reserved == 100);
+        assert(L.order_confirmed == true);
+    }
+
+    // 2) Rollback path: last leg fails; ledger restored to initial state.
+    {
+        Ledger L;
+        const Ledger before = L;
+        std::vector<std::string> comp_log;
+        auto steps = make_trade_saga(L, 2'000, 100, true, true, /*confirm_ok=*/false,
+                                     &comp_log);
+        bool ok = run_saga(steps, L);
+        assert(ok == false);
+        assert(L == before);  // atomicity rebuilt: all-or-nothing
+        // Compensations must run newest-committed-first.
+        assert(comp_log.size() == 2);
+        assert(comp_log[0] == "reserve inventory");
+        assert(comp_log[1] == "reserve funds");
+    }
+
+    // 3) Middle failure: only the committed prefix is compensated.
+    {
+        Ledger L;
+        const Ledger before = L;
+        std::vector<std::string> comp_log;
+        auto steps = make_trade_saga(L, 2'000, 100, true, /*inventory_ok=*/false,
+                                     true, &comp_log);
+        bool ok = run_saga(steps, L);
+        assert(ok == false);
+        assert(L == before);
+        assert(comp_log.size() == 1);
+        assert(comp_log[0] == "reserve funds");
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

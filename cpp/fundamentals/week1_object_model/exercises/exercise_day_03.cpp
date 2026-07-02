@@ -1,8 +1,8 @@
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <iostream>
+#include <cstdio>
 #include <new>
-#include <string>
 
 /*
 Exercise - Day 3: Stack, Heap, Alignment, Padding, Cache Lines
@@ -14,13 +14,13 @@ Problem:
     prove your layout is smaller. Separately, build a cache-line-isolated pair
     of counters and confirm each sits on its own line.
 
-    1. Given RawRecord (below), produce PackedRecord with the same fields
-       reordered largest-alignment-first to minimize padding. Print both sizes
-       and the byte offset of each field.
-    2. Define a Stats type whose two counters are each alignas(64) so two
-       threads writing them will not false-share. Confirm the gap is a full
-       cache line.
-    3. Over-align a heap allocation and verify the address is 64-byte aligned.
+    1. Given RawRecord (below), produce PackedRecord with the SAME fields
+       reordered largest-alignment-first to minimize padding.
+    2. Define a Stats type whose two counters are each alignas(kLine) so two
+       threads writing them will not false-share.
+    3. Over-align Tile so a heap allocation is 64-byte aligned.
+
+    Fill in every TODO(you) below until tests() passes.
 
 Quiz:
 Q1: What rule of thumb minimizes padding in a struct?
@@ -46,12 +46,14 @@ struct RawRecord {      // wasteful order -> extra padding
     char         flag;      // 1  (tail padding after it)
 };
 
-struct PackedRecord {   // same fields, reordered largest-first
-    double       price;     // 8
-    std::int64_t qty;       // 8
-    char         side;      // 1
-    char         venue;     // 1
-    char         flag;      // 1  (only tail padding remains)
+// TODO(you): reorder these fields largest-alignment-first so the struct
+// shrinks to 24 bytes. Keep every field; do not remove or add any.
+struct PackedRecord {
+    char         side;
+    double       price;
+    char         venue;
+    std::int64_t qty;
+    char         flag;
 };
 
 #ifdef __cpp_lib_hardware_interference_size
@@ -60,51 +62,47 @@ constexpr std::size_t kLine = std::hardware_destructive_interference_size;
 constexpr std::size_t kLine = 64;
 #endif
 
-struct Stats {          // each counter isolated on its own cache line
-    alignas(kLine) std::uint64_t hits{0};
-    alignas(kLine) std::uint64_t misses{0};
+// TODO(you): give each counter its own cache line with alignas(kLine) so
+// two threads writing them cannot false-share.
+struct Stats {
+    std::uint64_t hits{0};
+    std::uint64_t misses{0};
 };
 
-struct alignas(64) Tile { std::uint64_t data[8]; };
-
-void solution() {
-    std::cout << "Solution: shrink via field reordering + cache-line isolation\n";
-    std::cout << "  sizeof(RawRecord)   =" << sizeof(RawRecord)
-              << " alignof=" << alignof(RawRecord) << '\n';
-    std::cout << "  sizeof(PackedRecord)=" << sizeof(PackedRecord)
-              << " alignof=" << alignof(PackedRecord)
-              << "  <- smaller, same fields\n";
-    std::cout << "  PackedRecord offsets: price@" << offsetof(PackedRecord, price)
-              << " qty@" << offsetof(PackedRecord, qty)
-              << " side@" << offsetof(PackedRecord, side)
-              << " venue@" << offsetof(PackedRecord, venue)
-              << " flag@" << offsetof(PackedRecord, flag) << '\n';
-
-    std::cout << "  cache line=" << kLine << " bytes\n";
-    std::cout << "  Stats: hits@" << offsetof(Stats, hits)
-              << " misses@" << offsetof(Stats, misses)
-              << " gap=" << (offsetof(Stats, misses) - offsetof(Stats, hits))
-              << " (>= one line -> no false sharing)\n";
-
-    auto* tile = new Tile{};
-    auto addr = reinterpret_cast<std::uintptr_t>(tile);
-    std::cout << "  over-aligned Tile address % 64 = " << (addr % 64) << '\n';
-    delete tile;
-}
+// TODO(you): over-align Tile to 64 bytes so heap allocations are 64-aligned.
+struct Tile { std::uint64_t data[8]; };
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 3: Stack, Heap, Alignment, Padding\n";
-    std::cout << "  - Add a bool + two int16 and re-minimize the layout.\n";
-    std::cout << "  - Benchmark shared vs padded counters under two threads.\n";
-    std::cout << "  - Use alignas on a stack array and verify its address.\n";
+static void tests() {
+    using namespace curriculum;
+
+    // RawRecord is the wasteful baseline.
+    assert(sizeof(RawRecord) == 40);
+
+    // PackedRecord holds the SAME fields, reordered to minimize padding.
+    assert(sizeof(PackedRecord) == 24);
+    assert(sizeof(PackedRecord) < sizeof(RawRecord));
+    assert(alignof(PackedRecord) == 8);
+    // largest-alignment members first -> zero leading padding.
+    assert(offsetof(PackedRecord, price) == 0);
+    assert(offsetof(PackedRecord, qty) == 8);
+
+    // Stats: each counter isolated on its own cache line (no false sharing).
+    assert(alignof(Stats) >= kLine);
+    assert(offsetof(Stats, misses) - offsetof(Stats, hits) >= kLine);
+
+    // Over-aligned heap allocation is 64-byte aligned.
+    assert(alignof(Tile) >= 64);
+    auto* tile = new Tile{};
+    auto addr = reinterpret_cast<std::uintptr_t>(tile);
+    assert(addr % 64 == 0);
+    delete tile;
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

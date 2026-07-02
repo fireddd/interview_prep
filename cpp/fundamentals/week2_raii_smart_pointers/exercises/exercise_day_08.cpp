@@ -1,28 +1,31 @@
-#include <iostream>
+#include <cassert>
+#include <cstdio>
 #include <memory>
-#include <string>
 #include <utility>
-#include <vector>
 
 /*
 Exercise - Day 8: std::unique_ptr and Exclusive Ownership
 =========================================================
 
 Instructions:
-    1. Read the quiz answers, then complete the TODOs.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile: g++ -std=c++20 -pthread exercise_day_08.cpp && ./a.out
+    1. Read the quiz answers.
+    2. Complete Stack::push and Stack::pop using std::move to transfer ownership
+       of unique_ptr nodes.
+    3. Complete open_connection() so it returns a unique_ptr that owns the handle
+       through a custom deleter.
+    4. Do NOT peek at solutions/solution_day_08.cpp until tests() passes.
+    5. Compile: clang++ -std=c++20 -Wall -Wextra exercise_day_08.cpp && ./a.out
 
 Problem:
-    Build a tiny intrusive singly linked stack whose nodes are owned by
-    std::unique_ptr (exclusive ownership, no shared_ptr). Implement push and pop
-    with correct ownership transfer via std::move. Then define a unique_ptr with
-    a custom lambda deleter that logs when a "connection" is closed. Prove no
-    leaks and that ownership moves rather than copies.
+    Build a tiny singly linked stack whose nodes are owned by std::unique_ptr
+    (exclusive ownership, no shared_ptr). Implement push and pop with correct
+    ownership transfer via std::move. Then define a unique_ptr with a custom
+    deleter that logs when a "connection" is closed. Prove no leaks and that
+    ownership moves rather than copies.
 
 Quiz:
 Q1: Why can't you copy a std::unique_ptr?
-A1: exclusive ownership means one owner, one delete. Copying would create two
+A1: Exclusive ownership means one owner, one delete. Copying would create two
     owners of one object => double free. It is move-only.
 
 Q2: Difference between release() and get()?
@@ -38,30 +41,22 @@ A3: RAII: it deletes on every exit path including exceptions, so there is no lea
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
 // A stack of ints where each node exclusively owns the next via unique_ptr.
 class Stack {
 public:
     void push(int value) {
         auto node = std::make_unique<Node>();
         node->value = value;
-        // TODO: transfer current head into node->next, then adopt node as head.
-        node->next = std::move(head_);
-        head_ = std::move(node);
+        // TODO(you): transfer the current head into node->next, then make node
+        // the new head_ (both via std::move -- unique_ptr is move-only).
+        (void)node;  // remove once implemented
     }
 
     bool pop(int& out) {
         if (!head_) return false;
         out = head_->value;
-        // TODO: advance head_ to head_->next, releasing the old head.
-        head_ = std::move(head_->next);
+        // TODO(you): advance head_ to head_->next (via std::move), releasing the
+        // old head node.
         return true;
     }
 
@@ -75,47 +70,62 @@ private:
     std::unique_ptr<Node> head_;     // whole list frees recursively at destruction
 };
 
+// Custom deleter that records how many connections were closed.
+inline int g_connections_closed = 0;
+
+struct ConnDeleter {
+    void operator()(int* fd) const noexcept {
+        ++g_connections_closed;
+        delete fd;
+    }
+};
+
+using Connection = std::unique_ptr<int, ConnDeleter>;
+
+// Open a "connection" owning a heap int holding fd; closed via ConnDeleter.
+Connection open_connection(int fd) {
+    // TODO(you): return a Connection that owns `new int(fd)`.
+    (void)fd;
+    return Connection(nullptr);
+}
+
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 8: unique_ptr ownership\n";
-    std::cout << "  - Implement push/pop with std::move ownership transfer.\n";
-    std::cout << "  - Add a unique_ptr with a custom deleter that logs on close.\n";
-    std::cout << "  - Confirm ownership moves and nothing leaks.\n";
-}
-
-void solution_demo() {
+static void tests() {
+    using curriculum::Connection;
     using curriculum::Stack;
 
+    // Stack is LIFO: last pushed is first popped.
     Stack s;
-    for (int i = 1; i <= 3; ++i) s.push(i * 10);
-    std::cout << "  popping unique_ptr-owned stack: ";
+    s.push(10);
+    s.push(20);
+    s.push(30);
     int v = 0;
-    while (s.pop(v)) std::cout << v << ' ';
-    std::cout << "\n  stack empty=" << std::boolalpha << s.empty() << '\n';
+    assert(s.pop(v) && v == 30);
+    assert(s.pop(v) && v == 20);
+    assert(s.pop(v) && v == 10);
+    assert(!s.pop(v));
+    assert(s.empty());
 
-    // Custom deleter: unique_ptr manages a fake connection handle.
-    std::cout << "  custom deleter demo:\n";
-    auto close_conn = [](int* fd) {
-        std::cout << "    closing connection fd=" << *fd << '\n';
-        delete fd;
-    };
+    // Custom deleter fires exactly once when the owning unique_ptr dies.
+    curriculum::g_connections_closed = 0;
     {
-        std::unique_ptr<int, decltype(close_conn)> conn(new int(42), close_conn);
-        std::cout << "    using connection fd=" << *conn << '\n';
-    }  // deleter runs here automatically
+        Connection c = curriculum::open_connection(42);
+        assert(c);
+        assert(*c == 42);
+    }  // deleter runs here
+    assert(curriculum::g_connections_closed == 1);
 
-    // Ownership moves, not copies.
+    // Ownership moves, it does not copy.
     auto a = std::make_unique<int>(7);
     auto b = std::move(a);
-    std::cout << "  after move: a is " << (a ? "non-null" : "null")
-              << ", *b=" << *b << '\n';
+    assert(a == nullptr);
+    assert(b && *b == 7);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

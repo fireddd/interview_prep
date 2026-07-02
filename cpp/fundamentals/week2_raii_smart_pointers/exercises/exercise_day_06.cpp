@@ -1,16 +1,18 @@
-#include <iostream>
-#include <string>
+#include <cassert>
+#include <cstdio>
+#include <stdexcept>
 #include <utility>
-#include <vector>
 
 /*
 Exercise - Day 6: The RAII Principle and Destructors
 ====================================================
 
 Instructions:
-    1. Read the quiz answers, then implement the TODO in a ScopeGuard.
-    2. Fill in the TODO block before looking at solution_demo().
-    3. Compile: g++ -std=c++20 -pthread exercise_day_06.cpp && ./a.out
+    1. Read the quiz answers.
+    2. Implement the ScopeGuard destructor so it runs the cleanup action exactly
+       once, on every scope-exit path, unless it was dismissed or moved-from.
+    3. Do NOT peek at solutions/solution_day_06.cpp until tests() passes.
+    4. Compile: clang++ -std=c++20 -Wall -Wextra exercise_day_06.cpp && ./a.out
 
 Problem:
     Implement a general-purpose ScopeGuard: a move-only RAII type that runs a
@@ -21,28 +23,20 @@ Problem:
 
 Quiz:
 Q1: On what paths does a stack object's destructor run?
-A1: every path that leaves the scope: normal fall-through, return, break, and
+A1: Every path that leaves the scope: normal fall-through, return, break, and
     exception unwinding (as long as construction completed).
 
 Q2: Why must a destructor not throw?
-A2: if it throws during stack unwinding caused by another exception, the runtime
+A2: If it throws during stack unwinding caused by another exception, the runtime
     calls std::terminate. Destructors should be noexcept and swallow/log errors.
 
 Q3: Why is a ScopeGuard move-only, not copyable?
-A3: the cleanup action must run exactly once; copying would run it twice (double
+A3: The cleanup action must run exactly once; copying would run it twice (double
     release). Move transfers the responsibility and disarms the source.
 */
 
 
 namespace curriculum {
-
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
 
 // A move-only RAII guard that runs 'action_' on destruction unless dismissed.
 template <typename F>
@@ -51,8 +45,8 @@ public:
     explicit ScopeGuard(F action) : action_(std::move(action)), active_(true) {}
 
     ~ScopeGuard() {
-        // TODO: if still active_, run action_(). Never let it throw out of here.
-        if (active_) action_();
+        // TODO(you): if the guard is still active_, run action_() exactly once.
+        // Must never let an exception escape the destructor.
     }
 
     // Move transfers ownership of the action and disarms the source.
@@ -79,40 +73,51 @@ ScopeGuard<F> make_guard(F f) {
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 6: RAII and Destructors\n";
-    std::cout << "  - Implement ScopeGuard's destructor to run the action once.\n";
-    std::cout << "  - Show it fires on normal exit and on exception unwind.\n";
-    std::cout << "  - Show dismiss() cancels the action (the commit case).\n";
-}
+// Observable state: how many times a cleanup action has fired.
+static int g_cleanups = 0;
 
-void solution_demo() {
+static void tests() {
     using curriculum::make_guard;
 
-    std::cout << "Case 1: guard fires on normal scope exit\n";
+    // Case 1: guard fires exactly once on normal scope exit.
+    g_cleanups = 0;
     {
-        auto g = make_guard([] { std::cout << "  cleanup ran (normal exit)\n"; });
+        auto g = make_guard([] { ++g_cleanups; });
+        (void)g;
     }
+    assert(g_cleanups == 1);
 
-    std::cout << "Case 2: guard fires during exception unwinding\n";
+    // Case 2: guard fires during exception unwinding.
+    g_cleanups = 0;
     try {
-        auto g = make_guard([] { std::cout << "  cleanup ran (exception unwind)\n"; });
+        auto g = make_guard([] { ++g_cleanups; });
+        (void)g;
         throw std::runtime_error("boom");
-    } catch (const std::exception& e) {
-        std::cout << "  caught: " << e.what() << '\n';
+    } catch (const std::exception&) {
+        // swallowed
     }
+    assert(g_cleanups == 1);
 
-    std::cout << "Case 3: dismiss() cancels the action (commit path)\n";
+    // Case 3: dismiss() cancels the action (the commit path).
+    g_cleanups = 0;
     {
-        auto g = make_guard([] { std::cout << "  THIS SHOULD NOT PRINT\n"; });
+        auto g = make_guard([] { ++g_cleanups; });
         g.dismiss();
-        std::cout << "  work committed; guard dismissed\n";
     }
+    assert(g_cleanups == 0);
+
+    // Case 4: moving disarms the source so the action runs exactly once.
+    g_cleanups = 0;
+    {
+        auto g = make_guard([] { ++g_cleanups; });
+        auto g2 = std::move(g);  // g is disarmed, g2 owns the action
+        (void)g2;
+    }
+    assert(g_cleanups == 1);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

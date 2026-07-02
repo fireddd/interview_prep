@@ -1,288 +1,273 @@
-#include <algorithm>
 #include <atomic>
+#include <barrier>
 #include <chrono>
-#include <condition_variable>
-#include <deque>
 #include <future>
 #include <iostream>
 #include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
 #include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 33: Async Synchronization Primitives
-========================================
+Day 33: Coordination Primitives -- latch, barrier, counting_semaphore
+=====================================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+Yesterday you waited for N tasks by collecting their futures. That gives you
+results and exceptions, but it is heavier than you need when you only want to
+coordinate WHEN threads run relative to each other. C++20 adds three small,
+purpose-built coordination primitives. Each answers a different "when" question.
 
-Topics Covered:
-    1. async mutex concepts
-    2. semaphores
-    3. channels
-    4. cancellation tokens
-    5. avoiding blocking inside async code
+std::latch is a single-use down-counter. You construct it with a count N. Any
+thread can call count_down() to decrement it (usually a worker announcing "I
+finished"), and any thread can call wait() to block until the counter reaches
+zero. Once it hits zero it stays there forever -- a latch cannot be reset or
+reused. That is the whole point: it models a one-time "gate" that opens when N
+things have happened. The canonical use is "wait for N worker tasks to all
+finish before the main thread proceeds": each worker calls count_down() as it
+ends, the main thread calls wait(). There is also arrive_and_wait(), which
+count_downs and then waits in one call -- handy for a "start together" gun where
+K threads each arrive and none proceeds until all K have.
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+std::barrier is the REUSABLE cousin of a latch, built for phased computation. A
+group of threads repeatedly does round-based work: everyone computes phase 1,
+then all must rendezvous before anyone starts phase 2, and so on. You build the
+barrier with the number of participating threads. Each thread calls
+arrive_and_wait() at the end of a round; the barrier blocks all of them until
+the last one arrives, then releases everyone together and AUTOMATICALLY RESETS
+for the next round. You may supply a "completion function" that runs exactly
+once, on one thread, at the instant the phase completes and before anyone is
+released -- the perfect place to publish the round's aggregated result or print
+"round done." (A subtle rule: that completion function must not throw and should
+be cheap, because everyone is blocked waiting on it.)
+
+std::counting_semaphore<Max> is a permit counter. You initialize it with some
+number of permits P. acquire() takes one permit, blocking if none are available;
+release() gives one back, potentially unblocking a waiter. Unlike a mutex, a
+semaphore has no notion of an "owner" -- any thread may release, and the count
+can exceed one -- so it models "at most P threads may be inside this region at
+once" (bounding concurrency, e.g. limiting how many threads hit a database pool)
+or "signal that something is available" (a producer release()s, a consumer
+acquire()s). The template parameter Max is the largest value the count may reach
+(use std::counting_semaphore<> for the default max, or binary_semaphore for a
+0/1 permit). RAII helps here too: acquire in a scope guard, release on exit.
+
+The recurring interview question is "how do I wait for N tasks?" You now have
+three answers with a clear ranking. Futures (Day 32): use when you need each
+task's RESULT and want exceptions propagated. A latch: use when you only need
+"all N are done," no results, no exceptions -- it is a single atomic counter, far
+cheaper than N shared-state futures. A barrier: use when the SAME group syncs
+repeatedly across rounds. Picking the lightest primitive that expresses your
+actual requirement is exactly what senior reviewers look for.
+
+What you will be able to do after this lesson:
+    - Use std::latch to block until N workers have all finished.
+    - Use std::barrier with a completion function for round-based work.
+    - Use std::counting_semaphore to bound concurrent access to P holders.
+    - Explain futures vs latch vs barrier for "wait for N tasks."
+
+Interview checkpoints:
+    - "Latch vs barrier -- which is reusable, and what resets a barrier?"
+    - "How does a semaphore differ from a mutex (ownership, count)?"
+    - "You need max 3 threads in a section at once. Which primitive, and how?"
+    - "When is a latch the right tool over collecting N futures?"
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// Mutex-guarded line printer (std::syncstream may be unavailable on libc++).
+// The mutex protects std::cout; invariant: one full line is emitted atomically.
+std::mutex g_cout_mtx;
+template <class... Args>
+void say(Args&&... args) {
+    std::scoped_lock lock(g_cout_mtx);
+    (std::cout << ... << args) << '\n';
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
+// --- Demo 1: std::latch -- wait for N workers to all finish ------------------
+// The main thread must not proceed until all N workers have done their work.
+// Each worker count_down()s as it finishes; main wait()s for zero. The latch is
+// single-use: after it opens it is done, exactly matching "all tasks complete."
+void demo_latch_wait_for_all() {
+    say("Demo 1: latch -- block until N worker tasks finish");
+
+    constexpr int kWorkers = 4;
+    std::latch done(kWorkers);                 // counter starts at 4
+    std::atomic<int> completed{0};             // just for a visible tally
+
+    std::vector<std::thread> workers;
+    for (int i = 0; i < kWorkers; ++i) {
+        workers.emplace_back([i, &done, &completed] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5 * (i + 1)));
+            completed.fetch_add(1, std::memory_order_relaxed);  // relaxed: the
+            // latch below provides the happens-before; this is a mere counter.
+            done.count_down();                 // "I finished" -> decrement
         });
     }
-    for (auto& t : threads) t.join();
+
+    done.wait();  // blocks until all 4 count_down()s have happened
+    say("  latch opened: all ", completed.load(), " workers finished before we ",
+        "continued");
+
+    for (auto& w : workers) w.join();
 }
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
+// --- Demo 2: std::barrier -- round-based rendezvous with completion fn --------
+// 3 workers do 3 rounds. In each round every worker adds to a shared per-round
+// accumulator, then arrive_and_wait()s. The completion function runs ONCE per
+// round (on whichever thread arrives last), prints the round total, and resets
+// the accumulator for the next round -- all while every worker is safely
+// blocked, so no lock is needed inside it. The barrier auto-resets each round.
+void demo_barrier_phased_rounds() {
+    say("Demo 2: barrier -- 3 workers, 3 rounds, completion fn per round");
+
+    constexpr int kWorkers = 3;
+    constexpr int kRounds = 3;
+    std::atomic<int> round_sum{0};   // this round's accumulator (workers add)
+    std::atomic<int> round_no{0};    // which round just completed
+
+    // Completion function: runs once per phase, single-threaded, with all
+    // workers blocked. Safe to read/print/reset shared state here without locks.
+    auto on_round_complete = [&round_sum, &round_no]() noexcept {
+        int r = round_no.fetch_add(1, std::memory_order_relaxed) + 1;
+        say("  round ", r, " done: sum of contributions = ",
+            round_sum.load(std::memory_order_relaxed));
+        round_sum.store(0, std::memory_order_relaxed);  // reset for next round
+    };
+
+    std::barrier sync_point(kWorkers, on_round_complete);
+
+    std::vector<std::thread> workers;
+    for (int w = 0; w < kWorkers; ++w) {
+        workers.emplace_back([w, &round_sum, &sync_point] {
+            for (int r = 0; r < kRounds; ++r) {
+                // Each worker contributes (worker_id + 1) this round.
+                round_sum.fetch_add(w + 1, std::memory_order_relaxed);
+                // Rendezvous: block until all 3 arrive; last arrival triggers
+                // the completion fn, then all are released together.
+                sync_point.arrive_and_wait();
             }
         });
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
+    for (auto& w : workers) w.join();
+    say("  (each round total is 1+2+3 = 6; the barrier reset between rounds)");
 }
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
+// --- Demo 3: std::counting_semaphore -- bound concurrency to P holders -------
+// 8 threads contend for a section, but the semaphore has only 3 permits, so at
+// most 3 may be "inside" at once. We track the live count with an atomic and
+// record its peak; the assertion-style check is that the peak never exceeds the
+// permit count. acquire() blocks when permits are exhausted; release() frees one.
+void demo_semaphore_bounds_concurrency() {
+    say("Demo 3: counting_semaphore -- at most P concurrent holders");
+
+    constexpr int kThreads = 8;
+    constexpr int kPermits = 3;
+    std::counting_semaphore<kPermits> slots(kPermits);  // 3 permits available
+
+    std::atomic<int> inside{0};     // how many threads are currently inside
+    std::atomic<int> peak{0};       // high-water mark of `inside`
+
+    std::vector<std::thread> threads;
+    for (int i = 0; i < kThreads; ++i) {
+        threads.emplace_back([&slots, &inside, &peak] {
+            slots.acquire();        // take a permit (blocks if all 3 are taken)
             {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
+                int now = inside.fetch_add(1, std::memory_order_relaxed) + 1;
+                // Publish a new peak if we set a record. Simple CAS-free update:
+                // relaxed loads/stores are fine for a diagnostic max here.
+                int seen = peak.load(std::memory_order_relaxed);
+                while (now > seen &&
+                       !peak.compare_exchange_weak(seen, now,
+                                                   std::memory_order_relaxed)) {
+                    // seen was refreshed to the current peak; retry if we still
+                    // beat it, otherwise the loop condition (now > seen) exits.
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                inside.fetch_sub(1, std::memory_order_relaxed);
             }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
+            slots.release();        // return the permit; may wake a waiter
         });
     }
     for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
+
+    int observed_peak = peak.load();
+    say("  ", kThreads, " threads, ", kPermits, " permits -> peak concurrency ",
+        "observed = ", observed_peak, " (must be <= ", kPermits, ") -> ",
+        (observed_peak <= kPermits ? "bounded correctly" : "VIOLATION"));
 }
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+// --- Demo 4: the futures-vs-latch decision, made concrete --------------------
+// The same job ("run N tasks, wait for all") done two ways so the trade-off is
+// visible. With a latch we learn only that all finished. With futures we also
+// recover each task's result. Same synchronization outcome, different payload.
+void demo_futures_vs_latch() {
+    say("Demo 4: 'wait for N tasks' -- latch (no results) vs futures (results)");
 
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
+    constexpr int kN = 4;
 
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
+    // (a) Latch version: coordination only.
+    {
+        std::latch done(kN);
+        std::vector<std::thread> workers;
+        for (int i = 0; i < kN; ++i) {
+            workers.emplace_back([&done] {
+                std::this_thread::sleep_for(std::chrono::milliseconds(3));
+                done.count_down();
+            });
         }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+        done.wait();
+        for (auto& w : workers) w.join();
+        say("  latch  : all ", kN, " tasks done (no results carried back)");
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    // (b) Futures version: coordination PLUS results.
+    {
+        std::vector<std::future<int>> futures;
+        for (int i = 0; i < kN; ++i) {
+            futures.push_back(std::async(std::launch::async, [i] {
+                std::this_thread::sleep_for(std::chrono::milliseconds(3));
+                return i * i;
+            }));
+        }
+        int total = 0;
+        for (auto& f : futures) total += f.get();  // waits AND collects results
+        say("  futures: all ", kN, " tasks done; sum of squares = ", total,
+            " (results recovered)");
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    say("  -> identical 'all done' guarantee; futures additionally carry data",
+        " and exceptions, at the cost of N shared states.");
 }
 
 }  // namespace curriculum
 
-
 int main() {
-    std::cout << "Day 33: Async Synchronization Primitives\n";
+    std::cout << "Day 33: Coordination Primitives -- latch, barrier, semaphore\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "async mutex concepts",
-        "semaphores",
-        "channels",
-        "cancellation tokens",
-        "avoiding blocking inside async code"
-    });
-    curriculum::demo_semaphore();
+
+    curriculum::demo_latch_wait_for_all();
+    std::cout << '\n';
+    curriculum::demo_barrier_phased_rounds();
+    std::cout << '\n';
+    curriculum::demo_semaphore_bounds_concurrency();
+    std::cout << '\n';
+    curriculum::demo_futures_vs_latch();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. std::latch: single-use down-counter. Workers count_down(), waiters\n"
+        "     wait() until zero. Cannot be reset -- models a one-time gate.\n"
+        "  2. std::barrier: REUSABLE rendezvous for phased work. arrive_and_wait()\n"
+        "     each round; the optional completion fn runs once per phase, on one\n"
+        "     thread, with all others blocked -- then the barrier auto-resets.\n"
+        "  3. std::counting_semaphore<Max>: a permit counter. acquire()/release()\n"
+        "     bound concurrency to P holders or signal availability. No owner,\n"
+        "     unlike a mutex, and the count may exceed one.\n"
+        "  4. 'Wait for N tasks': futures give results + exceptions; a latch is a\n"
+        "     lighter counter when you only need 'all done'; a barrier fits when\n"
+        "     the same group syncs repeatedly. Pick the lightest that fits.\n";
     return 0;
 }

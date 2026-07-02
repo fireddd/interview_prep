@@ -1,8 +1,8 @@
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
-#include <iostream>
+#include <cstdio>
 #include <numeric>
-#include <string>
 #include <vector>
 
 /*
@@ -12,10 +12,11 @@ Exercise - Day 24: Algorithms and Numeric
 Problem:
     Given a vector of trade latencies (microseconds), compute a latency report
     WITHOUT fully sorting the data:
-      - p50 and p99 via std::nth_element (O(n) average, not O(n log n)),
-      - the mean via std::accumulate,
-      - drop all outliers above a threshold using the erase-remove idiom.
-    Then verify p99 with a second, independent method.
+      - the mean via std::accumulate (use a wide accumulator to avoid overflow),
+      - p50 (median) via std::nth_element at index n/2 (O(n) average),
+      - p99 via std::nth_element at index n*99/100,
+      - then drop all outliers strictly above a threshold using the
+        erase-remove idiom, and report how many samples remain.
 
 Quiz:
 Q1: Why prefer nth_element over sort for a single percentile?
@@ -30,7 +31,7 @@ Q3: When is std::reduce preferable to std::accumulate?
 A3: when the op is associative+commutative and you want the freedom to reorder or
     parallelize; accumulate is strictly left-to-right (matters for floats/strings).
 
-Fill in the TODO blocks, then compare with solution_demo().
+Fill in the TODO blocks so tests() passes, then compare with the solution file.
 */
 
 
@@ -43,63 +44,43 @@ struct LatencyReport {
     std::size_t kept;   // count after dropping outliers
 };
 
-// Reference solution: percentiles via nth_element, mean via accumulate,
-// outlier trim via erase-remove.
+// Percentiles via nth_element, mean via accumulate, outlier trim via erase-remove.
 LatencyReport analyze(std::vector<int> samples, int outlier_threshold) {
     LatencyReport r{};
-    const std::size_t n = samples.size();
-
-    // Mean with accumulate (use a wide accumulator to avoid int overflow).
-    long long total = std::accumulate(samples.begin(), samples.end(), 0LL);
-    r.mean = static_cast<double>(total) / static_cast<double>(n);
-
-    // p50: place the median element without sorting everything.
-    auto mid = samples.begin() + n / 2;
-    std::nth_element(samples.begin(), mid, samples.end());
-    r.p50 = *mid;
-
-    // p99: same trick at the 99th-percentile index.
-    auto p99_it = samples.begin() + static_cast<std::ptrdiff_t>(n * 99 / 100);
-    std::nth_element(samples.begin(), p99_it, samples.end());
-    r.p99 = *p99_it;
-
-    // Drop outliers with the erase-remove idiom.
-    samples.erase(
-        std::remove_if(samples.begin(), samples.end(),
-                       [&](int x) { return x > outlier_threshold; }),
-        samples.end());
-    r.kept = samples.size();
+    // TODO(you):
+    //   1. r.mean  = accumulate(...) / n     (accumulate into a long long)
+    //   2. r.p50   = element at index n/2      via nth_element
+    //   3. r.p99   = element at index n*99/100 via nth_element
+    //   4. erase-remove everything > outlier_threshold; r.kept = remaining size
+    (void)samples;
+    (void)outlier_threshold;
     return r;
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 24: Algorithms and Numeric\n";
-    std::cout << "  - Compute p50/p99 with nth_element (no full sort).\n";
-    std::cout << "  - Trim outliers with the erase-remove idiom.\n";
-    std::cout << "  - Cross-check p99 against a fully-sorted copy.\n";
-}
+static void tests() {
+    using curriculum::analyze;
 
-void solution_demo() {
-    std::cout << "Reference solution demo:\n";
-    std::vector<int> samples{5, 3, 8, 1, 9, 2, 7, 4, 6, 100};  // 100 is an outlier
-    auto r = curriculum::analyze(samples, 50);
-    std::cout << "  mean=" << r.mean << " p50=" << r.p50
-              << " p99=" << r.p99 << " kept=" << r.kept << '\n';
+    // sorted view: 1 2 3 4 5 6 7 8 9 100 ; n=10, sum=145
+    std::vector<int> samples{5, 3, 8, 1, 9, 2, 7, 4, 6, 100};
+    auto r = analyze(samples, 50);
 
-    // Independent verification of p99 via a full sort.
+    assert(r.mean == 14.5);          // 145 / 10
+    assert(r.p50 == 6);              // index 5 of sorted
+    assert(r.p99 == 100);            // index 9 of sorted
+    assert(r.kept == 9);             // drop the single outlier (100 > 50)
+
+    // Cross-check p99 against a fully-sorted copy (independent method).
     std::vector<int> sorted = samples;
     std::sort(sorted.begin(), sorted.end());
     int check = sorted[sorted.size() * 99 / 100];
-    std::cout << "  p99 cross-check (sorted)=" << check
-              << " matches=" << std::boolalpha << (check == r.p99) << '\n';
+    assert(check == r.p99);
 }
 
 int main() {
-    todo_practice();
-    std::cout << '\n';
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

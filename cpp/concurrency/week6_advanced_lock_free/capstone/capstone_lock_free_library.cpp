@@ -1,276 +1,268 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
+#include <cstdint>
 #include <deque>
-#include <future>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
 #include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Capstone: Concurrent Data Structures Library
-============================================
+Capstone -- Week 6: A Small Lock-Free / Concurrent Library
+==========================================================
 
-This capstone pulls together the week concepts in a compact, runnable C++20
-simulation. Extend it by adding stronger tests, failure injection, metrics, and
-real I/O where appropriate.
+This capstone assembles the week into one working system and shows the pieces
+cooperating, exactly as they would on a market-data hot path:
+
+    producers --> [Michael-Scott MPMC queue] --> workers --> [striped counter map]
+                                                        \--> [seqlock: live totals]
+
+  - MpmcQueue<T>   (Day 43): lock-free FIFO carrying events between stages.
+  - StripedCounters (Day 45): sharded map aggregating per-key counts with low
+    contention.
+  - TotalsSeqlock  (Day 44): publishes a running {processed, distinct} snapshot
+    that a monitor thread reads without ever blocking the workers.
+
+Correctness goal: every produced event is processed exactly once, per-key counts
+add up, and the monitor never observes a torn totals snapshot. We verify all
+three at the end. Reclamation for the queue is deferred to destruction (the
+week's honesty rule); production would use hazard pointers or epochs.
+
+Extend it: swap the MS queue for an SPSC ring per worker, add hazard-pointer
+reclamation, or replace the striped map with an RCU snapshot for readers.
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+// --- Michael-Scott lock-free MPMC queue (Day 43), deferred reclamation --------
+template <class T>
+class MpmcQueue {
+public:
+    MpmcQueue() {
+        Node* dummy = new Node();
+        head_.store(dummy, std::memory_order_relaxed);
+        tail_.store(dummy, std::memory_order_relaxed);
     }
-    std::cout << '\n';
-}
+    MpmcQueue(const MpmcQueue&) = delete;
+    MpmcQueue& operator=(const MpmcQueue&) = delete;
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
+    void enqueue(T v) {
+        Node* n = new Node(std::move(v));
         while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
+            Node* tail = tail_.load(std::memory_order_acquire);
+            Node* next = tail->next.load(std::memory_order_acquire);
+            if (tail == tail_.load(std::memory_order_acquire)) {
+                if (next == nullptr) {
+                    if (tail->next.compare_exchange_weak(next, n,
+                            std::memory_order_release, std::memory_order_relaxed)) {
+                        tail_.compare_exchange_strong(tail, n,
+                            std::memory_order_release, std::memory_order_relaxed);
+                        return;
+                    }
+                } else {
+                    tail_.compare_exchange_strong(tail, next,
+                        std::memory_order_release, std::memory_order_relaxed);
+                }
+            }
         }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+    }
 
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
+    std::optional<T> dequeue() {
+        while (true) {
+            Node* head = head_.load(std::memory_order_acquire);
+            Node* tail = tail_.load(std::memory_order_acquire);
+            Node* next = head->next.load(std::memory_order_acquire);
+            if (head == head_.load(std::memory_order_acquire)) {
+                if (head == tail) {
+                    if (next == nullptr) return std::nullopt;
+                    tail_.compare_exchange_strong(tail, next,
+                        std::memory_order_release, std::memory_order_relaxed);
+                } else {
+                    T value = *next->value;
+                    if (head_.compare_exchange_weak(head, next,
+                            std::memory_order_release, std::memory_order_relaxed)) {
+                        retire(head);
+                        return value;
+                    }
+                }
+            }
         }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
+    }
 
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
+    ~MpmcQueue() {
+        Node* p = head_.load(std::memory_order_relaxed);
+        while (p) { Node* nx = p->next.load(std::memory_order_relaxed); delete p; p = nx; }
+        Node* r = retired_.load(std::memory_order_relaxed);
+        while (r) { Node* nx = r->retire_next; delete r; r = nx; }
+    }
+
+private:
+    struct Node {
+        std::optional<T> value;
+        std::atomic<Node*> next{nullptr};
+        Node* retire_next{nullptr};
+        Node() = default;
+        explicit Node(T v) : value(std::move(v)) {}
+    };
+    void retire(Node* n) {
+        n->retire_next = retired_.load(std::memory_order_relaxed);
+        while (!retired_.compare_exchange_weak(n->retire_next, n,
+                   std::memory_order_release, std::memory_order_relaxed)) {}
+    }
+    std::atomic<Node*> head_{nullptr};
+    std::atomic<Node*> tail_{nullptr};
+    std::atomic<Node*> retired_{nullptr};
+};
+
+// --- Striped counter map (Day 45) ---------------------------------------------
+class StripedCounters {
+public:
+    explicit StripedCounters(std::size_t stripes = 16) : shards_(stripes) {}
+    void bump(int key) {
+        Shard& s = shards_[static_cast<std::size_t>(key) % shards_.size()];
+        std::lock_guard<std::mutex> lock(s.mu);
+        ++s.counts[key];
+    }
+    long long total() {
+        long long t = 0;
+        for (auto& s : shards_) {
+            std::lock_guard<std::mutex> lock(s.mu);
+            for (auto& [k, v] : s.counts) t += v;
+        }
+        return t;
+    }
+    std::size_t distinct() {
+        std::size_t d = 0;
+        for (auto& s : shards_) {
+            std::lock_guard<std::mutex> lock(s.mu);
+            d += s.counts.size();
+        }
+        return d;
+    }
+private:
+    struct Shard { std::mutex mu; std::unordered_map<int, long long> counts; };
+    std::deque<Shard> shards_;
+};
+
+// --- Totals seqlock (Day 44): a writer mutex serializes the many worker writers
+//     (a standard multi-writer seqlock); readers stay lock-free and wait-free. --
+class TotalsSeqlock {
+public:
+    void publish(long long processed, long long distinct) {
+        std::lock_guard<std::mutex> wlock(writer_mu_);   // one writer at a time
+        std::uint64_t s = seq_.load(std::memory_order_relaxed);
+        seq_.store(s + 1, std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+        processed_.store(processed, std::memory_order_relaxed);
+        distinct_.store(distinct, std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+        seq_.store(s + 2, std::memory_order_relaxed);
+    }
+    std::pair<long long, long long> read() const {
+        while (true) {
+            std::uint64_t s1 = seq_.load(std::memory_order_acquire);
+            if (s1 & 1) continue;
+            long long p = processed_.load(std::memory_order_relaxed);
+            long long d = distinct_.load(std::memory_order_relaxed);
+            std::atomic_thread_fence(std::memory_order_acquire);
+            if (seq_.load(std::memory_order_relaxed) == s1) return {p, d};
+        }
+    }
+private:
+    std::mutex writer_mu_;                 // serializes multiple worker writers
+    std::atomic<std::uint64_t> seq_{0};
+    std::atomic<long long> processed_{0};
+    std::atomic<long long> distinct_{0};
+};
+
+void run_pipeline() {
+    std::cout << "Running the lock-free pipeline: producers -> MS queue -> workers\n";
+    constexpr int kProducers = 4, kWorkers = 4, kPerProducer = 20000;
+    constexpr int kKeySpace = 500;            // events map onto 500 distinct keys
+    const long long total_events = static_cast<long long>(kProducers) * kPerProducer;
+
+    MpmcQueue<int> queue;
+    StripedCounters counters;
+    TotalsSeqlock totals;
+    std::atomic<long long> processed{0};
+    std::atomic<int> producers_done{0};
+
+    // Producers: enqueue key ids.
     std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
+    for (int p = 0; p < kProducers; ++p) {
+        threads.emplace_back([&, p] {
+            for (int i = 0; i < kPerProducer; ++i)
+                queue.enqueue((p * kPerProducer + i) % kKeySpace);
+            producers_done.fetch_add(1, std::memory_order_release);
         });
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    // Workers: drain queue, bump counters, keep the seqlock totals fresh.
+    auto process = [&](int ev) {
+        counters.bump(ev);
+        long long done = processed.fetch_add(1, std::memory_order_relaxed) + 1;
+        if ((done & 0x3ff) == 0) totals.publish(done, counters.distinct());
+    };
+    for (int w = 0; w < kWorkers; ++w) {
+        threads.emplace_back([&] {
+            for (;;) {
+                if (auto ev = queue.dequeue()) { process(*ev); continue; }
+                // Queue looked empty. If every producer has finished, all their
+                // enqueues are now visible (release/acquire on producers_done),
+                // so drain whatever remains and only then stop -- this closes the
+                // "saw empty, then a straggler enqueued" race.
+                if (producers_done.load(std::memory_order_acquire) == kProducers) {
+                    while (auto ev = queue.dequeue()) process(*ev);
+                    break;
+                }
+            }
+        });
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
+    // Monitor: read the live totals snapshot without blocking workers.
+    std::atomic<bool> monitoring{true};
+    long long torn = 0, samples = 0;
+    std::thread monitor([&] {
+        while (monitoring.load(std::memory_order_relaxed)) {
+            auto [p, d] = totals.read();
+            ++samples;
+            if (p < 0 || d < 0 || d > kKeySpace) ++torn;  // impossible if consistent
+        }
+    });
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
+    for (auto& t : threads) t.join();
+    monitoring.store(false);
+    monitor.join();
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    const long long counted = counters.total();   // sum of every per-key count
+    std::cout << "  produced=" << total_events
+              << " processed=" << processed.load()
+              << " counted=" << counted
+              << " distinct_keys=" << counters.distinct()
+              << " monitor_samples=" << samples
+              << " torn=" << torn << "\n";
+    std::cout << "  result -> "
+              << (processed.load() == total_events && counted == total_events && torn == 0
+                      ? "OK: every event processed exactly once; no torn totals\n"
+                      : "MISMATCH\n");
 }
 
 }  // namespace curriculum
 
 
 int main() {
-    std::cout << "Capstone: Concurrent Data Structures Library\n";
+    std::cout << "Capstone -- Week 6: A Small Lock-Free / Concurrent Library\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "atomic counters",
-        "Treiber stack",
-        "SPSC queue",
-        "linearizability tests"
-    });
-    curriculum::demo_queue();
-    curriculum::demo_future();
-    curriculum::demo_atomic();
-    curriculum::demo_mutex();
+    curriculum::run_pipeline();
+
+    std::cout << "\nWHAT THIS DEMONSTRATED\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  - A Michael-Scott MPMC queue moves events between stages lock-free.\n"
+        "  - A striped counter map aggregates with per-shard locks (low contention).\n"
+        "  - A seqlock publishes live totals that a monitor reads without blocking.\n"
+        "  - Deferred reclamation keeps the queue safe; production swaps in hazard\n"
+        "    pointers or epoch-based reclamation.\n";
     return 0;
 }

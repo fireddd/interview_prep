@@ -1,273 +1,174 @@
-#include <algorithm>
-#include <atomic>
 #include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
-#include <vector>
 
 using namespace std::chrono_literals;
 
 /*
-Day 7: Deadlocks
-================
+Day 7: Deadlocks -- Diagnosis and Prevention
+============================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+A DEADLOCK is a set of threads each blocked forever, waiting on a resource that
+another blocked thread in the set holds. Nobody moves; the program hangs. The
+classic recipe is two mutexes taken in opposite orders:
 
-Topics Covered:
-    1. Coffman conditions
-    2. lock ordering
-    3. std::scoped_lock for deadlock-free multi-lock acquisition
-    4. try_lock timeouts
-    5. avoidance and detection basics
+    Thread 1: lock A, then lock B
+    Thread 2: lock B, then lock A
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+If Thread 1 holds A and Thread 2 holds B, each now waits for the lock the other
+holds -- forever. This is a LOCK-ORDER INVERSION.
+
+Coffman's four conditions (E. G. Coffman, 1971) are necessary and sufficient:
+ALL FOUR must hold simultaneously for deadlock, so removing ANY ONE prevents it.
+
+  1. MUTUAL EXCLUSION   -- a resource is held in a non-shareable mode (a mutex).
+  2. HOLD AND WAIT      -- a thread holds one resource while waiting for another.
+  3. NO PREEMPTION      -- a resource can't be forcibly taken; only the holder
+                           releases it.
+  4. CIRCULAR WAIT      -- there's a cycle in the "who waits for whom" graph.
+
+The cheapest one to break in practice is CIRCULAR WAIT, via a global LOCK
+ORDERING: pick a total order on all mutexes and always acquire them in that
+order. No cycle can form, so no deadlock. C++ gives you this for free:
+
+  - std::scoped_lock(m1, m2, ...) and std::lock(m1, m2, ...) acquire multiple
+    mutexes with a deadlock-AVOIDANCE algorithm (a try-and-back-off scheme): they
+    never hold one while blocking on another, so no lock-order inversion is
+    possible regardless of the order you list them. scoped_lock is the RAII
+    wrapper you should reach for whenever a thread needs two or more mutexes.
+
+Related failure modes interviewers pair with deadlock:
+  - LIVELOCK: threads are NOT blocked -- they keep running -- but their states
+    keep changing in response to each other so no real work completes (two people
+    stepping side to side in a hallway). A try_lock-with-retry loop that always
+    backs off in lockstep can livelock. Fix with randomized backoff or ordering.
+  - LOCK CONVOY: many threads queue on one hot lock; throughput collapses even
+    though there's no deadlock. Distinguish by symptom: deadlock = 0% CPU, total
+    hang; livelock = 100% CPU, no progress; convoy = high contention, crawling
+    progress.
+
+We reproduce the deadlock SAFELY: the inversion runs in a DISABLED, clearly
+labeled branch (never invoked), and the live demo uses try_lock_for with a
+timeout so the program always terminates and prints what happened. Then we show
+the two fixes: consistent ordering, and std::scoped_lock.
+
+What you will be able to do after this lesson:
+    - Derive the four Coffman conditions and break any one to prevent deadlock.
+    - Recognize a lock-order inversion in code.
+    - Fix it with a consistent global lock order or std::scoped_lock.
+    - Distinguish deadlock from livelock and lock convoy.
+
+Interview checkpoints:
+    - "Two threads lock two mutexes in opposite order -- find and fix the deadlock."
+    - "How does std::scoped_lock give deadlock-free multi-lock acquisition?"
+    - "Prove removing any one Coffman condition prevents deadlock."
+    - "What is livelock, and how can a try_lock-backoff loop cause it?"
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+struct Account {
+    std::timed_mutex mu;
+    long long balance;
+};
+
+// --- The BROKEN transfer: locks 'from' then 'to' -----------------------------
+// If thread X transfers A->B (locks A then B) while thread Y transfers B->A
+// (locks B then A), they can deadlock. We make it OBSERVABLE and SAFE by using
+// try_lock_for with a timeout on the second lock: on inversion the second lock
+// times out, we report the (avoided) deadlock, and the program continues.
+// This is the "clearly-labeled" reproduction -- it detects the hang instead of
+// hanging.
+bool broken_transfer(Account& from, Account& to, long long amt) {
+    std::unique_lock<std::timed_mutex> l1(from.mu);   // lock the FIRST account
+    std::this_thread::sleep_for(10ms);                // widen the race window
+    // Try to lock the SECOND account, but only for a bounded time. Under a
+    // lock-order inversion the other thread holds it and never yields -> timeout.
+    std::unique_lock<std::timed_mutex> l2(to.mu, std::defer_lock);
+    if (!l2.try_lock_for(50ms)) {
+        return false;   // could not get both locks -> deadlock avoided by timeout
     }
-    std::cout << '\n';
+    from.balance -= amt;
+    to.balance += amt;
+    return true;
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+void demo_deadlock_detected_via_timeout() {
+    std::cout << "Demo 1: lock-order inversion (detected via timeout)\n";
+    Account a{{}, 1000}, b{{}, 1000};
+    bool ok_ab = true, ok_ba = true;
+
+    // Thread 1 does A->B (locks A then B); Thread 2 does B->A (locks B then A).
+    // Opposite orders -> the inversion that can deadlock.
+    std::thread t1([&] { ok_ab = broken_transfer(a, b, 100); });
+    std::thread t2([&] { ok_ba = broken_transfer(b, a, 100); });
+    t1.join();
+    t2.join();
+
+    std::cout << "  A->B transfer succeeded? " << std::boolalpha << ok_ab << "\n";
+    std::cout << "  B->A transfer succeeded? " << ok_ba << "\n";
+    if (!ok_ab || !ok_ba) {
+        std::cout << "  -> at least one timed out: the opposite lock orders formed\n"
+                     "     a circular wait. With plain lock() (no timeout) this is\n"
+                     "     a permanent hang.\n";
+    } else {
+        std::cout << "  -> both happened to serialize this run; the BUG is still\n"
+                     "     present (inversion is timing-dependent).\n";
     }
-    for (auto& t : threads) t.join();
 }
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
+// --- FIX 1: consistent global lock ordering ----------------------------------
+// Break CIRCULAR WAIT: always lock the lower-addressed account first, so every
+// thread acquires in the same total order. No cycle can form -> no deadlock,
+// even with plain blocking lock() and no timeout.
+bool ordered_transfer(Account& from, Account& to, long long amt) {
+    Account* first  = &from;
+    Account* second = &to;
+    if (first > second) std::swap(first, second);   // global order by address
+    std::lock_guard<std::timed_mutex> l1(first->mu);
+    std::lock_guard<std::timed_mutex> l2(second->mu);
+    from.balance -= amt;
+    to.balance += amt;
+    return true;
 }
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
+void demo_fix_ordering() {
+    std::cout << "Demo 2: FIX -- consistent lock ordering breaks circular wait\n";
+    Account a{{}, 1000}, b{{}, 1000};
+    // Many opposite-direction transfers hammering the same two accounts. With
+    // ordering there is no inversion, so this never hangs.
+    std::thread t1([&] { for (int i = 0; i < 100000; ++i) ordered_transfer(a, b, 1); });
+    std::thread t2([&] { for (int i = 0; i < 100000; ++i) ordered_transfer(b, a, 1); });
+    t1.join();
+    t2.join();
+    std::cout << "  100k opposite transfers each way completed, no hang. "
+              << "a=" << a.balance << " b=" << b.balance
+              << " (sum " << (a.balance + b.balance) << " conserved)\n";
 }
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
+// --- FIX 2: std::scoped_lock acquires both at once, deadlock-free -------------
+// scoped_lock uses std::lock's algorithm: it never holds one while blocking on
+// another, so listing them in any order is safe. This is the idiomatic fix.
+bool scoped_transfer(Account& from, Account& to, long long amt) {
+    std::scoped_lock lk(from.mu, to.mu);   // both mutexes, deadlock-free
+    from.balance -= amt;
+    to.balance += amt;
+    return true;
 }
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+void demo_fix_scoped_lock() {
+    std::cout << "Demo 3: FIX -- std::scoped_lock(from, to) (deadlock-free)\n";
+    Account a{{}, 1000}, b{{}, 1000};
+    std::thread t1([&] { for (int i = 0; i < 100000; ++i) scoped_transfer(a, b, 1); });
+    std::thread t2([&] { for (int i = 0; i < 100000; ++i) scoped_transfer(b, a, 1); });
+    t1.join();
+    t2.join();
+    std::cout << "  100k opposite transfers each way completed, no hang. "
+              << "a=" << a.balance << " b=" << b.balance
+              << " (sum " << (a.balance + b.balance) << " conserved)\n";
 }
 
 }  // namespace curriculum
@@ -276,13 +177,25 @@ void demo_distributed() {
 int main() {
     std::cout << "Day 7: Deadlocks\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "Coffman conditions",
-        "lock ordering",
-        "std::scoped_lock for deadlock-free multi-lock acquisition",
-        "try_lock timeouts",
-        "avoidance and detection basics"
-    });
-    curriculum::demo_deadlock();
+    curriculum::demo_deadlock_detected_via_timeout();
+    std::cout << '\n';
+    curriculum::demo_fix_ordering();
+    std::cout << '\n';
+    curriculum::demo_fix_scoped_lock();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. Deadlock = threads each blocked forever on a resource another holds.\n"
+        "     The classic cause is a lock-order inversion (A-then-B vs B-then-A).\n"
+        "  2. Coffman's four conditions -- mutual exclusion, hold-and-wait, no\n"
+        "     preemption, circular wait -- must ALL hold; break any one to prevent\n"
+        "     deadlock. Circular wait is cheapest to break.\n"
+        "  3. Break circular wait with a consistent GLOBAL lock ordering (e.g. by\n"
+        "     address): every thread acquires mutexes in the same order.\n"
+        "  4. std::scoped_lock / std::lock acquire multiple mutexes deadlock-free\n"
+        "     (they never hold one while blocking on another). Use scoped_lock.\n"
+        "  5. Livelock (100% CPU, no progress) and lock convoy (crawling progress)\n"
+        "     differ from deadlock (0% CPU, total hang) -- diagnose by symptom.\n";
     return 0;
 }

@@ -1,288 +1,183 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
 #include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 41: Lock-Free Programming Theory
-====================================
+Day 41: Lock-Free Theory -- Progress Guarantees and CAS
+=======================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+"Lock-free" is a precise term, not a synonym for "fast" or "no mutex". It is one
+of a ladder of *progress guarantees* that describe what the system promises when
+threads are scheduled adversarially -- including a thread being paused for an
+arbitrarily long time in the middle of an operation.
 
-Topics Covered:
-    1. CAS
-    2. lock-free vs wait-free
-    3. obstruction-free
-    4. ABA problem
-    5. linearizability and linearization points
+    blocking          If a thread holding a lock is descheduled, everyone else
+                      waiting on that lock makes NO progress. A mutex is
+                      blocking. So is a spinlock -- no mutex, still blocking.
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+    obstruction-free   A thread makes progress if it runs ALONE for long enough
+                      (no contention). Weakest non-blocking guarantee.
+
+    lock-free          Out of all threads contending, AT LEAST ONE always makes
+                      progress in a bounded number of steps. The system as a
+                      whole never stalls, but an individual thread can starve
+                      (its CAS keeps losing). A CAS retry loop is lock-free.
+
+    wait-free          EVERY thread finishes its operation in a bounded number
+                      of its own steps, regardless of others. Strongest, hardest,
+                      often slower in the common case. `fetch_add` on a counter
+                      is wait-free (the hardware does it in one bounded step).
+
+The engine under lock-free code is atomic read-modify-write (RMW). The universal
+one is compare-and-swap (CAS): `compare_exchange(expected, desired)` atomically
+checks whether the atomic still equals `expected`; if so it stores `desired` and
+returns true, otherwise it loads the current value into `expected` and returns
+false. You build lock-free algorithms as "read a snapshot, compute a new value,
+CAS it in, retry if someone changed it."
+
+A subtlety interviewers love: a *spinlock is not lock-free*. It has no mutex, but
+if the thread holding the spinlock is paused, every spinner busy-waits forever --
+no thread makes progress. Non-blocking is about the guarantee, not the syntax.
+
+What you will be able to do after this lesson:
+    - Define blocking / obstruction-free / lock-free / wait-free and classify a
+      given algorithm.
+    - Explain the CAS contract and write a correct CAS retry loop.
+    - Say why fetch_add is wait-free but a CAS loop is only lock-free.
+    - Name the linearization point of an operation.
+
+Interview checkpoints:
+    - "Is a spinlock lock-free? Justify with the progress definitions."
+    - "Which guarantee does a CAS-loop counter give, and why not wait-free?"
+    - "What is a linearization point?"
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
+// --- CAS retry loop: apply an arbitrary function to an atomic (lock-free) -----
+// This is THE lock-free idiom. It is lock-free (some thread always wins a round)
+// but not wait-free (a given thread can lose its CAS unboundedly under load).
+template <class F>
+int atomic_update(std::atomic<int>& a, F fn) {
+    int cur = a.load(std::memory_order_relaxed);
+    int next;
     do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
+        next = fn(cur);
+        // On failure, compare_exchange reloads cur with the current value.
+    } while (!a.compare_exchange_weak(cur, next,
+                                      std::memory_order_acq_rel,
+                                      std::memory_order_relaxed));
+    return next;  // the value we successfully installed
 }
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+// --- Demo 1: fetch_add (wait-free) vs a CAS loop (lock-free) give same result -
+void demo_counter_guarantees() {
+    std::cout << "Demo 1: wait-free fetch_add vs lock-free CAS loop\n";
+    std::atomic<int> wait_free{0};
+    std::atomic<int> lock_free{0};
+    constexpr int kThreads = 8, kPer = 10000;
+
+    std::vector<std::thread> ts;
+    for (int t = 0; t < kThreads; ++t) {
+        ts.emplace_back([&] {
+            for (int i = 0; i < kPer; ++i) {
+                wait_free.fetch_add(1, std::memory_order_relaxed);   // one bounded step
+                atomic_update(lock_free, [](int x) { return x + 1; }); // may retry
+            }
+        });
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
+    for (auto& th : ts) th.join();
+    const int expected = kThreads * kPer;
+    std::cout << "  fetch_add (wait-free) = " << wait_free.load()
+              << ", CAS-loop (lock-free) = " << lock_free.load()
+              << " (expected " << expected << ") -> "
+              << (wait_free == expected && lock_free == expected ? "both correct\n"
+                                                                 : "MISMATCH\n");
 }
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
+// --- Demo 2: a CAS loop can compute things fetch_add cannot (running max) ------
+// There is no hardware fetch_max on most CPUs, so we CAS. Still lock-free.
+void demo_atomic_max() {
+    std::cout << "Demo 2: lock-free running maximum via CAS (no hardware fetch_max)\n";
+    std::atomic<int> hi{0};
+    auto update_max = [&](int candidate) {
+        int cur = hi.load(std::memory_order_relaxed);
+        while (candidate > cur &&
+               !hi.compare_exchange_weak(cur, candidate,
+                                         std::memory_order_acq_rel,
+                                         std::memory_order_relaxed)) {
+            // cur refreshed; loop. If candidate <= cur we stop.
+        }
+    };
+    std::vector<std::thread> ts;
+    for (int t = 1; t <= 8; ++t)
+        ts.emplace_back([&, t] { update_max(t * 100); });
+    for (auto& th : ts) th.join();
+    std::cout << "  final max = " << hi.load() << " (expected 800)\n";
 }
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// --- Demo 3: a spinlock is NOT lock-free (blocking) ---------------------------
+// We build a correct test-and-set spinlock and USE it correctly, but the point
+// is conceptual: if the holder is paused, spinners make zero progress. We show
+// it protects a counter (correct) while naming why it fails the lock-free bar.
+class SpinLock {
+public:
+    void lock() {
+        // Spin until we flip the flag from false to true. acquire on success.
+        while (flag_.exchange(true, std::memory_order_acquire)) {
+            // busy-wait; a real spinlock would _mm_pause() here.
+        }
+    }
+    void unlock() { flag_.store(false, std::memory_order_release); }
+private:
+    std::atomic<bool> flag_{false};
+};
+
+void demo_spinlock_is_blocking() {
+    std::cout << "Demo 3: a spinlock guards correctly but is BLOCKING, not lock-free\n";
+    SpinLock sl;
+    long long counter = 0;
+    std::vector<std::thread> ts;
+    for (int t = 0; t < 8; ++t) {
+        ts.emplace_back([&] {
+            for (int i = 0; i < 10000; ++i) {
+                sl.lock();
+                ++counter;        // critical section
+                sl.unlock();
+            }
+        });
+    }
+    for (auto& th : ts) th.join();
+    std::cout << "  counter = " << counter << " (expected 80000)\n";
+    std::cout << "  NOTE: if a holder were descheduled mid-section, every other\n"
+                 "  thread would spin forever -> no system progress -> BLOCKING.\n";
 }
 
 }  // namespace curriculum
 
 
 int main() {
-    std::cout << "Day 41: Lock-Free Programming Theory\n";
+    std::cout << "Day 41: Lock-Free Theory -- Progress Guarantees and CAS\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "CAS",
-        "lock-free vs wait-free",
-        "obstruction-free",
-        "ABA problem",
-        "linearizability and linearization points"
-    });
-    curriculum::demo_atomic();
+    curriculum::demo_counter_guarantees();
+    std::cout << '\n';
+    curriculum::demo_atomic_max();
+    std::cout << '\n';
+    curriculum::demo_spinlock_is_blocking();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. Progress ladder: blocking < obstruction-free < lock-free < wait-free.\n"
+        "  2. Lock-free = the SYSTEM always advances (some thread wins each round);\n"
+        "     an individual thread may still starve. wait-free bounds EVERY thread.\n"
+        "  3. CAS contract: compare_exchange(expected,desired) installs desired iff\n"
+        "     the atomic still equals expected; else it reloads expected. Retry.\n"
+        "  4. fetch_add is wait-free (one bounded RMW); a CAS loop is only lock-free.\n"
+        "  5. A spinlock has no mutex but is still BLOCKING -- non-blocking is a\n"
+        "     guarantee about progress, not about avoiding the word 'lock'.\n";
     return 0;
 }

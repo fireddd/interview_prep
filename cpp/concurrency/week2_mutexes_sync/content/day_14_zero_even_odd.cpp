@@ -1,286 +1,229 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
+#include <cassert>
 #include <condition_variable>
-#include <deque>
-#include <future>
+#include <functional>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
 #include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 14: Zero Even Odd
-=====================
+Day 14: Print Zero Even Odd  (LeetCode 1116)
+============================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+The problem, from LeetCode 1116 ("Print Zero Even Odd"): three threads share one
+object built with an integer n. One thread runs zero(), one runs even(), one runs
+odd(). Their combined output must be the interleaving
 
-Topics Covered:
-    1. alternating threads
-    2. semaphores
-    3. condition-variable state machines
-    4. deterministic interleaving
+    0 1 0 2 0 3 0 4 0 5 ...   (for n = 5:  0102030405)
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+Rules: zero() prints "0" before every number and is called exactly n times;
+odd() prints the odd numbers 1, 3, 5, ...; even() prints the even numbers
+2, 4, 6, .... So a "0" always precedes each number, and odd/even alternate. This
+is a strict three-way alternation, and Akuna and Quantbox use it to test whether
+you can pick the RIGHT coordination primitive, not just any working one.
+
+We build it two ways.
+
+(1) Condition-variable state machine. One shared enum `turn_` in {ZERO, ODD,
+    EVEN} says whose move it is, plus a shared counter `num_` (the next number to
+    print). zero() waits for turn_ == ZERO, prints 0, then sets turn_ to ODD or
+    EVEN depending on the parity of num_, and notifies. odd()/even() wait for
+    their turn, print num_, increment it, hand turn_ back to ZERO. The mutex
+    protects {turn_, num_}; the invariant is "turn_ names exactly one runnable
+    thread." This is the most general pattern: it scales to arbitrary predicates.
+
+(2) Semaphores. A semaphore is a counter with atomic acquire (wait for a permit,
+    decrement) and release (add a permit, possibly waking a waiter). Here the
+    handshake is pure signalling with no shared predicate to re-check, so
+    semaphores are the leaner, lower-latency tool: no mutex, no condition, no
+    predicate loop -- each thread simply blocks on its own permit. Note the
+    routing constraint that answers the classic follow-up: to wake exactly ONE of
+    three threads you need one permit CHANNEL per waiter, so the clean semaphore
+    solution uses one binary_semaphore per thread (zeroSem, oddSem, evenSem).
+    Two channels cannot address three distinct sleepers; that routing is exactly
+    what the cv version buys instead with a shared `turn_` predicate. zero is the
+    pacemaker: it acquires its own permit, prints 0, then releases odd's OR even's
+    permit by parity; each number thread releases zero's permit back when done.
+
+When is the semaphore version simpler / lower-latency (the Quantbox question)?
+When the coordination is a fixed hand-off with no data-dependent predicate to
+evaluate under a lock -- exactly this alternation. The semaphore path avoids
+taking a mutex and re-checking a predicate on every step; a release/acquire pair
+is a single kernel-assisted signal. The cv version is preferable when waking
+conditions are complex or many threads share one predicate.
+
+What you will be able to do after this lesson:
+    - Model strict N-way alternation as a cv state machine (turn_ + num_).
+    - Implement the same alternation with one binary_semaphore per thread.
+    - Explain why routing a wake to 1-of-3 needs 3 channels, not 2.
+    - Argue when a semaphore is simpler and lower-latency than a cv.
+
+Interview checkpoints:
+    - "Implement Zero-Even-Odd as a condition-variable state machine. Could you
+       do it with binary_semaphores instead?" (Akuna Capital)
+    - "Compare counting_semaphore and a condition variable for deterministic
+       alternation. When is the semaphore simpler and lower-latency?" (Quantbox)
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
+// Guarded recorder: no data race on the vector; the ORDER is the guarantee.
+struct IntLog {
     std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    std::vector<int> seq;
+    void push(int v) {
+        std::lock_guard<std::mutex> lock(mu);
+        seq.push_back(v);
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
+};
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+// (1) Condition-variable state machine --------------------------------------
+class ZeroEvenOddCV {
+public:
+    explicit ZeroEvenOddCV(int n) : n_(n) {}
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+    void zero(const std::function<void(int)>& printNumber) {
+        for (int k = 0; k < n_; ++k) {
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this] { return turn_ == ZERO; });
+            printNumber(0);
+            // Route to whoever owns the NEXT number (num_), by parity.
+            turn_ = (num_ % 2 == 1) ? ODD : EVEN;
+            cv_.notify_all();
+        }
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
+    void odd(const std::function<void(int)>& printNumber) {
         while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this] { return turn_ == ODD || num_ > n_; });
+            if (num_ > n_) return;
+            printNumber(num_);
+            ++num_;
+            turn_ = ZERO;
+            cv_.notify_all();
         }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
+    }
+    void even(const std::function<void(int)>& printNumber) {
+        while (true) {
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this] { return turn_ == EVEN || num_ > n_; });
+            if (num_ > n_) return;
+            printNumber(num_);
+            ++num_;
+            turn_ = ZERO;
+            cv_.notify_all();
         }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+private:
+    enum Turn { ZERO, ODD, EVEN };
+    const int n_;
+    int num_ = 1;          // next number to print; guarded by mu_
+    Turn turn_ = ZERO;     // whose move it is; guarded by mu_
+    std::mutex mu_;
+    std::condition_variable cv_;
+};
+
+// (2) One binary_semaphore per thread ---------------------------------------
+class ZeroEvenOddSem {
+public:
+    explicit ZeroEvenOddSem(int n) : n_(n) {}
+
+    void zero(const std::function<void(int)>& printNumber) {
+        for (int i = 1; i <= n_; ++i) {
+            zeroSem_.acquire();                 // wait my permit (starts at 1)
+            printNumber(0);
+            if (i % 2 == 1) oddSem_.release();  // hand the NEXT number's permit
+            else            evenSem_.release();
+        }
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
+    void odd(const std::function<void(int)>& printNumber) {
+        for (int i = 1; i <= n_; i += 2) {
+            oddSem_.acquire();
+            printNumber(i);
+            zeroSem_.release();                 // give zero its turn back
+        }
+    }
+    void even(const std::function<void(int)>& printNumber) {
+        for (int i = 2; i <= n_; i += 2) {
+            evenSem_.acquire();
+            printNumber(i);
+            zeroSem_.release();
+        }
+    }
+
+private:
+    const int n_;
+    // zero starts holding the only live permit; odd/even start blocked.
+    std::binary_semaphore zeroSem_{1}, oddSem_{0}, evenSem_{0};
+};
+
+std::vector<int> reference_sequence(int n) {
+    std::vector<int> out;
+    for (int i = 1; i <= n; ++i) { out.push_back(0); out.push_back(i); }
+    return out;
 }
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
+template <class Impl>
+std::vector<int> run_concurrent(int n) {
+    Impl obj(n);
+    IntLog log;
+    auto sink = [&log](int v) { log.push(v); };
+    std::thread tz([&] { obj.zero(sink); });
+    std::thread to([&] { obj.odd(sink); });
+    std::thread te([&] { obj.even(sink); });
+    tz.join(); to.join(); te.join();
+    return log.seq;
 }
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+template <class Impl>
+void demo_alternation(const char* name) {
+    std::cout << "  " << name << " (n=5): ";
+    auto got = run_concurrent<Impl>(5);
+    for (int v : got) std::cout << v;
+    auto expected5 = reference_sequence(5);
+    std::cout << (got == expected5 ? "   -> OK\n" : "   -> MISMATCH\n");
+    assert(got == expected5);
+
+    constexpr int kTrials = 300;
+    const int n = 50;
+    auto expected = reference_sequence(n);
+    for (int t = 0; t < kTrials; ++t) {
+        if (run_concurrent<Impl>(n) != expected) {
+            std::cout << "    FAIL: nondeterministic output on trial " << t << "\n";
+            return;
+        }
+    }
+    std::cout << "    stress n=50: " << kTrials << "/" << kTrials
+              << " runs produced the identical 0102...50 sequence -> OK\n";
 }
 
 }  // namespace curriculum
 
-
 int main() {
-    std::cout << "Day 14: Zero Even Odd\n";
+    std::cout << "Day 14: Print Zero Even Odd (LeetCode 1116)\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "alternating threads",
-        "semaphores",
-        "condition-variable state machines",
-        "deterministic interleaving"
-    });
-    curriculum::demo_semaphore();
+
+    std::cout << "Demo 1: condition-variable state machine (turn_ + num_)\n";
+    curriculum::demo_alternation<curriculum::ZeroEvenOddCV>("cv");
+    std::cout << "\nDemo 2: one binary_semaphore per thread (pacemaker = zero)\n";
+    curriculum::demo_alternation<curriculum::ZeroEvenOddSem>("semaphore");
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. Zero-Even-Odd is strict three-way alternation: a 0 before every\n"
+        "     number, odd and even numbers taking turns.\n"
+        "  2. cv state machine: shared {turn_, num_} under a mutex; each thread\n"
+        "     waits on its turn predicate; the printer hands turn_ back to ZERO.\n"
+        "  3. Semaphore version: one binary_semaphore per waiter is the natural\n"
+        "     fit -- routing a wake to 1-of-3 needs 3 permit channels, not 2.\n"
+        "  4. zero is the pacemaker: it releases odd's or even's permit by parity\n"
+        "     of the next number; each number thread releases zero's permit back.\n"
+        "  5. Prefer the semaphore for a fixed hand-off with no data-dependent\n"
+        "     predicate (simpler, lower-latency: no mutex, no predicate re-check).\n"
+        "     Prefer the cv when the wake condition is complex or shared.\n";
     return 0;
 }

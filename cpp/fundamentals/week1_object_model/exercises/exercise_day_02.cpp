@@ -1,6 +1,6 @@
-#include <iostream>
+#include <cassert>
+#include <cstdio>
 #include <stdexcept>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -15,10 +15,12 @@ Problem:
 
     1. Implement ScopeGuard that stores a callable and invokes it in its
        destructor, unless dismiss() was called. Make it move-only so ownership
-       of the action is unique (no double-run).
-    2. Use it to guarantee a "release" happens even when the protected code
-       throws.
-    3. Construct three tracers in one scope and confirm they destruct 3, 2, 1.
+       of the action is unique (no double-run): the move constructor must DISARM
+       the source so the action runs exactly once.
+    2. It must guarantee the action still runs even when protected code throws.
+    3. Constructing three tracers in one scope must destruct them 3, 2, 1.
+
+    Fill in every TODO(you) below until tests() passes.
 
 Quiz:
 Q1: Why does RAII give you exception safety "for free"?
@@ -43,14 +45,19 @@ public:
     // Move-only: transfer the responsibility, disarm the source.
     ScopeGuard(ScopeGuard&& other) noexcept
         : fn_(std::move(other.fn_)), active_(other.active_) {
-        other.active_ = false;
+        (void)other;
+        // TODO(you): disarm `other` so only one guard owns the action.
     }
     ScopeGuard(const ScopeGuard&) = delete;
     ScopeGuard& operator=(const ScopeGuard&) = delete;
 
-    void dismiss() { active_ = false; }   // cancel the cleanup
+    void dismiss() {
+        // TODO(you): cancel the pending cleanup.
+    }
 
-    ~ScopeGuard() { if (active_) fn_(); } // run exactly once at scope exit
+    ~ScopeGuard() {
+        // TODO(you): if still armed, run the action exactly once.
+    }
 
 private:
     Fn fn_;
@@ -61,57 +68,63 @@ template <typename Fn>
 ScopeGuard<Fn> make_guard(Fn fn) { return ScopeGuard<Fn>(std::move(fn)); }
 
 struct Tracer {
-    explicit Tracer(int id) : id_(id) { std::cout << "    construct #" << id_ << '\n'; }
-    ~Tracer() { std::cout << "    destroy   #" << id_ << '\n'; }
+    Tracer(int id, std::vector<int>& log) : id_(id), log_(log) {}
+    ~Tracer() { log_.push_back(id_); }
     int id_;
+    std::vector<int>& log_;
 };
-
-void protected_operation(bool should_throw) {
-    bool released = false;
-    auto guard = make_guard([&] {
-        released = true;
-        std::cout << "    [guard] release ran (exception-safe)\n";
-    });
-    std::cout << "  doing work (should_throw=" << should_throw << ")\n";
-    if (should_throw) throw std::runtime_error("boom");
-    (void)released;
-}
-
-void solution() {
-    std::cout << "Solution: RAII ScopeGuard + LIFO destruction\n";
-
-    std::cout << "  case 1: normal exit\n";
-    protected_operation(false);
-
-    std::cout << "  case 2: exceptional exit (guard still runs)\n";
-    try {
-        protected_operation(true);
-    } catch (const std::exception& e) {
-        std::cout << "    caught: " << e.what() << '\n';
-    }
-
-    std::cout << "  destruction order check:\n";
-    {
-        Tracer a(1);
-        Tracer b(2);
-        Tracer c(3);
-        std::cout << "    leaving scope -> expect destroy 3, 2, 1\n";
-    }
-}
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 2: Object Lifetime and Storage Duration\n";
-    std::cout << "  - Add a thread_local counter and confirm each thread is isolated.\n";
-    std::cout << "  - Convert a raw new/delete pair into a unique_ptr and remove leaks.\n";
-    std::cout << "  - Turn Config into a Meyers singleton and prove single init.\n";
+static void tests() {
+    using curriculum::make_guard;
+    using curriculum::Tracer;
+
+    // 1. cleanup runs on normal scope exit
+    int runs = 0;
+    { auto g = make_guard([&] { ++runs; }); }
+    assert(runs == 1);
+
+    // 2. dismiss() cancels the cleanup
+    runs = 0;
+    {
+        auto g = make_guard([&] { ++runs; });
+        g.dismiss();
+    }
+    assert(runs == 0);
+
+    // 3. cleanup runs on the exceptional path too
+    runs = 0;
+    try {
+        auto g = make_guard([&] { ++runs; });
+        throw std::runtime_error("boom");
+    } catch (const std::exception&) {
+    }
+    assert(runs == 1);
+
+    // 4. move-only: moving transfers ownership -> action runs EXACTLY once
+    runs = 0;
+    {
+        auto g1 = make_guard([&] { ++runs; });
+        auto g2 = std::move(g1);  // g1 must be disarmed, g2 armed
+        (void)g2;
+    }
+    assert(runs == 1);  // not 0 (lost) and not 2 (double-run)
+
+    // 5. LIFO destruction order: last constructed is destroyed first
+    std::vector<int> order;
+    {
+        Tracer a(1, order);
+        Tracer b(2, order);
+        Tracer c(3, order);
+        (void)a; (void)b; (void)c;
+    }
+    assert((order == std::vector<int>{3, 2, 1}));
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

@@ -1,89 +1,79 @@
-#include <iostream>
+#include <cassert>
+#include <cstdio>
 #include <string>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 /*
 Exercise - Day 11: Value Categories
 ===================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Task:
+    Implement the three overloads of classify() so that each returns the value
+    category its argument bound to: "lvalue", "const lvalue", or "rvalue".
+    The stubs below compile but return the wrong thing -- tests() will abort
+    until you fix them. Do not peek at solutions/solution_day_11.cpp first.
 
 Quiz:
 Q1: What are the two axes that define the three primary value categories?
-A1: has-identity (glvalue) and can-be-moved-from (rvalue); lvalue=id/not-movable,
-    xvalue=id/movable, prvalue=no-id/movable
+A1: has-identity (glvalue) and can-be-moved-from (rvalue); lvalue = id/not-movable,
+    xvalue = id/movable, prvalue = no-id/movable.
 
 Q2: Is a named rvalue-reference parameter `int&& r` an lvalue or an rvalue?
-A2: an lvalue -- it has a name, so you must std::move it again to forward as rvalue
+A2: an lvalue -- it has a name, so you must std::move it again to forward it on
+    as an rvalue.
 
 Q3: What is the difference between decltype(x) and decltype((x)) for a local int x?
 A3: decltype(x) is int (the declared type); decltype((x)) is int& because (x) is
-    an lvalue expression and the parenthesized rule adds a reference
+    an lvalue expression and the parenthesized rule adds an lvalue reference.
 */
 
 
-namespace curriculum {
-
-// Overloaded classifier: return which category the argument bound to.
-std::string classify(int&)       { return "lvalue"; }
-std::string classify(const int&) { return "const lvalue"; }
-std::string classify(int&&)      { return "rvalue"; }
-
-void solution_demo() {
-    std::cout << "Reference solution: classify a range of expressions\n";
-    int x = 3;
-    const int cx = 4;
-    std::cout << "  x            -> " << classify(x) << '\n';
-    std::cout << "  cx           -> " << classify(cx) << '\n';
-    std::cout << "  x + 1        -> " << classify(x + 1) << '\n';
-    std::cout << "  std::move(x) -> " << classify(std::move(x)) << '\n';
-
-    // decltype rules
-    static_assert(std::is_same_v<decltype(x), int>);
-    static_assert(std::is_same_v<decltype((x)), int&>);
-    static_assert(std::is_same_v<decltype((std::move(x))), int&&>);
-    static_assert(std::is_same_v<decltype((x + 1)), int>);
-    std::cout << "  decltype rules verified via static_assert\n";
-}
-
-}  // namespace curriculum
-
-
-// TODO: implement classify_value(x) returning the string "lvalue",
-// "const lvalue", or "rvalue" for its argument, then verify with the asserts
-// in todo_practice(). Hint: mirror curriculum::classify's three overloads.
 namespace practice {
 
-std::string classify_value(int& /*x*/)       { /* TODO */ return "lvalue"; }
-std::string classify_value(const int& /*x*/) { /* TODO */ return "const lvalue"; }
-std::string classify_value(int&& /*x*/)      { /* TODO */ return "rvalue"; }
+// Overloaded classifier: report which category the argument bound to.
+std::string classify(int&) {
+    // TODO(you): an unqualified lvalue bound here -- return "lvalue".
+    return {};
+}
+std::string classify(const int&) {
+    // TODO(you): a const lvalue bound here -- return "const lvalue".
+    return {};
+}
+std::string classify(int&&) {
+    // TODO(you): an rvalue bound here -- return "rvalue".
+    return {};
+}
 
 }  // namespace practice
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 11: Value Categories\n";
+static void tests() {
     int a = 10;
     const int b = 20;
-    // Fill in classify_value so these hold:
-    if (practice::classify_value(a) != "lvalue")
-        std::cout << "  [ ] lvalue case not yet correct\n";
-    if (practice::classify_value(b) != "const lvalue")
-        std::cout << "  [ ] const lvalue case not yet correct\n";
-    if (practice::classify_value(std::move(a)) != "rvalue")
-        std::cout << "  [ ] rvalue case not yet correct\n";
-    std::cout << "  - Also predict decltype((a)) and decltype(a) before checking.\n";
+
+    // Value-category routing: the correct overload must be selected AND report
+    // its category. A stub that returns "" (or the wrong string) fails here.
+    assert(practice::classify(a) == "lvalue");
+    assert(practice::classify(b) == "const lvalue");
+    assert(practice::classify(std::move(a)) == "rvalue");
+    assert(practice::classify(a + 1) == "rvalue");   // a + 1 is a prvalue
+
+    // A named rvalue reference is itself an lvalue expression.
+    int&& r = std::move(a);
+    assert(practice::classify(r) == "lvalue");
+    assert(practice::classify(std::move(r)) == "rvalue");
+
+    // decltype rules (compile-time facts, documented as static_asserts).
+    static_assert(std::is_same_v<decltype(a), int>);
+    static_assert(std::is_same_v<decltype((a)), int&>);
+    static_assert(std::is_same_v<decltype((std::move(a))), int&&>);
+    static_assert(std::is_same_v<decltype((a + 1)), int>);
 }
 
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

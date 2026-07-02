@@ -1,297 +1,161 @@
-#include <algorithm>
 #include <atomic>
+#include <cassert>
 #include <chrono>
 #include <condition_variable>
-#include <deque>
+#include <cstdint>
+#include <cstdio>
+#include <functional>
 #include <future>
-#include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
 #include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 38: Parallel Pools
-=================================
+Exercise - Day 38: Thread Pools and Work Distribution
+=====================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem: implement a thread pool and use it to parallelize a reduction.
+
+    1. ThreadPool
+         ThreadPool(unsigned n)   start n worker threads
+         submit(f) -> future      queue callable f, return a future for f()
+         ~ThreadPool()            stop cleanly: run every queued task, then join
+       Workers block on a condition_variable until a task arrives or stop is set.
+       No queued task may be dropped at shutdown.
+
+    2. parallel_count_primes(pool, workers, N)
+         Count primes in [2, N) using the pool. Split the work into small chunks
+         claimed via a shared std::atomic<uint64_t> cursor so the load balances;
+         each worker keeps a LOCAL partial count and you sum the partials at the
+         end. Must equal the single-threaded count.
+
+Fill in every TODO(you). tests() fails (assert) until correct. The pool test
+polls with a timeout, so unimplemented stubs fail fast instead of hanging.
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: How should you size a thread pool for CPU-bound work, and what goes wrong if
+    it is bigger?
+A1: Roughly std::thread::hardware_concurrency() (one worker per hardware thread).
+    More workers than cores causes oversubscription: threads context-switch and
+    fight over cores, adding overhead without adding parallelism.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: How do you shut a pool down without losing queued tasks?
+A2: Set a stop flag under the lock, notify all workers, and join them; each
+    worker keeps running queued tasks and only exits when stop is set AND the
+    queue is empty. Nothing is dropped.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Q3: Why give each worker a local partial and merge once, instead of every worker
+    incrementing one shared std::atomic accumulator?
+A3: A shared atomic on the hot path serializes every increment (cache-line
+    ping-pong / contention). Local accumulation touches thread-private memory at
+    full speed; the single final merge is negligible.
 
+Q4: You partition 10k items into N equal ranges but throughput plateaus at 4 of
+    16 cores. Name likely causes.
+A4: Load imbalance (a few heavy ranges straggle), false sharing of per-worker
+    state, oversubscription, memory-bandwidth saturation, or a shared lock.
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+class ThreadPool {
+public:
+    explicit ThreadPool(unsigned n) {
+        // TODO(you): launch n worker threads, each running worker_loop().
+        (void)n;
     }
-    std::cout << '\n';
-}
+    ThreadPool(const ThreadPool&) = delete;
+    ThreadPool& operator=(const ThreadPool&) = delete;
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    template <class F>
+    auto submit(F f) -> std::future<decltype(f())> {
+        using R = decltype(f());
+        auto task = std::make_shared<std::packaged_task<R()>>(std::move(f));
+        std::future<R> fut = task->get_future();
+        // TODO(you): under the lock, push a []{ (*task)(); } wrapper onto tasks_,
+        // then notify one worker.
+        (void)task;
+        return fut;
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    ~ThreadPool() {
+        // TODO(you): set stop_ under the lock, notify all workers, join them.
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+private:
+    void worker_loop() {
+        // TODO(you): loop: wait until stop_ || !tasks_.empty(); if stop_ and the
+        // queue is empty, return; else pop one task and run it (outside the lock).
+        (void)stop_;   // remove once you reference stop_ in the real loop
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
+
+    std::vector<std::thread> workers_;
+    std::queue<std::function<void()>> tasks_;
+    std::mutex mu_;
+    std::condition_variable cv_;
+    bool stop_ = false;
+};
+
+inline bool is_prime(std::uint64_t k) {
+    if (k < 2) return false;
+    if (k % 2 == 0) return k == 2;
+    for (std::uint64_t d = 3; d * d <= k; d += 2)
+        if (k % d == 0) return false;
+    return true;
 }
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+long parallel_count_primes(ThreadPool& pool, unsigned workers, std::uint64_t N) {
+    // TODO(you): use a shared std::atomic<uint64_t> cursor starting at 2. Submit
+    // `workers` tasks; each repeatedly claims a chunk [lo, lo+chunk) via
+    // cursor.fetch_add, counts primes locally, and returns its partial. Sum the
+    // partials from the futures and return the total.
+    (void)pool; (void)workers; (void)N;
+    return -1;
 }
 
 }  // namespace curriculum
 
-
-void todo_practice() {
-    std::cout << "TODO practice for Day 38: Parallel Pools\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
+static long serial_count_primes(std::uint64_t N) {
+    long c = 0;
+    for (std::uint64_t k = 2; k < N; ++k) c += curriculum::is_prime(k);
+    return c;
 }
 
-void solution_demo() {
-    curriculum::print_topics({
-        "CPU-bound parallelism",
-        "work partitioning",
-        "work queues",
-        "thread pools",
-        "load balancing"
-    });
-    curriculum::demo_future();
+static void tests() {
+    using namespace curriculum;
+
+    // 1. Pool runs every submitted task. We poll an atomic with a timeout so an
+    //    unimplemented pool fails the assert quickly instead of blocking forever.
+    {
+        ThreadPool pool(4);
+        std::atomic<int> done{0};
+        std::atomic<long> sum{0};
+        for (int i = 1; i <= 50; ++i) {
+            pool.submit([i, &done, &sum] {
+                sum.fetch_add(static_cast<long>(i) * i, std::memory_order_relaxed);
+                done.fetch_add(1, std::memory_order_relaxed);
+            });
+        }
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (done.load() < 50 && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::yield();
+        assert(done.load() == 50);      // every task ran
+        assert(sum.load() == 42925);    // sum of i*i for i=1..50
+    }
+
+    // 2. Parallel prime count matches the single-threaded count exactly.
+    {
+        const std::uint64_t N = 200000;
+        long expected = serial_count_primes(N);
+        ThreadPool pool(4);
+        long got = parallel_count_primes(pool, 4, N);
+        assert(got == expected);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

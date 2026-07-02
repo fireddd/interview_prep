@@ -1,297 +1,180 @@
 #include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
+#include <cassert>
+#include <cstddef>
+#include <cstdio>
 #include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
-#include <thread>
-#include <unordered_map>
-#include <unordered_set>
-#include <vector>
-
-using namespace std::chrono_literals;
+#include <stdexcept>
 
 /*
-Exercise - Day 17: Rate Limiter
-===============================
+Exercise -- Day 17: Rate Limiter (Token Bucket + Sliding Window)
+================================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem: implement two thread-safe rate limiters. Here we test the CORE LOGIC
+single-threaded and deterministically by injecting a FAKE clock (advance_time),
+so there are no real sleeps and no flakiness. (The mutex that makes them
+thread-safe in production is orthogonal to the logic you implement here; add it
+around the same read-compute-write once the logic is correct -- see the
+solution.)
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+  1. TokenBucket(capacity, refill_per_sec): starts FULL (capacity tokens).
+     - refill(): bring the bucket up to virtual "now". The number of tokens
+       earned since last_refill_ is elapsed_seconds * refill_per_sec_, clamped
+       so tokens never exceed capacity_. This step reads AND writes BOTH tokens_
+       and last_refill_ -- that compound pair is exactly why a lone atomic
+       fetch_sub cannot express it.
+     - try_acquire(): refill first, then consume one token if >= 1 is available.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+  2. SlidingWindow(limit, window_seconds): admit iff fewer than `limit` grants
+     happened within the last `window_seconds`.
+     - try_acquire(): evict timestamps older than the window from the front of
+       the deque, then admit (and record now) iff size < limit.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Quiz (know these cold before an interview):
+  Q1: Why can't the token-bucket refill be a single atomic fetch_sub?
+  A1: Refill is a COMPOUND read-modify-write of a PAIR {tokens, last_refill}:
+      it reads the timestamp, computes earned tokens, then writes back BOTH the
+      new count and the new timestamp. A lone atomic guards only the count, so
+      two threads can refill against the same stale timestamp and double-mint
+      tokens. You need a mutex around the whole step (or a CAS over a packed
+      {count,timestamp} word so both move atomically).
 
+  Q2: What invariant does the mutex protect?
+  A2: That {tokens_, last_refill_} stay a consistent pair -- tokens_ equals the
+      tokens earned up to last_refill_, clamped to capacity_. For the sliding
+      window: that the deque holds exactly the grant timestamps within the
+      current window.
+
+  Q3: Token bucket vs leaky bucket?
+  A3: Token bucket accumulates tokens up to capacity while idle, so it permits a
+      BURST up to capacity, then bounds the AVERAGE rate. Leaky bucket drains at
+      a CONSTANT output rate regardless of input burstiness, smoothing traffic
+      (excess overflows/drops). Token bucket = bound average, tolerate bursts;
+      leaky bucket = shape to a steady constant rate.
+
+  Q4: Token bucket vs sliding window?
+  A4: Token bucket allows a one-time burst up to capacity; sliding window is
+      stricter -- it never admits more than `limit` within ANY window of the
+      given width, at the cost of storing one timestamp per in-window grant.
+
+Fill in every // TODO(you). Then run: it must print "All tests passed."
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+// A FAKE clock measured in seconds as a double. advance_time() is the only way
+// virtual time moves -- so tests are deterministic with no real sleeping.
+class TokenBucket {
+public:
+    TokenBucket(double capacity, double refill_per_sec)
+        : capacity_(capacity),
+          refill_per_sec_(refill_per_sec),
+          tokens_(capacity),          // start full: a fresh bucket may burst.
+          now_(0.0),
+          last_refill_(0.0) {}
+
+    // Move virtual time forward (fake clock). Fully provided.
+    void advance_time(double seconds) { now_ += seconds; }
+
+    // Consume one token if available (after refilling to now_). Returns whether
+    // a token was granted.
+    bool try_acquire() {
+        // TODO(you): call refill(), then if tokens_ >= 1 consume one and
+        //            return true; otherwise return false.
+        throw std::logic_error("TokenBucket::try_acquire not implemented");
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+private:
+    // Bring {tokens_, last_refill_} up to now_: add elapsed*rate tokens, clamp
+    // to capacity_, and advance last_refill_ to now_.
+    void refill() {
+        // TODO(you): compute elapsed = now_ - last_refill_;
+        //            tokens_ = min(capacity_, tokens_ + elapsed*refill_per_sec_);
+        //            last_refill_ = now_;
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    // [[maybe_unused]] only because the stubs below don't touch them yet; once
+    // you implement try_acquire()/refill() these are all used. Remove if you like.
+    [[maybe_unused]] const double capacity_;
+    [[maybe_unused]] const double refill_per_sec_;
+    [[maybe_unused]] double tokens_;
+    double now_;
+    [[maybe_unused]] double last_refill_;
+};
+
+class SlidingWindow {
+public:
+    SlidingWindow(std::size_t limit, double window_seconds)
+        : limit_(limit), window_(window_seconds), now_(0.0) {}
+
+    void advance_time(double seconds) { now_ += seconds; }
+
+    // Admit iff fewer than limit_ grants fall within the last window_ seconds.
+    bool try_acquire() {
+        // TODO(you): pop_front() every grants_ entry with (now_ - entry) >
+        //            window_; then if grants_.size() < limit_, push_back(now_)
+        //            and return true; otherwise return false.
+        throw std::logic_error("SlidingWindow::try_acquire not implemented");
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+private:
+    [[maybe_unused]] const std::size_t limit_;
+    [[maybe_unused]] const double window_;
+    double now_;
+    std::deque<double> grants_;
+};
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 17: Rate Limiter\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+// Deterministic, single-threaded tests. They FAIL until the stubs are correct.
+static void tests() {
+    using curriculum::TokenBucket;
+    using curriculum::SlidingWindow;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "token bucket",
-        "leaky bucket",
-        "mutex-protected time accounting",
-        "atomic counters",
-        "throttling distributed clients"
-    });
-    curriculum::demo_mutex();
+    // --- Token bucket: capacity 5, refill 10 tokens/sec, starts full. ---
+    {
+        TokenBucket tb(5.0, 10.0);
+        // Burst: 5 immediate grants, then the 6th is denied (bucket empty).
+        for (int i = 0; i < 5; ++i) assert(tb.try_acquire());
+        assert(!tb.try_acquire());
+
+        // 0.1s at 10/sec earns exactly 1 token -> one more grant, then denied.
+        tb.advance_time(0.1);
+        assert(tb.try_acquire());
+        assert(!tb.try_acquire());
+
+        // A long idle period must CLAMP at capacity (not accumulate unbounded).
+        tb.advance_time(100.0);            // would be 1000 tokens if unclamped.
+        for (int i = 0; i < 5; ++i) assert(tb.try_acquire());  // exactly capacity
+        assert(!tb.try_acquire());         // clamped: no 6th token.
+    }
+
+    // --- Sliding window: limit 3 per 1.0s window. ---
+    {
+        SlidingWindow sw(3, 1.0);
+        // At t=0: 3 grants ok, 4th denied.
+        assert(sw.try_acquire());
+        assert(sw.try_acquire());
+        assert(sw.try_acquire());
+        assert(!sw.try_acquire());
+
+        // t=0.5: all 3 grants still within the 1.0s window -> still denied.
+        sw.advance_time(0.5);
+        assert(!sw.try_acquire());
+
+        // t=1.1: the three t=0 grants are now older than 1.0s -> evicted, so
+        // three fresh grants are admitted again.
+        sw.advance_time(0.6);
+        assert(sw.try_acquire());
+        assert(sw.try_acquire());
+        assert(sw.try_acquire());
+        assert(!sw.try_acquire());
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

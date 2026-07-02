@@ -1,296 +1,184 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
+#include <cassert>
+#include <cstddef>
+#include <cstdio>
+#include <list>
 #include <mutex>
-#include <numeric>
 #include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <unordered_map>
-#include <unordered_set>
+#include <utility>
 #include <vector>
-
-using namespace std::chrono_literals;
 
 /*
 Exercise - Day 19: Thread-Safe LRU Cache
 ========================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem
+-------
+Implement an O(1), thread-safe LRU cache in the two TODO stubs below:
 
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+    std::optional<V> get(const K& key);   // O(1); on a hit, make key newest
+    void put(const K& key, V value);      // O(1); insert/update; evict if full
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Design you must use:
+    - order_ : std::list<pair<K,V>>  in recency order. front == most recent,
+      back == least recent (the eviction victim). Splicing a node to the front
+      and popping the back are O(1) and do not invalidate other iterators.
+    - index_: std::unordered_map<K, list::iterator>  for O(1) lookup. It stores
+      an ITERATOR (a stable handle to a list node), not a copy of the value.
+    - mu_  : a single std::mutex. Take it for the WHOLE body of BOTH get() and
+      put(). Use std::scoped_lock (RAII) so it releases on every exit path.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Rules:
+    - get() must move the found node to the front (that is a WRITE to the list).
+    - put() on an existing key updates the value and moves it to the front.
+    - put() on a new key inserts at the front; if size now exceeds capacity,
+      erase the back node from BOTH order_ and index_ (keep them in sync).
 
+The tests() harness below FAILS (assert) until your stubs are correct.
+
+Quiz (know these cold for interviews)
+-------------------------------------
+Q1: Why guard both structures with ONE mutex instead of one lock per structure?
+A1: The map and list encode a single COMPOUND INVARIANT -- every map iterator
+    must point at a live list node and the two must hold the same set of keys.
+    An operation crosses both structures (put inserts into the list AND the map;
+    eviction erases from both). Two separate locks let another thread observe an
+    in-between state: the map naming a node the list hasn't wired up (or already
+    deleted -> a dangling iterator, which is undefined behavior when followed).
+    One lock covering both makes each operation atomic w.r.t. the invariant.
+
+Q2: get() "only looks up a value". Why must it still take the exclusive lock?
+A2: Because in an LRU, get() MUTATES recency: on a hit it splices the node to
+    the front of the list, writing the list's pointers. Two get()s under a
+    read-only lock could splice concurrently and tear the linked list. get() is
+    a writer, so it needs the same exclusive lock as put().
+
+Q3: When does std::shared_mutex (many readers OR one writer) help a cache?
+A3: Only when lookups are true reads that do NOT reorder -- a read-mostly cache
+    with fixed contents or recency tracked out-of-band. For a CLASSIC LRU it
+    does not help: get() moves the node, so "readers" need exclusive access
+    anyway. Even for read-mostly data, weigh reader-lock overhead and possible
+    writer starvation.
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+template <class K, class V>
+class LRUCache {
+public:
+    explicit LRUCache(std::size_t capacity) : capacity_(capacity) {}
+
+    // TODO(you): O(1). If key is absent, return std::nullopt. If present, move
+    // its node to the front of order_ (most-recently-used) and return the value.
+    // Take mu_ for the whole body (std::scoped_lock).
+    std::optional<V> get(const K& /*key*/) {
+        // Remove this stub and implement the real logic.
+        return std::nullopt;
     }
-    std::cout << '\n';
-}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    // TODO(you): O(1). If key exists, update its value and move it to the front.
+    // Otherwise insert a new node at the front and record its iterator in
+    // index_. If index_.size() now exceeds capacity_, evict the back node from
+    // BOTH order_ and index_. Take mu_ for the whole body (std::scoped_lock).
+    void put(const K& /*key*/, V /*value*/) {
+        // Remove this stub and implement the real logic.
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    std::size_t size() const {
+        std::scoped_lock lock(mu_);
+        return index_.size();
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
+    // Provided: verifies the compound invariant. Call with no other threads
+    // active. True iff map/list sizes agree, size <= capacity, and every map
+    // iterator points at a node whose key round-trips.
+    bool check_invariant() const {
+        std::scoped_lock lock(mu_);
+        if (index_.size() != order_.size()) return false;
+        if (index_.size() > capacity_) return false;
+        for (const auto& [key, iter] : index_) {
+            if (iter->first != key) return false;
         }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
         return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+    }
+
+private:
+    std::size_t capacity_;
+    std::list<std::pair<K, V>> order_;
+    std::unordered_map<K, typename std::list<std::pair<K, V>>::iterator> index_;
+    mutable std::mutex mu_;
+};
 
 }  // namespace curriculum
 
+// ---------------------------------------------------------------------------
+// Test harness: fails (assert) until get()/put() are correct.
+// ---------------------------------------------------------------------------
+static void tests() {
+    using curriculum::LRUCache;
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 19: Thread-Safe LRU Cache\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+    // --- Single-threaded correctness: eviction order + recency on hit ---------
+    {
+        LRUCache<int, std::string> c(2);
+        c.put(1, "one");
+        c.put(2, "two");                 // [2, 1]
+        auto v1 = c.get(1);              // hit -> [1, 2]
+        assert(v1 && *v1 == "one");
+        c.put(3, "three");               // over cap -> evict 2 (LRU). [3, 1]
+        assert(!c.get(2));               // 2 was evicted
+        assert(c.get(1));                // 1 survived because get(1) refreshed it
+        assert(c.get(3));
+        assert(c.size() == 2);
+        assert(c.check_invariant());
+    }
 
-void solution_demo() {
-    curriculum::print_topics({
-        "unordered_map plus list",
-        "mutex-protected compound invariants",
-        "eviction policies",
-        "read/write contention"
-    });
-    curriculum::demo_mutex();
+    // --- Update path: put on existing key updates value AND recency -----------
+    {
+        LRUCache<int, int> c(2);
+        c.put(1, 10);
+        c.put(2, 20);                    // [2, 1]
+        c.put(1, 11);                    // update -> value 11, and 1 newest [1, 2]
+        auto v = c.get(1);
+        assert(v && *v == 11);
+        c.put(3, 30);                    // evict LRU == 2. [3, 1]
+        assert(!c.get(2));
+        assert(c.get(1) && *c.get(1) == 11);
+        assert(c.check_invariant());
+    }
+
+    // --- Concurrent smoke test: many threads, invariant must survive ----------
+    {
+        constexpr int kThreads = 8;
+        constexpr int kOps = 10000;
+        constexpr int kKeys = 128;
+        LRUCache<int, int> c(32);        // capacity < keyspace -> forces eviction
+
+        std::vector<std::thread> ts;
+        for (int t = 0; t < kThreads; ++t) {
+            ts.emplace_back([&c, t] {
+                unsigned rng = static_cast<unsigned>(t) * 2654435761u + 1u;
+                for (int i = 0; i < kOps; ++i) {
+                    rng = rng * 1103515245u + 12345u;
+                    int key = static_cast<int>((rng >> 16) % kKeys);
+                    if ((rng & 1u) == 0u) {
+                        c.put(key, key * 10);
+                    } else {
+                        auto v = c.get(key);
+                        assert(!v || *v == key * 10);  // no torn/garbage values
+                    }
+                }
+            });
+        }
+        for (auto& th : ts) th.join();
+        assert(c.size() <= 32);
+        assert(c.check_invariant());
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

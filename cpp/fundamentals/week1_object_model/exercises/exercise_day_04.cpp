@@ -1,6 +1,7 @@
+#include <cassert>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
-#include <iostream>
 #include <string>
 #include <type_traits>
 
@@ -14,15 +15,14 @@ Problem:
     counter-example: a "convenient" struct with a std::string member that
     silently breaks the memcpy contract.
 
-    1. Define WireOrder with only trivially-copyable, standard-layout members
-       and a fixed size. Enforce with static_assert:
-         - is_trivially_copyable
-         - is_standard_layout
-         - exact sizeof
-    2. Implement serialize()/deserialize() using std::memcpy and round-trip a
-       value.
-    3. Define BadOrder (adds a std::string) and use static_assert / traits to
-       demonstrate it is NOT trivially copyable, so memcpy would be UB.
+    1. WireOrder (given) holds only trivially-copyable, standard-layout members
+       with a fixed 24-byte size; the static_asserts enforce that contract.
+    2. Implement serialize()/deserialize() with std::memcpy so a value survives
+       a byte-for-byte round-trip.
+    3. BadOrder (given, adds a std::string) demonstrates a type that is NOT
+       trivially copyable, so memcpy would be UB.
+
+    Fill in every TODO(you) below until tests() passes.
 
 Quiz:
 Q1: What single trait must hold for std::memcpy of an object to be defined?
@@ -60,51 +60,49 @@ struct BadOrder {
     std::string   note;       // owns heap memory -> NOT trivially copyable
 };
 
+static_assert(!std::is_trivially_copyable_v<BadOrder>,
+              "BadOrder must NOT be memcpy-able");
+
 void serialize(const WireOrder& src, unsigned char* out) {
-    std::memcpy(out, &src, sizeof src);   // defined: WireOrder is trivially copyable
+    (void)src;
+    (void)out;
+    // TODO(you): copy the bytes of src into out (memcpy is defined here because
+    // WireOrder is trivially copyable).
 }
 WireOrder deserialize(const unsigned char* in) {
-    WireOrder dst;
-    std::memcpy(&dst, in, sizeof dst);
-    return dst;
-}
-
-void solution() {
-    std::cout << "Solution: compile-time-verified memcpy-able wire format\n";
-    std::cout << "  sizeof(WireOrder)=" << sizeof(WireOrder)
-              << " trivially_copyable=" << std::is_trivially_copyable_v<WireOrder>
-              << " standard_layout=" << std::is_standard_layout_v<WireOrder> << '\n';
-
-    WireOrder out{42, 7, 1005000, 100, 0, {0, 0, 0}};
-    unsigned char buffer[sizeof(WireOrder)];
-    serialize(out, buffer);
-    WireOrder back = deserialize(buffer);
-    std::cout << "  round-trip: id=" << back.order_id
-              << " symbol=" << back.symbol_id
-              << " price=" << back.price
-              << " qty=" << back.quantity
-              << " side=" << int(back.side) << '\n';
-
-    std::cout << "  counter-example BadOrder: trivially_copyable="
-              << std::is_trivially_copyable_v<BadOrder>
-              << " -> memcpy would be UB (would duplicate a heap pointer)\n";
-    static_assert(!std::is_trivially_copyable_v<BadOrder>,
-                  "BadOrder must NOT be memcpy-able");
+    (void)in;
+    // TODO(you): reconstruct a WireOrder from the raw bytes.
+    return {};
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 4: Trivial / Standard-Layout / POD\n";
-    std::cout << "  - Add a nested aggregate field and re-check the traits.\n";
-    std::cout << "  - Give WireOrder a user-defined ctor; watch is_trivial flip.\n";
-    std::cout << "  - Split members across public/private; watch standard_layout flip.\n";
+static void tests() {
+    using namespace curriculum;
+
+    // Compile-time contract, re-checked at runtime for visibility.
+    assert(std::is_trivially_copyable_v<WireOrder>);
+    assert(std::is_standard_layout_v<WireOrder>);
+    assert(sizeof(WireOrder) == 24);
+
+    // memcpy round-trip must preserve every field.
+    WireOrder out{42, 7, 1005000, 100, 0, {0, 0, 0}};
+    unsigned char buffer[sizeof(WireOrder)] = {};
+    serialize(out, buffer);
+    WireOrder back = deserialize(buffer);
+    assert(back.order_id == 42);
+    assert(back.symbol_id == 7);
+    assert(back.price == 1005000);
+    assert(back.quantity == 100);
+    assert(back.side == 0);
+
+    // Counter-example: BadOrder must NOT be memcpy-able.
+    assert(!std::is_trivially_copyable_v<BadOrder>);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

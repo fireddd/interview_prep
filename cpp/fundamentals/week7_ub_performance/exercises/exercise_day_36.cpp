@@ -1,7 +1,7 @@
 #include <algorithm>
-#include <chrono>
+#include <cassert>
 #include <cstdint>
-#include <iostream>
+#include <cstdio>
 #include <random>
 #include <string>
 #include <vector>
@@ -11,12 +11,13 @@ Exercise - Day 36: Branch Prediction and Branchless Code
 ========================================================
 
 Problem:
-    Build a market-data filter kernel two ways and measure the predictor's
-    effect.
+    Build a market-data filter kernel two ways. The tests check that both
+    kernels compute the SAME correct result (and that sorting the input does
+    not change the result) -- correctness, not timing.
 
       1. sum_above_branchy(v, threshold)
          Sum all elements >= threshold using an if-branch. On ~50/50 random
-         data this mispredicts constantly.
+         data this mispredicts constantly (but the RESULT is what we test).
 
       2. sum_above_branchless(v, threshold)
          Same result with NO data-dependent branch: multiply each element by
@@ -25,17 +26,14 @@ Problem:
       3. clamp_price(px, lo, hi)
          Clamp using std::clamp (compiles to cmov, no unpredictable branch).
 
-      4. classify(type): a hot dispatcher where type==0 dominates. Annotate the
-         common case with [[likely]] and the rare case with [[unlikely]].
-
-      5. Demonstrate the "sorted array" effect: run sum_above_branchy on random
-         data, then on the SAME data sorted, and show the identical code speeds
-         up because the branch became predictable.
+      4. classify(type): a hot dispatcher where type==0 dominates. Return 1 for
+         type==0, -1 otherwise. Annotate the common case with [[likely]] and the
+         rare case with [[unlikely]].
 
 Instructions:
     1. Fill in the TODO blocks.
-    2. Compile clean; build at -O2 for meaningful timings.
-    3. Compare with solution_demo() only after attempting it.
+    2. Compile clean; build at -O2 for meaningful timings if you profile.
+    3. See solutions/solution_day_36.cpp only after attempting it.
 
 Quiz:
 Q1: What exactly do [[likely]] and [[unlikely]] do?
@@ -59,88 +57,77 @@ A3: Sorting groups the comparison outcomes into long true/false runs, which the
 namespace curriculum {
 
 // TODO 1: branchy sum of elements >= threshold.
-std::uint64_t sum_above_branchy(const std::vector<int>& v, int threshold) {
-    std::uint64_t s = 0;
-    for (int x : v)
-        if (x >= threshold) s += static_cast<std::uint64_t>(x);
-    return s;
+std::uint64_t sum_above_branchy(const std::vector<int>& /*v*/, int /*threshold*/) {
+    // TODO(you): accumulate x when x >= threshold using an if.
+    return 0;
 }
 
 // TODO 2: branchless equivalent (0/1 multiply, no data-dependent branch).
-std::uint64_t sum_above_branchless(const std::vector<int>& v, int threshold) {
-    std::uint64_t s = 0;
-    for (int x : v)
-        s += static_cast<std::uint64_t>(x) * static_cast<std::uint64_t>(x >= threshold);
-    return s;
+std::uint64_t sum_above_branchless(const std::vector<int>& /*v*/, int /*threshold*/) {
+    // TODO(you): accumulate x * (x >= threshold) with no if.
+    return 0;
 }
 
 // TODO 3: clamp via std::clamp (cmov).
-int clamp_price(int px, int lo, int hi) {
-    return std::clamp(px, lo, hi);
+int clamp_price(int /*px*/, int /*lo*/, int /*hi*/) {
+    // TODO(you): return std::clamp(px, lo, hi).
+    return 0;
 }
 
-// TODO 4: hot dispatcher with layout hints.
-int classify(int type) {
-    if (type == 0) [[likely]] {
-        return 1;   // common: normal tick
-    } else [[unlikely]] {
-        return -1;  // rare: control message
-    }
+// TODO 4: hot dispatcher with layout hints. Return 1 for type==0, else -1.
+int classify(int /*type*/) {
+    // TODO(you): use [[likely]]/[[unlikely]] and return 1 / -1.
+    return 0;
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 36: Branch Prediction and Branchless Code\n";
-    std::cout << "  - Implement branchy and branchless sums; confirm equal results.\n";
-    std::cout << "  - Annotate the hot dispatcher with [[likely]]/[[unlikely]].\n";
-    std::cout << "  - Show the same branchy loop speeds up on sorted data.\n";
-}
-
-void solution_demo() {
+static void tests() {
     using namespace curriculum;
-    constexpr int n = 1'000'000;
+
+    // Deterministic data set with a known answer.
+    constexpr int n = 100'000;
     std::vector<int> v(n);
     std::mt19937 rng(123);
     std::uniform_int_distribution<int> dist(0, 255);
-    for (int& x : v) x = dist(rng);
+    std::uint64_t expected = 0;
     const int threshold = 128;
+    for (int& x : v) {
+        x = dist(rng);
+        if (x >= threshold) expected += static_cast<std::uint64_t>(x);
+    }
 
-    auto t0 = std::chrono::steady_clock::now();
+    // Both kernels compute the same, correct total.
     std::uint64_t sb = sum_above_branchy(v, threshold);
-    auto t1 = std::chrono::steady_clock::now();
     std::uint64_t sl = sum_above_branchless(v, threshold);
-    auto t2 = std::chrono::steady_clock::now();
+    assert(sb == expected);
+    assert(sl == expected);
+    assert(sb == sl);
 
-    std::cout << "  branchy sum    = " << sb << " time="
-              << std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count()
-              << " us\n";
-    std::cout << "  branchless sum = " << sl << " time="
-              << std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count()
-              << " us  (equal? " << std::boolalpha << (sb == sl) << ")\n";
+    // Sorted-array effect: identical code, same result on sorted data.
+    std::vector<int> sorted = v;
+    std::sort(sorted.begin(), sorted.end());
+    assert(sum_above_branchy(sorted, threshold) == expected);
 
-    // Sorted-array effect: identical code, predictable data.
-    auto t3 = std::chrono::steady_clock::now();
-    std::uint64_t unsorted = sum_above_branchy(v, threshold);
-    auto t4 = std::chrono::steady_clock::now();
-    std::sort(v.begin(), v.end());
-    std::uint64_t sorted = sum_above_branchy(v, threshold);
-    auto t5 = std::chrono::steady_clock::now();
-    std::cout << "  unsorted branchy time="
-              << std::chrono::duration_cast<std::chrono::microseconds>(t4 - t3).count()
-              << " us  sorted branchy time="
-              << std::chrono::duration_cast<std::chrono::microseconds>(t5 - t4).count()
-              << " us  (equal? " << (unsorted == sorted) << ")\n";
+    // Small hand-checked case.
+    std::vector<int> small{1, 200, 50, 130, 128, 127};
+    assert(sum_above_branchy(small, 128) == 200u + 130u + 128u);
+    assert(sum_above_branchless(small, 128) == 200u + 130u + 128u);
 
-    std::cout << "  clamp_price(150,0,100) = " << clamp_price(150, 0, 100)
-              << "  classify(0)=" << classify(0) << " classify(9)=" << classify(9)
-              << '\n';
+    // clamp_price.
+    assert(clamp_price(150, 0, 100) == 100);
+    assert(clamp_price(-5, 0, 100) == 0);
+    assert(clamp_price(42, 0, 100) == 42);
+
+    // classify.
+    assert(classify(0) == 1);
+    assert(classify(9) == -1);
+    assert(classify(-3) == -1);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

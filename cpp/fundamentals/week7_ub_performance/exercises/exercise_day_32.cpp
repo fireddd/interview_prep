@@ -1,5 +1,6 @@
+#include <cassert>
 #include <cstdint>
-#include <iostream>
+#include <cstdio>
 #include <limits>
 #include <optional>
 #include <string>
@@ -12,7 +13,7 @@ Exercise - Day 32: Undefined Behavior and Sanitizers
 Problem:
     You are hardening a small pricing helper library. Implement three
     UB-free primitives that a naive author would have written with
-    undefined behavior, and one bug-finder:
+    undefined behavior, plus one bounds-safe search:
 
       1. checked_multiply(a, b) -> std::optional<int>
          Multiply two ints, returning std::nullopt if the mathematical
@@ -28,14 +29,14 @@ Problem:
          range instead of the UB of reading v[i] past the end.
 
       4. first_negative(v) -> std::optional<std::size_t>
-         Return the index of the first negative element, or nullopt. This is
-         a correctness warm-up whose loop must never read out of bounds.
+         Return the index of the first negative element, or nullopt. The
+         loop must never read out of bounds.
 
 Instructions:
-    1. Fill in the TODO blocks.
+    1. Fill in the TODO blocks so tests() passes.
     2. Compile clean, then re-run under sanitizers to prove UB-freedom:
-         g++ -std=c++20 -fsanitize=address,undefined -g exercise_day_32.cpp
-    3. Compare against solution_demo() only after attempting it.
+         clang++ -std=c++20 -fsanitize=address,undefined -g exercise_day_32.cpp
+    3. See solutions/solution_day_32.cpp only after attempting it.
 
 Quiz:
 Q1: Why is signed overflow UB but unsigned overflow defined?
@@ -57,68 +58,67 @@ A3: Makes UBSan abort on the first violation instead of logging and continuing,
 
 namespace curriculum {
 
-// TODO 1: detect signed-overflow instead of performing it.
-std::optional<int> checked_multiply(int a, int b) {
-    int result;
-    if (__builtin_mul_overflow(a, b, &result)) return std::nullopt;
-    return result;
+// TODO 1: detect signed-overflow instead of performing it (use
+// __builtin_mul_overflow); return nullopt when the product does not fit.
+std::optional<int> checked_multiply(int /*a*/, int /*b*/) {
+    // TODO(you): implement overflow-checked multiply.
+    return std::nullopt;
 }
 
-// TODO 2: defined 2's-complement wraparound via unsigned.
-int wrap_add(int a, int b) {
-    return static_cast<int>(static_cast<unsigned>(a) + static_cast<unsigned>(b));
+// TODO 2: defined 2's-complement wraparound via unsigned arithmetic.
+int wrap_add(int /*a*/, int /*b*/) {
+    // TODO(you): compute in unsigned, cast back to int.
+    return 0;
 }
 
 // TODO 3: bounds-checked access; no UB on out-of-range index.
-std::optional<int> safe_index(const std::vector<int>& v, std::size_t i) {
-    if (i >= v.size()) return std::nullopt;
-    return v[i];
+std::optional<int> safe_index(const std::vector<int>& /*v*/, std::size_t /*i*/) {
+    // TODO(you): return nullopt when i is out of range, else v[i].
+    return std::nullopt;
 }
 
 // TODO 4: first negative index without ever reading out of bounds.
-std::optional<std::size_t> first_negative(const std::vector<int>& v) {
-    for (std::size_t i = 0; i < v.size(); ++i)
-        if (v[i] < 0) return i;
+std::optional<std::size_t> first_negative(const std::vector<int>& /*v*/) {
+    // TODO(you): scan and return the first index whose value is < 0.
     return std::nullopt;
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 32: Undefined Behavior and Sanitizers\n";
-    std::cout << "  - Implement checked_multiply / wrap_add / safe_index / first_negative.\n";
-    std::cout << "  - Rebuild with -fsanitize=address,undefined and confirm silence.\n";
-    std::cout << "  - Add a test that WOULD overflow and confirm you return nullopt.\n";
-}
-
-void solution_demo() {
+static void tests() {
     using namespace curriculum;
     const int big = std::numeric_limits<int>::max();
 
+    // checked_multiply: in-range product is returned, overflow -> nullopt.
     auto ok = checked_multiply(1000, 1000);
-    auto overflow = checked_multiply(big, 2);
-    std::cout << "  checked_multiply(1000,1000) = " << (ok ? *ok : -1) << '\n';
-    std::cout << "  checked_multiply(INT_MAX,2) overflowed? "
-              << std::boolalpha << !overflow.has_value() << '\n';
+    assert(ok.has_value() && *ok == 1'000'000);
+    assert(!checked_multiply(big, 2).has_value());
+    assert(!checked_multiply(big, big).has_value());
+    auto neg = checked_multiply(-4, 5);
+    assert(neg.has_value() && *neg == -20);
 
-    std::cout << "  wrap_add(INT_MAX, 1) = " << wrap_add(big, 1)
-              << " (defined wraparound)\n";
+    // wrap_add: defined 2's-complement wraparound.
+    assert(wrap_add(2, 3) == 5);
+    assert(wrap_add(big, 1) == std::numeric_limits<int>::min());
 
+    // safe_index: bounds-checked access.
     std::vector<int> v{5, -3, 8, -1};
     auto in_range = safe_index(v, 2);
-    auto out = safe_index(v, 99);
-    std::cout << "  safe_index(v,2) = " << (in_range ? *in_range : -999)
-              << "  safe_index(v,99) valid? " << out.has_value() << '\n';
+    assert(in_range.has_value() && *in_range == 8);
+    assert(!safe_index(v, 99).has_value());
+    assert(!safe_index(v, v.size()).has_value());
 
+    // first_negative: index of first element < 0.
     auto fn = first_negative(v);
-    std::cout << "  first_negative index = " << (fn ? static_cast<long>(*fn) : -1)
-              << '\n';
+    assert(fn.has_value() && *fn == 1);
+    std::vector<int> pos{1, 2, 3};
+    assert(!first_negative(pos).has_value());
+    assert(!first_negative(std::vector<int>{}).has_value());
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

@@ -1,5 +1,6 @@
+#include <cassert>
 #include <cstddef>
-#include <iostream>
+#include <cstdio>
 #include <numeric>
 #include <span>
 #include <string>
@@ -10,90 +11,87 @@
 Exercise - Day 31: std::string_view and std::span
 =================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Implement the zero-copy view helpers in `curriculum`.
+
+    1. split(s, delim): split s into a vector<string_view> WITHOUT copying any
+       characters, using string_view::find + substr. A trailing delimiter yields
+       a final empty view; "" yields one empty view.
+    2. average(xs): compute the mean of a std::span<const int> (0.0 when empty),
+       so the same function works over a vector or a C array.
+    3. value_after(kv, delim): return the view of everything AFTER the first
+       `delim` (e.g. value_after("symbol=AAPL", '=') -> "AAPL"). No allocation.
 
 Quiz:
 Q1: What exactly does a string_view store?
-A1: a pointer to the first character and a length -- it owns no memory.
+A1: a pointer to the first character and a length -- it owns no memory and does
+    not null-terminate.
 
 Q2: Why can `std::string_view sv = func_returning_string();` be undefined behavior?
 A2: the returned std::string is a temporary destroyed at the end of the full
     expression, so sv immediately dangles.
 
 Q3: What invalidates a std::span into a std::vector?
-A3: any reallocation (e.g. push_back growth) -- the span points at the old buffer.
-
+A3: any reallocation (e.g. push_back growth) -- the span still points at the old,
+    freed buffer.
 */
 
 
 namespace curriculum {
 
-// Reference solution helpers -------------------------------------------------
-
-// Split "a,b,c" into views without copying, using string_view slicing.
+// Split into views without copying. Includes a trailing empty field if s ends
+// with delim; splitting "" yields a single empty view.
 std::vector<std::string_view> split(std::string_view s, char delim) {
-    std::vector<std::string_view> parts;
-    std::size_t start = 0;
-    while (start <= s.size()) {
-        std::size_t pos = s.find(delim, start);
-        if (pos == std::string_view::npos) {
-            parts.push_back(s.substr(start));
-            break;
-        }
-        parts.push_back(s.substr(start, pos - start));
-        start = pos + 1;
-    }
-    return parts;
+    // TODO(you): walk with find(delim, start) + substr; push each slice.
+    (void)s;
+    (void)delim;
+    return {};
 }
 
-// Works over any contiguous int range via span.
+// Mean over any contiguous int range; 0.0 for an empty span.
 double average(std::span<const int> xs) {
-    if (xs.empty()) return 0.0;
-    return static_cast<double>(std::accumulate(xs.begin(), xs.end(), 0L)) / xs.size();
+    // TODO(you): accumulate then divide by xs.size(); guard the empty case.
+    (void)xs;
+    return 0.0;
 }
 
-void solution_views() {
-    std::cout << "Solution: zero-copy split + span average\n";
-    std::string csv = "AAPL,MSFT,NVDA";
-    for (auto field : split(csv, ',')) std::cout << "  field=[" << field << "]\n";
-    std::vector<int> v{2, 4, 6, 8};
-    std::cout << "  average(all)=" << average(v)
-              << " average(first 2)=" << average(std::span<const int>{v}.first(2)) << '\n';
+// View of everything after the first `delim`; empty view if delim is absent-at-end.
+std::string_view value_after(std::string_view kv, char delim) {
+    // TODO(you): find delim, then substr(pos + 1).
+    (void)kv;
+    (void)delim;
+    return {};
 }
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 31: string_view & span\n";
-    std::cout << "  - Trim and slice a string_view with no allocation.\n";
-    std::cout << "  - Write a span-based function that works on vector and array.\n";
-    std::cout << "  - Keep the backing store alive for the lifetime of a view.\n";
+static void tests() {
+    auto parts = curriculum::split("AAPL,MSFT,NVDA", ',');
+    assert(parts.size() == 3);
+    assert(parts[0] == "AAPL");
+    assert(parts[1] == "MSFT");
+    assert(parts[2] == "NVDA");
 
-    // TODO: extract the value after '=' as a view (no copy).
-    std::string_view kv = "symbol=AAPL";
-    auto eq = kv.find('=');
-    std::string_view value = kv.substr(eq + 1);
-    std::cout << "    value view=[" << value << "]\n";
+    auto trailing = curriculum::split("a,", ',');
+    assert(trailing.size() == 2);
+    assert(trailing[0] == "a");
+    assert(trailing[1] == "");
 
-    // TODO: sum the middle three elements via a subspan.
-    std::vector<int> data{10, 20, 30, 40, 50};
-    std::span<int> all = data;
-    auto mid = all.subspan(1, 3);              // {20,30,40}
-    std::cout << "    subspan sum=" << std::accumulate(mid.begin(), mid.end(), 0) << '\n';
+    std::vector<int> v{2, 4, 6, 8};
+    assert(curriculum::average(std::span<const int>{v}) == 5.0);
+    assert(curriculum::average(std::span<const int>{v}.first(2)) == 3.0);  // (2+4)/2
+    assert(curriculum::average(std::span<const int>{}) == 0.0);
 
-    // Correct lifetime: own the string, then view it.
-    std::string owner = std::string("kept-alive");
-    std::string_view sv = owner;
-    std::cout << "    safe view over owned string=[" << sv << "]\n";
+    int carr[]{1, 2, 3, 4, 5};
+    assert(curriculum::average(std::span<const int>{carr}) == 3.0);
+
+    assert(curriculum::value_after("symbol=AAPL", '=') == "AAPL");
+    assert(curriculum::value_after("k=", '=') == "");
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution_views();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

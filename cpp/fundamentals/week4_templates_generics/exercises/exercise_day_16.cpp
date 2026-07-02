@@ -1,18 +1,19 @@
 #include <array>
+#include <cassert>
 #include <cstddef>
-#include <iostream>
+#include <cstdio>
 #include <string>
 #include <type_traits>
-#include <vector>
 
 /*
 Exercise - Day 16: Function and Class Templates
 ===============================================
 
 Instructions:
-    1. Read the quiz answers, then implement the TODOs in your head (or a scratch
-       copy) before reading solution_demo().
-    2. Compile directly:  g++ -std=c++20 -pthread exercise_day_16.cpp
+    1. Read the quiz answers, then implement every TODO(you) so that tests()
+       passes. The file compiles as given but ABORTS on an assertion until the
+       stubs are filled in.
+    2. Compile & run:  clang++ -std=c++20 -Wall -Wextra exercise_day_16.cpp -o ex && ./ex
 
 Problem:
     Build a small generic toolkit that exercises each instantiation mechanism:
@@ -40,18 +41,13 @@ A3: The definition must be visible at each instantiation point; the compiler
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-// (a) Function template.
+// (a) Function template: return v clamped into [lo, hi].
 template <typename T>
 T clamp_value(T v, T lo, T hi) {
-    return (v < lo) ? lo : (hi < v) ? hi : v;
+    // TODO(you): return lo if v < lo, hi if hi < v, otherwise v.
+    (void)lo;
+    (void)hi;
+    return v;  // wrong: no clamping yet
 }
 
 // (b) Class template with an NTTP capacity: a fixed-size circular buffer.
@@ -59,13 +55,19 @@ template <typename T, std::size_t N>
 class Ring {
 public:
     void push(const T& v) {
-        buf_[head_] = v;
-        head_ = (head_ + 1) % N;
-        if (count_ < N) ++count_;
+        // TODO(you): store v at head_, advance head_ modulo N, and grow count_
+        //            up to N.
+        (void)v;  // wrong: drops the value
     }
-    std::size_t size() const { return count_; }
+    std::size_t size() const {
+        // TODO(you): return the number of live elements.
+        return 0;  // wrong sentinel
+    }
     static constexpr std::size_t capacity() { return N; }
-    T newest() const { return buf_[(head_ + N - 1) % N]; }
+    T newest() const {
+        // TODO(you): return the most recently pushed element.
+        return {};  // wrong: default-constructed
+    }
 
 private:
     std::array<T, N> buf_{};
@@ -76,8 +78,7 @@ private:
 // (c) Trait via partial specialization: is_ring<X> is true only for Ring<T,N>.
 template <typename>
 struct is_ring : std::false_type {};
-template <typename T, std::size_t N>
-struct is_ring<Ring<T, N>> : std::true_type {};
+// TODO(you): add a partial specialization `is_ring<Ring<T, N>> : std::true_type`.
 template <typename X>
 inline constexpr bool is_ring_v = is_ring<X>::value;
 
@@ -88,46 +89,47 @@ struct Formatter {
 };
 template <>
 struct Formatter<bool> {
-    static std::string fmt(bool v) { return v ? "true" : "false"; }
+    static std::string fmt(bool v) {
+        // TODO(you): return "true"/"false".
+        (void)v;
+        return "?";  // wrong
+    }
 };
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 16:\n";
-    std::cout << "  - Add a partial specialization Formatter<T*> that prints \"ptr\".\n";
-    std::cout << "  - Give Ring an oldest() accessor and a compile-time full() check.\n";
-    std::cout << "  - Prove is_ring_v<int> is false and is_ring_v<Ring<int,4>> is true.\n";
-}
-
-void solution_demo() {
+static void tests() {
     using namespace curriculum;
-    std::cout << "\nReference solution demo:\n";
-    print_topics({
-        "function template instantiation",
-        "class template with an NTTP capacity",
-        "trait via partial specialization",
-        "full specialization for bool"
-    });
 
-    std::cout << "  clamp_value(15, 0, 10) = " << clamp_value(15, 0, 10) << '\n';
-    std::cout << "  clamp_value(-3, 0, 10) = " << clamp_value(-3, 0, 10) << '\n';
+    // (a) clamp_value.
+    assert(clamp_value(15, 0, 10) == 10);
+    assert(clamp_value(-3, 0, 10) == 0);
+    assert(clamp_value(5, 0, 10) == 5);
 
+    // (b) Ring capacity is already correct; size/newest are yours to implement.
+    static_assert(Ring<int, 3>::capacity() == 3);
     Ring<int, 3> r;
-    r.push(1); r.push(2); r.push(3); r.push(4);  // 1 overwritten
-    std::cout << "  Ring<int,3> size=" << r.size() << " cap=" << r.capacity()
-              << " newest=" << r.newest() << '\n';
+    r.push(1);
+    r.push(2);
+    r.push(3);
+    r.push(4);  // overwrites the oldest (1)
+    assert(r.size() == 3);
+    assert(r.newest() == 4);
 
-    std::cout << "  is_ring_v<int>          = " << is_ring_v<int> << '\n';
-    std::cout << "  is_ring_v<Ring<int,3>>  = " << is_ring_v<Ring<int, 3>> << '\n';
+    // (c) is_ring trait.
+    static_assert(!is_ring_v<int>);  // already true in the stub
+    const bool ring_is_ring = is_ring_v<Ring<int, 3>>;
+    assert(ring_is_ring == true);  // fails until you add the partial spec
 
-    std::cout << "  Formatter<int>::fmt(42)   = " << Formatter<int>::fmt(42) << '\n';
-    std::cout << "  Formatter<bool>::fmt(true)= " << Formatter<bool>::fmt(true) << '\n';
+    // (d) Formatter.
+    assert(Formatter<int>::fmt(42) == "42");
+    assert(Formatter<bool>::fmt(true) == "true");
+    assert(Formatter<bool>::fmt(false) == "false");
 }
 
 int main() {
-    todo_practice();
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

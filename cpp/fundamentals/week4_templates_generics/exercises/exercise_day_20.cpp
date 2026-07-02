@@ -1,9 +1,6 @@
+#include <cassert>
 #include <cstdint>
-#include <iostream>
-#include <string>
-#include <tuple>
-#include <type_traits>
-#include <utility>
+#include <cstdio>
 #include <vector>
 
 /*
@@ -11,8 +8,9 @@ Exercise - Day 20: Variadic Templates, Folds, CRTP
 ==================================================
 
 Instructions:
-    1. Answer the quiz, then read solution_demo().
-    2. Compile directly:  g++ -std=c++20 -pthread exercise_day_20.cpp
+    1. Answer the quiz, then implement every TODO(you). The file compiles as
+       given but ABORTS on an assertion until the stubs are filled in.
+    2. Compile & run:  clang++ -std=c++20 -Wall -Wextra exercise_day_20.cpp -o ex && ./ex
 
 Problem:
     (a) Write `product(args...)` using a fold expression.
@@ -39,24 +37,20 @@ A3: Calling a Derived method from the base constructor: Derived is not yet
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-// (a) Product via a binary left fold with identity 1.
+// (a) Product via a fold expression with identity 1.
 template <typename... Ts>
 auto product(Ts... args) {
-    return (1 * ... * args);
+    // TODO(you): return the product of all args using a fold, e.g. (1 * ... * args).
+    return (args + ... + 0);  // wrong: sums instead of multiplying
 }
 
 // (b) Append every argument with a comma fold.
 template <typename T, typename... Args>
 void push_all(std::vector<T>& v, const Args&... args) {
-    (v.push_back(static_cast<T>(args)), ...);
+    // TODO(you): push_back each arg using a comma fold, e.g.
+    //            (v.push_back(static_cast<T>(args)), ...);
+    (void)v;
+    ((void)args, ...);  // wrong: pushes nothing
 }
 
 // (c) CRTP counter base: static dispatch into Derived::on_tick, no vtable.
@@ -64,8 +58,8 @@ template <typename Derived>
 class Counter {
 public:
     void tick() {
-        ++count_;
-        static_cast<Derived*>(this)->on_tick(count_);
+        // TODO(you): increment count_ and call the derived on_tick(count_) via
+        //            static_cast<Derived*>(this)->on_tick(count_).
     }
     std::int64_t count() const { return count_; }
 
@@ -75,45 +69,38 @@ private:
 
 class LoudCounter : public Counter<LoudCounter> {
 public:
-    void on_tick(std::int64_t n) {
-        std::cout << "    tick #" << n << '\n';
-    }
+    void on_tick(std::int64_t n) { last_ = n; }
+    std::int64_t last() const { return last_; }
+
+private:
+    std::int64_t last_ = -1;
 };
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 20:\n";
-    std::cout << "  - Add an all_of(pred, args...) using a logical fold.\n";
-    std::cout << "  - Add a CRTP mixin that synthesizes operator!= from operator==.\n";
-    std::cout << "  - Implement my_apply(f, tuple) with std::index_sequence + a comma fold.\n";
-}
-
-void solution_demo() {
+static void tests() {
     using namespace curriculum;
-    std::cout << "\nReference solution demo:\n";
-    print_topics({
-        "product via a fold expression",
-        "push_all via a comma fold over a pack",
-        "CRTP static dispatch (no vtable)",
-        "running count kept in the CRTP base"
-    });
 
-    std::cout << "  product(1,2,3,4) = " << product(1, 2, 3, 4) << '\n';
+    // (a) product.
+    assert(product(1, 2, 3, 4) == 24);
 
+    // (b) push_all.
     std::vector<int> v;
     push_all(v, 10, 20, 30);
-    std::cout << "  push_all -> size=" << v.size() << " back=" << v.back() << '\n';
+    assert(v.size() == 3);
+    assert(v.back() == 30);
 
+    // (c) CRTP counter.
     LoudCounter c;
     c.tick();
     c.tick();
-    std::cout << "  LoudCounter count=" << c.count() << '\n';
+    assert(c.count() == 2);
+    assert(c.last() == 2);  // on_tick received the latest count
 }
 
 int main() {
-    todo_practice();
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

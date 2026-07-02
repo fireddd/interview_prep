@@ -1,7 +1,5 @@
-#include <algorithm>
-#include <iostream>
-#include <memory>
-#include <string>
+#include <cassert>
+#include <cstdio>
 #include <utility>
 #include <vector>
 
@@ -19,10 +17,13 @@ Problem:
          - a noexcept move constructor and move assignment that leave the source
            empty-but-valid (Rule of 5, correctly)
          - a sum() read-only accessor taken by const&
-    2. Write scale_in_place(Column&) that mutates through a reference and
-       scale_copy(Column) that mutates a by-value copy, and show the caller's
-       object is only changed by the first.
-    3. Show that std::move on an lvalue selects the move constructor.
+         - a scale(k) mutator that multiplies every element in place
+    2. scale_in_place(Column&) mutates through a reference and
+       scale_copy(Column) mutates a by-value copy; only the first changes the
+       caller's object.
+    3. std::move on an lvalue selects the move constructor.
+
+    Fill in every TODO(you) below until tests() passes.
 
 Quiz:
 Q1: What state must a moved-from object be left in?
@@ -45,32 +46,37 @@ public:
     Column() = default;
     explicit Column(std::vector<double> vals) : data_(std::move(vals)) {}
 
-    // Copy: independent deep copy (vector does the work -> Rule of 0 would also
-    // suffice, but we spell it out to make the semantics explicit).
-    Column(const Column& other) : data_(other.data_) {
-        std::cout << "    [copy] duplicated " << data_.size() << " values\n";
+    // Copy: independent deep copy (copies must NOT alias each other's data).
+    Column(const Column& other) {
+        (void)other;
+        // TODO(you): deep-copy other.data_ into data_.
     }
     Column& operator=(const Column& other) {
-        if (this != &other) data_ = other.data_;
+        (void)other;
+        // TODO(you): deep-copy assign (guard against self-assignment).
         return *this;
     }
 
     // Move: steal the buffer, leave source empty-but-valid.
-    Column(Column&& other) noexcept : data_(std::move(other.data_)) {
-        std::cout << "    [move] stole buffer (no allocation)\n";
+    Column(Column&& other) noexcept {
+        (void)other;
+        // TODO(you): steal other.data_ so this owns it and other is emptied.
     }
     Column& operator=(Column&& other) noexcept {
-        data_ = std::move(other.data_);
+        (void)other;
+        // TODO(you): move-assign other.data_ into data_.
         return *this;
     }
 
     ~Column() = default;
 
-    void scale(double k) { for (double& d : data_) d *= k; }
+    void scale(double k) {
+        (void)k;
+        // TODO(you): multiply every element by k in place.
+    }
     double sum() const {  // read-only accessor
-        double s = 0.0;
-        for (double d : data_) s += d;
-        return s;
+        // TODO(you): return the sum of all elements.
+        return 0.0;
     }
     std::size_t size() const { return data_.size(); }
 
@@ -81,38 +87,51 @@ private:
 void scale_in_place(Column& c) { c.scale(2.0); }   // mutate through reference
 void scale_copy(Column c) { c.scale(2.0); }        // mutate a by-value copy
 
-void solution() {
-    std::cout << "Solution: value semantics + correct move\n";
-    Column base(std::vector<double>{1.0, 2.0, 3.0});
-    std::cout << "  base.sum()=" << base.sum() << '\n';
-
-    std::cout << "  scale_copy(base): (copies base, mutates the copy)\n";
-    scale_copy(base);
-    std::cout << "    base.sum() still=" << base.sum() << " (unchanged)\n";
-
-    std::cout << "  scale_in_place(base): (mutates through reference)\n";
-    scale_in_place(base);
-    std::cout << "    base.sum() now=" << base.sum() << " (doubled)\n";
-
-    std::cout << "  moving base into moved: (steals buffer)\n";
-    Column moved = std::move(base);
-    std::cout << "    moved.sum()=" << moved.sum()
-              << " base.size()=" << base.size() << " (moved-from, empty)\n";
-}
-
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 1: Value and Reference Semantics\n";
-    std::cout << "  - Add operator+ that returns a new Column by value (RVO).\n";
-    std::cout << "  - Add a self-move-assignment test and make it safe.\n";
-    std::cout << "  - Delete the copy ops and observe which call sites break.\n";
+static void tests() {
+    using curriculum::Column;
+
+    // sum() read-only accessor
+    Column base(std::vector<double>{1.0, 2.0, 3.0});
+    assert(base.size() == 3);
+    assert(base.sum() == 6.0);
+
+    // deep-copy independence (copy constructor)
+    Column copy = base;
+    assert(copy.sum() == 6.0);
+    copy.scale(2.0);
+    assert(copy.sum() == 12.0);
+    assert(base.sum() == 6.0);  // original must be unchanged
+
+    // deep-copy independence (copy assignment)
+    Column assigned;
+    assigned = base;
+    assigned.scale(10.0);
+    assert(assigned.sum() == 60.0);
+    assert(base.sum() == 6.0);
+
+    // scale_copy mutates a copy only; scale_in_place mutates the caller
+    curriculum::scale_copy(base);
+    assert(base.sum() == 6.0);
+    curriculum::scale_in_place(base);
+    assert(base.sum() == 12.0);
+
+    // move leaves the source empty-but-valid
+    Column moved = std::move(base);
+    assert(moved.sum() == 12.0);
+    assert(base.size() == 0);
+
+    // move assignment
+    Column target(std::vector<double>{99.0});
+    target = std::move(moved);
+    assert(target.sum() == 12.0);
+    assert(moved.size() == 0);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    curriculum::solution();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

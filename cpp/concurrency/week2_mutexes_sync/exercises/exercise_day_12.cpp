@@ -1,296 +1,144 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
+#include <cassert>
 #include <condition_variable>
-#include <deque>
+#include <functional>
 #include <future>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
-#include <vector>
-
-using namespace std::chrono_literals;
 
 /*
-Exercise - Day 12: Print In Order
-=================================
+Exercise -- Day 12: Print In Order  (LeetCode 1114)
+===================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem: three threads share one Foo object. One thread calls first(), one calls
+second(), one calls third(); the OS may run them in ANY order. Make the program
+always produce the string "firstsecondthird". Each print method is handed a
+callback that records its token; your job is the SYNCHRONIZATION so the callbacks
+fire in the right order.
+
+Implement TWO versions (both are graded by tests() below):
+  1. FooCV       -- a condition variable + a guarded integer "turn" variable.
+  2. FooPromise  -- std::promise / std::future one-shot signalling.
+
+Fill in every // TODO(you). Do NOT read solutions/solution_day_12.cpp until your
+tests() passes. When correct, running this file prints exactly:
+    All tests passed.
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: Launch order t3,t1,t2 does not determine run order. Why not, and where must
+    the ordering guarantee actually live?
+A1: The OS scheduler decides which ready thread runs when; spawn order says
+    nothing about execution order. The guarantee must live INSIDE first/second/
+    third (a turn variable or a promise), not in how threads are created.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: In the cv version, why wait with a predicate -- cv_.wait(lock, pred) -- and
+    not a bare cv_.wait(lock)?
+A2: A condition variable may return from wait() spuriously (no notify at all).
+    The predicate loop re-checks the shared turn variable and only proceeds when
+    it is genuinely this thread's turn; a bare wait() could fall through early.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
+Q3: What are the one-shot / ownership semantics of std::future that make
+    promise/future a clean sequencing tool?
+A3: A future is single-consumer and single-shot: get() may be called exactly
+    once (it consumes the value/void, leaving valid()==false); the matching
+    promise may be fulfilled exactly once (a 2nd set_value throws future_error).
+    So each promise/future models one directed happens-before edge.
 
+Q4: In FooPromise, why must first() call set_value() only after printFirst()?
+A4: set_value() is the release that unblocks second()'s get(); doing the print
+    first establishes the happens-before edge so second() cannot observe a
+    half-done first().
 */
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
+// GIVEN: a guarded recorder. No data race on the string; you control the ORDER.
+struct OrderLog {
     std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    std::string seq;
+    void record(const std::string& token) {
+        std::lock_guard<std::mutex> lock(mu);
+        seq += token;
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
+};
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+// (1) condition variable + guarded turn variable ----------------------------
+class FooCV {
+public:
+    void first(const std::function<void()>& printFirst) {
+        // TODO(you): under mu_, run printFirst(), then set stage_=2 and
+        //            notify cv_ so second() may proceed.
+        (void)printFirst; (void)stage_;
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+    void second(const std::function<void()>& printSecond) {
+        // TODO(you): under mu_, wait on cv_ until stage_==2, run printSecond(),
+        //            then set stage_=3 and notify cv_.
+        (void)printSecond;
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    void third(const std::function<void()>& printThird) {
+        // TODO(you): under mu_, wait on cv_ until stage_==3, run printThird().
+        (void)printThird;
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
+private:
+    std::mutex mu_;
+    std::condition_variable cv_;
+    int stage_ = 1;  // next call allowed to run; invariant 1 -> 2 -> 3
+};
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
+// (2) promise / future ------------------------------------------------------
+class FooPromise {
+public:
+    void first(const std::function<void()>& printFirst) {
+        // TODO(you): run printFirst(), then fulfill p12_ (set_value) to release
+        //            second().
+        (void)printFirst;
+    }
+    void second(const std::function<void()>& printSecond) {
+        // TODO(you): block on f12_ (get) until first() fulfilled p12_, run
+        //            printSecond(), then fulfill p23_.
+        (void)printSecond;
+    }
+    void third(const std::function<void()>& printThird) {
+        // TODO(you): block on f23_ (get) until second() fulfilled p23_, then run
+        //            printThird().
+        (void)printThird;
+    }
+private:
+    std::promise<void> p12_, p23_;
+    std::future<void> f12_ = p12_.get_future();
+    std::future<void> f23_ = p23_.get_future();
+};
 
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
+// GIVEN: launch the three calls in a scrambled order and return the sequence.
+template <class Foo>
+std::string run_once() {
+    Foo foo;
+    OrderLog log;
+    auto printer = [&log](const char* token) {
+        return [&log, token] { log.record(token); };
     };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    std::thread t3([&] { foo.third(printer("third")); });
+    std::thread t1([&] { foo.first(printer("first")); });
+    std::thread t2([&] { foo.second(printer("second")); });
+    t3.join(); t1.join(); t2.join();
+    return log.seq;
 }
 
 }  // namespace curriculum
 
-
-void todo_practice() {
-    std::cout << "TODO practice for Day 12: Print In Order\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
-
-void solution_demo() {
-    curriculum::print_topics({
-        "ordering constraints",
-        "condition variables",
-        "futures/promises",
-        "sequencing concurrent actions deterministically"
-    });
-    curriculum::demo_condition();
+// FAILS (assertion) until both implementations are correct.
+static void tests() {
+    using namespace curriculum;
+    const std::string expected = "firstsecondthird";
+    for (int t = 0; t < 300; ++t) {
+        assert(run_once<FooCV>() == expected);
+        assert(run_once<FooPromise>() == expected);
+    }
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::cout << "All tests passed.\n";
     return 0;
 }

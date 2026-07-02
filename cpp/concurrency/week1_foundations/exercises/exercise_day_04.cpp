@@ -1,296 +1,124 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
+#include <cassert>
+#include <cstdio>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Exercise - Day 4: Recursive Mutex and Lock Granularity
-======================================================
+Exercise -- Day 4: recursive_mutex and Lock Granularity
+=======================================================
 
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
+Problem:
+    Two ideas from the lesson, one stub each, in namespace curriculum:
+
+    1. RecursiveAccount::deposit(amt)  [re-entrant locking]
+         deposit() must lock mu_ (a std::recursive_mutex), add amt to balance_,
+         then call the private log_balance() -- which ALSO locks mu_ on the SAME
+         thread. A plain std::mutex would self-deadlock there; recursive_mutex
+         counts ownership and permits the re-lock. Implement deposit() so this
+         nested locking works. (balance(), last_logged(), log_balance() are done.)
+
+    2. StripedCounters::bump(key)      [fine-grained / lock striping]
+         Instead of one big lock, keys are sharded across kStripes independent
+         mutexes so updates to different stripes run in parallel. Implement bump:
+         pick the stripe s = key % kStripes, lock ONLY locks_[s], then ++counts_[key].
+
+    The tests() harness fails until both are correct. Do NOT peek at
+    solutions/solution_day_04.cpp until you've tried.
 
 Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
+Q1: When does a plain std::mutex self-deadlock, and how does recursive_mutex help?
+A1: when a thread holding it tries to lock it again (e.g. a locked method calls a
+    locked method); it waits for a lock only it can release. recursive_mutex keeps
+    an ownership count and only truly frees when the count returns to zero.
 
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
+Q2: recursive_mutex makes nested locking WORK -- why is needing it a design smell?
+A2: it usually means public-locks and internal-helper-locks aren't separated; the
+    clean fix is a public method that locks once and calls a private *_locked
+    helper that assumes the lock is held -- no recursion, ownership stays obvious.
 
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
-
+Q3: Why can striped bump()s on different keys proceed in parallel?
+A3: each key maps to one stripe with its own mutex; threads touching different
+    stripes never contend, so only same-stripe collisions serialize (more
+    throughput than one coarse lock -- until lock/cache-coherence overhead wins).
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+// Re-entrant locking: deposit() locks, then log_balance() re-locks on the same
+// thread. recursive_mutex permits it; a plain mutex would self-deadlock.
+class RecursiveAccount {
+public:
+    void deposit(long long amt) {
+        // TODO(you): lock mu_ (std::lock_guard<std::recursive_mutex>), do
+        // balance_ += amt, then call log_balance() (which re-locks mu_).
+        (void)amt;  // stub does nothing -> balances stay 0 and tests fail
     }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    long long balance() {
+        std::lock_guard<std::recursive_mutex> lk(mu_);
+        return balance_;
     }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    long long last_logged() {
+        std::lock_guard<std::recursive_mutex> lk(mu_);
+        return last_logged_;
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+private:
+    void log_balance() {
+        std::lock_guard<std::recursive_mutex> lk(mu_);  // 2nd lock, same thread
+        last_logged_ = balance_;
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
+    std::recursive_mutex mu_;
+    long long balance_ = 0;
+    long long last_logged_ = 0;
+};
 
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+// Lock striping: one mutex per stripe, keys sharded across them.
+class StripedCounters {
+public:
+    explicit StripedCounters(int slots)
+        : locks_(kStripes), counts_(slots, 0) {}
+    void bump(int key) {
+        // TODO(you): s = key % kStripes; lock ONLY locks_[s]; then ++counts_[key].
+        (void)key;  // stub does nothing -> total stays 0 and tests fail
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    long long total() const {
+        long long s = 0; for (auto c : counts_) s += c; return s;
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
-}
+private:
+    static constexpr int kStripes = 16;
+    // vector<mutex> can't be resized (mutex is non-movable); size it once here.
+    std::vector<std::mutex> locks_;
+    std::vector<long long> counts_;
+};
 
 }  // namespace curriculum
 
 
-void todo_practice() {
-    std::cout << "TODO practice for Day 4: Recursive Mutex and Lock Granularity\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
+static void tests() {
+    using namespace curriculum;
 
-void solution_demo() {
-    curriculum::print_topics({
-        "std::recursive_mutex as C++'s RLock equivalent",
-        "coarse vs fine-grained locking",
-        "lock striping",
-        "contention and scalability trade-offs"
-    });
-    curriculum::demo_mutex();
+    // 1) recursive_mutex: nested locking runs and stays consistent.
+    RecursiveAccount acct;
+    acct.deposit(100);          // deposit locks, then log_balance re-locks
+    acct.deposit(50);
+    assert(acct.balance() == 150);
+    assert(acct.last_logged() == 150);  // log_balance ran under the nested lock
+
+    // 2) striped counters: every bump is counted, under contention.
+    constexpr int kSlots = 256, kThreads = 8, kPer = 20000;
+    StripedCounters sc(kSlots);
+    std::vector<std::thread> ts;
+    for (int t = 0; t < kThreads; ++t)
+        ts.emplace_back([&sc] {
+            for (int i = 0; i < kPer; ++i) sc.bump((i * 2654435761u) % kSlots);
+        });
+    for (auto& th : ts) th.join();
+    assert(sc.total() == static_cast<long long>(kThreads) * kPer);
 }
 
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    tests();
+    std::puts("All tests passed.");
     return 0;
 }

@@ -66,7 +66,7 @@ void demo_noexcept_operator() {
     std::cout << "Demo: noexcept operator queries throwiness at compile time\n";
     int x = 0;
     std::string s;
-    std::cout << "  noexcept(++x)=" << noexcept(++x)              // built-in int op: true
+    std::cout << "  noexcept(x + 1)=" << noexcept(x + 1)          // built-in int op: true
               << " noexcept(s.at(0))=" << noexcept(s.at(0))       // at() throws: false
               << " noexcept(s.size())=" << noexcept(s.size())     // size() is noexcept: true
               << '\n';

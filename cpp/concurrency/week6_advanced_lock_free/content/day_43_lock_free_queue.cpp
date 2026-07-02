@@ -1,286 +1,235 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
-#include <iostream>
-#include <latch>
-#include <map>
-#include <mutex>
-#include <numeric>
 #include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
+#include <iostream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 43: Lock-Free Queue
-=======================
+Day 43: The Michael-Scott Lock-Free Queue (MPMC FIFO)
+=====================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+The Treiber stack (Day 42) had one hot pointer, `head`. A FIFO queue has two --
+`head` (dequeue end) and `tail` (enqueue end) -- and they must stay consistent
+while many producers and consumers hammer both ends. The Michael & Scott queue
+(1996) is the canonical lock-free MPMC FIFO, and it appears in production runtimes
+(java.util.concurrent's ConcurrentLinkedQueue is essentially this).
 
-Topics Covered:
-    1. Michael-Scott queue
-    2. dummy node
-    3. head/tail advancement
-    4. safe reclamation caveats
+Two ideas make it work:
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+  1. A DUMMY (sentinel) node. The queue always holds at least one node. `head`
+     points at the dummy; the first real value lives in `head->next`. This
+     removes the nasty special case where an empty queue would need head and
+     tail to be null at the same time, which two threads can't update atomically
+     together. With a dummy, "empty" is simply `head == tail && head->next ==
+     null`, and enqueue/dequeue never touch a null head or tail.
+
+  2. TAIL LAGS, and threads HELP. Enqueue is two atomic steps: (a) CAS the new
+     node into `tail->next`, then (b) swing `tail` forward to it. Between (a) and
+     (b) `tail` is "stale" -- it points one behind the real last node. Any thread
+     that notices this (`tail->next != null`) HELPS by swinging `tail` forward
+     before proceeding. This cooperative helping is what keeps the structure
+     lock-free even though a single enqueue isn't a single atomic write.
+
+Reclamation, honestly: freeing a dequeued node immediately is unsafe for the
+same reason as the Treiber stack -- another thread may still be reading it. Here
+we DEFER reclamation: dequeued nodes go onto a lock-free "retired" list and are
+freed only in the destructor, after all threads have joined. That makes the
+concurrent demo genuinely safe (and ThreadSanitizer-clean) while keeping the
+queue algorithm real. Production replaces deferral with hazard pointers/epochs.
+
+What you will be able to do after this lesson:
+    - Explain why the dummy node removes the empty-queue race.
+    - Implement enqueue/dequeue with the tail-helping CAS protocol.
+    - Say why a dequeuer must read the value BEFORE swinging head.
+    - Explain why nodes can't be freed immediately and how deferral fixes it.
+
+Interview checkpoints:
+    - "Implement the Michael-Scott queue. Why is the dummy node necessary?"
+    - "Why does a dequeuer sometimes advance the tail before it can proceed?"
+    - "Why can't you delete a dequeued node immediately? What breaks?"
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
+template <class T>
+class MichaelScottQueue {
+public:
+    MichaelScottQueue() {
+        Node* dummy = new Node();          // sentinel: head==tail==dummy, empty
+        head_.store(dummy, std::memory_order_relaxed);
+        tail_.store(dummy, std::memory_order_relaxed);
     }
-    std::cout << '\n';
-}
+    MichaelScottQueue(const MichaelScottQueue&) = delete;
+    MichaelScottQueue& operator=(const MichaelScottQueue&) = delete;
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
-
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
+    void enqueue(T v) {
+        Node* n = new Node(std::move(v));
         while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
+            Node* tail = tail_.load(std::memory_order_acquire);
+            Node* next = tail->next.load(std::memory_order_acquire);
+            if (tail == tail_.load(std::memory_order_acquire)) {  // tail consistent?
+                if (next == nullptr) {
+                    // Try to link n after the current last node. release so a
+                    // consumer acquiring next sees n fully constructed.
+                    if (tail->next.compare_exchange_weak(next, n,
+                            std::memory_order_release,
+                            std::memory_order_relaxed)) {
+                        // Linked. Swing tail forward (may fail if another thread
+                        // already helped -- that's fine, the enqueue succeeded).
+                        tail_.compare_exchange_strong(tail, n,
+                            std::memory_order_release,
+                            std::memory_order_relaxed);
+                        return;
+                    }
+                } else {
+                    // tail was lagging: HELP swing it forward, then retry.
+                    tail_.compare_exchange_strong(tail, next,
+                        std::memory_order_release,
+                        std::memory_order_relaxed);
+                }
+            }
         }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+    }
 
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
+    std::optional<T> dequeue() {
+        while (true) {
+            Node* head = head_.load(std::memory_order_acquire);
+            Node* tail = tail_.load(std::memory_order_acquire);
+            Node* next = head->next.load(std::memory_order_acquire);
+            if (head == head_.load(std::memory_order_acquire)) {  // head consistent?
+                if (head == tail) {
+                    if (next == nullptr) return std::nullopt;     // truly empty
+                    // head==tail but there IS a next -> tail lagged; help it.
+                    tail_.compare_exchange_strong(tail, next,
+                        std::memory_order_release,
+                        std::memory_order_relaxed);
+                } else {
+                    // Read the value BEFORE the CAS: once head moves, another
+                    // dequeuer could retire `next`. (Deferral keeps it alive,
+                    // but reading first is the correct, order-independent rule.)
+                    T value = *next->value;
+                    if (head_.compare_exchange_weak(head, next,
+                            std::memory_order_release,
+                            std::memory_order_relaxed)) {
+                        retire(head);        // old dummy: defer its free
+                        return value;
+                    }
+                }
+            }
         }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
+    }
 
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
+    ~MichaelScottQueue() {
+        // Single-threaded here: free the live list, then the retired list.
+        Node* p = head_.load(std::memory_order_relaxed);
+        while (p) { Node* nx = p->next.load(std::memory_order_relaxed); delete p; p = nx; }
+        Node* r = retired_.load(std::memory_order_relaxed);
+        while (r) { Node* nx = r->retire_next; delete r; r = nx; }
+    }
+
+private:
+    struct Node {
+        std::optional<T> value;                  // empty on the dummy node
+        std::atomic<Node*> next{nullptr};
+        Node* retire_next{nullptr};              // used only after retirement
+        Node() = default;
+        explicit Node(T v) : value(std::move(v)) {}
+    };
+
+    // Push a retired node onto a lock-free stack; freed only at destruction.
+    void retire(Node* n) {
+        n->retire_next = retired_.load(std::memory_order_relaxed);
+        while (!retired_.compare_exchange_weak(n->retire_next, n,
+                   std::memory_order_release, std::memory_order_relaxed)) {
+        }
+    }
+
+    std::atomic<Node*> head_{nullptr};
+    std::atomic<Node*> tail_{nullptr};
+    std::atomic<Node*> retired_{nullptr};
+};
+
+// --- Demo: MPMC -- 4 producers and 4 consumers hammer both ends concurrently --
+void demo_mpmc_queue() {
+    std::cout << "Demo: 4 producers + 4 consumers on one lock-free queue\n";
+    MichaelScottQueue<int> q;
+    constexpr int kProducers = 4, kConsumers = 4, kPer = 5000;
+    const int total = kProducers * kPer;
+
+    std::atomic<int> popped{0};
+    std::atomic<long long> consumed_sum{0};
+
     std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
+    for (int p = 0; p < kProducers; ++p) {
+        threads.emplace_back([&, p] {
+            for (int i = 0; i < kPer; ++i) q.enqueue(p * kPer + i);
+        });
+    }
+    for (int c = 0; c < kConsumers; ++c) {
         threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
+            long long local = 0;
+            while (popped.load(std::memory_order_relaxed) < total) {
+                if (auto v = q.dequeue()) {
+                    local += *v;
+                    popped.fetch_add(1, std::memory_order_relaxed);
+                }
+                // else: momentarily empty (producers behind); spin and retry.
+            }
+            consumed_sum.fetch_add(local, std::memory_order_relaxed);
         });
     }
     for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
+
+    const long long n = total;
+    const long long expected_sum = n * (n - 1) / 2;
+    std::cout << "  consumed " << popped.load() << " items (expected " << total
+              << "), sum=" << consumed_sum.load() << " (expected " << expected_sum
+              << ") -> "
+              << (popped.load() == total && consumed_sum.load() == expected_sum
+                      ? "OK: FIFO delivered every item exactly once\n"
+                      : "MISMATCH\n");
 }
 
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// --- Demo: the empty/lagging-tail transitions, single-threaded and visible ----
+void demo_dummy_and_empty() {
+    std::cout << "Demo: dummy node makes 'empty' unambiguous\n";
+    MichaelScottQueue<std::string> q;
+    std::cout << "  fresh queue dequeue() empty? "
+              << std::boolalpha << (q.dequeue() == std::nullopt) << '\n';
+    q.enqueue("first");
+    q.enqueue("second");
+    auto a = q.dequeue();
+    auto b = q.dequeue();
+    auto c = q.dequeue();
+    std::cout << "  dequeued: " << a.value_or("<none>") << ", "
+              << b.value_or("<none>") << ", then empty? "
+              << (c == std::nullopt) << " (FIFO order preserved)\n";
 }
 
 }  // namespace curriculum
 
 
 int main() {
-    std::cout << "Day 43: Lock-Free Queue\n";
+    std::cout << "Day 43: The Michael-Scott Lock-Free Queue\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "Michael-Scott queue",
-        "dummy node",
-        "head/tail advancement",
-        "safe reclamation caveats"
-    });
-    curriculum::demo_atomic();
+    curriculum::demo_dummy_and_empty();
+    std::cout << '\n';
+    curriculum::demo_mpmc_queue();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. The dummy node guarantees head/tail are never null and makes\n"
+        "     'empty' == (head==tail && head->next==null) -- no two-pointer race.\n"
+        "  2. enqueue is link-then-swing: CAS node into tail->next (release), then\n"
+        "     CAS tail forward. A lagging tail is normal; threads HELP swing it.\n"
+        "  3. dequeue reads the value BEFORE moving head, then retires the old\n"
+        "     dummy. head/tail loads are acquire to pair with enqueue's releases.\n"
+        "  4. Immediate free is a use-after-free; we DEFER reclamation to a retired\n"
+        "     list (freed at destruction). Production uses hazard pointers/epochs.\n"
+        "  5. Helping is why a multi-step operation stays lock-free: some thread\n"
+        "     always completes the pending swing and makes system progress.\n";
     return 0;
 }

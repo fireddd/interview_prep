@@ -1,288 +1,217 @@
-#include <algorithm>
 #include <atomic>
-#include <chrono>
-#include <condition_variable>
 #include <deque>
-#include <future>
+#include <functional>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
 #include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
 #include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-using namespace std::chrono_literals;
-
 /*
-Day 45: Concurrent Data Structures
-==================================
+Day 45: Concurrent Data Structures -- Striped Locks and RCU
+===========================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+Fully lock-free structures (Days 42-44) are powerful but hard and often not
+worth it. Most real concurrent containers use one of two pragmatic designs that
+interviews expect you to reach for BEFORE hand-rolling CAS:
 
-Topics Covered:
-    1. sharded maps
-    2. striped locks
-    3. copy-on-write
-    4. RCU concepts
-    5. choosing blocking vs lock-free designs
+1) LOCK STRIPING (sharding). A single mutex around a whole hash map serializes
+   every operation -- one big bottleneck. Instead, split the map into S
+   independent shards, each with its OWN mutex. A key hashes to a shard; two
+   threads touching different shards never contend. This is how Java's old
+   ConcurrentHashMap and countless C++ market-data caches scale: near-linear
+   throughput up to S concurrent operations, for the price of S locks.
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+   Watch out for FALSE SHARING: if the S mutexes sit in one array packed onto a
+   few cache lines, two threads locking different stripes still ping-pong the
+   same cache line. Pad them (Day 39) if the profile says so.
+
+2) RCU / COPY-ON-WRITE for READ-MOSTLY data. When reads vastly outnumber writes
+   (a config, a routing table), make readers pay NOTHING: publish the data
+   behind a single atomic pointer. A reader does one acquire-load and reads an
+   immutable snapshot -- no lock, no CAS. A writer builds a whole new version and
+   atomically swaps the pointer (copy-on-write). The catch is reclamation: you
+   can't free the old version until every reader that grabbed it is done. That
+   "wait for readers to leave" step is the grace period at the heart of RCU. We
+   defer frees to destruction here to keep it safe and simple.
+
+What you will be able to do after this lesson:
+    - Build a striped/sharded concurrent map and say why it scales.
+    - Explain where false sharing can sneak back into the stripe array.
+    - Build a read-mostly structure with atomic-pointer publication (RCU/COW).
+    - Explain the grace-period / reclamation problem for RCU.
+
+Interview checkpoints:
+    - "Design a concurrent hash map for a market-data cache: striped vs fully
+       lock-free. When is blocking actually the right call?"
+    - "Explain RCU. Why are readers effectively zero-cost, and when can a stale
+       copy be reclaimed?"
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
+// --- Pattern 1: striped (sharded) concurrent hash map -------------------------
+template <class K, class V>
+class StripedHashMap {
+public:
+    explicit StripedHashMap(std::size_t stripes = 16) : shards_(stripes) {}
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
+    void put(const K& key, V value) {
+        Shard& s = shard_for(key);
+        std::unique_lock lock(s.mu);          // exclusive: only this shard
+        s.map[key] = std::move(value);
     }
-    for (auto& t : threads) t.join();
-}
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
+    std::optional<V> get(const K& key) {
+        Shard& s = shard_for(key);
+        std::shared_lock lock(s.mu);          // shared: readers on this shard run together
+        auto it = s.map.find(key);
+        if (it == s.map.end()) return std::nullopt;
+        return it->second;
+    }
+
+    std::size_t size() {
+        std::size_t total = 0;
+        for (auto& s : shards_) {
+            std::shared_lock lock(s.mu);
+            total += s.map.size();
+        }
+        return total;
+    }
+
+private:
+    struct Shard {
+        std::shared_mutex mu;
+        std::unordered_map<K, V> map;
+    };
+    Shard& shard_for(const K& key) {
+        return shards_[std::hash<K>{}(key) % shards_.size()];
+    }
+    std::deque<Shard> shards_;   // deque: elements are stable and non-movable OK
+};
+
+void demo_striped_map() {
+    std::cout << "Demo 1: striped hash map -- shards let writers run in parallel\n";
+    StripedHashMap<int, int> map(16);
+    constexpr int kThreads = 8, kPer = 10000;
+
+    std::vector<std::thread> ts;
+    for (int t = 0; t < kThreads; ++t) {
+        ts.emplace_back([&, t] {
+            for (int i = 0; i < kPer; ++i) {
+                int key = t * kPer + i;
+                map.put(key, key * 2);
+                (void)map.get(key);           // mixed read/write load
             }
         });
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
+    for (auto& th : ts) th.join();
+    std::cout << "  inserted " << map.size() << " keys (expected "
+              << kThreads * kPer << "); spot-check get(12345)="
+              << map.get(12345).value_or(-1) << " (expected 24690) -> "
+              << (map.size() == kThreads * kPer && map.get(12345) == 24690
+                      ? "OK\n" : "MISMATCH\n");
 }
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
+// --- Pattern 2: RCU / copy-on-write for a read-mostly config ------------------
+// Readers do ONE acquire-load and read an immutable snapshot: no lock, no CAS.
+// The single writer copies, mutates, and release-swaps the pointer. Old versions
+// are retired and freed at destruction (a stand-in for a real RCU grace period).
+class RcuConfig {
+public:
+    struct Config {
+        int version;
+        int base;
+        int derived;           // invariant: derived == base * base
+    };
+
+    RcuConfig() {
+        current_.store(new Config{0, 1, 1}, std::memory_order_release);
+    }
+    ~RcuConfig() {
+        delete current_.load(std::memory_order_relaxed);
+        Node* r = retired_.load(std::memory_order_relaxed);
+        while (r) { Node* nx = r->next; delete r->cfg; delete r; r = nx; }
+    }
+
+    // Wait-free read: grab the current immutable snapshot.
+    const Config* read() const { return current_.load(std::memory_order_acquire); }
+
+    // Single writer: publish a new consistent version, retire the old.
+    void update(int new_base) {
+        Config* next = new Config{0, new_base, new_base * new_base};
+        Config* old = current_.load(std::memory_order_relaxed);
+        next->version = old->version + 1;
+        current_.store(next, std::memory_order_release);   // publish atomically
+        retire(old);                                       // defer free
+    }
+
+private:
+    struct Node { Config* cfg; Node* next; };
+    void retire(Config* c) {
+        Node* n = new Node{c, retired_.load(std::memory_order_relaxed)};
+        while (!retired_.compare_exchange_weak(n->next, n,
+                   std::memory_order_release, std::memory_order_relaxed)) {
+        }
+    }
+    std::atomic<Config*> current_{nullptr};
+    std::atomic<Node*> retired_{nullptr};
+};
+
+void demo_rcu_config() {
+    std::cout << "Demo 2: RCU/COW -- lock-free readers see consistent snapshots\n";
+    RcuConfig cfg;
+    std::atomic<bool> stop{false};
+    std::atomic<long long> reads{0}, inconsistent{0};
+
+    std::thread writer([&] {
+        for (int b = 2; b <= 200000; ++b) cfg.update(b);
+        stop.store(true);
+    });
+    std::vector<std::thread> readers;
+    for (int r = 0; r < 4; ++r) {
+        readers.emplace_back([&] {
+            while (!stop.load(std::memory_order_relaxed)) {
+                const RcuConfig::Config* c = cfg.read();   // one atomic load
+                ++reads;
+                if (c->derived != c->base * c->base) ++inconsistent;  // torn?
             }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
         });
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+    writer.join();
+    for (auto& t : readers) t.join();
+    std::cout << "  " << reads.load() << " lock-free reads, inconsistent snapshots="
+              << inconsistent.load() << " -> "
+              << (inconsistent.load() == 0
+                      ? "OK: every snapshot was internally consistent\n"
+                      : "TORN SNAPSHOT\n");
 }
 
 }  // namespace curriculum
 
 
 int main() {
-    std::cout << "Day 45: Concurrent Data Structures\n";
+    std::cout << "Day 45: Concurrent Data Structures -- Striped Locks and RCU\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "sharded maps",
-        "striped locks",
-        "copy-on-write",
-        "RCU concepts",
-        "choosing blocking vs lock-free designs"
-    });
-    curriculum::demo_shared_mutex();
+    curriculum::demo_striped_map();
+    std::cout << '\n';
+    curriculum::demo_rcu_config();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. Lock striping: one mutex per shard, key -> shard by hash. Threads on\n"
+        "     different shards never contend -> near-linear scaling for S locks.\n"
+        "  2. Beware false sharing in the stripe array; pad the mutexes if hot.\n"
+        "  3. RCU/COW: publish read-mostly data behind ONE atomic pointer. Readers\n"
+        "     do a single acquire-load of an immutable snapshot -- no lock, no CAS.\n"
+        "  4. Writers copy-update-swap; the hard part is the grace period -- when\n"
+        "     is it safe to free the old version? (Here: deferred to destruction.)\n"
+        "  5. Reach for striping/RCU before hand-rolling lock-free; often a well-\n"
+        "     tuned lock beats a lock-free structure at low-to-moderate contention.\n";
     return 0;
 }

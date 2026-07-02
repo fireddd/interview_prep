@@ -1,273 +1,168 @@
-#include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <condition_variable>
-#include <deque>
-#include <future>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
-#include <semaphore>
-#include <shared_mutex>
-#include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 using namespace std::chrono_literals;
 
 /*
-Day 2: Threading Basics
-=======================
+Day 2: Threading Basics -- Constructing and Managing std::thread
+================================================================
 
-This C++ module is the counterpart to the Python lesson with the same
-curriculum position. It keeps the original concurrency or distributed-systems
-concept and translates it into production-relevant modern C++20 vocabulary.
+Day 1 showed threads share memory. Today is the mechanics of the `std::thread`
+handle itself: how you start one, hand it data, get results back, and shut it
+down without corrupting your program. These are the details interviewers use to
+tell "has used threads" from "has read about threads".
 
-Topics Covered:
-    1. std::thread lifecycle
-    2. join vs detach
-    3. hardware_concurrency
-    4. passing arguments safely
-    5. thread ownership and move-only handles
+Four things you must internalize:
 
-Expert checkpoints:
-    - Identify the invariant protected by each synchronization primitive.
-    - Explain the happens-before edge that makes the final read valid.
-    - State the failure mode if a synchronization guard, atomic ordering,
-      retry, timeout, or idempotency mechanism is removed.
-    - Prefer RAII and ownership-aware APIs over manual acquire/release pairs.
+  1. HOW ARGUMENTS ARE PASSED. `std::thread t(f, a, b)` DECAY-COPIES a and b into
+     storage the thread owns, then calls f(copy_of_a, copy_of_b). Even if f
+     takes `int&`, the thread passes a *copy*, so f cannot write back to your
+     variable -- and the code won't even compile for a non-const reference
+     unless you opt in with `std::ref(x)`, which wraps a real reference. Pass by
+     value for isolation; pass `std::ref` when you deliberately want shared
+     mutable state (and then you owe it synchronization).
+
+  2. GETTING RESULTS OUT. `std::thread` cannot return a value. The classic way is
+     to write into a captured variable (made safe by the join() barrier below),
+     or use `std::future`/`promise` (later in the track). We show the captured-
+     result pattern.
+
+  3. LIFECYCLE AND JOINABILITY. A thread is JOINABLE from construction until you
+     `join()` (block until it finishes) or `detach()` (sever the handle, let it
+     run on its own). If a joinable thread's destructor runs -- e.g. you forgot
+     to join -- `std::thread::~thread()` calls `std::terminate()` and kills the
+     process. This is deliberate: the alternative (silently joining or detaching)
+     hides bugs. So: every std::thread must be joined or detached on every path.
+
+  4. std::jthread (C++20) fixes the footgun: its destructor auto-joins, and it
+     carries a `std::stop_token` so you can ask it to stop cooperatively. Prefer
+     jthread. DETACH is the sharp knife: a detached thread outlives the scope
+     that launched it, so any reference it captured to a local is a dangling
+     use-after-free waiting to happen.
+
+std::thread is MOVE-ONLY (copyable would imply two owners of one OS thread --
+who joins it?). You move it into a vector; you never copy it.
+
+What you will be able to do after this lesson:
+    - Pass data by value vs std::ref and predict what the thread sees.
+    - Return a result from a worker and read it after join().
+    - Explain what join() guarantees and why a missed join terminates.
+    - Use std::jthread's auto-join and stop_token; name the detach hazard.
+
+Interview checkpoints:
+    - "Walk the std::thread lifecycle. What if a joinable thread is destroyed?"
+    - "join vs detach -- give a detach that use-after-frees a captured ref."
+    - "std::thread is move-only. Why? What breaks if it were copyable?"
+    - "Pass a local by reference into a thread -- what's the danger, and how do
+       std::ref and value-capture change it?"
 */
 
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
+// --- Demo 1: by value vs std::ref --------------------------------------------
+// add_to takes an int& and adds. Called with a value-copy it mutates the copy
+// (caller unaffected); called via std::ref it mutates the caller's variable.
+void add_to(int& target, int amount) { target += amount; }
+
+void demo_pass_by_value_vs_ref() {
+    std::cout << "Demo 1: passing args by value vs std::ref\n";
+
+    int by_value = 100;
+    // Without std::ref the thread stores a COPY of by_value; add_to mutates the
+    // copy, which is discarded when the thread ends. We join before reading, so
+    // there is no race either way.
+    std::thread t1([v = by_value]() mutable { add_to(v, 5); });  // v is a copy
+    t1.join();
+    std::cout << "  after thread with copy:      by_value=" << by_value
+              << " (unchanged -- thread saw a copy)\n";
+
+    int by_ref = 100;
+    // std::ref(by_ref) wraps a real reference; add_to writes through to ours.
+    // join() before we read is the happens-before edge, so no data race.
+    std::thread t2(add_to, std::ref(by_ref), 5);
+    t2.join();
+    std::cout << "  after thread with std::ref:  by_ref=" << by_ref
+              << " (updated -- thread shared our variable)\n";
 }
 
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
+// --- Demo 2: returning a result via a captured variable ----------------------
+// std::thread can't return; we hand it a slot to write. join() before we read
+// establishes happens-before, so the read is safe without extra locking.
+void demo_return_result() {
+    std::cout << "Demo 2: getting a result out of a worker\n";
+    long long result = 0;
+    std::thread t([&result] {
+        long long s = 0;
+        for (int i = 1; i <= 1000; ++i) s += i;
+        result = s;  // written before the thread ends...
+    });
+    t.join();        // ...and join() guarantees we see it here.
+    std::cout << "  worker computed sum(1..1000)=" << result << " (read after join)\n";
+}
+
+// --- Demo 3: this_thread and sizing a pool -----------------------------------
+void demo_this_thread_and_sizing() {
+    std::cout << "Demo 3: this_thread + hardware_concurrency\n";
+    const unsigned hw = std::thread::hardware_concurrency();
+    std::cout << "  hardware_concurrency()=" << hw
+              << " (a HINT, may be 0 if unknown; size pools from it, don't trust blindly)\n";
+
+    std::atomic<int> completed{0};
+    std::vector<std::thread> pool;         // std::thread is move-only -> emplace
+    const unsigned n = hw ? hw : 4u;       // fall back if the hint is 0
+    for (unsigned i = 0; i < n; ++i) {
+        pool.emplace_back([&completed] {
+            std::this_thread::yield();     // hint: let another thread run
+            completed.fetch_add(1, std::memory_order_relaxed);
         });
     }
-    for (auto& t : threads) t.join();
+    for (auto& t : pool) t.join();
+    std::cout << "  launched " << n << " workers (one per hardware thread), "
+              << completed.load() << " finished\n";
 }
 
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
-    std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
+// --- Demo 4: jthread auto-join + cooperative stop_token ----------------------
+// std::jthread joins in its destructor, so you cannot "forget". It also gives a
+// stop_token: the worker polls stop_requested() and exits cleanly when asked.
+void demo_jthread_stop_token() {
+    std::cout << "Demo 4: std::jthread auto-join + stop_token\n";
+    std::atomic<long long> ticks{0};
+    {
+        std::jthread worker([&ticks](std::stop_token st) {
+            // Loop until someone requests stop. This is COOPERATIVE: nothing
+            // force-kills the thread; it chooses to notice and return.
+            while (!st.stop_requested()) {
+                ticks.fetch_add(1, std::memory_order_relaxed);
+                std::this_thread::sleep_for(1ms);
             }
         });
+        std::this_thread::sleep_for(20ms);
+        worker.request_stop();  // ask it to finish
+        // No join() call: ~jthread auto-joins here at end of scope.
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
+    std::cout << "  worker ran " << ticks.load()
+              << " ticks then stopped cooperatively; jthread auto-joined\n";
 }
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
-    }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
-    }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
-    }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
-}
-
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+// --- Demo 5: the detach hazard, explained (not executed as UB) ---------------
+// A detached thread outlives the launching scope. If it captured a reference to
+// a local, that local is destroyed while the thread still uses it -> use-after-
+// free. We narrate rather than run the UB.
+void demo_detach_hazard() {
+    std::cout << "Demo 5: why detach is dangerous\n";
+    std::cout <<
+        "  void f() {\n"
+        "    int local = 42;\n"
+        "    std::thread([&local]{ /* ...later... */ use(local); }).detach();\n"
+        "  }  // f returns, 'local' destroyed; detached thread still reads it -> UAF\n"
+        "  Rules: detach only when the thread captures NOTHING by reference to a\n"
+        "  shorter-lived scope; prefer jthread/join so lifetimes are explicit.\n";
 }
 
 }  // namespace curriculum
@@ -276,13 +171,28 @@ void demo_distributed() {
 int main() {
     std::cout << "Day 2: Threading Basics\n";
     std::cout << std::string(72, '=') << "\n";
-    curriculum::print_topics({
-        "std::thread lifecycle",
-        "join vs detach",
-        "hardware_concurrency",
-        "passing arguments safely",
-        "thread ownership and move-only handles"
-    });
-    curriculum::demo_thread();
+    curriculum::demo_pass_by_value_vs_ref();
+    std::cout << '\n';
+    curriculum::demo_return_result();
+    std::cout << '\n';
+    curriculum::demo_this_thread_and_sizing();
+    std::cout << '\n';
+    curriculum::demo_jthread_stop_token();
+    std::cout << '\n';
+    curriculum::demo_detach_hazard();
+
+    std::cout << "\nKEY TAKEAWAYS\n";
+    std::cout << std::string(72, '-') << "\n";
+    std::cout <<
+        "  1. Thread args are decay-COPIED into the thread; use std::ref for\n"
+        "     genuine shared mutable state (and then synchronize it).\n"
+        "  2. std::thread returns nothing: write into a captured slot and read it\n"
+        "     after join() (join creates the happens-before edge).\n"
+        "  3. A joinable thread destroyed without join()/detach() calls\n"
+        "     std::terminate(). Every thread must be joined or detached.\n"
+        "  4. Prefer std::jthread: it auto-joins and carries a stop_token for\n"
+        "     cooperative shutdown. std::thread is move-only (one owner, one join).\n"
+        "  5. detach() severs the handle; a detached thread that captured a local\n"
+        "     by reference is a use-after-free once that scope exits.\n";
     return 0;
 }

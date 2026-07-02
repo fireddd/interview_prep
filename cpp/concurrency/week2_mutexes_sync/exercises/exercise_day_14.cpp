@@ -1,296 +1,138 @@
-#include <algorithm>
-#include <atomic>
-#include <chrono>
+// Exercise -- Day 14: Print Zero Even Odd (LeetCode 1116)
+// Implement the coordination in BOTH classes so the strict sequence
+// 0 1 0 2 0 3 ... 0 n is produced. Study content/day_14_zero_even_odd.cpp first,
+// then implement from memory. Reference: solutions/solution_day_14.cpp.
+//   clang++ -std=c++20 -Wall -Wextra -O2 exercise_day_14.cpp -o e14 -pthread && ./e14
+//
+// Problem: three threads share a zero() / odd() / even() protocol. zero() must
+// print 0 before every number; odd() prints the odd numbers, even() the even
+// ones, always right after a 0. You implement it two ways:
+//   (1) ZeroEvenOddCV  -- a condition_variable + a `turn_` state machine.
+//   (2) ZeroEvenOddSem -- one binary_semaphore per thread, zero as pacemaker.
+//
+// The method bodies below do nothing, so run_concurrent returns an empty log and
+// tests() FAILS until you implement the coordination in both classes.
+//
+// Quiz:
+// Q1: Why does zero() decide the next turn (ODD vs EVEN) instead of odd()/even()
+//     racing to claim it?
+// A1: A single owner of the transition removes the race: zero() knows num_'s
+//     parity, so it hands the turn to exactly the right thread. If odd and even
+//     both woke and self-selected, both could proceed or neither would.
+// Q2: In the semaphore version, why start zeroSem_ at 1 and the others at 0?
+// A2: The permit counts encode "who may run now." Exactly one permit exists and
+//     it starts with zero(), so zero() runs first; it then releases into odd or
+//     even, which release back to zero. The single travelling permit enforces
+//     the strict 0,x,0,x alternation with no shared counter to guard.
+// Q3: Why must odd()/even() also wake on `num_ > n_`, not only on their turn?
+// A3: Otherwise, after the last number is printed those threads block on a turn
+//     that never comes and never join -- a shutdown deadlock. The num_ > n_
+//     escape lets them wake and return.
+
+#include <cassert>
 #include <condition_variable>
-#include <deque>
-#include <future>
+#include <functional>
 #include <iostream>
-#include <latch>
-#include <map>
 #include <mutex>
-#include <numeric>
-#include <optional>
-#include <queue>
-#include <random>
 #include <semaphore>
-#include <shared_mutex>
-#include <sstream>
-#include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
-
-using namespace std::chrono_literals;
-
-/*
-Exercise - Day 14: Zero Even Odd
-================================
-
-Instructions:
-    1. Read the topics and quiz answers.
-    2. Fill in the TODO blocks before looking at solution_demo().
-    3. Compile through the top-level CMake project or run this file directly.
-
-Quiz:
-Q1: What should every shared-state C++ exercise identify first?
-A1: the invariant and the synchronization primitive that protects it
-
-Q2: What is a data race in C++?
-A2: two conflicting unsynchronized accesses where at least one is a write; behavior is undefined
-
-Q3: Why use RAII locks?
-A3: to release locks reliably on every exit path, including exceptions
-
-*/
-
 
 namespace curriculum {
 
-void print_topics(const std::vector<std::string>& topics) {
-    std::cout << "Topics covered:\n";
-    for (const auto& topic : topics) {
-        std::cout << "  - " << topic << '\n';
-    }
-    std::cout << '\n';
-}
-
-void demo_thread() {
-    std::cout << "Demo: true std::thread parallelism and shared process memory\n";
-    std::vector<std::thread> threads;
-    std::mutex out_mu;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([i, &out_mu] {
-            auto id = std::this_thread::get_id();
-            std::lock_guard<std::mutex> lock(out_mu);
-            std::cout << "  worker " << i << " ran on std::thread id " << id << '\n';
-        });
-    }
-    for (auto& t : threads) t.join();
-}
-
-void demo_mutex() {
-    std::cout << "Demo: protecting a shared counter with std::mutex\n";
-    int counter = 0;
+struct IntLog {
     std::mutex mu;
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) {
-                std::lock_guard<std::mutex> lock(mu);
-                ++counter;
-            }
-        });
+    std::vector<int> seq;
+    void push(int v) {
+        std::lock_guard<std::mutex> lock(mu);
+        seq.push_back(v);
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  expected=40000 actual=" << counter << '\n';
-}
+};
 
-void demo_condition() {
-    std::cout << "Demo: condition_variable with a predicate wait\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::queue<int> q;
-    bool done = false;
-    std::thread producer([&] {
-        for (int i = 1; i <= 5; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            done = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int sum = 0;
-        std::unique_lock<std::mutex> lock(mu);
-        cv.wait(lock, [&] { return done || !q.empty(); });
-        while (!q.empty()) {
-            sum += q.front();
-            q.pop();
-        }
-        std::cout << "  consumed sum=" << sum << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
+// (1) condition-variable state machine.
+class ZeroEvenOddCV {
+public:
+    explicit ZeroEvenOddCV(int n) : n_(n) {}
 
-void demo_semaphore() {
-    std::cout << "Demo: counting_semaphore bounds concurrent access\n";
-    std::counting_semaphore<2> permits(2);
-    std::atomic<int> inside{0};
-    std::atomic<int> max_inside{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 6; ++i) {
-        threads.emplace_back([&] {
-            permits.acquire();
-            int now = ++inside;
-            max_inside.store(std::max(max_inside.load(), now));
-            std::this_thread::sleep_for(5ms);
-            --inside;
-            permits.release();
-        });
+    void zero(const std::function<void(int)>& printNumber) {
+        // TODO(you): for k in 0..n_-1: wait until turn_ == ZERO; printNumber(0);
+        // set turn_ to ODD or EVEN based on num_'s parity; notify_all.
+        (void)printNumber; (void)n_; (void)num_; (void)turn_;
     }
-    for (auto& t : threads) t.join();
-    std::cout << "  max simultaneous holders=" << max_inside.load() << '\n';
-}
-
-void demo_queue() {
-    std::cout << "Demo: blocking queue style producer-consumer\n";
-    std::mutex mu;
-    std::condition_variable cv;
-    std::deque<int> q;
-    bool closed = false;
-    std::thread producer([&] {
-        for (int i = 0; i < 10; ++i) {
-            {
-                std::lock_guard<std::mutex> lock(mu);
-                q.push_back(i);
-            }
-            cv.notify_one();
-        }
-        {
-            std::lock_guard<std::mutex> lock(mu);
-            closed = true;
-        }
-        cv.notify_all();
-    });
-    std::thread consumer([&] {
-        int count = 0;
-        while (true) {
-            std::unique_lock<std::mutex> lock(mu);
-            cv.wait(lock, [&] { return closed || !q.empty(); });
-            if (q.empty() && closed) break;
-            q.pop_front();
-            ++count;
-        }
-        std::cout << "  consumed items=" << count << '\n';
-    });
-    producer.join();
-    consumer.join();
-}
-
-void demo_shared_mutex() {
-    std::cout << "Demo: shared_mutex allows concurrent readers and exclusive writers\n";
-    std::map<std::string, int> cache{{"a", 1}};
-    std::shared_mutex mu;
-    auto reader = [&] {
-        std::shared_lock<std::shared_mutex> lock(mu);
-        return cache.at("a");
-    };
-    auto writer = [&] {
-        std::unique_lock<std::shared_mutex> lock(mu);
-        cache["a"] += 1;
-    };
-    std::thread t1(reader), t2(reader), t3(writer);
-    t1.join(); t2.join(); t3.join();
-    std::cout << "  final value=" << cache["a"] << '\n';
-}
-
-void demo_deadlock() {
-    std::cout << "Demo: std::scoped_lock acquires multiple mutexes safely\n";
-    std::mutex left, right;
-    int protected_value = 0;
-    auto worker = [&] {
-        for (int i = 0; i < 1000; ++i) {
-            std::scoped_lock lock(left, right);
-            ++protected_value;
-        }
-    };
-    std::thread a(worker), b(worker);
-    a.join(); b.join();
-    std::cout << "  no deadlock; value=" << protected_value << '\n';
-}
-
-void demo_atomic() {
-    std::cout << "Demo: atomic fetch_add and compare_exchange retry loop\n";
-    std::atomic<int> counter{0};
-    std::vector<std::thread> threads;
-    for (int i = 0; i < 4; ++i) {
-        threads.emplace_back([&] {
-            for (int n = 0; n < 10000; ++n) counter.fetch_add(1, std::memory_order_relaxed);
-        });
+    void odd(const std::function<void(int)>& printNumber) {
+        // TODO(you): loop: wait until turn_ == ODD || num_ > n_; if num_ > n_
+        // return; printNumber(num_); ++num_; turn_ = ZERO; notify_all.
+        (void)printNumber;
     }
-    for (auto& t : threads) t.join();
-    int expected = counter.load();
-    int desired;
-    do {
-        desired = expected + 1;
-    } while (!counter.compare_exchange_weak(expected, desired));
-    std::cout << "  after CAS increment=" << counter.load() << '\n';
-}
-
-void demo_future() {
-    std::cout << "Demo: std::async fan-out/fan-in\n";
-    std::vector<std::future<int>> futures;
-    for (int i = 1; i <= 4; ++i) {
-        futures.push_back(std::async(std::launch::async, [i] { return i * i; }));
+    void even(const std::function<void(int)>& printNumber) {
+        // TODO(you): same shape as odd(), gated on turn_ == EVEN.
+        (void)printNumber;
     }
-    int total = 0;
-    for (auto& f : futures) total += f.get();
-    std::cout << "  sum of squares=" << total << '\n';
+
+private:
+    enum Turn { ZERO, ODD, EVEN };
+    const int n_;
+    int num_ = 1;
+    Turn turn_ = ZERO;
+    std::mutex mu_;
+    std::condition_variable cv_;
+};
+
+// (2) one binary_semaphore per thread.
+class ZeroEvenOddSem {
+public:
+    explicit ZeroEvenOddSem(int n) : n_(n) {}
+
+    void zero(const std::function<void(int)>& printNumber) {
+        // TODO(you): for i in 1..n_: acquire zeroSem_; printNumber(0); release
+        // oddSem_ if i is odd else evenSem_.
+        (void)printNumber; (void)n_;
+    }
+    void odd(const std::function<void(int)>& printNumber) {
+        // TODO(you): for i = 1,3,5..<=n_: acquire oddSem_; printNumber(i);
+        // release zeroSem_.
+        (void)printNumber;
+    }
+    void even(const std::function<void(int)>& printNumber) {
+        // TODO(you): for i = 2,4,6..<=n_: acquire evenSem_; printNumber(i);
+        // release zeroSem_.
+        (void)printNumber;
+    }
+
+private:
+    const int n_;
+    std::binary_semaphore zeroSem_{1}, oddSem_{0}, evenSem_{0};
+};
+
+std::vector<int> reference_sequence(int n) {
+    std::vector<int> out;
+    for (int i = 1; i <= n; ++i) { out.push_back(0); out.push_back(i); }
+    return out;
 }
 
-void demo_once() {
-    std::cout << "Demo: std::call_once initializes shared state exactly once\n";
-    std::once_flag flag;
-    int initialized = 0;
-    auto init = [&] { initialized += 1; };
-    std::thread a([&] { std::call_once(flag, init); });
-    std::thread b([&] { std::call_once(flag, init); });
-    a.join(); b.join();
-    std::cout << "  initialization count=" << initialized << '\n';
-}
-
-void demo_distributed() {
-    std::cout << "Demo: in-memory distributed-system simulation\n";
-    struct Node { int id; bool alive = true; std::unordered_map<std::string, int> data; };
-    std::vector<Node> nodes{{1}, {2}, {3}};
-    auto quorum = [&] {
-        return static_cast<int>(std::count_if(nodes.begin(), nodes.end(), [](const Node& n) { return n.alive; })) > static_cast<int>(nodes.size() / 2);
-    };
-    std::unordered_set<std::string> seen_requests;
-    auto idempotent_set = [&](const std::string& request_id, const std::string& key, int value) {
-        if (!quorum()) return false;
-        if (!seen_requests.insert(request_id).second) return true;
-        for (auto& node : nodes) if (node.alive) node.data[key] = value;
-        return true;
-    };
-    bool first = idempotent_set("req-1", "balance", 100);
-    bool duplicate = idempotent_set("req-1", "balance", 200);
-    nodes[2].alive = false;
-    std::cout << "  quorum=" << quorum() << " first=" << first << " duplicate=" << duplicate
-              << " value=" << nodes[0].data["balance"] << '\n';
+template <class Impl>
+std::vector<int> run_concurrent(int n) {
+    Impl obj(n);
+    IntLog log;
+    auto sink = [&log](int v) { log.push(v); };
+    std::thread tz([&] { obj.zero(sink); });
+    std::thread to([&] { obj.odd(sink); });
+    std::thread te([&] { obj.even(sink); });
+    tz.join(); to.join(); te.join();
+    return log.seq;
 }
 
 }  // namespace curriculum
 
-
-void todo_practice() {
-    std::cout << "TODO practice for Day 14: Zero Even Odd\n";
-    std::cout << "  - Re-implement the demo using the primitive named by the lesson.\n";
-    std::cout << "  - Add one stress test with at least 4 worker threads.\n";
-    std::cout << "  - Add one failure experiment: remove the synchronization and describe the bug.\n";
-}
-
-void solution_demo() {
-    curriculum::print_topics({
-        "alternating threads",
-        "semaphores",
-        "condition-variable state machines",
-        "deterministic interleaving"
-    });
-    curriculum::demo_semaphore();
-}
-
 int main() {
-    todo_practice();
-    std::cout << "\nReference solution demo:\n";
-    solution_demo();
+    using namespace curriculum;
+    for (int n : {1, 2, 5, 50}) {
+        auto expected = reference_sequence(n);
+        for (int t = 0; t < 100; ++t) {
+            assert((run_concurrent<ZeroEvenOddCV>(n) == expected));
+            assert((run_concurrent<ZeroEvenOddSem>(n) == expected));
+        }
+    }
+    std::cout << "All tests passed.\n";
     return 0;
 }
