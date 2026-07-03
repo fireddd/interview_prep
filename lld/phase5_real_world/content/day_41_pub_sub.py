@@ -1,0 +1,234 @@
+"""
+=============================================================================
+PROBLEM 7: Pub-Sub Messaging System — Design Guide
+=============================================================================
+
+=============================================================================
+REQUIREMENTS
+=============================================================================
+
+Functional:
+  - Publishers publish messages to topics
+  - Subscribers subscribe to topics
+  - Messages delivered to all subscribers of that topic
+  - Support for message filtering
+  - Acknowledge/retry mechanism
+  - Message ordering within a topic
+
+Non-Functional:
+  - Decoupled publishers and subscribers
+  - Scalable to many topics and subscribers
+  - At-least-once delivery guarantee
+
+=============================================================================
+KEY CLASSES
+=============================================================================
+
+  MessageBroker (Facade/Mediator)
+    ├── Topic → name, subscribers
+    ├── Publisher → publish messages
+    ├── Subscriber → receive messages
+    ├── Message → id, topic, payload, timestamp
+    └── DeliveryStrategy → sync, async, queue-based
+"""
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Callable, Optional
+from collections import defaultdict
+import logging
+import threading
+import time
+
+logger = logging.getLogger("pubsub")
+
+
+@dataclass(frozen=True)
+class Message:
+    message_id: str
+    topic: str
+    payload: Any
+    timestamp: datetime = field(default_factory=datetime.now)
+    headers: dict = field(default_factory=dict)
+
+
+class Subscriber(ABC):
+    @abstractmethod
+    def on_message(self, message: Message) -> bool:
+        """Process message. Return True if acknowledged."""
+        pass
+
+
+class FunctionSubscriber(Subscriber):
+    """Wraps a function as a subscriber."""
+    def __init__(self, name: str, handler: Callable):
+        self.name = name
+        self._handler = handler
+
+    def on_message(self, message):
+        self._handler(message)
+        return True
+
+    def __repr__(self):
+        return f"Subscriber({self.name})"
+
+
+class FilteredSubscriber(Subscriber):
+    """Only receives messages matching a filter."""
+    def __init__(self, inner: Subscriber, filter_fn: Callable[[Message], bool]):
+        self._inner = inner
+        self._filter = filter_fn
+
+    def on_message(self, message):
+        if self._filter(message):
+            return self._inner.on_message(message)
+        return True  # filtered out, but acknowledged
+
+
+class Topic:
+    def __init__(self, name: str):
+        self.name = name
+        self._subscribers: list[Subscriber] = []
+        self._message_log: list[Message] = []
+        self._lock = threading.Lock()
+
+    def subscribe(self, subscriber: Subscriber):
+        with self._lock:
+            self._subscribers.append(subscriber)
+            logger.debug("topic=%s subscriber=%s subscribed", self.name, subscriber)
+
+    def unsubscribe(self, subscriber: Subscriber):
+        with self._lock:
+            self._subscribers.remove(subscriber)
+            logger.debug("topic=%s subscriber=%s unsubscribed", self.name, subscriber)
+
+    def publish(self, message: Message) -> int:
+        """Publish to all subscribers. Returns number of successful deliveries."""
+        with self._lock:
+            self._message_log.append(message)
+            logger.info("topic=%s message_id=%s publishing to %d subscribers",
+                        self.name, message.message_id, len(self._subscribers))
+            delivered = 0
+            for sub in self._subscribers:
+                try:
+                    if sub.on_message(message):
+                        delivered += 1
+                except Exception as e:
+                    logger.exception("Delivery failed to %s: %s", sub, e)
+            logger.debug("topic=%s message_id=%s delivered=%d/%d",
+                         self.name, message.message_id, delivered, len(self._subscribers))
+            return delivered
+
+    @property
+    def subscriber_count(self) -> int:
+        return len(self._subscribers)
+
+
+class MessageBroker:
+    """Central broker — manages topics and routing."""
+    def __init__(self):
+        self._topics: dict[str, Topic] = {}
+        self._msg_counter = 0
+        self._lock = threading.Lock()
+
+    def create_topic(self, name: str) -> Topic:
+        if name not in self._topics:
+            self._topics[name] = Topic(name)
+            logger.info("topic created: %s", name)
+        return self._topics[name]
+
+    def get_topic(self, name: str) -> Optional[Topic]:
+        return self._topics.get(name)
+
+    def subscribe(self, topic_name: str, subscriber: Subscriber):
+        topic = self.create_topic(topic_name)
+        topic.subscribe(subscriber)
+
+    def unsubscribe(self, topic_name: str, subscriber: Subscriber):
+        topic = self._topics.get(topic_name)
+        if topic:
+            topic.unsubscribe(subscriber)
+
+    def publish(self, topic_name: str, payload: Any, headers: dict = None) -> Message:
+        with self._lock:
+            self._msg_counter += 1
+            msg = Message(
+                message_id=f"MSG-{self._msg_counter:06d}",
+                topic=topic_name,
+                payload=payload,
+                headers=headers or {},
+            )
+        logger.info("publish topic=%s message_id=%s", topic_name, msg.message_id)
+        topic = self.create_topic(topic_name)
+        delivered = topic.publish(msg)
+        return msg
+
+    def list_topics(self) -> list[str]:
+        return list(self._topics.keys())
+
+
+"""
+=============================================================================
+DESIGN PATTERNS USED
+=============================================================================
+
+  Observer   → Topic/Subscriber (core pattern)
+  Mediator   → MessageBroker coordinates between publishers and subscribers
+  Decorator  → FilteredSubscriber wraps another subscriber
+  Strategy   → Delivery strategy (sync, async, queue)
+  Facade     → MessageBroker as single entry point
+
+=============================================================================
+EXTENSIONS
+=============================================================================
+  - Dead letter queue for failed deliveries
+  - Message persistence (disk-based log)
+  - Consumer groups (only one subscriber per group gets each message)
+  - Async delivery with threading/asyncio
+  - Message TTL and expiration
+  - Replay from offset
+"""
+
+if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    broker = MessageBroker()
+
+    print("=== Pub-Sub System ===\n")
+
+    order_sub = FunctionSubscriber("OrderProcessor",
+        lambda m: print(f"    📦 Processing order: {m.payload}"))
+    email_sub = FunctionSubscriber("EmailService",
+        lambda m: print(f"    📧 Email for: {m.payload}"))
+    log_sub = FunctionSubscriber("Logger",
+        lambda m: print(f"    📝 Log: [{m.topic}] {m.payload}"))
+
+    high_value = FilteredSubscriber(
+        FunctionSubscriber("HighValueAlert",
+            lambda m: print(f"    🚨 HIGH VALUE: {m.payload}")),
+        lambda m: m.payload.get("amount", 0) > 100 if isinstance(m.payload, dict) else False,
+    )
+
+    broker.subscribe("orders", order_sub)
+    broker.subscribe("orders", email_sub)
+    broker.subscribe("orders", log_sub)
+    broker.subscribe("orders", high_value)
+    broker.subscribe("notifications", email_sub)
+    broker.subscribe("notifications", log_sub)
+
+    print("  Publishing to 'orders':")
+    broker.publish("orders", {"item": "Laptop", "amount": 999})
+    print()
+    broker.publish("orders", {"item": "Mouse", "amount": 29})
+
+    print(f"\n  Publishing to 'notifications':")
+    broker.publish("notifications", "Server maintenance tonight")
+
+    print(f"\n  Topics: {broker.list_topics()}")
+    for name in broker.list_topics():
+        t = broker.get_topic(name)
+        print(f"    {name}: {t.subscriber_count} subscribers")

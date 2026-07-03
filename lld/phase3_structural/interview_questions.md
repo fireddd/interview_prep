@@ -1,0 +1,25 @@
+# Interview Questions — phase3_structural
+
+_Low-Level Design curriculum. Firm-attributed questions for the structural patterns (Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy). Day numbers point to the content/exercise file that prepares you for each question._
+
+- "You need to use a third-party media library whose interface is `start_playback`/`halt_playback`, but your app expects `play`/`stop`. You can't modify the library. How do you integrate it, and what's the difference between an object adapter and a class adapter?" — Amazon (Day 17)
+- "Adapter vs Facade — both wrap other code. What's the intent difference, and how do you decide which one a given integration calls for?" — Microsoft (Day 17, 21)
+- "Design an adapter layer so your service can swap between two payment gateways with different SDKs without changing call sites. How do you keep the target interface stable?" — Stripe (Day 17)
+- "You have M shapes × N renderers heading toward a class explosion. Explain how Bridge turns M×N into M+N, and which axis is the 'abstraction' vs the 'implementation'." — Google (Day 18)
+- "Bridge lets abstraction and implementation vary independently. Give a real system where you'd swap the implementation at runtime, and show how the abstraction holds a reference to it." — Uber (Day 18)
+- "Design a notification system where message types (alert, report) are one axis and delivery channels (email, SMS, push) are another. Which structural pattern prevents the combinatorial class blowup?" — Flipkart (Day 18)
+- "Model a file system where a directory contains files and other directories, and `get_size()` works uniformly on both. What's the Component/Leaf/Composite split, and how does recursion fall out of it?" — Amazon (Day 19)
+- "Composite pattern: where do you put child-management methods (`add`/`remove`) — on the Component, or only on the Composite? Discuss the transparency-vs-safety tradeoff." — Atlassian (Day 19)
+- "Design the data model for a nested menu / org chart / DOM tree so clients can traverse and aggregate over it without type-checking each node. Which pattern, and how do you compute an aggregate like total headcount?" — Meta (Day 19)
+- "Coffee shop with milk, sugar, whip toppings in any combination. Why is subclassing every combination wrong, and how does Decorator fix it? Prove that decorator order can change behavior." — Amazon (Day 20)
+- "Design a stream that layers compression and encryption over a base data source. Each layer transforms on write and inverts on read — why must the read path unwrap in the opposite order?" — Optiver (Day 20)
+- "Contrast Python's `@decorator` syntax with the GoF Decorator pattern. When would you reach for `__getattr__`-based auto-delegation, and what's the risk?" — Google (Day 20)
+- "Booting a computer touches CPU, memory, hard drive, and GPU in a precise sequence. Design a one-call entry point that hides that orchestration. Does the Facade forbid callers from using the subsystem directly?" — Microsoft (Day 21)
+- "You're exposing a messy internal subsystem (auth + billing + provisioning) to other teams. How does a Facade reduce coupling, and how do you keep it from becoming a god object?" — Uber (Day 21)
+- "A text editor renders millions of characters, each with font, size, and color. Storing that per character blows memory. Explain intrinsic vs extrinsic state and how Flyweight shares the intrinsic part." — Google (Day 22)
+- "Design the object model for a game rendering 100k trees or particles. Which state goes in the shared Flyweight, which stays per-instance, and how does the flyweight factory guarantee sharing?" — Meta (Day 22)
+- "You have a huge number of fine-grained objects that are mostly identical. Walk me through measuring the memory win from Flyweight — how do you verify two instances truly share one object?" — Jane Street (Day 22)
+- "Design a proxy in front of a heavyweight database/media object so it isn't constructed until first use, then cached. What are the four proxy types (virtual, protection, logging, caching) and when do you use each?" — Amazon (Day 23)
+- "Implement a protection proxy that enforces per-user access before delegating to the real object. How does the proxy share the subject's interface so clients can't tell the difference?" — Stripe (Day 23)
+- "Proxy vs Decorator — both wrap an object with the same interface. What distinguishes their intent? Give one case where a caching proxy and a logging decorator would coexist on the same call chain." — Atlassian (Day 20, 23)
+- "You're building a lazy-loading, access-controlled surrogate for a remote market-data service. Which proxy variants apply, and how do you avoid materializing the expensive real object on the hot path?" — Optiver (Day 23)

@@ -1,0 +1,26 @@
+# Interview Questions — phase7_python_memory
+
+_LLD curriculum. Firm-attributed questions for the Python memory phase, covering the object model, reference counting, the cycle collector, `__slots__`, interning, copy semantics, weak references, `tracemalloc` profiling, and leaks. HFT-weighted firm mix. Day numbers point to the content/exercise file that prepares you for each question._
+
+- "Explain CPython's memory model: where does the name live, where does the object live, and why is `x = 42` a heap allocation?" — Optiver (Day 49)
+- "Why is `a is b` True for `a = 100; b = 100` but not always for `a = 300; b = 300`? Walk through the small-integer cache." — IMC (Day 49)
+- "What is string interning? When does CPython intern automatically, and why does `sys.intern` speed up dict-heavy code?" — Jane Street (Day 49)
+- "`sys.getsizeof([1,2,3])` — is that the deep size or the shallow size? How would you compute the true retained size of a nested structure?" — Two Sigma (Day 49)
+- "Describe reference counting increment/decrement rules. Why does `sys.getrefcount(obj)` always return at least 2?" — HRT (Day 50)
+- "Python frees an object the instant its refcount hits zero — what does that determinism buy you over Java's tracing GC, and what does it cost?" — Jump Trading (Day 50)
+- "Build a two-node cycle `a.ref = b; b.ref = a`, then `del a; del b`. What are the refcounts, and why can reference counting alone never free them?" — Citadel (Day 50, 51)
+- "Explain the generational cycle collector: three generations, the (700, 10, 10) thresholds, and why only container objects are tracked." — Optiver (Day 51)
+- "Walk through the trial-deletion algorithm the cycle detector uses to decide an object in a cycle is unreachable." — Jane Street (Day 51)
+- "Instagram disabled the GC in production. What exactly did that save, what stayed working, and what risk did they take on?" — IMC (Day 51)
+- "When is it correct to call `gc.collect()` manually in a long-running trading process, and when is `gc.freeze()` the better tool?" — Jump Trading (Day 51)
+- "How does pymalloc's arena/pool/block scheme reduce per-allocation overhead for small objects, and why doesn't freeing objects always return memory to the OS?" — HRT (Day 52)
+- "Your instances each carry a `__dict__`. How much does `__slots__` save per instance and per million instances, and what do you give up?" — Optiver (Day 53)
+- "You need 10 million small records on the hot path. Compare a class with `__slots__`, a `namedtuple`, and a plain tuple by memory and access cost." — Jane Street (Day 53)
+- "What's the difference between `weakref.ref`, `WeakValueDictionary`, and `WeakKeyDictionary`? Design a cache that never keeps its values alive." — Two Sigma (Day 54)
+- "Explain why a weak reference doesn't increment the refcount, and give a parent/child tree design that avoids a cycle using one." — Citadel (Day 54)
+- "Distinguish assignment, shallow copy, and deep copy. Given a list of lists, show an interleaving where a shallow copy causes a subtle bug." — Google (Day 55)
+- "Why is the mutable-default-argument trap a memory bug, not just a logic bug? Trace the refcount of the shared default." — Amazon (Day 55)
+- "You suspect a leak in a feed handler. Walk me through a `tracemalloc` investigation: start, snapshot, `compare_to`, and how you localize the growing line." — Optiver (Day 56)
+- "RSS climbs all session but `gc.collect()` frees nothing. What class of 'leak' is this, and how is it different from an uncollectable cycle?" — Jump Trading (Day 57)
+- "Name five ways a Python service leaks memory without any C code involved, and give the one-line fix for each." — Meta (Day 57, 58)
+- "You store caught exceptions in a list for later logging. Why can that balloon memory, and what reference does the traceback keep alive?" — HRT (Day 57)
