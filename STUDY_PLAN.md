@@ -1,5 +1,12 @@
 # My Study Plan — Low Latency · OS · Networks · Python · LLD
 
+> **⚠️ Superseded.** This is the older, HFT-completionist (multi-year) systems
+> roadmap, written before the current Uber/DE Shaw-primary goal and before the
+> `dbms/`, `system_design/`, `infra/`, and `auth/` tracks were added. For the
+> current plan (~10 months to a May 2027 interview, two-tier Uber/DE Shaw →
+> Optiver/IMC/HRT), see **[`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md)**. This file is
+> kept as reference for a pure systems-HFT path.
+
 A personalized, weekend-paced roadmap through this repo for these five goals. It targets four of the
 seven tracks — `lld/` (Python + LLD, phases 0–10), `concurrency/` (Python), `os/`, and `networks/` —
 with **low latency** as the convergence theme woven through OS, networks, and concurrency, plus the
