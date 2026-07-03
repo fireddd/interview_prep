@@ -34,7 +34,7 @@ Legend for **Python fidelity**:
 | Coroutines / async | `day_31` asyncio, `day_43` coroutine internals | **Logic-only** (asyncio is real, but single-threaded) | `cpp/week4 day_24` (C++20 coroutines, `co_await`/`co_yield`) | either |
 | Deadlock (Coffman, prevention) | `day_09` deadlocks | **Full** | `cpp/week1 day_07` (`scoped_lock` lock-ordering) | either |
 | LeetCode concurrency (1114/1116/1195…) | `cross_curriculum/leetcode_concurrency.py` | **Logic-only** | `cpp/week2 day_12–14` + `cpp_drills` | language-dependent |
-| Order matching / book | `day_73` matching engine | **Full** (logic) | `cpp_drills/order_book`, `cpp/fundamentals` order-book capstone | C++ |
+| Order matching / book | `day_73` matching engine | **Full** (logic) | `cpp_drills/order_book` (stub + solution) | C++ |
 | Ownership / RAII | Python: `with`, GC, refcounts | n/a (Python hides it) | `cpp/fundamentals/week2` (RAII, `unique_ptr`/`shared_ptr`) | C++ |
 | Move semantics / value types | no Python analog | n/a | `cpp/fundamentals/week3` (move ctor, RVO, perfect forwarding) | C++ |
 | Templates / STL / UB | no Python analog | n/a | `cpp/fundamentals/week4–7` | C++ |

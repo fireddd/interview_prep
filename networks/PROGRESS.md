@@ -103,6 +103,7 @@
 | 46 | SBE & FlatBuffers | ✅ | ✅ | /5 | |
 | 47 | Protocol Design Principles | ✅ | ✅ | /5 | |
 | — | **Capstone: FIX Engine** | ✅ | — | — | |
+| — | **Capstone (bonus): ITCH 5.0 Feed Handler** | ✅ | — | — | |
 
 ---
 

@@ -33,9 +33,9 @@ lld/
   phase5_real_world/       # Days 35-46 — parking lot, elevator, splitwise, ATM, vending machine, booking, tic-tac-toe…
   phase6_testing/          # Days 47-48 — unit testing, TDD, SOLID review checklist
   phase7_python_memory/    # Days 49-58 — refcounting, GC, __slots__, weakref, leaks, profiling
-  phase8_machine_coding/   # Days 59-67 — timed machine-coding-round builds (Indian product firms)
-  phase9_distributed_lld/  # Days 68-75 — distributed & systems-flavored LLD (Uber, Databricks, LinkedIn, Stripe…)
-  phase10_concurrent_lld/  # Days 76-81 — thread-safe / concurrent LLD (locking, deadlock-free, RW locks)
+  phase8_machine_coding/   # Days 59-67, 82-83 — timed machine-coding-round builds (Indian product firms)
+  phase9_distributed_lld/  # Days 68-75, 84-85 — distributed & systems-flavored LLD (Uber, Databricks, LinkedIn, Stripe…)
+  phase10_concurrent_lld/  # Days 76-81, 86-87 — thread-safe / concurrent LLD (locking, deadlock-free, RW locks)
   tests/                   # pytest harness over the testable exercise solutions
   SCHEDULE.md  PROGRESS.md
 ```
@@ -69,7 +69,9 @@ budget, and common mistakes) and then drills the highest-frequency problems —
 digital wallet/UPI with idempotency, e-commerce order & inventory, a coupon/offer
 engine, ride-hailing driver-matching, an in-memory KV store with TTL &
 transactions, a multi-channel notification system, a job scheduler, and an order
-matching engine. Each `content/` file is a worked reference solution; each
+matching engine, plus firm-specific additions (a spreadsheet/formula engine and
+a listing-search-with-filters build). Each `content/` file is a worked reference
+solution; each
 `exercises/` file is the **timed DIY version** (stubbed, with the reference
 solution below a "don't peek" line). The phase's `interview_questions.md`
 includes a **firm × problem coverage matrix**. Several Phase 5 problems
@@ -87,7 +89,8 @@ TTL + replication, a **Kafka-lite message queue** (partitions, consumer groups,
 offsets), a **Stripe-style payment API** (idempotency keys + webhook retry/
 backoff), a **URL shortener**, an **in-memory file system**, **autocomplete/
 typeahead** (trie + top-k), a **feature-flag / A-B experimentation** system with
-stable bucketing, and a **calendar/meeting scheduler**. The capstone wires a
+stable bucketing, and a **calendar/meeting scheduler**, plus firm-specific
+additions (a geospatial "nearby" index and a schema registry). The capstone wires a
 message queue + distributed cache + circuit breaker + feature flag into a
 real-time analytics pipeline. Same runnable-file discipline; the phase's
 `interview_questions.md` carries a firm × problem coverage matrix.
@@ -96,12 +99,14 @@ real-time analytics pipeline. Same runnable-file discipline; the phase's
 
 `phase10_concurrent_lld/` is the **"design a thread-safe X"** round — LLD builds
 where locking and multithreading are the core challenge, not an afterthought.
-Six problems: a bounded **blocking queue** (condition variables), a
+Eight problems: a bounded **blocking queue** (condition variables), a
 **thread-safe LRU cache** (striped/sharded locking), a **thread pool/executor**
 with graceful shutdown and futures, a **bounded connection pool** (semaphore +
 blocking acquire), a **deadlock-free money transfer** (global lock ordering to
-break circular wait), and a from-scratch **read-write lock** (writer-starvation-
-aware). Each file states, for every shared datum, its invariant and the lock
+break circular wait), a from-scratch **read-write lock** (writer-starvation-
+aware), a **parallel DAG task executor** (concurrent run with a max-concurrency
+cap), and a **thread-safe rate limiter** (locked token bucket / sliding window).
+Each file states, for every shared datum, its invariant and the lock
 that guards it; the capstone is a concurrent ticket-booking service that
 guarantees no seat is ever double-booked under heavy contention. Tests assert
 **final invariants after joining all threads** (money conserved, no lost
