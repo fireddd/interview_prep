@@ -53,6 +53,7 @@ prevents**, then ends with KEY TAKEAWAYS.
 | 4 | Cookies & sessions | Server-side sessions, session IDs, cookie attributes (**HttpOnly/Secure/SameSite**), session fixation & rotation |
 | 5 | Signed cookies & CSRF | HMAC-signed/stateless cookies, **CSRF** and the synchronizer-token & double-submit defenses, SameSite's role |
 | 6 | JWT ⭐ | `header.payload.signature`, **HS256 (real)** vs RS256, claims/exp, validation pitfalls (**`alg=none`, key confusion**, missing exp) |
+| 6b | Asymmetric JWT: RS256 & JWKS ⭐ | **Textbook RSA (real)** — RSASSA-PKCS1-v1_5/SHA-256, **JWKS** + `kid` rotation, public-key verify (no shared secret), the **RS256→HS256 key-confusion forgery** demonstrated & fixed |
 | 7 | Token lifecycle | **Access vs refresh** tokens, rotation, revocation/denylist, where to store tokens on the client, stateless vs stateful tradeoff |
 
 ## Phase 3 — OAuth 2.0 & OIDC (Days 8–11)

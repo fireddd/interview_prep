@@ -13,7 +13,8 @@ the authorization models (RBAC/ABAC/ReBAC) on top.
 Unlike the systems tracks where Python only models the mechanism, **most of auth
 runs for real on the stdlib**: PBKDF2 password hashing (`hashlib.pbkdf2_hmac`),
 constant-time comparison (`hmac.compare_digest`), CSPRNG tokens (`secrets`),
-HMAC-signed cookies, **real HS256 JWTs** (`hmac` + `base64url`), and **TOTP** per
+HMAC-signed cookies, **real HS256 JWTs** (`hmac` + `base64url`), **textbook RSA
+for RS256/JWKS** (RSASSA-PKCS1-v1_5 over SHA-256, from scratch), and **TOTP** per
 RFC 6238. Where a flow inherently spans machines (the OAuth redirect dance,
 mTLS handshakes, an IdP), it's a clearly-labeled in-process simulation of the
 protocol steps.
@@ -28,7 +29,7 @@ breaks when you don't.
 ```
 auth/
   phase1_foundations_passwords/   # Days 1-3   — authn vs authz & threat model, password hashing, reset & attacks
-  phase2_sessions_cookies_jwt/    # Days 4-7   — cookies & sessions, signed cookies & CSRF, JWT, token lifecycle
+  phase2_sessions_cookies_jwt/    # Days 4-7   — cookies & sessions, signed cookies & CSRF, JWT (HS256), asymmetric JWT (RS256/JWKS), token lifecycle
   phase3_oauth_oidc/              # Days 8-11  — OAuth 2.0 fundamentals, grant types & PKCE, OIDC, SSO/SAML
   phase4_service_machine_auth/    # Days 12-14 — API keys & request signing, service accounts/mTLS/workload identity, MFA/TOTP
   phase5_authorization_security/  # Days 15-17 — RBAC/ABAC/ReBAC, microservice authz & zero-trust, vulns & monitoring

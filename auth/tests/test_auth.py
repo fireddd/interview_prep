@@ -61,6 +61,47 @@ def test_jwt_sign_verify_and_tamper_detection():
         mod.jwt_decode(tampered, secret)
 
 
+def test_rs256_sign_verify_jwks_and_attacks():
+    mod = _load("phase2_sessions_cookies_jwt/content/day_06b_asymmetric_jwt_rs256_jwks.py")
+    needed = ("rsa_sign", "rsa_verify", "jwt_encode_rs256", "jwt_verify_rs256")
+    if not all(hasattr(mod, n) for n in needed):
+        pytest.skip("RS256 helpers not present")
+
+    key = mod.KEY_2026
+    jwks = mod.build_jwks(mod.KEY_2026, mod.KEY_2027)
+
+    # 1) Textbook RSA sign/verify round-trips; tamper fails.
+    sig = mod.rsa_sign(b"payload", key)
+    assert mod.rsa_verify(b"payload", sig, key.n, key.e) is True
+    assert mod.rsa_verify(b"payloaD", sig, key.n, key.e) is False
+
+    # 2) RS256 JWT verifies against the JWKS with only the public key.
+    token = mod.jwt_encode_rs256({"sub": "u1"}, key)
+    assert mod.jwt_verify_rs256(token, jwks)["sub"] == "u1"
+
+    # 3) Tampered payload (original signature reused) is rejected.
+    h, _p, s = token.split(".")
+    forged_payload = mod._json_b64({"sub": "admin"})
+    tampered = f"{h}.{forged_payload}.{s}"
+    with pytest.raises(mod.JWTError):
+        mod.jwt_verify_rs256(tampered, jwks)
+
+    # 4) RS256->HS256 key-confusion forgery: succeeds against naive verifier,
+    #    REJECTED by the hardened verifier that pins alg=RS256.
+    public_jwk = mod._jwks_lookup(jwks, "auth-key-2026")
+    forged = mod.forge_hs256_with_public_key({"sub": "attacker", "role": "admin"},
+                                             public_jwk)
+    assert mod.jwt_verify_naive_INSECURE(forged, jwks)["role"] == "admin"  # the vuln
+    with pytest.raises(mod.JWTError):
+        mod.jwt_verify_rs256(forged, jwks)                                 # the fix
+
+    # 5) alg=none is rejected.
+    none_tok = f"{mod._json_b64({'alg': 'none', 'kid': 'auth-key-2026'})}." \
+               f"{mod._json_b64({'sub': 'admin'})}."
+    with pytest.raises(mod.JWTError):
+        mod.jwt_verify_rs256(none_tok, jwks)
+
+
 # =========================================================================
 # Smoke test — every content/exercise file runs and exits 0
 # =========================================================================

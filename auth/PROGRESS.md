@@ -26,6 +26,7 @@
 | 4 | Cookies & sessions | ⬜ | ⬜ | /5 | |
 | 5 | Signed cookies & CSRF | ⬜ | ⬜ | /5 | |
 | 6 | JWT ⭐ | ⬜ | ⬜ | /5 | |
+| 6b | Asymmetric JWT: RS256 & JWKS ⭐ | ⬜ | ⬜ | /5 | |
 | 7 | Token lifecycle | ⬜ | ⬜ | /5 | |
 
 ## Phase 3: OAuth 2.0 & OIDC
