@@ -100,8 +100,11 @@ from collections import defaultdict
 # Message type bytes
 MSG_SYSTEM_EVENT = ord('S')
 MSG_ADD_ORDER = ord('A')
+MSG_ADD_ORDER_MPID = ord('F')        # Add Order with MPID attribution
 MSG_ORDER_EXECUTED = ord('E')
+MSG_ORDER_EXECUTED_PRICE = ord('C')  # Order Executed With Price (non-display)
 MSG_ORDER_CANCEL = ord('X')
+MSG_ORDER_DELETE = ord('D')          # Order Delete (remove entire order)
 MSG_ORDER_REPLACE = ord('U')
 MSG_TRADE = ord('P')
 
@@ -109,17 +112,24 @@ MSG_TRADE = ord('P')
 # Each format starts with > for big-endian
 FMT_SYSTEM_EVENT = '>HH6sc'          # 2+2+6+1 = 11 bytes after type
 FMT_ADD_ORDER = '>HH6sQcI8sI'        # 2+2+6+8+1+4+8+4 = 35 bytes after type
+FMT_ADD_ORDER_MPID = '>HH6sQcI8sI4s'  # AddOrder + 4-byte attribution = 39 after type
 FMT_ORDER_EXECUTED = '>HH6sQIQ'       # 2+2+6+8+4+8 = 30 bytes after type
+FMT_ORDER_EXECUTED_PRICE = '>HH6sQIQcI'  # Executed + printable(1) + price(4) = 35 after type
 FMT_ORDER_CANCEL = '>HH6sQI'          # 2+2+6+8+4 = 22 bytes after type
+FMT_ORDER_DELETE = '>HH6sQ'           # 2+2+6+8 = 18 bytes after type
 FMT_ORDER_REPLACE = '>HH6sQQII'       # 2+2+6+8+8+4+4 = 34 bytes after type
 FMT_TRADE = '>HH6sQcI8sIQ'            # 2+2+6+8+1+4+8+4+8 = 43 bytes after type
 
-# Expected payload sizes (type byte + body)
+# Expected payload sizes (type byte + body). These match the NASDAQ
+# TotalView-ITCH 5.0 spec exactly.
 MSG_SIZES = {
     MSG_SYSTEM_EVENT: 12,
     MSG_ADD_ORDER: 36,
+    MSG_ADD_ORDER_MPID: 40,
     MSG_ORDER_EXECUTED: 31,
+    MSG_ORDER_EXECUTED_PRICE: 36,
     MSG_ORDER_CANCEL: 23,
+    MSG_ORDER_DELETE: 19,
     MSG_ORDER_REPLACE: 35,
     MSG_TRADE: 44,
 }
@@ -127,8 +137,11 @@ MSG_SIZES = {
 MSG_NAMES = {
     MSG_SYSTEM_EVENT: 'SystemEvent',
     MSG_ADD_ORDER: 'AddOrder',
+    MSG_ADD_ORDER_MPID: 'AddOrderMPID',
     MSG_ORDER_EXECUTED: 'OrderExecuted',
+    MSG_ORDER_EXECUTED_PRICE: 'OrderExecutedWithPrice',
     MSG_ORDER_CANCEL: 'OrderCancel',
+    MSG_ORDER_DELETE: 'OrderDelete',
     MSG_ORDER_REPLACE: 'OrderReplace',
     MSG_TRADE: 'Trade',
 }
@@ -208,6 +221,28 @@ class ITCHParser:
             'price': fields[7],
         }
 
+    def parse_add_order_mpid(self, raw):
+        """
+        Parse AddOrder with MPID (F) message — 40 bytes.
+
+        Identical to AddOrder plus a 4-byte MPID (market participant ID)
+        attribution field. Book effect is the same as a plain AddOrder.
+        """
+        assert raw[0] == MSG_ADD_ORDER_MPID, f"Expected 'F', got {chr(raw[0])}"
+        fields = struct.unpack(FMT_ADD_ORDER_MPID, raw[1:])
+        return {
+            'type': 'AddOrderMPID',
+            'stock_locate': fields[0],
+            'tracking_number': fields[1],
+            'timestamp': _ts_from_bytes(fields[2]),
+            'order_ref': fields[3],
+            'side': fields[4].decode('ascii'),
+            'shares': fields[5],
+            'stock': fields[6].decode('ascii').rstrip(),
+            'price': fields[7],
+            'attribution': fields[8].decode('ascii').rstrip(),
+        }
+
     def parse_order_executed(self, raw):
         """Parse OrderExecuted (E) message — 31 bytes."""
         assert raw[0] == MSG_ORDER_EXECUTED, f"Expected 'E', got {chr(raw[0])}"
@@ -222,6 +257,29 @@ class ITCHParser:
             'match_number': fields[5],
         }
 
+    def parse_order_executed_with_price(self, raw):
+        """
+        Parse OrderExecutedWithPrice (C) message — 36 bytes.
+
+        Like OrderExecuted, but carries an explicit execution price and a
+        'printable' flag ('Y'/'N') indicating whether the execution updates the
+        official tape/volume. Book effect (share reduction) is the same as 'E';
+        only printable executions count toward displayed trade volume.
+        """
+        assert raw[0] == MSG_ORDER_EXECUTED_PRICE, f"Expected 'C', got {chr(raw[0])}"
+        fields = struct.unpack(FMT_ORDER_EXECUTED_PRICE, raw[1:])
+        return {
+            'type': 'OrderExecutedWithPrice',
+            'stock_locate': fields[0],
+            'tracking_number': fields[1],
+            'timestamp': _ts_from_bytes(fields[2]),
+            'order_ref': fields[3],
+            'executed_shares': fields[4],
+            'match_number': fields[5],
+            'printable': fields[6].decode('ascii'),
+            'price': fields[7],
+        }
+
     def parse_order_cancel(self, raw):
         """Parse OrderCancel (X) message — 23 bytes."""
         assert raw[0] == MSG_ORDER_CANCEL, f"Expected 'X', got {chr(raw[0])}"
@@ -233,6 +291,24 @@ class ITCHParser:
             'timestamp': _ts_from_bytes(fields[2]),
             'order_ref': fields[3],
             'cancelled_shares': fields[4],
+        }
+
+    def parse_order_delete(self, raw):
+        """
+        Parse OrderDelete (D) message — 19 bytes.
+
+        Removes an order from the book ENTIRELY (all remaining shares). Delete is
+        one of the most frequent book messages on a real feed — orders that are
+        pulled in full arrive as 'D', not as a Cancel-to-zero.
+        """
+        assert raw[0] == MSG_ORDER_DELETE, f"Expected 'D', got {chr(raw[0])}"
+        fields = struct.unpack(FMT_ORDER_DELETE, raw[1:])
+        return {
+            'type': 'OrderDelete',
+            'stock_locate': fields[0],
+            'tracking_number': fields[1],
+            'timestamp': _ts_from_bytes(fields[2]),
+            'order_ref': fields[3],
         }
 
     def parse_order_replace(self, raw):
@@ -271,8 +347,11 @@ class ITCHParser:
     _dispatch = {
         MSG_SYSTEM_EVENT: parse_system_event,
         MSG_ADD_ORDER: parse_add_order,
+        MSG_ADD_ORDER_MPID: parse_add_order_mpid,
         MSG_ORDER_EXECUTED: parse_order_executed,
+        MSG_ORDER_EXECUTED_PRICE: parse_order_executed_with_price,
         MSG_ORDER_CANCEL: parse_order_cancel,
+        MSG_ORDER_DELETE: parse_order_delete,
         MSG_ORDER_REPLACE: parse_order_replace,
         MSG_TRADE: parse_trade,
     }
@@ -361,6 +440,22 @@ class OrderBook:
             del book_side[price]
         if order['shares'] <= 0:
             del self._orders[ref]
+
+    def delete_order(self, ref):
+        """
+        Process an OrderDelete (D). Removes the order and all of its remaining
+        shares from the book. No-op if the order is not tracked.
+        """
+        order = self._orders.get(ref)
+        if order is None:
+            return
+
+        book_side = self._bids if order['side'] == 'B' else self._asks
+        price = order['price']
+        book_side[price] -= order['shares']
+        if book_side[price] <= 0:
+            del book_side[price]
+        del self._orders[ref]
 
     def replace_order(self, msg):
         """
@@ -460,6 +555,13 @@ class FeedHandler:
     def __init__(self):
         self.parser = ITCHParser()
         self.books = {}             # stock -> OrderBook
+        # Global order index. This is the crux of a real ITCH handler: the
+        # Execute (E/C), Cancel (X), Delete (D), and Replace (U) messages carry
+        # ONLY an order_ref — never the stock symbol. So we cannot know which
+        # book to touch without a single global map from order_ref -> stock,
+        # populated when the order is Added (A/F). Scanning every book for the
+        # ref would be O(books); this makes every update O(1).
+        self.order_index = {}       # order_ref -> stock
         self.msg_count = 0
         self.type_counts = defaultdict(int)
         self.trade_volume = defaultdict(int)  # stock -> total traded shares
@@ -496,31 +598,59 @@ class FeedHandler:
         self.msg_count += 1
         self.type_counts[msg_type] += 1
 
-        if msg_type == 'AddOrder':
+        # AddOrder (A) and AddOrder-with-MPID (F) both carry the stock and create
+        # a new order — register it in the global index so later ref-only
+        # messages can find its book.
+        if msg_type in ('AddOrder', 'AddOrderMPID'):
             stock = msg['stock']
             book = self._get_book(stock)
             book.add_order(msg)
+            self.order_index[msg['order_ref']] = stock
             self._check_tob_change(stock)
 
-        elif msg_type == 'OrderExecuted':
-            stock = self._stock_for_order(msg['order_ref'])
+        # Executed (E) and ExecutedWithPrice (C) both reduce the resting order.
+        elif msg_type in ('OrderExecuted', 'OrderExecutedWithPrice'):
+            ref = msg['order_ref']
+            stock = self._stock_for_order(ref)
             if stock:
                 book = self.books[stock]
                 book.execute_order(msg)
+                if ref not in book._orders:      # fully filled -> drop from index
+                    self.order_index.pop(ref, None)
+                # A printable 'C' execution updates displayed trade volume.
+                if msg_type == 'OrderExecutedWithPrice' and msg.get('printable') == 'Y':
+                    self.trade_volume[stock] += msg['executed_shares']
                 self._check_tob_change(stock)
 
         elif msg_type == 'OrderCancel':
-            stock = self._stock_for_order(msg['order_ref'])
+            ref = msg['order_ref']
+            stock = self._stock_for_order(ref)
             if stock:
                 book = self.books[stock]
                 book.cancel_order(msg)
+                if ref not in book._orders:      # fully cancelled -> drop
+                    self.order_index.pop(ref, None)
+                self._check_tob_change(stock)
+
+        elif msg_type == 'OrderDelete':
+            ref = msg['order_ref']
+            stock = self._stock_for_order(ref)
+            if stock:
+                book = self.books[stock]
+                book.delete_order(ref)
+                self.order_index.pop(ref, None)  # delete always removes the order
                 self._check_tob_change(stock)
 
         elif msg_type == 'OrderReplace':
-            stock = self._stock_for_order(msg['orig_order_ref'])
+            orig_ref = msg['orig_order_ref']
+            new_ref = msg['new_order_ref']
+            stock = self._stock_for_order(orig_ref)
             if stock:
                 book = self.books[stock]
                 book.replace_order(msg)
+                # Re-key the index: the old ref is gone, the new ref lives here.
+                self.order_index.pop(orig_ref, None)
+                self.order_index[new_ref] = stock
                 self._check_tob_change(stock)
 
         elif msg_type == 'Trade':
@@ -530,11 +660,13 @@ class FeedHandler:
         return msg
 
     def _stock_for_order(self, order_ref):
-        """Look up which stock an order belongs to."""
-        for stock, book in self.books.items():
-            if order_ref in book._orders:
-                return stock
-        return None
+        """
+        Look up which stock an order belongs to — O(1) via the global index.
+
+        Ref-only messages (E/C/X/D/U) don't carry a symbol, so this map, built
+        at AddOrder time, is the only way to route them to the right book.
+        """
+        return self.order_index.get(order_ref)
 
     def process_stream(self, data):
         """
@@ -616,6 +748,42 @@ def _build_order_executed(stock_locate, tracking, timestamp_ns, order_ref,
     )
 
 
+def _build_add_order_mpid(stock_locate, tracking, timestamp_ns, order_ref,
+                          side, shares, stock, price, attribution):
+    """Build a raw AddOrder-with-MPID (F) message."""
+    return struct.pack(
+        '>c' + FMT_ADD_ORDER_MPID[1:],
+        b'F',
+        stock_locate,
+        tracking,
+        _ts_bytes(timestamp_ns),
+        order_ref,
+        side.encode('ascii'),
+        shares,
+        stock.ljust(8).encode('ascii'),
+        price,
+        attribution.ljust(4).encode('ascii'),
+    )
+
+
+def _build_order_executed_with_price(stock_locate, tracking, timestamp_ns,
+                                     order_ref, executed_shares, match_number,
+                                     printable, price):
+    """Build a raw OrderExecutedWithPrice (C) message."""
+    return struct.pack(
+        '>c' + FMT_ORDER_EXECUTED_PRICE[1:],
+        b'C',
+        stock_locate,
+        tracking,
+        _ts_bytes(timestamp_ns),
+        order_ref,
+        executed_shares,
+        match_number,
+        printable.encode('ascii'),
+        price,
+    )
+
+
 def _build_order_cancel(stock_locate, tracking, timestamp_ns, order_ref,
                         cancelled_shares):
     """Build a raw OrderCancel (X) message."""
@@ -627,6 +795,18 @@ def _build_order_cancel(stock_locate, tracking, timestamp_ns, order_ref,
         _ts_bytes(timestamp_ns),
         order_ref,
         cancelled_shares,
+    )
+
+
+def _build_order_delete(stock_locate, tracking, timestamp_ns, order_ref):
+    """Build a raw OrderDelete (D) message."""
+    return struct.pack(
+        '>c' + FMT_ORDER_DELETE[1:],
+        b'D',
+        stock_locate,
+        tracking,
+        _ts_bytes(timestamp_ns),
+        order_ref,
     )
 
 
@@ -694,7 +874,10 @@ def build_test_stream():
      14. Add buy  300 @ $149.8000  (ref 1008)
      15. Replace order 1004: new ref 1009, 200 shares @ $150.7500
      16. Trade cross: 60 shares @ $150.2500
-     17. System event: market close
+     17. Attributed add (F): buy 90 @ $149.8000 (ref 1010, MPID GSCO)
+     18. Executed-with-price (C): 40 of order 1007 @ $150.3000 (printable)
+     19. Delete (D): remove buy order 1008 in full
+     20. System event: market close
     """
     base_ts = 34_200_000_000_000  # 09:30:00.000000000 in nanoseconds
     loc = 1  # stock_locate for AAPL
@@ -757,7 +940,19 @@ def build_test_stream():
     messages.append(_build_trade(
         loc, trk, base_ts + 55_000_000, 0, 'S', 60, 'AAPL', 1_502_500, 5004))
 
-    # 17. Market close
+    # 17. Attributed add (F): buy 90 @ $149.9000 (ref 1010, MPID "GSCO")
+    messages.append(_build_add_order_mpid(
+        loc, trk, base_ts + 56_000_000, 1010, 'B', 90, 'AAPL', 1_499_000, 'GSCO'))
+
+    # 18. Executed-with-price (C): 40 of order 1007 at $150.3000, printable
+    messages.append(_build_order_executed_with_price(
+        loc, trk, base_ts + 57_000_000, 1007, 40, 5005, 'Y', 1_503_000))
+
+    # 19. Delete (D): pull the remainder of buy order 1008 in full
+    messages.append(_build_order_delete(
+        loc, trk, base_ts + 58_000_000, 1008))
+
+    # 20. Market close
     messages.append(_build_system_event(loc, trk, base_ts + 60_000_000, 'M'))
 
     # Frame each message with SoupBinTCP length prefix
@@ -783,9 +978,12 @@ def demo_itch_parsing():
         ("SystemEvent", _build_system_event(1, 0, ts, 'Q')),
         ("AddOrder (buy)", _build_add_order(1, 0, ts, 42, 'B', 100, 'AAPL', 1_500_000)),
         ("AddOrder (sell)", _build_add_order(1, 0, ts, 43, 'S', 200, 'MSFT', 3_100_000)),
+        ("AddOrderMPID (F)", _build_add_order_mpid(1, 0, ts, 44, 'B', 100, 'AAPL', 1_499_000, 'GSCO')),
         ("OrderExecuted", _build_order_executed(1, 0, ts, 42, 50, 9999)),
+        ("OrderExecutedWithPrice (C)", _build_order_executed_with_price(1, 0, ts, 42, 25, 9998, 'Y', 1_500_000)),
         ("OrderCancel", _build_order_cancel(1, 0, ts, 43, 75)),
-        ("OrderReplace", _build_order_replace(1, 0, ts, 42, 44, 150, 1_505_000)),
+        ("OrderDelete (D)", _build_order_delete(1, 0, ts, 43)),
+        ("OrderReplace", _build_order_replace(1, 0, ts, 42, 45, 150, 1_505_000)),
         ("Trade", _build_trade(1, 0, ts, 0, 'B', 100, 'AAPL', 1_502_500, 10001)),
     ]
 
@@ -831,18 +1029,24 @@ def demo_order_book_construction():
         step += 1
 
         # Process order-related messages
-        if msg_type == 'AddOrder':
+        if msg_type in ('AddOrder', 'AddOrderMPID'):
             book.add_order(msg)
-            action = (f"ADD {msg['side']} {msg['shares']} @ "
+            mpid = f" [{msg['attribution']}]" if msg_type == 'AddOrderMPID' else ""
+            action = (f"ADD{mpid} {msg['side']} {msg['shares']} @ "
                       f"{_format_price(msg['price'])} (ref {msg['order_ref']})")
-        elif msg_type == 'OrderExecuted':
+        elif msg_type in ('OrderExecuted', 'OrderExecutedWithPrice'):
             book.execute_order(msg)
+            px = (f" @ {_format_price(msg['price'])}"
+                  if msg_type == 'OrderExecutedWithPrice' else "")
             action = (f"EXEC {msg['executed_shares']} shares of "
-                      f"ref {msg['order_ref']}")
+                      f"ref {msg['order_ref']}{px}")
         elif msg_type == 'OrderCancel':
             book.cancel_order(msg)
             action = (f"CANCEL {msg['cancelled_shares']} shares of "
                       f"ref {msg['order_ref']}")
+        elif msg_type == 'OrderDelete':
+            book.delete_order(msg['order_ref'])
+            action = f"DELETE ref {msg['order_ref']}"
         elif msg_type == 'OrderReplace':
             book.replace_order(msg)
             action = (f"REPLACE ref {msg['orig_order_ref']} -> "

@@ -6,6 +6,34 @@
 
 ---
 
+## STATUS — 2026-07-03
+
+This plan is **substantially complete**, and the work has gone *beyond* it. Phase-level state:
+
+| Phase | Status | Notes |
+|-------|--------|-------|
+| 1. Factual errors | ✅ Done | All 10 REVIEW errors + the minor fixes resolved (verified: no `mce=off`, no `tcp_low_latency`, eager-XSAVE, Nagle `has_unacked` set, ITCH 36B reconciled, cache-oblivious renamed, market-data side field). |
+| 2. Missing content | ✅ Done | FPGA supp, Raft internals (`day_69b`), system-design methodology, debugging playbook, estimation, NUMA first-touch, Disruptor, BPF CO-RE all present. |
+| 3. Capstone fixes | ✅ Done | Real-multicast mode, **new ITCH feed-handler capstone**, FIX SOH + session recovery, latency-labeling, lock-free atomicity notes. |
+| 4. Exercise quality | ◑ Mostly | pytest harnesses for OS + Networks (24 passing); difficulty/time tags added; C++ track ships stub+`solutions/` separation by design. Concurrency still lacks a `tests/` dir. |
+| 5. Behavioral & estimation | ◑ Partial | Estimation + timed drills done; behavioral/STAR still thin. |
+| 6. Python↔C++ bridge | ✅ Done+ | Python-limitation warnings + C/C++ reference sections in place — and superseded by a **full `cpp/` track** (fundamentals wk0–8, concurrency wk1–8, `cpp_drills/`, `python_cpp_rosetta.md`), which was not in the original plan. |
+
+**Beyond-plan additions (2026-07-03):** bounded MPMC queue (`cpp/concurrency/week6 day_45c`, TSan-clean),
+C++ latency-measurement day (`cpp/fundamentals/week7 day_37`), and ITCH Order-Delete/attributed-Add/
+Executed-with-Price + O(1) order index in the feed-handler capstone (+7 regression tests). **And a whole
+new `quant/` track** (probability / EV / market-making / mental math) — 10 phases, 4 capstones (incl. the
+Optiver-style timed arithmetic test, a scored market-making game, an options calculator, and a full
+scored mock), and a 26-test pytest harness — which closes the "biggest strategic gap" the earlier status
+named.
+
+**Remaining open:** a concurrency `tests/` dir; a real behavioral/STAR bank (now the biggest remaining
+gap); OCaml for Jane Street. Tracked in COACH_REVIEW.md Tier 3.
+
+Item-level detail below is retained as the historical baseline.
+
+---
+
 ## Phase 1: Fix Factual Errors (Priority: IMMEDIATE)
 
 These are credibility-damaging bugs. Fix before studying the affected material.
@@ -354,13 +382,16 @@ At 2-3 hours per session, this is **~12-17 sessions** of focused work.
 
 ## Success Criteria
 
-After completing all phases, re-run the review and target these scores:
+Target scores from the original plan, with the 2026-07-03 achieved column:
 
-| Dimension | Current | Target |
-|-----------|---------|--------|
-| Content Accuracy | B+/8.5 | A/9.5 |
-| Exercise Quality | B/7 | A-/8.5 |
-| Capstone Realism | B-/8.5 | B+/9 |
-| Interview Readiness | B/8/C+ | A-/9/B+ |
+| Dimension | Original | Target | Achieved (2026-07-03) |
+|-----------|----------|--------|-----------------------|
+| Content Accuracy | B+/8.5 | A/9.5 | ~A-/9 (all listed factual errors fixed) |
+| Exercise Quality | B/7 | A-/8.5 | ~B+/8 (pytest for OS+Networks; C++ stub+solution harness; concurrency `tests/` still open) |
+| Capstone Realism | B-/8.5 | B+/9 | ~B+/9 (ITCH feed-handler + FIX recovery + real-multicast mode) |
+| Interview Readiness | B/8/C+ | A-/9/B+ | ~A-/9 for C++/systems firms (C++ track closes the coding-round gap); options-MM still gated by the missing probability track |
 
-The remaining gap to A/A+ will always be: "student must also practice in C/C++ on real Linux hardware." No amount of Python curriculum improvement can fully close that gap — it requires hands-on work outside the curriculum.
+The original plan noted the residual gap would always be "practice in C/C++ on real Linux hardware." Half
+of that is now closed inside the repo — a full C++ track exists — but the **hardware** half stands: the
+perf/measurement work (`perf c2c`, real TSC timing, kernel-bypass) still requires a real Linux box, and
+the pure options/market-making firms still require the (not-yet-built) probability + mental-math track.
