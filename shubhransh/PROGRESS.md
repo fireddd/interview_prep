@@ -10,7 +10,8 @@ Running log of what I've done. I append here and push. Newest at the top.
 
 ## Matching engine — stage tracker
 
-- [ ] **Stage 0** — go through the content (`lld/phase0_python_oop`, `phase5` skim, `phase8` Day-59 playbook). Do NOT read `day_67` yet.
+- [ ] **Stage 0** — learn the LLD fundamentals properly (all of phases 0–5 + the `day_59` playbook, every lesson + exercise). Do NOT read `day_67` yet.
+  - [ ] phase0_python_oop (6) · [ ] phase1_solid (5) · [ ] phase2_creational (5) · [ ] phase3_structural (7) · [ ] phase4_behavioral (11) · [ ] phase5_real_world (12) · [ ] day_59 playbook
 - [ ] **Stage 1** — design sketch (classes, interfaces, book data structures, complexity/op) → Claude reviews before coding
 - [ ] **Stage 2** — implement add/cancel/match (LIMIT) + fills
 - [ ] **Stage 3** — tests (partial fill, price-improvement, self-trade, empty book)

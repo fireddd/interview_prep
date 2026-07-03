@@ -10,24 +10,37 @@ ports to C++ + a latency benchmark (the LinkedIn write-up).
 
 ---
 
-## Step 0 — Go through the content FIRST (you asked for this)
+## Step 0 — Learn the LLD fundamentals PROPERLY first (no skipping)
 
-Do these before sketching anything. Read + run the files.
+The engine is the **capstone** of the LLD track — prerequisites are phases 0–5
+done thoroughly (every lesson + exercise) plus the `day_59` playbook. Learn it
+the right way; do not rush to the build.
 
-**Fluency warm-up — `lld/phase0_python_oop`** (the idioms you'll actually use here):
-- `dataclasses` — for `Order`, `Fill` (frozen where it makes sense)
-- `@property`, dunders — `__lt__`/`__eq__` for heap/priority ordering
-- `ABC` vs `Protocol` — for the pluggable match policy
-- `enum` — `Side`, `OrderType`, `OrderStatus`
-- first-class functions — a pluggable `MatchStrategy` is a **callable**, not a Strategy class (the Pythonic collapse)
+Go through, in order (see `WEEKLY_REVIEW.md` for the weekly plan):
+- **`phase0_python_oop`** (6) — the object model. New; full attention. Dunders
+  (`__lt__`/`__eq__` for priority ordering), first-class functions, idioms, packages.
+- **`phase1_solid`** (5) — SOLID in a duck-typed world: DIP via `Protocol`, LSP/ISP
+  under duck typing. Do every exercise.
+- **`phase2_creational`** (5) — Pythonic forms + when *not* to use the pattern.
+- **`phase3_structural`** (7) — `@decorator` vs the Decorator pattern; Proxy via
+  `__getattr__`; Flyweight via `__slots__`.
+- **`phase4_behavioral`** (11) — the collapses: Strategy→callable, Command→`partial`,
+  Iterator→generator, Observer→callbacks, State machines. (This is *why* the
+  `MatchStrategy` here is a callable, not a class.)
+- **`phase5_real_world`** (12) — the core LLD-round reps. Design out loud *before*
+  reading each solution.
+- **`phase8_machine_coding` → `day_59` playbook** — how to attack a timed build.
 
-**Design reps — `lld/phase5_real_world`**: skim 2–3 problems, designing out loud before reading the solution.
-
-**Machine-coding framing — `lld/phase8_machine_coding`**: read the Day-59 playbook (how to attack a timed build), NOT the solutions.
+Idioms you'll reach for in the engine: `dataclass` (`Order`/`Fill`), `enum`
+(`Side`/`OrderType`/`OrderStatus`), `@property`, `ABC`/`Protocol`, `__lt__`,
+callables-as-strategy. You'll have all of these after phases 0–4.
 
 > ⚠️ **Do NOT read `lld/phase8_machine_coding/content/day_67_order_matching_engine.py` yet.**
 > That's the reference solution. You attempt your design cold first; then we diff
 > against it and see where yours is better/worse. Reading it now defeats the rep.
+
+> Phases **6 (testing)**, **7 (Python memory)**, and the rest of **8** continue
+> around/after the build — 7 is Python-internals depth, not an engine prerequisite.
 
 ---
 

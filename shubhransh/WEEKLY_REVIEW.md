@@ -22,11 +22,11 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 
 ## Week 1 · 2026-07-04 → 2026-07-10
 
-**Planned**
-- Go through `lld/phase0_python_oop` (the idioms the matching engine needs).
-- Skim 2–3 `lld/phase5_real_world` problems, designing out loud.
-- Read `lld/phase8` Day-59 machine-coding playbook.
-- (Stretch) draft the Stage-1 design sketch in `matching_engine/PROBLEM.md`.
+**Planned** — learn it properly, no rushing.
+- Work through **`lld/phase0_python_oop`** (all 6): classes, dunders, OOP features,
+  first-class functions, idioms, imports/packages. Run every file; do the exercises.
+- Goal: fluency in the object model, not coverage speed. Design sketch comes later,
+  after phases 0–5.
 
 **Done**
 - _(fill in at week's end)_
