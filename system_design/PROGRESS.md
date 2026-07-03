@@ -29,6 +29,7 @@
 | 7 | Caching | ⬜ | ⬜ | /5 | |
 | 8 | Consistent hashing | ⬜ | ⬜ | /5 | |
 | 9 | Database scaling | ⬜ | ⬜ | /5 | |
+| 9b | Multi-region & cell-based architecture | ⬜ | — | /5 | |
 
 ## Phase 3: Communication & Data Flow
 
@@ -47,6 +48,7 @@
 | 15 | Consensus & quorums | ⬜ | ⬜ | /5 | |
 | 16 | Fault tolerance | ⬜ | ⬜ | /5 | |
 | 17 | Data integrity across services | ⬜ | ⬜ | /5 | |
+| 17b | Change data capture (CDC) | ⬜ | — | /5 | |
 
 ## Phase 5: Case Studies
 

@@ -57,6 +57,7 @@ through Phases 2–4 for the supporting depth.
 | 7 | Caching | Cache-aside/read-through/write-through/write-back, eviction, TTL, **stampede/thundering herd**, CDN — runnable |
 | 8 | Consistent hashing | Why modulo-N breaks on resize; virtual nodes; ring rebalancing — runnable ring |
 | 9 | Database scaling | Replication, sharding & the partition key, federation, denormalization (bridges to `dbms/`) |
+| 9b | Multi-region & cell-based architecture | Active-passive vs active-active (RTO/RPO, conflict resolution), geo-DNS/anycast, cells & shuffle sharding for blast-radius containment — runnable cell router |
 
 ## Phase 3 — Communication & Data Flow (Days 10–13)
 
@@ -75,6 +76,7 @@ through Phases 2–4 for the supporting depth.
 | 15 | Consensus & quorums | Replication, quorum (R+W>N), leader election, Raft at HLD altitude — runnable quorum |
 | 16 | Fault tolerance | Timeouts, retries + backoff + jitter, **circuit breaker**, bulkhead, graceful degradation — runnable |
 | 17 | Data integrity across services | 2PC vs **saga**, the outbox pattern, idempotency keys, exactly-once as an illusion |
+| 17b | Change data capture (CDC) | The dual-write problem, log-based CDC (Debezium tailing the WAL/binlog), CDC vs polling, at-least-once + idempotent apply — runnable WAL-tailing pipeline |
 
 ## Phase 5 — Case Studies (Days 18–25)
 

@@ -28,9 +28,9 @@ Every `.py` file is a standalone program with its own `main()`.
 ```
 system_design/
   phase1_fundamentals/    # Days 1-4   — the HLD framework, estimation, building blocks, availability/latency
-  phase2_scaling/         # Days 5-9   — scale 0→millions, load balancing, caching, consistent hashing, DB scaling
+  phase2_scaling/         # Days 5-9b  — scale 0→millions, load balancing, caching, consistent hashing, DB scaling, multi-region & cells
   phase3_communication/   # Days 10-13 — API design, message queues & streaming, realtime (WS/SSE), rate limiting
-  phase4_reliability/     # Days 14-17 — CAP/PACELC, consensus & quorums, fault tolerance, saga/outbox/idempotency
+  phase4_reliability/     # Days 14-17b — CAP/PACELC, consensus & quorums, fault tolerance, saga/outbox/idempotency, CDC
   phase5_case_studies/    # Days 18-25 — URL shortener, feed/Twitter, chat, Uber, notifications, typeahead, and more
   tests/                  # pytest harness (unit tests on the runnable models + "every file runs" smoke test)
   SCHEDULE.md  PROGRESS.md
