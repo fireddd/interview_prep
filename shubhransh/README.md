@@ -13,6 +13,7 @@ The rest of the repo is the **study curriculum**; this folder is **my work**.
 shubhransh/
 ├── README.md              # this file
 ├── PROGRESS.md            # running log — I update it as I go
+├── WEEKLY_REVIEW.md       # weekly planned-vs-done + honest rating (/10)
 └── matching_engine/       # build #1: in-memory LOB matching engine (LLD capstone)
     └── PROBLEM.md          # spec, rubric, staged plan, my design sketch
 ```
