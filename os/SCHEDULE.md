@@ -1262,7 +1262,7 @@ Recommended blogs: Brendan Gregg, Julia Evans, LWN.net, Cloudflare blog.
 ## Bonus: Advanced HFT Interview Topics
 
 These 10 bonus modules cover topics that frequently appear in senior-level HFT
-interviews but didn't fit neatly into the main 75-day curriculum. Work through
+interviews but didn't fit neatly into the main 74-day curriculum. Work through
 them after completing the main phases, or dip in when preparing for a specific
 interview.
 

@@ -2,7 +2,7 @@
 
 **Target firms**: HRT, Jane Street, Jump Trading, Citadel, Tower Research, Two Sigma, Optiver, IMC, Virtu, DRW, Graviton, Alphagrep, Quantbox, Quadeye, NK Securities, WorldQuant, SIG, DE Shaw, Point72, Rubrik, Akuna Capital, Five Rings Capital, Squarepoint Capital, Headlands Technologies, Flow Traders, AQR Capital Management, QRT
 
-**Format**: 75 content days + 10 capstones + interview prep + buffer weekends, ~15 months at weekend pace
+**Format**: 78 content days + 11 capstones + interview prep + buffer weekends, ~15 months at weekend pace
 
 **Language**: Python (demos + exercises) — stdlib only (socket, struct, select, ssl, http, etc.)
 
@@ -416,6 +416,10 @@ DNS resolution latency and HTTP API performance also matter.
 (Logon, Heartbeat, Logout, sequence reset) and application-level
 (NewOrderSingle, ExecutionReport, OrderCancelRequest). Parse and generate
 FIX messages, maintain sequence numbers, handle reconnection.
+
+**Capstone (bonus)**: *ITCH 5.0 Feed Handler* — Parse NASDAQ ITCH 5.0 binary
+messages inside SoupBinTCP framing, build an order book, and compute the BBO
+(Best Bid/Offer) from raw market data. ITCH parsing is a top HFT coding question.
 
 **Interview questions for this phase:**
 - "Parse this binary protocol from a UDP socket." — HRT (ITCH/OUCH/SBE)

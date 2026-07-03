@@ -121,7 +121,7 @@ Folder: `week5_parallel_algorithms/` — questions in `week5_parallel_algorithms
 | 40 | Map reduce -- map phase, shuffle/grouping, reduce phase | [ ] | [ ] |  | Not started |  |
 | Cap | Parallel Data Processor | [ ] | [ ] |  | Not started |  |
 
-## Week 6: Advanced Lock-Free Programming (Days 41-45)
+## Week 6: Advanced Lock-Free Programming (Days 41-45, plus 45b/45c)
 
 Folder: `week6_advanced_lock_free/` — questions in `week6_advanced_lock_free/interview_questions.md`
 
@@ -130,8 +130,10 @@ Folder: `week6_advanced_lock_free/` — questions in `week6_advanced_lock_free/i
 | 41 | Lock-free theory -- CAS, lock-free vs wait-free vs obstruction-free | [ ] | [ ] |  | Not started |  |
 | 42 | Lock-free stack -- Treiber stack, `compare_exchange` on head, ABA hazards | [ ] | [ ] |  | Not started |  |
 | 43 | Lock-free queue -- Michael-Scott queue, dummy node, head/tail advancement | [ ] | [ ] |  | Not started |  |
-| 44 | Atomic patterns -- atomic counters, flags, `fetch_add` | [ ] | [ ] |  | Not started |  |
+| 44 | Atomic patterns -- seqlock, SPSC ring buffer, `fetch_add` vs CAS | [ ] | [ ] |  | Not started |  |
 | 45 | Concurrent data structures -- sharded maps, striped locks, copy-on-write | [ ] | [ ] |  | Not started |  |
+| 45b | Hazard pointers -- safe memory reclamation, per-thread hazard slots, retire lists, safe delete-under-contention | [ ] | [ ] |  | Not started |  |
+| 45c | Bounded MPMC queue -- Vyukov array algorithm, per-cell sequence numbers, allocation-free/reclamation-free, `alignas` padding | [ ] | [ ] |  | Not started |  |
 | Cap | Lock-Free Library | [ ] | [ ] |  | Not started |  |
 
 ## Week 7: Architecture Patterns

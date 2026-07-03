@@ -124,7 +124,7 @@ Folder: `week6_modern_idioms/` — questions in `week6_modern_idioms/interview_q
 | 31 | `string_view` & `span` -- non-owning views, lifetime hazards, zero-copy interfaces | [ ] | [ ] |  | Not started |  |
 | Cap | Variant-Based Market-Data Message Router | [ ] | [ ] |  | Not started |  |
 
-## Week 7: UB and Performance (Days 32-36)
+## Week 7: UB and Performance (Days 32-37)
 
 Folder: `week7_ub_performance/` — questions in `week7_ub_performance/interview_questions.md`
 
@@ -135,6 +135,7 @@ Folder: `week7_ub_performance/` — questions in `week7_ub_performance/interview
 | 34 | Inlining, ABI & linkage -- internal/external linkage, `inline`, ODR, ABI stability | [ ] | [ ] |  | Not started |  |
 | 35 | Cache-friendly layout -- AoS vs SoA, false sharing, data-oriented design, `alignas` for hot data | [ ] | [ ] |  | Not started |  |
 | 36 | Branch prediction -- branchless code, `[[likely]]`/`[[unlikely]]`, predictable data layout | [ ] | [ ] |  | Not started |  |
+| 37 | Measuring latency -- TSC/`rdtscp`/`cntvct_el0`, DCE barriers, warmup, p50/p99/p99.9, `perf stat`/`c2c`, Google Benchmark | [ ] | [ ] |  | Not started |  |
 | Cap | Cache-Optimized Tick Aggregator | [ ] | [ ] |  | Not started |  |
 
 ## Week 8: Error Handling (Days 37-40)

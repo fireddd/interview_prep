@@ -198,7 +198,7 @@ Folder: `week5_parallel_algorithms/` — see `week5_parallel_algorithms/intervie
 | 27 | -- | **Capstone: Parallel Data Processor** | `week5_parallel_algorithms/capstone/` |
 | **28** | **--** | **Buffer / Review: benchmark threads vs processes for CPU-bound work** | |
 
-## Week 6: Advanced Lock-Free Programming (Days 41-45)
+## Week 6: Advanced Lock-Free Programming (Days 41-45, plus 45b/45c)
 
 Folder: `week6_advanced_lock_free/` — see `week6_advanced_lock_free/interview_questions.md`.
 Unlike the Python track (which simulates CAS with locks), these use real `std::atomic`
@@ -209,8 +209,10 @@ compare-exchange.
 | 29 | Day 41 | Lock-free theory -- CAS, lock-free vs wait-free vs obstruction-free | `week6_advanced_lock_free/content/day_41_*` |
 | 29 | Day 42 | Lock-free stack -- Treiber stack, `compare_exchange` on head, ABA hazards | `week6_advanced_lock_free/content/day_42_*` |
 | 30 | Day 43 | Lock-free queue -- Michael-Scott queue, dummy node, head/tail advancement | `week6_advanced_lock_free/content/day_43_*` |
-| 30 | Day 44 | Atomic patterns -- atomic counters, flags, `fetch_add` | `week6_advanced_lock_free/content/day_44_*` |
+| 30 | Day 44 | Atomic patterns -- seqlock, SPSC ring buffer, `fetch_add` vs CAS | `week6_advanced_lock_free/content/day_44_*` |
 | 31 | Day 45 | Concurrent data structures -- sharded maps, striped locks, copy-on-write | `week6_advanced_lock_free/content/day_45_*` |
+| 31 | Day 45b | Hazard pointers -- safe memory reclamation, per-thread hazard slots, retire lists, safe delete-under-contention | `week6_advanced_lock_free/content/day_45b_*` |
+| 31 | Day 45c | Bounded MPMC queue -- Vyukov array algorithm, per-cell sequence numbers, allocation-free/reclamation-free, `alignas` false-sharing padding | `week6_advanced_lock_free/content/day_45c_*` |
 | 31 | -- | **Capstone: Lock-Free Library** | `week6_advanced_lock_free/capstone/` |
 | **32** | **--** | **Buffer / Review: benchmark your lock-free implementations under TSan** | |
 
@@ -261,7 +263,7 @@ Week 2:  [8] [9] [10] [11] [12] [13] [14] [15] [16] [cap] [buf]
 Week 3:  [17] [18] [19] [20] [21] [22] [23] [cap] [buf]
 Week 4:  [24] [25] [26] [27] [28] [29] [30] [31] [32] [33] [34] [35] [cap] [cap] [buf]
 Week 5:  [36] [37] [38] [39] [40] [cap] [buf]
-Week 6:  [41] [42] [43] [44] [45] [cap] [buf]
+Week 6:  [41] [42] [43] [44] [45] [45b] [45c] [cap] [buf]
 Week 7:  [synthesis/review]
 Week 8:  [46] [47] [48] [49] [50] [cap] [buf]
 ```

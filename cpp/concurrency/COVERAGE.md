@@ -53,6 +53,7 @@ Source checked against:
 | 43 | `week6_advanced_lock_free/content/day_43_lock_free_queue.cpp` | Lock-Free Queue: Michael-Scott queue, dummy node, head/tail advancement |
 | 44 | `week6_advanced_lock_free/content/day_44_atomic_patterns.cpp` | Atomic Patterns: seqlock (consistent snapshot for read-mostly market data), SPSC ring buffer, fetch_add vs CAS |
 | 45 | `week6_advanced_lock_free/content/day_45_concurrent_data_structures.cpp` | Concurrent Data Structures: sharded maps, striped locks, copy-on-write |
+| 45b | `week6_advanced_lock_free/content/day_45b_hazard_pointers.cpp` | Safe Memory Reclamation with Hazard Pointers: per-thread hazard slots, retire lists, safe delete-under-contention, epoch-based reclamation overview |
 | 45c | `week6_advanced_lock_free/content/day_45c_bounded_mpmc_queue.cpp` | Bounded MPMC Queue: Vyukov array algorithm, per-cell sequence numbers, allocation-free/reclamation-free, alignas false-sharing padding |
 | 46 | `week8_distributed/content/day_46_distributed_concepts.cpp` | Distributed Concurrency Concepts: CAP theorem, network partitions, idempotency |
 | 47 | `week8_distributed/content/day_47_distributed_locking.cpp` | Distributed Locking: lease-based locks, TTL expiry, fencing tokens |

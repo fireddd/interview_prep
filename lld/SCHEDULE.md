@@ -4,8 +4,8 @@
 LLD (SOLID, all 23 GoF patterns, classic design problems, testing, Python memory
 internals).
 
-**Format**: 58 lesson-days + 8 phase capstones + interview prep. Weekend pace
-(~2 lessons/weekend) ≈ 7 months; daily pace ≈ 2 months.
+**Format**: 87 lesson-days + 11 phase capstones + interview prep. Weekend pace
+(~2 lessons/weekend) ≈ 10 months; daily pace ≈ 3 months.
 
 **Language**: Python 3 (stdlib only). Every lesson is a standalone runnable program.
 
@@ -52,9 +52,9 @@ are interviewing soon, front-load the highest-ROI material:
 
 ---
 
-**✚** marks firm-specific problems added later to broaden coverage (Days 82–87);
-they live in their phase's folder (8/9/10) even though their day numbers continue
-past the base sequence.
+**✚** marks firm-specific problems that broaden coverage (Days 82–87); they live
+in their phase's folder (8/9/10) even though their day numbers continue past the
+base sequence.
 
 ## Phase 0: Python OOP Foundations (Days 1-6)
 
@@ -182,7 +182,7 @@ stating requirements, asking clarifying questions, and defending your class mode
 | 58 | Interview Questions | rapid-fire Python-memory Q&A |
 | — | **Capstone: Memory Investigation** | measure leaks/cycles/`__slots__` and fix them |
 
-## Phase 8: Machine Coding Rounds — Indian Product Firms (Days 59-67)
+## Phase 8: Machine Coding Rounds — Indian Product Firms (Days 59-67, 82-83)
 
 *Goal*: Crack the **timed machine-coding round** (~90 min, in-memory, working +
 extensible OOP, live extension) used by Flipkart, Meesho, Swiggy, Zomato,
@@ -209,7 +209,7 @@ DIY version. Practice each against a real 90-minute clock.
 Parking Lot (D35), Rate Limiter (D40), Logger (D42), ATM (D43), Vending Machine
 (D44), Movie Booking (D45), Tic-Tac-Toe (D46) — all recurring 90-minute prompts.
 
-## Phase 9: Distributed & Systems-Flavored LLD — Top Global Firms (Days 68-75)
+## Phase 9: Distributed & Systems-Flavored LLD — Top Global Firms (Days 68-75, 84-85)
 
 *Goal*: The systems-leaning LLD round asked at Uber, Databricks, LinkedIn,
 Stripe, Google, Amazon, Meta, Dropbox, Airbnb, Netflix, Microsoft. Each problem
@@ -230,7 +230,7 @@ you can reason about it end to end. Same content/exercise split as Phase 8.
 | 85 | Schema Registry ✚ | Confluent | versioned subjects, backward/forward compatibility checks |
 | — | **Capstone: Real-time Analytics Pipeline** | Uber, Databricks | message queue + distributed cache + circuit breaker + feature flag end to end |
 
-## Phase 10: Thread-Safe / Concurrent LLD (Days 76-81)
+## Phase 10: Thread-Safe / Concurrent LLD (Days 76-81, 86-87)
 
 *Goal*: The **"design a thread-safe X"** round — LLD where locking and
 multithreading are the core challenge. State, for every shared datum, its
