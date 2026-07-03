@@ -1,0 +1,366 @@
+"""
+=============================================================================
+MODULE 0.4: First-Class Functions & Closures
+=============================================================================
+
+GOAL: Understand that functions ARE objects in Python. This is THE key
+      insight that makes many design patterns simpler or unnecessary.
+
+WHY THIS MATTERS FOR DESIGN PATTERNS:
+  Strategy pattern  → just pass a function
+  Command pattern   → just pass a function or closure
+  Template method   → just pass a function
+  Factory           → just pass a callable class
+
+=============================================================================
+1. FUNCTIONS ARE OBJECTS
+=============================================================================
+
+In Java, you need Runnable, Callable, Function<T,R>, etc.
+In Python, functions are first-class objects: pass, return, store them.
+"""
+
+
+def greet(name):
+    return f"Hello, {name}!"
+
+
+# Functions are objects — they have attributes
+print(greet.__name__)     # "greet"
+print(type(greet))        # <class 'function'>
+
+# Assign to variable
+say_hello = greet
+print(say_hello("Alice")) # "Hello, Alice!"
+
+# Store in collections
+operations = {
+    "add": lambda a, b: a + b,
+    "sub": lambda a, b: a - b,
+    "mul": lambda a, b: a * b,
+}
+print(operations["add"](3, 4))  # 7
+
+
+# Pass as argument
+def apply(func, value):
+    return func(value)
+
+
+print(apply(len, "hello"))    # 5
+print(apply(str.upper, "hi")) # "HI"
+
+
+# Return from function
+def make_greeting(prefix):
+    def greeter(name):
+        return f"{prefix}, {name}!"
+    return greeter
+
+
+formal = make_greeting("Dear")
+casual = make_greeting("Hey")
+print(formal("Alice"))   # "Dear, Alice!"
+print(casual("Bob"))     # "Hey, Bob!"
+
+
+"""
+=============================================================================
+2. LAMBDA EXPRESSIONS
+=============================================================================
+
+Lambda = anonymous function. Single expression, no statements.
+Java equivalent: (x) -> x * 2
+"""
+
+square = lambda x: x ** 2
+add = lambda a, b: a + b
+
+# Common with sorted, map, filter:
+names = ["Charlie", "Alice", "Bob"]
+sorted_names = sorted(names, key=lambda n: len(n))
+# → ["Bob", "Alice", "Charlie"]
+
+numbers = [1, 2, 3, 4, 5]
+evens = list(filter(lambda x: x % 2 == 0, numbers))
+# → [2, 4]
+
+doubled = list(map(lambda x: x * 2, numbers))
+# → [2, 4, 6, 8, 10]
+
+"""
+RULE: Use lambda for SHORT, ONE-LINE expressions only.
+If it needs a name or is complex, use a regular def.
+
+BAD:  callback = lambda x: (x.strip().lower().replace(" ", "_") if x else "")
+GOOD: def normalize(x): ...
+
+
+=============================================================================
+3. CLOSURES
+=============================================================================
+
+A closure is a function that "remembers" variables from its enclosing scope,
+even after that scope has finished executing.
+"""
+
+
+def make_counter(start=0):
+    count = start
+
+    def counter():
+        nonlocal count    # needed to MODIFY the enclosed variable
+        count += 1
+        return count
+
+    return counter
+
+
+c = make_counter()
+print(c())  # 1
+print(c())  # 2
+print(c())  # 3 — it remembers `count`!
+
+
+def make_multiplier(factor):
+    def multiply(x):
+        return x * factor    # `factor` is captured from enclosing scope
+    return multiply
+
+
+double = make_multiplier(2)
+triple = make_multiplier(3)
+print(double(5))  # 10
+print(triple(5))  # 15
+
+"""
+CLOSURE RULES:
+  1. Inner function references a variable from the outer function
+  2. The outer function returns the inner function
+  3. The returned function "closes over" the outer variables
+  4. Use `nonlocal` to MODIFY a closure variable (read-only by default)
+
+
+CLASSIC GOTCHA — late binding in loops:
+"""
+
+
+def make_functions_wrong():
+    funcs = []
+    for i in range(3):
+        funcs.append(lambda: i)    # i is looked up LATE (at call time)
+    return funcs
+
+
+# [f() for f in make_functions_wrong()]  → [2, 2, 2]  NOT [0, 1, 2]!
+
+
+def make_functions_right():
+    funcs = []
+    for i in range(3):
+        funcs.append(lambda i=i: i)  # default arg captures current value
+    return funcs
+
+
+# [f() for f in make_functions_right()]  → [0, 1, 2]  ✓
+
+
+"""
+=============================================================================
+4. FUNCTOOLS.PARTIAL
+=============================================================================
+
+partial creates a new function with some arguments pre-filled.
+Like currying in functional programming.
+"""
+
+from functools import partial
+
+
+def power(base, exponent):
+    return base ** exponent
+
+
+square_fn = partial(power, exponent=2)
+cube_fn = partial(power, exponent=3)
+
+print(square_fn(5))  # 25
+print(cube_fn(5))    # 125
+
+
+def log_message(level, message, timestamp=None):
+    from datetime import datetime
+    ts = timestamp or datetime.now().isoformat()
+    return f"[{ts}] {level}: {message}"
+
+
+info = partial(log_message, "INFO")
+error = partial(log_message, "ERROR")
+# info("Server started")  → "[2025-...] INFO: Server started"
+# error("Disk full")      → "[2025-...] ERROR: Disk full"
+
+
+"""
+=============================================================================
+5. DECORATORS
+=============================================================================
+
+A decorator wraps a function to modify its behavior.
+Syntax:  @decorator  is sugar for  func = decorator(func)
+
+THREE LEVELS:
+  1. Simple decorator (no arguments)
+  2. Decorator with arguments
+  3. Class-based decorator
+"""
+
+import functools
+import time
+
+
+# --- LEVEL 1: Simple decorator ---
+
+def timer(func):
+    @functools.wraps(func)          # preserves func.__name__, __doc__
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        print(f"{func.__name__} took {elapsed:.4f}s")
+        return result
+    return wrapper
+
+
+@timer
+def slow_function():
+    time.sleep(0.01)
+    return "done"
+
+# slow_function() → prints "slow_function took 0.01s" and returns "done"
+
+
+# --- LEVEL 2: Decorator with arguments ---
+
+def retry(max_attempts=3, delay=0.1):
+    """Decorator factory — returns the actual decorator."""
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    if attempt == max_attempts:
+                        raise
+                    print(f"Retry {attempt}/{max_attempts}: {e}")
+                    time.sleep(delay)
+        return wrapper
+    return decorator
+
+
+@retry(max_attempts=3)
+def flaky_api_call():
+    import random
+    if random.random() < 0.7:
+        raise ConnectionError("Server down")
+    return "Success"
+
+
+# --- LEVEL 3: Class-based decorator ---
+
+class CountCalls:
+    """Decorator as a class — maintains state across calls."""
+    def __init__(self, func):
+        functools.update_wrapper(self, func)
+        self.func = func
+        self.count = 0
+
+    def __call__(self, *args, **kwargs):
+        self.count += 1
+        return self.func(*args, **kwargs)
+
+
+@CountCalls
+def say_hello():
+    return "hello"
+
+# say_hello()
+# say_hello()
+# say_hello.count  → 2
+
+"""
+DECORATOR CHAINING — decorators stack bottom-up:
+
+  @decorator_a
+  @decorator_b
+  def func():
+
+Is equivalent to: func = decorator_a(decorator_b(func))
+
+
+=============================================================================
+6. WHY THIS MATTERS FOR DESIGN PATTERNS
+=============================================================================
+
+Pattern: Strategy
+  Java:  interface Strategy { int execute(int a, int b); }
+         class AddStrategy implements Strategy { ... }
+  Python: Just pass a function!
+"""
+
+
+def calculate(a, b, strategy):
+    return strategy(a, b)
+
+
+# calculate(3, 4, lambda a, b: a + b)  → 7
+# calculate(3, 4, lambda a, b: a * b)  → 12
+# No classes needed!
+
+"""
+Pattern: Command
+  Java:  interface Command { void execute(); }
+  Python: Just pass a callable!
+
+Pattern: Template Method
+  Java:  abstract class with abstract steps
+  Python: Pass the varying steps as functions!
+
+RULE OF THUMB: If a pattern's only purpose is to pass behavior around,
+a function or closure is usually cleaner in Python. Use classes when you
+need STATE + BEHAVIOR together.
+
+
+=============================================================================
+KEY TAKEAWAYS
+=============================================================================
+
+| Concept              | Java Equivalent           | Python Way              |
+|----------------------|---------------------------|-------------------------|
+| Pass behavior        | Functional interfaces     | Just pass a function    |
+| Anonymous functions  | Lambda expressions        | lambda (simpler)        |
+| Capture variables    | Effectively final vars    | Closures (nonlocal)     |
+| Pre-fill arguments   | N/A                       | functools.partial       |
+| Modify functions     | Annotations/AOP           | @decorator              |
+| Stateful callable    | Callable<V> + class       | __call__ or closure     |
+"""
+
+if __name__ == "__main__":
+    print("=== Functions as objects ===")
+    result = operations["mul"](6, 7)
+    print(f"6 * 7 = {result}")
+
+    print("\n=== Closures ===")
+    counter = make_counter(10)
+    print(f"Count: {counter()}, {counter()}, {counter()}")
+
+    print("\n=== Partial ===")
+    print(f"5² = {square_fn(5)}")
+    print(f"5³ = {cube_fn(5)}")
+
+    print("\n=== Decorator ===")
+    slow_function()
+
+    print("\n=== Strategy via functions ===")
+    for op_name, op_fn in operations.items():
+        print(f"  {op_name}(10, 3) = {op_fn(10, 3)}")

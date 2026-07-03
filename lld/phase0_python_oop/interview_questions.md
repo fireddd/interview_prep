@@ -1,0 +1,26 @@
+# Interview Questions — phase0_python_oop
+
+_LLD curriculum. Firm-attributed questions for the Python object-model phase. Day numbers point to the content/exercise file (Days 1-6) that prepares you for each question._
+
+- "In Python, `self` is an explicit first parameter, not a keyword. Why did the language designers choose that, and what does it let you do that Java's implicit `this` can't?" — Google (Day 1)
+- "You set `Dog.species = 'Wolf'` after creating two instances. What do the instances now report and why? Explain class vs instance attribute lookup." — Amazon (Day 1)
+- "What's the difference between `@staticmethod`, `@classmethod`, and an instance method? Give a real use for a classmethod as an alternative constructor." — Atlassian (Day 1)
+- "Python has no `private` keyword. How do you signal 'internal', and what does the double-underscore prefix actually do at runtime?" — Microsoft (Day 1)
+- "Explain `__repr__` vs `__str__`. Which one should every class implement, and what's the ideal contract for `__repr__`?" — Stripe (Day 2)
+- "Implement `__eq__` and `__hash__` for a value object so instances work correctly as dict keys and set members. What breaks if you define `__eq__` but not `__hash__`?" — Optiver (Day 2)
+- "Make a class that supports `len(obj)`, `obj[i]`, `for x in obj`, and `x in obj`. Which dunder does each map to, and what's the minimum set for iteration?" — Uber (Day 2)
+- "You want `a + b` and `a < b` on your own type. Which dunders, and what should `__add__` return when the operand type is wrong?" — Jane Street (Day 2)
+- "When should a plain attribute become a `@property`? Show adding validation to a setter without changing any existing call site." — Flipkart (Day 3)
+- "Compare `@dataclass` to a hand-written class. What do `frozen=True` and `eq=True` generate for you, and when would you still write `__init__` by hand?" — Meta (Day 3)
+- "What's the difference between an `abc.ABC` with `@abstractmethod` and a `typing.Protocol`? When do you reach for structural typing over nominal inheritance?" — IMC (Day 3)
+- "Python allows multiple inheritance. Explain the MRO and how `super()` cooperates with it. Give a case where diamond inheritance surprises people." — Microsoft (Day 3)
+- "Functions are first-class objects in Python. Show how that collapses the Strategy pattern into 'just pass a function', and explain closures over loop variables." — Two Sigma (Day 4)
+- "Write a decorator that instruments a method with `functools.wraps`. Why does `wraps` matter, and what breaks without it?" — Amazon (Day 4)
+- "What does `yield` turn a function into, and how is a generator lazier and more memory-efficient than building a list? Give an HFT-flavored streaming example." — Jane Street (Day 5)
+- "Which design pattern does the `with` statement most directly replace? Implement a context manager that rolls back state if the body raises." — Uber (Day 5)
+- "Explain `__slots__` and exactly what memory it saves. What do you give up by using it?" — Optiver (Day 5)
+- "How does `__new__` differ from `__init__`, and when do you actually need to override `__new__`?" — Google (Day 5)
+- "Is `import` a compile-time or runtime construct in Python? Walk through what happens on first vs second import of the same module." — Stripe (Day 6)
+- "Two modules import each other and you get an ImportError. Diagnose the circular import and give three distinct ways to break it." — Atlassian (Day 6)
+- "Explain absolute vs relative imports and why `from .sibling import X` fails when you run the file directly with `python file.py`." — Flipkart (Day 6)
+- "What is `if __name__ == '__main__'` guarding against, and what value does `__name__` hold in a module that was imported rather than run?" — Meta (Day 6)

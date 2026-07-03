@@ -34,7 +34,7 @@ for the authoring bar every lesson meets.
 - `week4_templates_generics` (Days 16-20) — function/class templates, deduction/`decltype`, SFINAE/`enable_if`, C++20 concepts, variadic/CRTP
 - `week5_stl` (Days 21-26) — sequence containers, associative/unordered, iterators, algorithms/`<numeric>`, ranges/views, allocators
 - `week6_modern_idioms` (Days 27-31) — `auto`/structured bindings, lambdas, `constexpr`/`consteval`, `optional`/`variant`/`any`, `string_view`/`span`
-- `week7_ub_performance` (Days 32-36) — UB/sanitizers, strict aliasing/`bit_cast`, inlining/ABI/linkage, cache-friendly layout, branch prediction
+- `week7_ub_performance` (Days 32-37) — UB/sanitizers, strict aliasing/`bit_cast`, inlining/ABI/linkage, cache-friendly layout, branch prediction, latency measurement (TSC, benchmark pitfalls, percentiles)
 - `week8_error_handling` (Days 37-40) — exceptions/safety guarantees, `noexcept` & moves, error codes/`std::expected`, RTTI/`dynamic_cast`
 
 Each week ends in an HFT-flavored capstone (SBO value type, intrusive

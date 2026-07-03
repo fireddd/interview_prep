@@ -51,8 +51,9 @@ Source checked against:
 | 41 | `week6_advanced_lock_free/content/day_41_lock_free_theory.cpp` | Lock-Free Programming Theory: CAS, lock-free vs wait-free, obstruction-free |
 | 42 | `week6_advanced_lock_free/content/day_42_lock_free_stack.cpp` | Lock-Free Stack: Treiber stack, compare_exchange on head, ABA hazards |
 | 43 | `week6_advanced_lock_free/content/day_43_lock_free_queue.cpp` | Lock-Free Queue: Michael-Scott queue, dummy node, head/tail advancement |
-| 44 | `week6_advanced_lock_free/content/day_44_atomic_patterns.cpp` | Atomic Patterns: atomic counters, flags, fetch_add |
+| 44 | `week6_advanced_lock_free/content/day_44_atomic_patterns.cpp` | Atomic Patterns: seqlock (consistent snapshot for read-mostly market data), SPSC ring buffer, fetch_add vs CAS |
 | 45 | `week6_advanced_lock_free/content/day_45_concurrent_data_structures.cpp` | Concurrent Data Structures: sharded maps, striped locks, copy-on-write |
+| 45c | `week6_advanced_lock_free/content/day_45c_bounded_mpmc_queue.cpp` | Bounded MPMC Queue: Vyukov array algorithm, per-cell sequence numbers, allocation-free/reclamation-free, alignas false-sharing padding |
 | 46 | `week8_distributed/content/day_46_distributed_concepts.cpp` | Distributed Concurrency Concepts: CAP theorem, network partitions, idempotency |
 | 47 | `week8_distributed/content/day_47_distributed_locking.cpp` | Distributed Locking: lease-based locks, TTL expiry, fencing tokens |
 | 48 | `week8_distributed/content/day_48_leader_election.cpp` | Leader Election: bully algorithm, Raft-style term concepts, heartbeats |

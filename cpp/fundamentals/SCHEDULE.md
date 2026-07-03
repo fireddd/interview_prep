@@ -193,7 +193,7 @@ Folder: `week6_modern_idioms/` — see `week6_modern_idioms/interview_questions.
 | 24 | -- | **Capstone: Variant-Based Market-Data Message Router** | `week6_modern_idioms/capstone/` |
 | **25** | **--** | **Buffer / Review: redo Week 6 exercises, cold-recall** | |
 
-## Week 7: UB and Performance (Days 32-36)
+## Week 7: UB and Performance (Days 32-37)
 
 Folder: `week7_ub_performance/` — see `week7_ub_performance/interview_questions.md`.
 Build these days under sanitizers (`-fsanitize=address,undefined`) — UB is where the
@@ -206,6 +206,7 @@ subtle low-latency bugs live.
 | 27 | Day 34 | Inlining, ABI & linkage -- internal/external linkage, `inline`, ODR, ABI stability | `week7_ub_performance/content/day_34_*` |
 | 27 | Day 35 | Cache-friendly layout -- AoS vs SoA, false sharing, data-oriented design, `alignas` for hot data | `week7_ub_performance/content/day_35_*` |
 | 28 | Day 36 | Branch prediction -- branchless code, `[[likely]]`/`[[unlikely]]`, predictable data layout | `week7_ub_performance/content/day_36_*` |
+| 28 | Day 37 | Measuring latency -- TSC/`rdtscp`/`cntvct_el0`, DCE barriers, warmup, p50/p99/p99.9, `perf stat`/`c2c`, Google Benchmark | `week7_ub_performance/content/day_37_*` |
 | 28 | -- | **Capstone: Cache-Optimized Tick Aggregator** | `week7_ub_performance/capstone/` |
 | **29** | **--** | **Buffer / Review: re-run Week 7 demos under sanitizers, cold-recall** | |
 

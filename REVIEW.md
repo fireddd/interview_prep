@@ -20,9 +20,43 @@ This is an **exceptionally strong self-study curriculum** — better than most u
 
 ---
 
-## 1. FACTUAL ERRORS TO FIX (Priority: Immediate)
+## STATUS UPDATE — 2026-07-03
 
-These could undermine credibility if a student cites them in an interview:
+This review was the 2026-07-01 baseline. Most of what it flagged has since been addressed; read the
+sections below as the *original findings* with these deltas applied:
+
+- **§1 Factual errors — all 10 fixed** (verified in-repo): `mce=off` removed, `tcp_low_latency` removed,
+  io_uring zero-copy updated, LMAX-Disruptor description corrected, eager-XSAVE, Nagle `has_unacked`
+  logic, ITCH Add-Order reconciled to 36 B, false-sharing indices, "sorted-array (binary search)" rename,
+  explicit `side` field in the market-data capstone.
+- **§2 / §7 / §11 Gap 4 — the CRITICAL "C/C++ companion" gap is resolved.** A full **`cpp/` track** now
+  exists: `cpp/fundamentals/` (week0 on-ramp + weeks 1–8) and `cpp/concurrency/` (weeks 1–8), plus
+  `cross_curriculum/cpp_drills/` (7 timed stub+solution drills incl. SPSC ring, Treiber stack, TTAS
+  spinlock, ITCH parser, order book) and `python_cpp_rosetta.md` (a Python↔C++ concept map with fidelity
+  labels). Every `.cpp` compiles clean under `-std=c++20 -Wall -Wextra`; lock-free files are TSan-clean.
+- **§6 Capstones — addressed:** new **ITCH feed-handler capstone** (the "#1 coding question" gap, §6.2),
+  FIX now uses SOH + full session recovery, real-multicast mode added, latency labels corrected.
+- **§7 Missing topics — added:** FPGA-CPU interface supplement, Raft internals (`day_69b`), system-design
+  methodology, structured debugging playbook, NUMA first-touch, LMAX Disruptor deep-dive, BPF CO-RE,
+  back-of-envelope estimation, hazard pointers + **bounded MPMC** (in C++), a C++ perf/measurement day.
+- **§5 Exercises — partially addressed:** pytest harnesses for OS + Networks + the new `quant/` track (50
+  tests passing); difficulty/time tags added; C++ track uses stub + separate `solutions/`. Still open: a
+  concurrency `tests/` dir and a behavioral/STAR bank.
+- **§11 Gap 5 (Jane Street / options-MM: probability, estimation, market-making) — addressed:** a new
+  top-level **`quant/` track** (10 phases: mental math, combinatorics, probability/Bayes, EV, distributions,
+  random processes, brainteasers/Kelly, market making, options, and a timed scored mock) covers the
+  probability / EV / market-making-game / mental-math rounds that gate Optiver, IMC, SIG, Akuna, Five
+  Rings, and Jane Street. (OCaml coding for Jane Street remains uncovered.)
+
+The detailed sections below are preserved as the historical baseline. For the live status of remaining
+work, see `COACH_REVIEW.md` (Tier 2/3 lists + Changelogs) and `PLAN.md` (phase status table).
+
+---
+
+## 1. FACTUAL ERRORS TO FIX (Priority: Immediate) — ✅ ALL FIXED (2026-07-03)
+
+These could undermine credibility if a student cites them in an interview. **All ten are now fixed**
+(see Status Update above); the table is retained as the record of what was corrected:
 
 | # | File | Issue | Fix |
 |---|------|-------|-----|
@@ -166,9 +200,12 @@ Consistent issues across all three curricula:
 
 ## 7. MISSING TOPICS
 
+*(2026-07-03: the CRITICAL and most HIGH/MEDIUM rows below are now addressed — see Status Update. Table
+kept as the original gap analysis; ✅ marks resolved.)*
+
 | Topic | Risk Level | Where to Add | Which Firms Ask |
 |-------|-----------|--------------|-----------------|
-| **C/C++ companion implementations** | CRITICAL | All curricula — at minimum SPSC ring buffer, binary parser, epoll server | Every firm |
+| **C/C++ companion implementations** ✅ | CRITICAL → done | Full `cpp/` track + `cpp_drills/` (SPSC ring, ITCH parser, spinlock, order book, …) + `python_cpp_rosetta.md` | Every firm |
 | **FPGA-CPU interface** (BAR registers, DMA, MMIO) | HIGH | OS or Networks supplement | Headlands, Jump, Citadel |
 | **Raft/Paxos consensus internals** | HIGH | Concurrency Phase 9, before Day 69 | DE Shaw, Rubrik, Five Rings |
 | **System design methodology** | HIGH | Cross-curriculum supplement | Citadel, Jane Street, HRT |
@@ -316,12 +353,16 @@ None of the three curricula include behavioral content. Many firms have behavior
 - Two Sigma: "Describe a time you had to debug something under pressure"
 - Optiver: Collaborative problem-solving assessment
 
-### Gap 4: C/C++ Implementation Readiness
+### Gap 4: C/C++ Implementation Readiness — ✅ RESOLVED (2026-07-03)
 
-All three curricula use Python. Most HFT firms interview in C/C++:
-- HRT: "Implement SPSC ring buffer" (expects C/C++)
-- Jump Trading: "Implement malloc/free with a free list" (expects C)
-- Citadel: "Implement epoll-based TCP server" (expects C)
+Originally all three curricula were Python-only while most HFT firms interview in C/C++. This is now
+covered by the **`cpp/` track** (fundamentals wk0–8 + concurrency wk1–8) and **`cpp_drills/`**:
+- HRT: "Implement SPSC ring buffer" → `cpp/concurrency/week6 day_44` + `cpp_drills/spsc_ring`
+- Jump Trading: "free-list allocator" → `cpp_drills/object_pool` + `cpp/fundamentals/week5 allocators`
+- Citadel: "epoll-based TCP server" → covered conceptually in `cpp/concurrency/week4 day_35_async_io`
+  (real epoll/kqueue drills remain a good hands-on add-on on Linux)
+- Plus: real `std::atomic`/`memory_order`, Treiber/Michael-Scott/hazard-pointer/MPMC/seqlock, ITCH parser
+  (`cpp_drills/itch_parser`), and a latency-measurement day (TSC, p99.9, `perf c2c` commentary).
 
 ### Gap 5: Firm-Style Specific Gaps
 
@@ -490,6 +531,18 @@ All three curricula use Python. Most HFT firms interview in C/C++:
 
 ## Summary
 
-**This curriculum will get you 70-80% of the way to passing HFT systems interviews.** The conceptual coverage is comprehensive, the interview question bank is outstanding (700+ firm-tagged questions across 26 firms), and the HFT contextualization throughout is genuinely rare.
+**As of 2026-07-03 this curriculum will get you ~90% of the way to passing HFT systems interviews at
+C++/low-latency firms.** The conceptual coverage is comprehensive, the interview question bank is
+outstanding (700+ firm-tagged questions across 26 firms), the HFT contextualization is genuinely rare —
+and the original biggest gap, C/C++ implementation, is now closed by a full `cpp/` track (compiling,
+TSan-clean, drilled under a stub+solution harness) with a Python↔C++ language map.
 
-**The remaining 20-30% requires:** C/C++ implementation practice, hands-on Linux profiling, real socket/multicast experience, and fixing the factual errors identified above. A student who completes this curriculum AND supplements with C/C++ implementations of the key data structures will be very well-prepared.
+**The remaining ~10% is now:** (1) hands-on Linux profiling and kernel-bypass on real hardware — the perf
+work (`perf c2c`, TSC timing, DPDK/AF_XDP) can't be finished inside a repo; and (2) verbal practice — the
+market-making game, mental-math, and probability rounds must be drilled *out loud, under a clock*, which
+the `quant/` track scaffolds (timed generators, a scored market-making game, a readiness gate) but can't
+replace. The probability / EV / mental-math track that used to be the options-MM gap now exists. A student
+who completes the Python curricula, the C++ track, **and** the `quant/` track, then practices the
+profiling on real Linux and the games out loud, is well-prepared across systems, C++, and options-MM
+loops. (Original 2026-07-01 assessment was "70–80%, remaining 20–30% requires C/C++ practice + Linux
+profiling + fixing factual errors" — the C/C++, quant, and factual-error items are done.)
