@@ -1,0 +1,28 @@
+# Interview Questions — phase3_indexing
+
+_DBMS curriculum. Firm-attributed questions are representative of the firm's STYLE, not verbatim; day numbers point to the prep file that gets you ready for each question._
+
+- "Why is a B+-tree the default index structure instead of a binary tree or a hash map? Walk me through the I/O argument." — Google (Day 10)
+- "What's the difference between a clustered and a secondary index? How many clustered indexes can a table have, and why?" — Amazon (Day 10)
+- "In a secondary index, what happens when I SELECT a column that isn't in the index? Explain the bookmark lookup." — Uber (Day 10)
+- "When would you use a WITHOUT ROWID table in SQLite (or a non-default clustered key in InnoDB)? What changes physically?" — DE Shaw (Day 10)
+- "I have INDEX (a, b, c). Tell me for each query whether it can use the index: WHERE a=?, WHERE b=?, WHERE a=? AND c=?, WHERE a=? AND b=? AND c=?." — Amazon (Day 11)
+- "Explain the leftmost-prefix rule. Why does skipping the leading column force a full scan even when every column is in the index?" — Meta (Day 11)
+- "On INDEX (a, b), why does `a = ? AND b > ?` use both columns but `a > ? AND b = ?` only uses one?" — Stripe (Day 11)
+- "What is a covering index and when is it worth the extra columns? Show how you'd verify one is covering." — Databricks (Day 11)
+- "What's a partial index, when can a query use it, and which engines support it?" — Airbnb (Day 11)
+- "Hash index vs B-tree index — when would you ever reach for a hash index, and what can't it do?" — Google (Day 11)
+- "Here's a slow query and its EXPLAIN plan. It says SCAN — what does that mean and how would you turn it into a SEARCH?" — Stripe (Day 12)
+- "You added an index but the planner still does a full scan. Give me two legitimate reasons why that's the correct choice." — Amazon (Day 12)
+- "Define selectivity and cardinality. Which columns are worth indexing and which are a waste?" — Uber (Day 12)
+- "The plan shows USE TEMP B-TREE FOR ORDER BY. What is that telling you and how do you eliminate the sort?" — Databricks (Day 12)
+- "Why can stale statistics make a fast query suddenly slow, and what refreshes them in SQLite vs Postgres?" — Google (Day 12)
+- "Read me this JOIN's query plan line by line. Which table drives the join and how is the other one reached?" — Meta (Day 12)
+- "This query filters on `WHERE lower(email) = ?` and won't use the email index. Why, and give me two fixes." — Stripe (Day 13)
+- "What does SARGable mean? Give three predicates that silently defeat an index." — Amazon (Day 13)
+- "Why does `LIKE 'abc%'` use an index but `LIKE '%abc'` doesn't? How would you support suffix search?" — Uber (Day 13)
+- "Explain write amplification. How do you decide a write-heavy table has too many indexes, and how do you find unused ones?" — Meta (Day 13)
+- "Describe the N+1 query problem, show me the fix, and tell me whether adding an index helps." — Airbnb (Day 13)
+- "You have a query `WHERE customer_id = ? AND created_at BETWEEN ? AND ? ORDER BY created_at`. Design the single best composite index for it and justify the column order." — Stripe (Day 11-13)
+- "A dashboard endpoint got 10x slower after a data migration. Given only the EXPLAIN output, how do you diagnose and fix it?" — Databricks (Day 12-13)
+- "Design the indexing strategy for a multi-tenant events table queried by tenant, by user within a tenant, and by time range. Which indexes, in what column order, and why?" — DE Shaw (Day 11-13)
