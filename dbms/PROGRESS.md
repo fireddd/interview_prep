@@ -37,6 +37,8 @@
 | 10 | B-tree index internals | ⬜ | ⬜ | /5 | |
 | 11 | Index types & leftmost-prefix | ⬜ | ⬜ | /5 | |
 | 12 | EXPLAIN & query plans ⭐ | ⬜ | ⬜ | /5 | |
+| 12b | Physical join algorithms | ⬜ | — | — | |
+| 12c | Cost-based optimizer internals | ⬜ | — | — | |
 | 13 | Index design & pitfalls | ⬜ | ⬜ | /5 | |
 
 ## Phase 4: Transactions & Concurrency

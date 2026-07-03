@@ -77,6 +77,8 @@ out of runway:
 | 10 | B-tree index internals | Why B+-trees, O(log n) lookups, clustered vs secondary, the rowid/heap distinction |
 | 11 | Index types & the leftmost-prefix rule | Composite, **covering**, unique, partial, hash vs B-tree; why column order matters |
 | 12 | EXPLAIN & query plans ⭐ | Reading `EXPLAIN QUERY PLAN`, index scan vs full scan, selectivity/cardinality, `SEARCH` vs `SCAN` |
+| 12b | Physical join algorithms | Nested-loop / index-NLJ / **hash join** / **sort-merge** as real Python; cost curves & when each wins; SQLite NLJ + automatic indexes vs Postgres/MySQL |
+| 12c | Cost-based optimizer internals | Selectivity & cardinality estimation, a **Selinger** cost model, left-deep **join-order DP**, why order matters (intermediate blow-up), plan-tree emission |
 | 13 | Index design & pitfalls | Over-indexing & write amplification, functions-on-columns killing an index, `N+1`, composite-index design |
 
 ## Phase 4 — Transactions & Concurrency (Days 14–18)
@@ -121,5 +123,9 @@ of the engine's data model + access pattern (Python can't run the real engine).
 
 - **A specific engine's operational depth** (Postgres `VACUUM` tuning, MySQL
   replication config) — learn on the engine your target firm uses.
-- **Query optimization at the executor level** (join algorithms — hash/merge/
-  nested-loop) is introduced conceptually; deep-dive on your engine's planner.
+- **Query optimization at the executor level** — physical join algorithms
+  (hash/merge/nested-loop) and cost-based-optimizer internals (selectivity,
+  cardinality, join-order enumeration) are now covered in **Days 12b and 12c**.
+  What remains external is your specific engine's *executor tuning knobs*
+  (`work_mem`, `join_collapse_limit`, planner GUCs) — learn those on the engine
+  your target firm runs.
