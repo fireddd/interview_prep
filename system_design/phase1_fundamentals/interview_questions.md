@@ -1,0 +1,28 @@
+# Interview Questions — phase1_fundamentals
+
+_System Design (HLD) curriculum, Phase 1: Fundamentals. Firm-attributed questions are representative of the firm's STYLE, not verbatim; day numbers point to the prep file that arms you for each._
+
+- "Walk me through how you'd approach an open-ended design problem you've never seen before. What's the first thing you do?" — Amazon (Day 1)
+- "Before drawing a single box, what do you need to nail down, and why does order matter?" — Uber (Day 1)
+- "Design a URL shortener end-to-end. Take me through requirements, estimation, API, data model, and the design." — Uber (Day 1)
+- "How do you decide what's in scope vs out of scope in a 45-minute design round, and why say it out loud?" — Google (Day 1)
+- "You have a fixed hour. How do you budget it across a system-design problem so you don't run out of time in the deep dive?" — Meta (Day 1)
+- "Estimate the QPS and 5-year storage for a photo-sharing service with 500M DAU. Talk me through the arithmetic." — Meta (Day 2)
+- "What's the difference between average and peak QPS, and how do you go from one to the other?" — Stripe (Day 2)
+- "Roughly how much bandwidth does it take to serve video to 1M concurrent viewers? Size the pipe." — Amazon (Day 2)
+- "Give me the latency numbers every programmer should know. Why does the RAM-vs-SSD-vs-disk gap justify a cache?" — Google (Day 2)
+- "How long does a cross-region round trip take versus a same-datacenter one, and how does that constrain your design?" — DE Shaw (Day 2)
+- "How many base62 characters do you need in a short code to address 10 billion URLs? Show the math." — Databricks (Day 2)
+- "When would you reach for a message queue, and what new problems does introducing one create?" — Airbnb (Day 3)
+- "Compare a cache, a CDN, and a blob store. Give me one concrete scenario where each is the right tool." — Amazon (Day 3)
+- "What is a coordination service like ZooKeeper or etcd for, and why is putting bulk data in it a mistake?" — DE Shaw (Day 3)
+- "When is a search index the right building block, and why can't it be your system of record?" — Airbnb (Day 3)
+- "What's the one tradeoff a cache forces, and how do you reason about cache invalidation and stampedes?" — Uber (Day 3)
+- "What does '99.99% availability' actually mean in downtime per year, and what does it take to get there?" — Google (Day 4)
+- "You chain three services each at 99.9% availability on the request path. What's the end-to-end availability, and how do you improve it?" — Amazon (Day 4)
+- "Explain SLI, SLO, and SLA. What invariant must hold between the SLA and the SLO, and why?" — Stripe (Day 4)
+- "Why do you optimize p99 latency instead of the average? Show me why the tail dominates when a page fans out to 100 services." — Meta (Day 4)
+- "State Little's Law and use it to size the thread pool for a service doing 20K QPS at 50 ms latency." — DE Shaw (Day 4)
+- "Distinguish throughput from latency. Can you improve one while the other gets worse? Give an example." — Databricks (Day 4)
+- "How does adding a redundant replica behind a load balancer change your availability math, and what's the formula?" — Uber (Day 4)
+- "Your design has grown to six serial network hops on the critical path. What has that done to your availability and tail latency, and what would you change?" — Airbnb (Day 4)

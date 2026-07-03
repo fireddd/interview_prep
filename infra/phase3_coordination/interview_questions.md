@@ -1,0 +1,28 @@
+# Interview Questions — phase3_coordination
+
+_Infrastructure curriculum, Phase 3: Coordination & Consensus (ZooKeeper, etcd, Consul). Firm-attributed questions are **representative of the firm's STYLE, not verbatim**; day numbers point to the content/exercise file that prepares you for each question. Lean on the operational answers — "what do you alert on" and "when would you pick X over Y" — that is what this round is testing._
+
+- "Implement distributed leader election with ZooKeeper. Why ephemeral + sequential znodes specifically, and how do you avoid the thundering herd?" — Confluent (Day 08)
+- "Design a distributed lock on ZooKeeper. What happens to the lock if the holder's process is GC-paused long enough to lose its session?" — Uber (Day 08)
+- "ZooKeeper reads can return stale data by design. When is that acceptable, and how do you force an up-to-date read?" — Amazon (Day 08)
+- "What would you put on a ZooKeeper dashboard, and which single signal pages you at 3am?" — LinkedIn (Day 08)
+- "Kafka is removing its ZooKeeper dependency (KRaft). What was ZooKeeper doing for Kafka, and why move consensus in-process?" — Confluent (Day 08)
+- "When would you NOT use ZooKeeper, and what would you reach for instead?" — DE Shaw (Day 08)
+- "Explain how Raft commits a write in etcd. What exactly must happen before the client sees success?" — Google (Day 09)
+- "Why does Kubernetes store all cluster state in etcd? What properties does the control plane need that etcd provides?" — Google (Day 09)
+- "etcd is extremely sensitive to disk latency. Explain why, and which metrics you'd watch to catch it before an outage." — Amazon (Day 09)
+- "What is an etcd lease, and how do a lease plus a compare-and-swap txn give you leader election with automatic failover?" — Databricks (Day 09)
+- "Why must a Raft/etcd cluster have an odd number of members? What does going from 3 to 4 nodes actually cost you?" — DE Shaw (Day 09)
+- "You stretched a single etcd cluster across three regions and writes got slow. What determines the write-latency floor, and what would you do instead?" — Amazon (Day 09)
+- "You're designing partition detection and recovery for a geo-distributed cluster. How does a consensus store (Raft) behave in a minority partition, and why is that the safe behavior?" — Rubrik (Day 09)
+- "How does Consul detect that a node has failed? Walk through the SWIM gossip protocol from a missed ping to a FAILED verdict." — HashiCorp-style infra role (Day 10)
+- "Distinguish service discovery, coordination, and configuration. Which layer of Consul serves each and with what consistency?" — Stripe (Day 10)
+- "Design health-check-driven service discovery. Why return only passing instances, and what does the deregister-critical grace period protect against?" — Uber (Day 10)
+- "A healthy instance briefly disappeared from discovery during a network blip. What happened in the gossip/health layer, and how would you tune it?" — Cloudflare (Day 10)
+- "Why use gossip for membership instead of every node heartbeating the central servers? What's the tradeoff you accept?" — Datadog (Day 10)
+- "Compare ZooKeeper, etcd, and Consul. Given a greenfield service on Kubernetes that needs leader election, which do you pick and why?" — Google (Day 08-10)
+- "You need health-aware service discovery across multiple datacenters AND distributed locks. Would you run one system or two? Justify it." — HashiCorp-style infra role (Day 08-10)
+- "How does a consensus-based store (Raft/ZAB) prevent split brain, and how does that differ from an eventual-consistency membership layer like gossip?" — Rubrik (Day 08-10)
+- "Design the coordination layer for a system that elects one active writer, distributes config to 500 nodes, and must survive the loss of any single coordinator node. What do you use for each concern and what do you monitor?" — Databricks (Day 08-10)
+- "Your coordination store lost quorum during a deploy. Walk through the blast radius on everything that depends on it, and how you'd detect and recover." — Amazon (Day 08-10)
+- "For a service registry with autoscaling instances that come and go every few minutes, how do registration, health checking, and automatic deregistration work end to end?" — Uber (Day 10)

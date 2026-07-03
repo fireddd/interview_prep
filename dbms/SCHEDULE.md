@@ -1,0 +1,125 @@
+# Databases & SQL — Study Schedule
+
+**Target loops**: Uber, DE Shaw, and general strong-tech SWE database rounds
+(also Amazon, Google, Stripe, Databricks, and product-firm backend loops).
+
+**Format**: 29 content days across 6 phases + capstones. Phases 1–5 are runnable
+`sqlite3` programs (real SQL); Phase 6 (NoSQL) uses clearly-labeled in-process
+simulations. ~15 weekends at ~2 lessons/weekend.
+
+**Language**: Python 3 standard library only — **`sqlite3`** runs real SQL. C-
+level engine internals (B-tree page layout, MVCC visibility) are explained in the
+docstrings; SQLite runs the behavior you can observe. NoSQL engines (Redis,
+DynamoDB, Elasticsearch, …) can't run under stdlib, so their data models and
+access patterns are simulated in-process and labeled as such.
+
+---
+
+## How to Use This Curriculum
+
+```
+Weekend rhythm:
+  Session 1 → read the content/day_NN_*.py file, RUN it, read the SQL output.
+  Session 2 → do the exercise (write the query before revealing the solution).
+  Phase end → answer interview_questions.md from cold memory.
+```
+
+**Each content file** (`day_NN_topic.py`):
+- Theory in the top docstring with ASCII diagrams and the interview framing.
+- Runnable demos that execute **real SQL** via `sqlite3` and print results/plans.
+- "How this differs in Postgres/MySQL" notes wherever SQLite diverges.
+- Key takeaways at the bottom.
+
+**Each exercise file** (`exercise_day_NN.py`):
+- Quiz questions with answers.
+- Hands-on tasks (write the query / design the schema / read the plan) with a
+  reference solution below a "don't peek" line, plus `tests()` that run green.
+
+---
+
+## Fast-Track Order (high interview-yield first)
+
+If you are short on time before a loop, do these in order and stop when you run
+out of runway:
+
+1. **Phase 2 — Querying** (joins, aggregation, **window functions**) — the most
+   likely live-coding ask.
+2. **Phase 3 — Indexing** ("why is this slow", EXPLAIN, index design).
+3. **Phase 4 — Transactions & isolation** (DE Shaw favorite: the anomaly grid).
+4. **Phase 1 — Relational foundations** (skim if you already model schemas well).
+5. **Phase 5 — Scaling** (the bridge to `system_design/`).
+
+---
+
+## Phase 1 — Relational Foundations (Days 1–4)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 1 | Relational model & keys | Relations/tuples, primary/foreign/candidate/composite keys, constraints (NOT NULL, UNIQUE, CHECK, referential actions) — runnable |
+| 2 | Normalization | Functional dependencies, 1NF→2NF→3NF→BCNF, update/insert/delete anomalies, when to **denormalize** |
+| 3 | ER modeling → schema | Entities/relationships, 1:1 / 1:N / M:N, junction tables, translating an ER diagram to DDL |
+| 4 | SQL DDL & DML | `CREATE`/`ALTER`, types & affinity, `INSERT`/`UPDATE`/`DELETE`, `UPSERT`, transactions preview |
+
+## Phase 2 — Querying (Days 5–9)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 5 | SELECT, WHERE & NULL | Projection/selection, predicates, **three-valued logic** and NULL traps, `DISTINCT`, `ORDER BY`, `LIMIT` |
+| 6 | JOINs | INNER / LEFT / RIGHT / FULL / CROSS / SELF, **anti-join & semi-join**, join order intuition |
+| 7 | Aggregation | `GROUP BY`, `HAVING` vs `WHERE`, aggregate functions, `COUNT(*)` vs `COUNT(col)`, grouping sets |
+| 8 | Subqueries & CTEs | Scalar/`IN`/`EXISTS`, **correlated** subqueries, CTEs, recursive CTEs (hierarchies) |
+| 9 | Window functions ⭐ | `ROW_NUMBER`/`RANK`/`DENSE_RANK`, `PARTITION BY`, `LAG`/`LEAD`, running totals, **top-N-per-group** |
+
+## Phase 3 — Indexing (Days 10–13)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 10 | B-tree index internals | Why B+-trees, O(log n) lookups, clustered vs secondary, the rowid/heap distinction |
+| 11 | Index types & the leftmost-prefix rule | Composite, **covering**, unique, partial, hash vs B-tree; why column order matters |
+| 12 | EXPLAIN & query plans ⭐ | Reading `EXPLAIN QUERY PLAN`, index scan vs full scan, selectivity/cardinality, `SEARCH` vs `SCAN` |
+| 13 | Index design & pitfalls | Over-indexing & write amplification, functions-on-columns killing an index, `N+1`, composite-index design |
+
+## Phase 4 — Transactions & Concurrency (Days 14–18)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 14 | ACID & transactions | Atomicity/consistency/isolation/durability, `COMMIT`/`ROLLBACK`, savepoints, the WAL |
+| 15 | Isolation levels & anomalies ⭐ | READ UNCOMMITTED→SERIALIZABLE, dirty read, non-repeatable read, phantom, lost update, write skew |
+| 16 | Locking & deadlocks | Shared/exclusive locks, row vs table, two-phase locking, deadlock detection & prevention |
+| 17 | MVCC | Snapshot isolation, how Postgres/InnoDB avoid read locks, versions & visibility, vacuum |
+| 18 | The anomaly grid | Which isolation level prevents which anomaly, and how to pick one — the DE Shaw table |
+
+## Phase 5 — Scaling & Operations (Days 19–22)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 19 | Replication | Leader-follower, sync vs async, read replicas, **replication lag** & read-your-writes |
+| 20 | Partitioning & sharding | Range/hash/directory sharding, the partition key, hot shards, resharding |
+| 21 | CAP & SQL-vs-NoSQL | Consistency models, when relational vs document/KV/wide-column/graph, denormalization |
+| 22 | App-tier data patterns | Connection pooling, the N+1 problem, batching, caching, outbox/idempotency across services |
+| — | **Capstone: e-commerce schema lab** | Design a schema, index it, run analytical queries, and demonstrate a transaction anomaly + its fix — all in `sqlite3` |
+
+## Phase 6 — NoSQL & Specialized Stores (Days 23–29)
+
+Non-relational families by workload fit. Each is a labeled in-process simulation
+of the engine's data model + access pattern (Python can't run the real engine).
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 23 | NoSQL taxonomy & when to use | KV / document / wide-column / time-series / search / in-memory; BASE vs ACID; the "why not just Postgres" answer |
+| 24 | Key-value & in-memory: Redis | Strings/hashes/lists/sets/sorted-sets/streams, TTL & eviction, caching patterns, pub/sub, persistence (RDB/AOF) |
+| 25 | Low-latency KV: Aerospike & Cassandra | Hybrid memory, partition-by-key, tunable consistency, LSM-tree vs B-tree, wide-column model |
+| 26 | Wide-column: DynamoDB ⭐ | Partition key + sort key, **single-table design**, GSI/LSI, hot partitions, capacity/throttling, eventual vs strong reads |
+| 27 | Document: MongoDB | Documents/collections, **embed vs reference**, schema flexibility, indexes, aggregation pipeline, sharding |
+| 28 | Time-series DBs | InfluxDB/TimescaleDB/Prometheus model: tags vs fields, retention & downsampling, why relational struggles with metrics |
+| 29 | Search: Elasticsearch ⭐ | Inverted index, analyzers/tokenization, **BM25 relevance**, aggregations, when search ≠ database |
+| — | **Capstone: polyglot persistence** | Pick the right store per workload for a product and justify it (cache + primary + search + metrics) |
+
+---
+
+## What this track deliberately leaves external
+
+- **A specific engine's operational depth** (Postgres `VACUUM` tuning, MySQL
+  replication config) — learn on the engine your target firm uses.
+- **Query optimization at the executor level** (join algorithms — hash/merge/
+  nested-loop) is introduced conceptually; deep-dive on your engine's planner.
