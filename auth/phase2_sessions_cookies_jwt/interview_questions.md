@@ -1,0 +1,28 @@
+# Interview Questions — phase2_sessions_cookies_jwt
+
+_Firm-attributed questions are representative of the firm's STYLE, not verbatim; day numbers point to the prep file._
+
+- "A user logs in and stays logged in across requests. Where does their identity actually live, and how do you revoke a session instantly?" — Amazon (Day 04)
+- "You're setting a session cookie. Walk me through every attribute you'd add and the specific attack each one prevents." — Stripe (Day 04)
+- "What is session fixation? Show me the one thing you must do on login to prevent it." — Okta/Auth0-style (Day 04)
+- "Idle timeout vs absolute timeout — what does each bound, and why would you ship both?" — Uber (Day 04)
+- "Why must session IDs come from a CSPRNG like `secrets` rather than `uuid1` or an auto-increment integer?" — Google (Day 04)
+- "You want to trust a value the client holds without a database lookup. How do you make it tamper-evident, and is it confidential?" — Cloudflare (Day 05)
+- "Why do we verify an HMAC with `hmac.compare_digest` instead of `==`? What leaks if you use `==`?" — DE Shaw (Day 05)
+- "Explain CSRF from first principles. What property of cookies makes it possible?" — Amazon (Day 05)
+- "Compare the synchronizer-token pattern and the double-submit-cookie pattern. Where does the trusted token live in each?" — Stripe (Day 05)
+- "Does `SameSite=Lax` fully solve CSRF? If not, what else do you add and why?" — Uber (Day 05)
+- "Draw a JWT. What exactly does the signature cover, and is the payload encrypted?" — Okta/Auth0-style (Day 06)
+- "HS256 vs RS256 — when do you insist on RS256, and what property does it give you that HS256 can't?" — Google (Day 06)
+- "Name three ways a JWT verifier gets broken in the wild." — Cloudflare (Day 06)
+- "Explain the RS256/HS256 key-confusion attack. What is the single root mistake in the verifier that enables it?" — DE Shaw (Day 06)
+- "Your verifier checks the signature but never looks at `exp`. What can an attacker do, and how do you close it?" — Amazon (Day 06)
+- "The `alg=none` attack — how does it work and what's the fix in one sentence?" — Stripe (Day 06)
+- "How do you revoke a stateless JWT before it expires? What are you actually trading away to get revocation?" — Okta/Auth0-style (Day 06)
+- "Design a token scheme for a mobile app: which tokens, what lifetimes, and where does each get sent?" — Uber (Day 07)
+- "How does refresh-token rotation detect theft, and why do you revoke the entire token family instead of just the replayed token?" — Google (Day 07)
+- "Access token in an HttpOnly cookie vs localStorage — argue the tradeoff. Which attack are you accepting in each case?" — Cloudflare (Day 07)
+- "A refresh token is stolen. Trace exactly what happens on the next legitimate and illegitimate use, and how the system contains the blast radius." — DE Shaw (Day 07)
+- "Sessions vs stateless JWTs for a new service — how do you decide, and what pushes you toward one or the other?" — Amazon (Day 04, 06)
+- "You need instant logout across a fleet of stateless API servers. How do you build it without a store lookup on every request?" — Stripe (Day 06, 07)
+- "Walk me through the full lifecycle of a login: what's issued, what's stored where, and what happens on refresh and on logout." — Uber (Day 04, 07)
