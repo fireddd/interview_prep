@@ -4,6 +4,10 @@ My personal home base in this repo. Everything I build and track lives here.
 The rest of the repo is the **study curriculum**; this folder is **my work**.
 
 ## How I work here
+- **Depth over speed. No shortcuts.** Interviewing in 2027 — I have time, so the
+  constraint is real learning, not coverage. Every lesson + every exercise; no
+  skimming, no skipping "because I know it", no peeking at reference solutions
+  before my own attempt.
 - **I build it myself.** Claude is interviewer / design reviewer / idiom-explainer
   — it does not write my core logic. Building the muscle is the point.
 - I push my progress to this folder as I go.
