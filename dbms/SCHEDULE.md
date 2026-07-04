@@ -89,6 +89,7 @@ out of runway:
 | 14 | ACID & transactions | Atomicity/consistency/isolation/durability, `COMMIT`/`ROLLBACK`, savepoints, the WAL |
 | 15 | Isolation levels & anomalies ⭐ | READ UNCOMMITTED→SERIALIZABLE, dirty read, non-repeatable read, phantom, lost update, write skew |
 | 16 | Locking & deadlocks | Shared/exclusive locks, row vs table, two-phase locking, deadlock detection & prevention |
+| 16b | Optimistic vs pessimistic concurrency ⭐ | The lost update; `SELECT ... FOR UPDATE` (pessimistic) vs a version-column CAS + retry loop (optimistic, the `@Version` pattern); when to pick each — real-SQL optimistic demo |
 | 17 | MVCC | Snapshot isolation, how Postgres/InnoDB avoid read locks, versions & visibility, vacuum |
 | 18 | The anomaly grid | Which isolation level prevents which anomaly, and how to pick one — the DE Shaw table |
 
