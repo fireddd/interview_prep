@@ -81,6 +81,44 @@ def test_exact_split_rejects_mismatch():
 
 
 # =========================================================================
+# Phase 10, Day 88 — optimistic vs pessimistic store (real-thread invariants)
+# =========================================================================
+from phase10_concurrent_lld.content.day_88_optimistic_vs_pessimistic_store import (
+    Store,
+    _hammer,
+)
+
+
+def test_pessimistic_and_optimistic_have_no_lost_updates():
+    # Both strategies must reach exactly T*N under real thread contention.
+    s = Store()
+    _hammer(s.pessimistic_add, "c", n_threads=8, per_thread=500)
+    assert s.get("c") == 8 * 500
+    s = Store()
+    _hammer(s.optimistic_add, "c", n_threads=8, per_thread=500)
+    assert s.get("c") == 8 * 500
+
+
+def test_optimistic_cas_rejects_stale_version_then_converges():
+    # Deterministic (no threads): a stale CAS must fail; the retry must converge.
+    s = Store()
+    s._ensure_key("x")
+    value, version = s._read_versioned("x")          # (0, 0)
+    s.optimistic_add("x", 5)                          # interferer -> version 1
+    assert s._cas("x", version, value + 1) is False   # stale CAS rejected
+    assert s.get("x") == 5                             # unchanged by the failed CAS
+    s.optimistic_add("x", 1)                           # re-read + retry
+    assert s.get("x") == 6
+
+
+def test_disjoint_keys_do_not_interfere():
+    s = Store()
+    _hammer(s.pessimistic_add, "a", n_threads=4, per_thread=250)
+    _hammer(s.optimistic_add, "b", n_threads=4, per_thread=250)
+    assert s.get("a") == 1000 and s.get("b") == 1000
+
+
+# =========================================================================
 # Smoke test — every lesson/exercise/capstone runs clean (exit 0)
 # =========================================================================
 def _all_runnable_files():

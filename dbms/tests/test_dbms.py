@@ -158,6 +158,54 @@ def test_optimizer_dp_matches_brute_force_and_filters_first():
 
 
 # =========================================================================
+# Targeted unit tests — Phase 4, Day 16b (optimistic vs pessimistic)
+# =========================================================================
+from phase4_transactions.content.day_16b_optimistic_vs_pessimistic import (
+    build_accounts_db,
+    read_account,
+    optimistic_write,
+    optimistic_deposit_with_retry,
+    RowLockManager,
+    pessimistic_transfer,
+)
+
+
+def test_optimistic_cas_detects_conflict_and_retries():
+    conn = build_accounts_db()
+
+    def interfere():
+        b, v = read_account(conn, 1)
+        optimistic_write(conn, 1, b + 50, v)     # a concurrent committer wins first
+
+    retries = optimistic_deposit_with_retry(conn, 1, 50, other_writer=interfere)
+    balance, version = read_account(conn, 1)
+    assert balance == 200 and retries == 1 and version == 2   # no lost update
+    conn.close()
+
+
+def test_optimistic_write_rejects_stale_version():
+    conn = build_accounts_db()
+    # First CAS at version 0 succeeds; a second CAS at the now-stale version 0 fails.
+    assert optimistic_write(conn, 1, 150, expected_version=0) is True
+    assert optimistic_write(conn, 1, 999, expected_version=0) is False
+    assert read_account(conn, 1)[0] == 150       # unchanged by the failed CAS
+    conn.close()
+
+
+def test_pessimistic_lock_serializes_and_blocks():
+    conn = build_accounts_db()
+    lm = RowLockManager()
+    pessimistic_transfer(conn, 1, [50, 50], lm)  # serialized -> 100->150->200
+    assert read_account(conn, 1)[0] == 200
+    # While one txn holds the row lock, another cannot acquire it (would block).
+    assert lm.acquire(("accounts", 1), "T1") is True
+    assert lm.acquire(("accounts", 1), "T2") is False
+    lm.release(("accounts", 1), "T1")
+    assert lm.acquire(("accounts", 1), "T2") is True
+    conn.close()
+
+
+# =========================================================================
 # Targeted unit tests — Phase 7, Day 30 (OLAP vs OLTP)
 # =========================================================================
 from phase7_olap_analytics.content.day_30_olap_vs_oltp import (
