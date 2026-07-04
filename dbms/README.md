@@ -40,6 +40,7 @@ dbms/
   phase4_transactions/            # Days 14-18 — ACID, isolation levels & anomalies, locking & deadlocks, MVCC, the anomaly grid
   phase5_scaling/                 # Days 19-22 — replication, partitioning/sharding, CAP & SQL-vs-NoSQL, app-tier data patterns
   phase6_nosql/                   # Days 23-29 — NoSQL taxonomy, Redis, Aerospike, DynamoDB, MongoDB, time-series, Elasticsearch
+  phase7_olap_analytics/          # Days 30-36 — OLAP vs OLTP, columnar storage, Hive metastore, Trino/Presto, cloud warehouses, real-time OLAP & HTAP (SingleStore), lakehouse table formats
   tests/                          # pytest harness (real-SQL unit tests + "every file runs" smoke test)
   SCHEDULE.md  PROGRESS.md
 ```
@@ -74,6 +75,22 @@ single-table design, Redis data structures, an Elasticsearch inverted index with
 BM25 scoring, time-series retention/downsampling), plus the tradeoffs and "when
 would you pick this" that interviewers actually test. Every simulation says what
 the real engine does differently.
+
+## OLAP, warehousing & distributed query (Phase 7)
+
+Phase 6 covers the *operational* stores; Phase 7 covers the **analytical** layer
+above them — the OLAP/warehouse/lakehouse world that Uber and DE Shaw data-
+platform rounds probe. It answers "why not just Postgres for analytics" and teaches
+the engine-by-workload decision: **columnar storage** and the I/O math that makes
+it fast (Day 31), the **Hive metastore** and partition pruning (Day 32),
+**Trino/Presto** federated MPP query (Day 33), **cloud warehouses** and their
+storage/compute-separation pricing — Snowflake vs BigQuery vs Redshift (Day 34),
+**real-time OLAP & HTAP** — ClickHouse, Druid/Pinot, SingleStore (Day 35), and
+**lakehouse table formats** — Iceberg/Delta/Hudi giving ACID + time travel on a
+data lake (Day 36). Day 30 uses a real `sqlite3` star schema to make the OLAP
+query shape concrete; the engine-specific days are labeled in-process simulations
+that reproduce each mechanism (granule skipping, optimistic-commit ACID, MPP
+partial/final aggregation) with the "how the real engine differs" caveats.
 
 ## Why databases for Uber / DE Shaw / SWE loops
 

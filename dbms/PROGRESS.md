@@ -73,3 +73,16 @@
 | 28 | Time-series DBs | ⬜ | ⬜ | /5 | |
 | 29 | Search: Elasticsearch ⭐ | ⬜ | ⬜ | /5 | |
 | — | **Capstone: polyglot persistence** | ⬜ | — | — | |
+
+## Phase 7: OLAP / Analytics / Lakehouse & Distributed Query
+
+| Day | Topic | Content | Exercise | Quiz | Notes |
+|-----|-------|---------|----------|------|-------|
+| 30 | OLAP vs OLTP & the landscape | ⬜ | ⬜ | /5 | |
+| 31 | Columnar storage & file formats | ⬜ | ⬜ | /5 | |
+| 32 | Hive & the metastore | ⬜ | ⬜ | /5 | |
+| 33 | Trino/Presto ⭐ | ⬜ | ⬜ | /5 | |
+| 34 | Cloud warehouses | ⬜ | ⬜ | /5 | |
+| 35 | Real-time OLAP & HTAP ⭐ | ⬜ | ⬜ | /5 | |
+| 36 | Lakehouse & table formats | ⬜ | ⬜ | /5 | |
+| — | **Capstone: pick-the-engine analytics lab** | ⬜ | — | — | |
