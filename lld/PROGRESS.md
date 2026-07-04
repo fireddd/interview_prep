@@ -170,6 +170,7 @@ _"Design a thread-safe X." Verify each build under contention: run many threads,
 | 81 | Read-Write Lock (+ registry) | ⬜ | ⬜ | ⬜ | |
 | 86 | Parallel DAG Task Executor ✚ | ⬜ | ⬜ | ⬜ | Databricks |
 | 87 | Thread-Safe Rate Limiter ✚ | ⬜ | ⬜ | ⬜ | Uber, Confluent |
+| 88 | Optimistic vs Pessimistic Store ✚ | ⬜ | ⬜ | ⬜ | Uber, Stripe, Optiver, HRT |
 | — | **Capstone: Concurrent Ticket Booking** | ⬜ | — | — | |
 
 ---

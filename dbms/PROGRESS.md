@@ -50,6 +50,7 @@
 | 14 | ACID & transactions | ⬜ | ⬜ | |
 | 15 | Isolation levels & anomalies ⭐ | ⬜ | ⬜ | |
 | 16 | Locking & deadlocks | ⬜ | ⬜ | |
+| 16b | Optimistic vs pessimistic concurrency ⭐ | ⬜ | ⬜ | |
 | 17 | MVCC | ⬜ | ⬜ | |
 | 18 | The anomaly grid | ⬜ | ⬜ | |
 
