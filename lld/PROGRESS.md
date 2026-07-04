@@ -15,7 +15,7 @@
 
 | Day | Topic | Content | Exercise | Quiz | Notes |
 |-----|-------|---------|----------|------|-------|
-| 1 | Classes vs Java Classes | ⬜ | ⬜ | /4 | |
+| 1 | Classes vs Java Classes | ✅ | ✅ | /4 | Deep-dived __new__/__init__ order, *args/**kwargs, classmethod alt-constructors, class variables; quiz pending |
 | 2 | Dunder (Magic) Methods | ⬜ | ⬜ | /4 | |
 | 3 | Python-Specific OOP | ⬜ | ⬜ | /4 | |
 | 4 | First-Class Functions & Closures | ⬜ | ⬜ | /4 | |

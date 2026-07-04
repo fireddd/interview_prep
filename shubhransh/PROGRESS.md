@@ -4,6 +4,7 @@ Running log of what I've done. I append here and push. Newest at the top.
 
 | Date | What I did | Next |
 |------|-----------|------|
+| 2026-07-04 | Studied Phase 0 **Day 1** (Classes vs Java) — content + exercise done. Expanded the doc with deep-dives: `__new__`/`__init__` ordering, `*args/**kwargs`, classmethod alternative constructors, class variables (`employee_count`); added forward refs to factory (Module 2.x) and MRO (Day 3). | Phase 0 Day 2 (Dunder methods) |
 | 2026-07-04 | Set up workspace + branch `shubhransh/matching-engine`. Added matching-engine problem statement + staged build plan. Starting Stage 0 (LLD content). | Go through `lld/phase0_python_oop`; then post Stage-1 design sketch |
 
 ---
@@ -11,7 +12,7 @@ Running log of what I've done. I append here and push. Newest at the top.
 ## Matching engine — stage tracker
 
 - [ ] **Stage 0** — learn the LLD fundamentals properly (all of phases 0–5 + the `day_59` playbook, every lesson + exercise). Do NOT read `day_67` yet.
-  - [ ] phase0_python_oop (6) · [ ] phase1_solid (5) · [ ] phase2_creational (5) · [ ] phase3_structural (7) · [ ] phase4_behavioral (11) · [ ] phase5_real_world (12) · [ ] day_59 playbook
+  - [ ] phase0_python_oop (1/6) · [ ] phase1_solid (5) · [ ] phase2_creational (5) · [ ] phase3_structural (7) · [ ] phase4_behavioral (11) · [ ] phase5_real_world (12) · [ ] day_59 playbook
 - [ ] **Stage 1** — design sketch (classes, interfaces, book data structures, complexity/op) → Claude reviews before coding
 - [ ] **Stage 2** — implement add/cancel/match (LIMIT) + fills
 - [ ] **Stage 3** — tests (partial fill, price-improvement, self-trade, empty book)
