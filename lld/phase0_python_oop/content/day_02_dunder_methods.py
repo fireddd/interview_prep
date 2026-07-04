@@ -38,6 +38,25 @@ class Product:
 # print uses __str__, falling back to __repr__
 # f-strings use __str__ by default, __repr__ with !r
 
+"""
+THE !r CONVERSION FLAG (used above in __repr__):
+  In an f-string, {value} formats with str(); {value!r} formats with repr().
+  Three flags exist:  !s -> str() (default)   !r -> repr()   !a -> ascii()
+
+  Why !r matters inside __repr__ — it quotes strings:
+      name = "Laptop"
+      f"{name}"    -> Laptop     (str: bare characters, NO quotes)
+      f"{name!r}"  -> 'Laptop'   (repr: WITH quotes)
+
+  So f"Product({self.name!r}, {self.price})" produces:
+      Product('Laptop', 999)      <- name is quoted, price (a number) is not
+
+  This serves __repr__'s goal (line 16): eval(repr(obj)) should recreate the
+  object. Product('Laptop', 999) is valid Python you could paste back; without
+  !r you'd get Product(Laptop, 999), where `Laptop` is an undefined name.
+  RULE OF THUMB: use !r for every field you interpolate into a __repr__.
+"""
+
 
 """
 =============================================================================
@@ -52,7 +71,49 @@ CRITICAL RULES:
   - You MUST define __hash__ if you want objects in sets/dict keys
   - Equal objects MUST have equal hashes
   - Unequal objects SHOULD have different hashes (for performance)
+
+PRECISE RULE (the "= None" is NOT unconditional — common confusion):
+  Defining __eq__ sets that class's __hash__ to None ONLY IF you don't also
+  define __hash__ yourself. Writing your own __hash__ overwrites that None.
+  Three outcomes:
+    | What you define         | __hash__ becomes      | Hashable? |
+    |-------------------------|-----------------------|-----------|
+    | neither (object default)| identity-based hash   | yes       |
+    | __eq__ only             | None  (Python sets it)| NO        |
+    | __eq__ AND __hash__     | your __hash__         | yes       |
+
+WHY Python does this (it's a guardrail, not a punishment):
+  The invariant "equal objects MUST have equal hashes" powers sets/dicts (hash
+  picks the bucket, == confirms). When you redefine __eq__ you change what
+  "equal" means — but the inherited default __hash__ is IDENTITY-based (memory
+  address), so two "equal" objects would get DIFFERENT default hashes and
+  silently corrupt any set/dict. Rather than ship that bug, Python makes the
+  type unhashable until you supply a consistent __hash__.
+
+  STANDARD FIX (see Money.__hash__ below): hash a TUPLE of the SAME fields you
+  compare in __eq__ -> "equal implies equal hash" comes for free.
 """
+
+
+class BrokenMoney:
+    """__eq__ WITHOUT __hash__ -> Python sets __hash__ = None -> unhashable."""
+    def __init__(self, amount, currency):
+        self.amount = amount
+        self.currency = currency
+
+    def __eq__(self, other):
+        return (isinstance(other, BrokenMoney)
+                and self.amount == other.amount
+                and self.currency == other.currency)
+    # NOTE: no __hash__ defined on purpose to show the failure.
+
+
+# BrokenMoney(10, "USD") == BrokenMoney(10, "USD")  → True  (equality still works)
+# hash(BrokenMoney(10, "USD"))   → TypeError: unhashable type: 'BrokenMoney'
+# {BrokenMoney(10, "USD")}       → TypeError  (can't go in a set / dict key)
+# BrokenMoney.__hash__           → None       (Python set it for us)
+#
+# Fix = add a __hash__, exactly what Money (below) does.
 
 
 class Money:

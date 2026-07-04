@@ -18,7 +18,7 @@
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
 | 1 | Classes vs Java Classes | ✅ | ✅ | Deep-dived __new__/__init__ order, *args/**kwargs, classmethod alt-constructors, class variables |
-| 2 | Dunder (Magic) Methods | ⬜ | ⬜ | |
+| 2 | Dunder (Magic) Methods | 🟡 | ⬜ | Studying __repr__/__str__, !r flag, __eq__/__hash__; added !r explainer + BrokenMoney (__eq__-only → unhashable) example |
 | 3 | Python-Specific OOP | ⬜ | ⬜ | |
 | 4 | First-Class Functions & Closures | ⬜ | ⬜ | |
 | 5 | Idioms That Replace Patterns | ⬜ | ⬜ | |

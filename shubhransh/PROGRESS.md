@@ -4,6 +4,7 @@ Running log of what I've done. I append here and push. Newest at the top.
 
 | Date | What I did | Next |
 |------|-----------|------|
+| 2026-07-04 | Phase 0 **Day 2** (Dunder methods) in progress — studied `__repr__`/`__str__`, the `!r` conversion flag, `__eq__`/`__hash__` consistency. Added to the doc: `!r` explainer + `BrokenMoney` example proving `__eq__`-only → `__hash__ = None` → unhashable. | Finish Day 2 (ordering, container/context dunders) + exercise |
 | 2026-07-04 | Reworked tracking: dropped per-day quiz scores from all 11 track `PROGRESS.md` files; new convention = Claude quizzes me verbally at the end of each phase/week (noted under each tracker's title). | — |
 | 2026-07-04 | Studied Phase 0 **Day 1** (Classes vs Java) — content + exercise done. Expanded the doc with deep-dives: `__new__`/`__init__` ordering, `*args/**kwargs`, classmethod alternative constructors, class variables (`employee_count`); added forward refs to factory (Module 2.x) and MRO (Day 3). | Phase 0 Day 2 (Dunder methods) |
 | 2026-07-04 | Set up workspace + branch `shubhransh/matching-engine`. Added matching-engine problem statement + staged build plan. Starting Stage 0 (LLD content). | Go through `lld/phase0_python_oop`; then post Stage-1 design sketch |
