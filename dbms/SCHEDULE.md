@@ -3,9 +3,10 @@
 **Target loops**: Uber, DE Shaw, and general strong-tech SWE database rounds
 (also Amazon, Google, Stripe, Databricks, and product-firm backend loops).
 
-**Format**: 29 content days across 6 phases + capstones. Phases 1–5 are runnable
-`sqlite3` programs (real SQL); Phase 6 (NoSQL) uses clearly-labeled in-process
-simulations. ~15 weekends at ~2 lessons/weekend.
+**Format**: 36 content days across 7 phases + capstones. Phases 1–5 are runnable
+`sqlite3` programs (real SQL); Phase 6 (NoSQL) and Phase 7 (OLAP/analytics) use
+clearly-labeled in-process simulations (Phase 7 keeps real `sqlite3` where it
+helps — e.g. the Day 30 star schema). ~18 weekends at ~2 lessons/weekend.
 
 **Language**: Python 3 standard library only — **`sqlite3`** runs real SQL. C-
 level engine internals (B-tree page layout, MVCC visibility) are explained in the
@@ -116,6 +117,24 @@ of the engine's data model + access pattern (Python can't run the real engine).
 | 28 | Time-series DBs | InfluxDB/TimescaleDB/Prometheus model: tags vs fields, retention & downsampling, why relational struggles with metrics |
 | 29 | Search: Elasticsearch ⭐ | Inverted index, analyzers/tokenization, **BM25 relevance**, aggregations, when search ≠ database |
 | — | **Capstone: polyglot persistence** | Pick the right store per workload for a product and justify it (cache + primary + search + metrics) |
+
+## Phase 7 — OLAP / Analytics / Lakehouse & Distributed Query (Days 30–36)
+
+The analytical layer above Phase 6's operational stores — the OLAP/warehouse/
+lakehouse world Uber and DE Shaw data-platform rounds probe. Day 30 uses a real
+`sqlite3` star schema; the engine-specific days are labeled in-process simulations
+of each mechanism.
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 30 | OLAP vs OLTP & the landscape | Row vs column layout, the star schema, the engine-by-workload decision, ETL vs ELT — real `sqlite3` star schema + a decision model |
+| 31 | Columnar storage & file formats | Parquet/ORC, projection I/O, dictionary/RLE encoding, zone-map data skipping / predicate pushdown, vectorized execution — the I/O math made concrete |
+| 32 | Hive & the metastore | SQL-on-Hadoop, the metastore as shared catalog, partition pruning, schema-on-read, managed vs external tables |
+| 33 | Trino/Presto ⭐ | Coordinator/worker MPP, partial/final aggregation, federated connectors (query in place), pushdown, the in-memory-pipeline speed/OOM tradeoff |
+| 34 | Cloud warehouses | Storage/compute separation, micro-partition pruning, Snowflake credits vs BigQuery bytes-scanned pricing, concurrency isolation — Snowflake/BigQuery/Redshift |
+| 35 | Real-time OLAP & HTAP ⭐ | ClickHouse MergeTree sparse index, Druid/Pinot rollup-at-ingest, SingleStore rowstore+columnstore HTAP, user-facing sub-second analytics |
+| 36 | Lakehouse & table formats | Iceberg/Delta/Hudi: snapshot-log ACID, optimistic-commit concurrency, time travel, schema evolution by column ID, copy-on-write vs merge-on-read |
+| — | **Capstone: pick-the-engine analytics lab** | Design a ride-hailing analytics stack — route each workload (OLTP, warehouse, Trino, real-time OLAP, Iceberg) to the right engine and price each choice |
 
 ---
 

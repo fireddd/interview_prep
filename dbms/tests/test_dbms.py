@@ -158,6 +158,196 @@ def test_optimizer_dp_matches_brute_force_and_filters_first():
 
 
 # =========================================================================
+# Targeted unit tests — Phase 7, Day 30 (OLAP vs OLTP)
+# =========================================================================
+from phase7_olap_analytics.content.day_30_olap_vs_oltp import (
+    build_star_schema,
+    olap_revenue_by_region_month,
+    recommend_engine,
+    Workload,
+)
+
+
+def test_star_schema_rollup_is_real_sql():
+    conn = build_star_schema()
+    rollup = olap_revenue_by_region_month(conn)
+    # Every (region, month) group has positive revenue; both regions present.
+    assert {r[0] for r in rollup} == {"US", "EU"}
+    assert all(revenue > 0 for _, _, revenue, _ in rollup)
+    conn.close()
+
+
+def test_engine_recommendation_decision_tree():
+    # Point access on live data stays OLTP; a federated need routes to a query engine.
+    assert recommend_engine(
+        Workload("point", 1, 5000, 10, "live", False)).startswith("OLTP")
+    assert "Query engine" in recommend_engine(
+        Workload("scan", 10_000_000, 0, 30_000, "batch", True))
+    assert "warehouse" in recommend_engine(
+        Workload("scan", 2_000_000_000, 0, 60_000, "batch", False)).lower()
+    assert "Real-time" in recommend_engine(
+        Workload("scan", 50_000_000, 200_000, 150, "live", False))
+
+
+# =========================================================================
+# Targeted unit tests — Phase 7, Day 31 (columnar storage)
+# =========================================================================
+from phase7_olap_analytics.content.day_31_columnar_storage import (
+    make_rows,
+    row_store_scan_bytes,
+    column_store_scan_bytes,
+    dictionary_encode,
+    build_row_groups,
+    scan_with_pushdown,
+)
+
+
+def test_column_store_reads_less_and_zone_maps_prune():
+    rows = make_rows(10_000)
+    # Projecting one column reads strictly less than dragging whole rows.
+    assert column_store_scan_bytes(rows, ["amount"]) < row_store_scan_bytes(rows)
+    # Dictionary encoding collapses a low-cardinality column to few distinct values.
+    dictionary, codes = dictionary_encode([r["region"] for r in rows])
+    assert len(dictionary) == 4 and len(codes) == 10_000
+    # A monotonic-id predicate prunes to one row group via min/max zone maps.
+    groups = build_row_groups(rows, group_size=1000)
+    read, skipped, hits = scan_with_pushdown(groups, "id", 2500, 2600)
+    assert read == 1 and skipped == 9 and len(hits) == 101
+
+
+# =========================================================================
+# Targeted unit tests — Phase 7, Day 32 (Hive metastore & pruning)
+# =========================================================================
+from phase7_olap_analytics.content.day_32_hive_metastore import (
+    build_sales_store,
+    plan_scan,
+)
+
+
+def test_partition_pruning_reads_only_matching_dirs():
+    store = build_sales_store()
+    both = plan_scan(store, "sales", {"dt": "2026-01-02", "region": "EU"})
+    assert both["partitions_read"] == 1 and both["partitions_pruned"] == 5
+    # A non-partition predicate cannot prune -> full scan of all partitions.
+    full = plan_scan(store, "sales", {"amount": 10})
+    assert full["partitions_read"] == 6 and full["rows_scanned"] == 600
+
+
+# =========================================================================
+# Targeted unit tests — Phase 7, Day 33 (Trino MPP + federation)
+# =========================================================================
+from phase7_olap_analytics.content.day_33_trino_presto import (
+    run_mpp_group_by,
+    federated_join,
+    Connector,
+    make_events,
+    make_users,
+)
+
+
+def test_mpp_result_independent_of_worker_count():
+    rows = make_events(6000)
+    r2, splits2 = run_mpp_group_by(rows, "region", "amount", n_workers=2)
+    r8, splits8 = run_mpp_group_by(rows, "region", "amount", n_workers=8)
+    assert r2 == r8 and splits8 > splits2   # same answer, more parallel splits
+
+
+def test_federation_joins_two_connectors_with_pushdown():
+    hive = Connector("hive", make_events(300))
+    pg = Connector("postgresql", make_users())
+    joined = federated_join(hive, pg, join_key="user_id")
+    assert joined and all("tier" in r and "amount" in r for r in joined)
+    # Pushdown makes a connector emit fewer rows than an unfiltered scan.
+    push = Connector("hive", make_events(300))
+    push.scan(pushdown={"region": "US"})
+    assert push.rows_emitted == 100
+
+
+# =========================================================================
+# Targeted unit tests — Phase 7, Day 34 (cloud warehouse pricing)
+# =========================================================================
+from phase7_olap_analytics.content.day_34_cloud_warehouses import (
+    build_storage,
+    pruned_partitions,
+    snowflake_cost,
+    bigquery_cost,
+    VirtualWarehouse,
+)
+
+
+def test_pricing_models_reward_different_behavior():
+    # Snowflake: an idle big warehouse costs far more than a small short job.
+    small = VirtualWarehouse("S", size=2); small.resume()
+    snowflake_cost(small, 600)
+    idle = VirtualWarehouse("XL", size=8); idle.resume()
+    snowflake_cost(idle, 3600)
+    assert idle.credits_used > small.credits_used * 10
+    # BigQuery: pruning + projection cut the bytes-scanned bill.
+    storage = build_storage(n_partitions=10, rows_per=1000)
+    mps, read, skipped = pruned_partitions(storage, "day", 30, 39)
+    assert read == 1 and skipped == 9
+    pruned_bytes = sum(len(m["rows"]) for m in mps) * 8
+    assert bigquery_cost(pruned_bytes, 5.0) < bigquery_cost(storage.total_bytes(), 5.0)
+
+
+# =========================================================================
+# Targeted unit tests — Phase 7, Day 35 (real-time OLAP & HTAP)
+# =========================================================================
+from phase7_olap_analytics.content.day_35_realtime_olap_htap import (
+    RollupIngest,
+    MergeTreePart,
+    HTAPTable,
+)
+
+
+def test_rollup_collapses_events_and_mergetree_skips_granules():
+    roll = RollupIngest(bucket_seconds=60, dims=["region"])
+    for i in range(10_000):
+        roll.ingest({"ts": i % 300, "region": ["US", "EU"][i % 2], "amount": float(i % 10)})
+    assert roll.raw_count == 10_000 and roll.rows_stored() <= 10  # 5 buckets x 2 regions
+    # MergeTree sparse index reads a tiny band of granules for a small range.
+    rows = [{"ts": i, "v": float(i)} for i in range(80)]
+    part = MergeTreePart(rows, sort_key="ts", granule=8)
+    hits, read, total = part.scan_range(20, 27)
+    assert total == 10 and read <= 2 and len(hits) == 8
+
+
+def test_htap_routes_point_to_rowstore_scan_to_columnstore():
+    assert HTAPTable.route("point") == "rowstore"
+    assert HTAPTable.route("scan") == "columnstore"
+    t = HTAPTable()
+    for i in range(1000):
+        t.insert({"id": i, "amount": float(i % 20)})
+    assert t.point_lookup(42)["id"] == 42            # O(1) rowstore
+    t.scan_sum("amount")
+    assert t.columnstore_cells == 1000               # read only one column's cells
+
+
+# =========================================================================
+# Targeted unit tests — Phase 7, Day 36 (lakehouse table formats)
+# =========================================================================
+from phase7_olap_analytics.content.day_36_lakehouse_table_formats import (
+    TableFormat,
+    ConflictError,
+)
+
+
+def test_optimistic_commit_isolation_and_time_travel():
+    t = TableFormat()
+    v1 = t.commit_append(0, {"f1.parquet"})
+    pinned = t.current_snapshot().snapshot_id
+    t.commit_append(v1, {"f2.parquet"})
+    # Snapshot isolation: the pinned reader never sees the later file.
+    assert t.files_at(pinned) == frozenset({"f1.parquet"})
+    # A stale-base commit conflicts (optimistic concurrency).
+    with pytest.raises(ConflictError):
+        t.commit_append(v1, {"bad.parquet"})
+    # Rollback restores the earlier snapshot's file set.
+    t.rollback_to(v1)
+    assert t.current_snapshot().data_files == frozenset({"f1.parquet"})
+
+
+# =========================================================================
 # Smoke test — every content/exercise file runs and exits 0
 # =========================================================================
 def _all_runnable_files():
