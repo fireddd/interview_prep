@@ -36,6 +36,29 @@ Java constructors create AND initialize. Python separates these:
 
 __init__ receives an ALREADY CREATED object (self) and sets it up.
 
+WHO CALLS WHOM — the order is NOT what you'd guess:
+  __init__ does NOT call __new__. Neither calls the other. When you CALL a
+  class (Singleton("first")), Python's metaclass machinery (type.__call__)
+  runs both, in this fixed order:
+
+      def __call__(cls, *args, **kwargs):       # what `Singleton(...)` triggers
+          obj = cls.__new__(cls, *args, **kwargs)   # STEP 1: create the object
+          if isinstance(obj, cls):
+              cls.__init__(obj, *args, **kwargs)    # STEP 2: initialize it
+          return obj
+
+  __new__ MUST run first: __init__(self, ...) needs a `self` to work on, and
+  `self` is the object that __new__ builds. You can't initialize something
+  that doesn't exist yet. So creation (__new__) always precedes setup (__init__).
+
+WHAT ARE *args, **kwargs (in __new__ above)?
+  - *args   collects extra POSITIONAL args into a tuple:  f(1, 2) -> args=(1, 2)
+  - **kwargs collects extra KEYWORD args into a dict:      f(a=1) -> kwargs={"a":1}
+  type.__call__ forwards WHATEVER you passed the class to BOTH __new__ and
+  __init__. Singleton.__new__ doesn't actually use the value — only __init__
+  does — so *args/**kwargs let __new__ "swallow and ignore" anything passed.
+  Without them, `def __new__(cls):` would raise TypeError when given "first".
+
 WHY THIS MATTERS — Singleton via __new__:
   Because __new__ controls INSTANCE CREATION (before __init__), you can
   override it to return the SAME instance every time — making a Singleton.
@@ -69,8 +92,9 @@ class Singleton:
 
 # s1 = Singleton("first")
 # s2 = Singleton("second")
-# s1 is s2       → True  (same object!)
+# s1 is s2       → True   (SAME object — "second" reuses what "first" created)
 # s1.value       → "first" (not overwritten because of the guard)
+# s2.value       → "first" (the "second" you passed is thrown away!)
 
 """
 HOW IT WORKS step by step:
@@ -79,14 +103,36 @@ HOW IT WORKS step by step:
      → __init__ runs: _initialized not set, so set value="first"
 
   2. Singleton("second")
-     → __new__ runs: _instance already exists, return the SAME object
-     → __init__ runs: _initialized is already True, so SKIP
+     → __new__ runs: _instance already exists, return the SAME object from step 1
+       (nothing new is allocated — you get back the very object made for "first")
+     → __init__ STILL runs (it fires on EVERY call!): but _initialized is already
+       True, so the guard skips — value stays "first" and "second" is discarded
 
 This is only possible because Python SEPARATES creation (__new__) from
 initialization (__init__). In Java, the constructor does both — so you'd
 need a static getInstance() method or an enum to achieve a Singleton.
 
 You'll see more Singleton approaches (metaclass, decorator) in Module 2.5.
+
+
+FORWARD REFERENCE — choosing a DIFFERENT object based on config:
+  The same "__new__ controls creation" idea powers the FACTORY pattern: pick
+  which class to instantiate from a config value. Three approaches, in order
+  of preference:
+    1. Factory function   — a plain function with if/elif returning the class
+    2. Registry / dispatch — a {name: class} dict (relies on "classes are
+                             objects", section 7); scales best, favors
+                             open/closed. This is the interview-preferred one.
+    3. __new__ dispatch    — the base class's __new__ returns a subclass.
+                             Clever, but note the trap: type.__call__ still
+                             calls __init__ with the SAME args on the returned
+                             subclass, so every subclass's __init__ must accept
+                             that signature.
+  Full treatment lands with the Factory pattern in Module 2.x. Sketch:
+
+      registry = {"json": JsonExporter, "csv": CsvExporter}  # classes as values
+      def make_exporter(config):
+          return registry[config["format"]]()                # look up, then call
 """
 
 
@@ -136,6 +182,51 @@ class Date:
 
 
 """
+ALTERNATIVE CONSTRUCTORS EXPLAINED — why @classmethod, in depth:
+
+THE PROBLEM:
+  __init__ takes three ints:  Date(2025, 6, 15). But real data arrives in
+  other shapes — a string "2025-06-15", or "right now". In Java you'd add an
+  OVERLOADED constructor Date(String s). Python FORBIDS two methods with the
+  same name (the second just overwrites the first), so you can't have two
+  __init__s. The Pythonic fix: a @classmethod that builds and returns a Date.
+  That is all "alternative constructor" means — a method OTHER than __init__
+  whose job is to hand you a finished object.
+
+from_string, line by line:
+    @classmethod
+    def from_string(cls, date_string):
+        year, month, day = map(int, date_string.split("-"))
+        return cls(year, month, day)
+  - @classmethod    → first param is the CLASS (cls), not an instance (self).
+                      Here cls IS Date.
+  - .split("-")     → "2025-06-15" -> ["2025", "06", "15"]  (still strings)
+  - map(int, ...)   → applies int() to each -> 2025, 6, 15   (now ints)
+  - year,month,day= → unpacks the three values
+  - return cls(...) → THE KEY LINE. cls(y, m, d) == Date(2025, 6, 15): it runs
+                      the normal constructor (__new__ then __init__) and returns
+                      the finished object.
+  Call it on the CLASS, since no instance exists yet — making one is the point:
+      d = Date.from_string("2025-06-15")
+
+today, same idea, different input:
+  Its "input" isn't a string — it's the current system date. It asks the stdlib
+  date.today() for y/m/d, then does the same return cls(...). Call: Date.today().
+
+WHY cls INSTEAD OF HARDCODING Date?
+  return Date(...) would work, but return cls(...) is inheritance-safe. If a
+  subclass USDate(Date) calls USDate.from_string(...), cls is USDate, so you get
+  back a USDate. Hardcoding Date would wrongly return a plain Date.
+
+MENTAL MODEL — all three give you a Date, they differ in INPUT SHAPE:
+  Date(2025, 6, 15)              primary constructor    (canonical form)
+  Date.from_string("2025-06-15") alt constructor        (string -> convert -> cls)
+  Date.today()                   alt constructor        (no input; sources itself)
+  This is Python's replacement for Java's overloaded constructors: ONE __init__,
+  plus as many @classmethod factories as you need. Real stdlib examples:
+  datetime.fromtimestamp(...), datetime.now(), dict.fromkeys(...).
+
+
 When to use which:
   - Instance method:  needs to read/modify the specific object
   - Class method:     needs the class itself (alternate constructors, factory)
@@ -269,6 +360,13 @@ When PetDog calls a method, Python searches in C3 linearization order:
   PetDog → Mammal → Pet → Animal → object
 
 Check with: PetDog.__mro__ or PetDog.mro()
+
+FORWARD REFERENCE — this is just the appetizer. Day 3, section 5 goes deep:
+  the classic diamond D(B, C), the C3 linearization RULES (not just the result),
+  and the big non-obvious one — super() follows the MRO chain of the actual
+  instance, NOT your static parent. So in a diamond, super() in the "left"
+  branch calls the "right" branch, not the shared base. That surprise is a
+  common interview question (see interview_questions.md, Microsoft).
 
 RULE OF THUMB: Prefer composition over multiple inheritance.
 Use multiple inheritance mainly for mixin classes.
