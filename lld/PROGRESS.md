@@ -1,5 +1,7 @@
 # Progress Tracker — Low-Level Design & Python Fundamentals
 
+> **End-of-phase quiz:** No per-day scores are tracked. At the end of each phase (or week for weekly-structured tracks), Claude quizzes me verbally on that phase's material to test retention; weak spots are noted for review.
+
 ## Status Legend
 
 | Symbol | Meaning |
@@ -13,109 +15,109 @@
 
 ## Phase 0: Python OOP Foundations
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 1 | Classes vs Java Classes | ⬜ | ⬜ | /4 | |
-| 2 | Dunder (Magic) Methods | ⬜ | ⬜ | /4 | |
-| 3 | Python-Specific OOP | ⬜ | ⬜ | /4 | |
-| 4 | First-Class Functions & Closures | ⬜ | ⬜ | /4 | |
-| 5 | Idioms That Replace Patterns | ⬜ | ⬜ | /4 | |
-| 6 | Imports, Modules & Packages | ⬜ | ⬜ | /5 | |
-| — | **Capstone: Pythonic Data Model** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 1 | Classes vs Java Classes | ⬜ | ⬜ | |
+| 2 | Dunder (Magic) Methods | ⬜ | ⬜ | |
+| 3 | Python-Specific OOP | ⬜ | ⬜ | |
+| 4 | First-Class Functions & Closures | ⬜ | ⬜ | |
+| 5 | Idioms That Replace Patterns | ⬜ | ⬜ | |
+| 6 | Imports, Modules & Packages | ⬜ | ⬜ | |
+| — | **Capstone: Pythonic Data Model** | ⬜ | — | |
 
 ## Phase 1: SOLID Principles
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 7 | Single Responsibility (SRP) | ⬜ | ⬜ | /4 | |
-| 8 | Open/Closed (OCP) | ⬜ | ⬜ | /4 | |
-| 9 | Liskov Substitution (LSP) | ⬜ | ⬜ | /4 | |
-| 10 | Interface Segregation (ISP) | ⬜ | ⬜ | /4 | |
-| 11 | Dependency Inversion (DIP) | ⬜ | ⬜ | /4 | |
-| — | **Capstone: SOLID Refactor** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 7 | Single Responsibility (SRP) | ⬜ | ⬜ | |
+| 8 | Open/Closed (OCP) | ⬜ | ⬜ | |
+| 9 | Liskov Substitution (LSP) | ⬜ | ⬜ | |
+| 10 | Interface Segregation (ISP) | ⬜ | ⬜ | |
+| 11 | Dependency Inversion (DIP) | ⬜ | ⬜ | |
+| — | **Capstone: SOLID Refactor** | ⬜ | — | |
 
 ## Phase 2: Creational Patterns
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 12 | Factory Method | ⬜ | ⬜ | /4 | |
-| 13 | Abstract Factory | ⬜ | ⬜ | /4 | |
-| 14 | Builder | ⬜ | ⬜ | /4 | |
-| 15 | Prototype | ⬜ | ⬜ | /4 | |
-| 16 | Singleton | ⬜ | ⬜ | /4 | |
-| — | **Capstone: Creational Pipeline** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 12 | Factory Method | ⬜ | ⬜ | |
+| 13 | Abstract Factory | ⬜ | ⬜ | |
+| 14 | Builder | ⬜ | ⬜ | |
+| 15 | Prototype | ⬜ | ⬜ | |
+| 16 | Singleton | ⬜ | ⬜ | |
+| — | **Capstone: Creational Pipeline** | ⬜ | — | |
 
 ## Phase 3: Structural Patterns
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 17 | Adapter | ⬜ | ⬜ | /4 | |
-| 18 | Bridge | ⬜ | ⬜ | /4 | |
-| 19 | Composite | ⬜ | ⬜ | /4 | |
-| 20 | Decorator | ⬜ | ⬜ | /4 | |
-| 21 | Facade | ⬜ | ⬜ | /4 | |
-| 22 | Flyweight | ⬜ | ⬜ | /4 | |
-| 23 | Proxy | ⬜ | ⬜ | /4 | |
-| — | **Capstone: Structural Filesystem** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 17 | Adapter | ⬜ | ⬜ | |
+| 18 | Bridge | ⬜ | ⬜ | |
+| 19 | Composite | ⬜ | ⬜ | |
+| 20 | Decorator | ⬜ | ⬜ | |
+| 21 | Facade | ⬜ | ⬜ | |
+| 22 | Flyweight | ⬜ | ⬜ | |
+| 23 | Proxy | ⬜ | ⬜ | |
+| — | **Capstone: Structural Filesystem** | ⬜ | — | |
 
 ## Phase 4: Behavioral Patterns
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 24 | Strategy | ⬜ | ⬜ | /4 | |
-| 25 | Observer | ⬜ | ⬜ | /4 | |
-| 26 | Command | ⬜ | ⬜ | /4 | |
-| 27 | Template Method | ⬜ | ⬜ | /4 | |
-| 28 | State | ⬜ | ⬜ | /4 | |
-| 29 | Chain of Responsibility | ⬜ | ⬜ | /4 | |
-| 30 | Iterator | ⬜ | ⬜ | /4 | |
-| 31 | Mediator | ⬜ | ⬜ | /4 | |
-| 32 | Memento | ⬜ | ⬜ | /4 | |
-| 33 | Visitor | ⬜ | ⬜ | /4 | |
-| 34 | Interpreter | ⬜ | ⬜ | /5 | |
-| — | **Capstone: Behavioral Workflow Engine** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 24 | Strategy | ⬜ | ⬜ | |
+| 25 | Observer | ⬜ | ⬜ | |
+| 26 | Command | ⬜ | ⬜ | |
+| 27 | Template Method | ⬜ | ⬜ | |
+| 28 | State | ⬜ | ⬜ | |
+| 29 | Chain of Responsibility | ⬜ | ⬜ | |
+| 30 | Iterator | ⬜ | ⬜ | |
+| 31 | Mediator | ⬜ | ⬜ | |
+| 32 | Memento | ⬜ | ⬜ | |
+| 33 | Visitor | ⬜ | ⬜ | |
+| 34 | Interpreter | ⬜ | ⬜ | |
+| — | **Capstone: Behavioral Workflow Engine** | ⬜ | — | |
 
 ## Phase 5: Real-World LLD Problems
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 35 | Parking Lot | ⬜ | ⬜ | /4 | |
-| 36 | Library Management | ⬜ | ⬜ | /4 | |
-| 37 | Elevator System | ⬜ | ⬜ | /4 | |
-| 38 | Snake & Ladder | ⬜ | ⬜ | /4 | |
-| 39 | Splitwise | ⬜ | ⬜ | /4 | |
-| 40 | Rate Limiter | ⬜ | ⬜ | /4 | |
-| 41 | Pub/Sub System | ⬜ | ⬜ | /4 | |
-| 42 | Logger | ⬜ | ⬜ | /5 | |
-| 43 | ATM | ⬜ | ⬜ | /5 | |
-| 44 | Vending Machine | ⬜ | ⬜ | /5 | |
-| 45 | Movie Ticket Booking | ⬜ | ⬜ | /5 | |
-| 46 | Tic-Tac-Toe (NxN) | ⬜ | ⬜ | /5 | |
-| — | **Capstone: Food Delivery / Ride-Hailing** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 35 | Parking Lot | ⬜ | ⬜ | |
+| 36 | Library Management | ⬜ | ⬜ | |
+| 37 | Elevator System | ⬜ | ⬜ | |
+| 38 | Snake & Ladder | ⬜ | ⬜ | |
+| 39 | Splitwise | ⬜ | ⬜ | |
+| 40 | Rate Limiter | ⬜ | ⬜ | |
+| 41 | Pub/Sub System | ⬜ | ⬜ | |
+| 42 | Logger | ⬜ | ⬜ | |
+| 43 | ATM | ⬜ | ⬜ | |
+| 44 | Vending Machine | ⬜ | ⬜ | |
+| 45 | Movie Ticket Booking | ⬜ | ⬜ | |
+| 46 | Tic-Tac-Toe (NxN) | ⬜ | ⬜ | |
+| — | **Capstone: Food Delivery / Ride-Hailing** | ⬜ | — | |
 
 ## Phase 6: Testing & Quality
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 47 | Unit Testing & TDD | ⬜ | ⬜ | /4 | |
-| 48 | SOLID Review Checklist | ⬜ | ⬜ | /4 | |
-| — | **Capstone: Tested Library** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 47 | Unit Testing & TDD | ⬜ | ⬜ | |
+| 48 | SOLID Review Checklist | ⬜ | ⬜ | |
+| — | **Capstone: Tested Library** | ⬜ | — | |
 
 ## Phase 7: Python Memory Management
 
-| Day | Topic | Content | Exercise | Quiz | Notes |
-|-----|-------|---------|----------|------|-------|
-| 49 | Memory Model | ⬜ | ⬜ | /4 | |
-| 50 | Reference Counting | ⬜ | ⬜ | /4 | |
-| 51 | Garbage Collection | ⬜ | ⬜ | /4 | |
-| 52 | Allocation Internals | ⬜ | ⬜ | /4 | |
-| 53 | Memory Optimization | ⬜ | ⬜ | /4 | |
-| 54 | Weak References | ⬜ | ⬜ | /4 | |
-| 55 | Copy & Mutability | ⬜ | ⬜ | /4 | |
-| 56 | Memory Profiling | ⬜ | ⬜ | /4 | |
-| 57 | Memory Leaks | ⬜ | ⬜ | /4 | |
-| 58 | Interview Questions | ⬜ | ⬜ | /4 | |
-| — | **Capstone: Memory Investigation** | ⬜ | — | — | |
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 49 | Memory Model | ⬜ | ⬜ | |
+| 50 | Reference Counting | ⬜ | ⬜ | |
+| 51 | Garbage Collection | ⬜ | ⬜ | |
+| 52 | Allocation Internals | ⬜ | ⬜ | |
+| 53 | Memory Optimization | ⬜ | ⬜ | |
+| 54 | Weak References | ⬜ | ⬜ | |
+| 55 | Copy & Mutability | ⬜ | ⬜ | |
+| 56 | Memory Profiling | ⬜ | ⬜ | |
+| 57 | Memory Leaks | ⬜ | ⬜ | |
+| 58 | Interview Questions | ⬜ | ⬜ | |
+| — | **Capstone: Memory Investigation** | ⬜ | — | |
 
 ## Phase 8: Machine Coding Rounds (Indian Product Firms)
 
@@ -192,7 +194,6 @@ _"Design a thread-safe X." Verify each build under contention: run many threads,
 ```
 ### Week of [DATE]
 Completed: Days X-Y
-Quiz avg: X/4
 Weak spots: [patterns/problems to revisit]
 Aha moments: [things that clicked]
 Next week: Days Z-W
