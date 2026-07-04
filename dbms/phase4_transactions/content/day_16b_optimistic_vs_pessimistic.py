@@ -68,9 +68,10 @@ timestamp) column and compare-and-swap:
 
 This is the JPA/Hibernate `@Version` pattern, Django/Rails "optimistic locking",
 DynamoDB conditional writes, etcd/ZooKeeper versioned writes (infra Day 08/09),
-the Phase 5 inventory CAS, and the Iceberg optimistic commit (Day 36). No locks
-are held; the loser just retries. Cost: wasted work on conflict + retry logic, and
-it DEGRADES under high contention (retries pile up / starvation).
+the Phase 5 inventory CAS, the Iceberg optimistic commit (Day 36), and the
+in-memory thread-safe version in `lld` Day 88 (same decision, real threads). No
+locks are held; the loser just retries. Cost: wasted work on conflict + retry
+logic, and it DEGRADES under high contention (retries pile up / starvation).
 
 -----------------------------------------------------------------------------
 WHICH ONE? (the answer they're listening for)

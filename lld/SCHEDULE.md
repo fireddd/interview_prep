@@ -248,6 +248,7 @@ assert final invariants after joining all threads, so they never flake.
 | 81 | Read-Write Lock (+ registry) | Google, Uber, Databricks, HFT | shared/exclusive, writer-starvation avoidance |
 | 86 | Parallel DAG Task Executor ✚ | Databricks | concurrent DAG run, indegree counters, max-concurrency cap |
 | 87 | Thread-Safe Rate Limiter ✚ | Uber, Confluent, Stripe | locked token bucket / sliding window, injectable clock |
+| 88 | Optimistic vs Pessimistic Store ✚ | Uber, Stripe, Optiver, HRT | lock-per-key vs version + compare-and-swap + retry; no lost updates (in-memory companion to dbms Day 16b) |
 | — | **Capstone: Concurrent Ticket Booking** | Optiver, Uber, BookMyShow | per-seat/striped locks + thread pool + blocking queue, no double-booking |
 
 ---
