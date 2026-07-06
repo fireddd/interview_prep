@@ -10,7 +10,7 @@
 
 **Company**: PhonePe (Walmart) · **Role**: SWE, SDK program owner
 **Depends on**: [story 01](01_sdk_ownership.md) — same SDK program, mentorship axis.
-**Cross-reference, do NOT re-tell**: [story 02](02_omx_dr_drill.md) tells the OMX
+**Cross-reference, do NOT re-tell**: [story 02](02_dr_drill.md) tells the OMX
 DR drill as *my* operational leadership. Here the OMX-DR beat is told from a
 different angle — *developing the engineer who owned it*. Don't narrate the drill
 mechanics again; if story 02 was already used in the loop, open the DR beat with
@@ -76,10 +76,12 @@ not to do it for him.
   idiomatic — a Python SDK should feel like Python, not transliterated Java. That
   gave each author a real lane for their own judgment, which is what keeps
   mentoring from turning into dictation.
-- **Reviewed designs before implementation** `[FILL: exact mechanism — design
-  sign-off before code? API-surface review? — reconstruct the real one]`,
-  because a wrong API surface caught at design is a conversation, and a wrong
-  *public* API surface shipped is forever.
+- **Reviewed designs before implementation via the team's design-gating process:**
+  the author **proposes an architecture, gets it reviewed by peers, the team lead,
+  and the manager**, and then it goes through **design-review hours** — an open
+  forum where the wider team can raise questions on the design and the author has
+  to address them before building. Catching a wrong API surface at that gate is a
+  conversation; a wrong *public* API surface shipped is forever.
 
 **DR — anchor without taking over:**
 
@@ -99,7 +101,7 @@ not to do it for him.
   `[FILL: rough timeline — STILL NEEDED]`, **behaviorally consistent** with the
   Java reference I wrote — and I stayed out of the critical path: I authored Java
   and gated design on the rest, I didn't write each one.
-- The family carries the **₹50 crore (500M INR) TPV** attribution (see story 01;
+- The family carries the **~$12M (₹100 crore) TPV** attribution (see story 01;
   it's TPV, not "revenue").
 - The **OMX DR drill got completed**, and the engineer who owned it came out of
   it able to coordinate a cross-team drill — the checklist-with-timelines became
@@ -114,11 +116,13 @@ not to do it for him.
 - [x] I wrote the **Java** SDK; mentored the **juniors/interns** who built the
       **Python, .NET, JS** (and other) SDKs. ✓ RESOLVED.
 - [x] Number of engineers mentored: **3–4** (juniors + interns). ✓ RESOLVED.
-- [ ] `[FILL]` The design-gating mechanism — exactly what the review gate was.
+- [x] The design-gating mechanism: **propose arch → review by peers + team lead +
+      manager → design-review hours (open forum) where the team raises questions and
+      the author addresses them before building.** ✓ RESOLVED.
 - [ ] `[FILL/VERIFY]` Growth evidence — mentee ownership/promotion; DR engineer's later scope.
 - [x] DR beat: engineer newly promoted into eng track; drill slipped 2× ~2wks vs Dec; I anchored with a checklist+timelines; drill completed. ✓ verified.
 - [x] SDK invariants held: auth model, error taxonomy, retry/timeout, versioning/release. ✓.
-- [x] Family attribution: **₹50 cr TPV** (not "$1M revenue"). ✓ corrected.
+- [x] Family attribution: **~$12M (₹100 cr) TPV** (not "revenue"). ✓ corrected.
 
 ## Follow-up probes (3 levels deep — with my answers)
 
@@ -206,7 +210,7 @@ not to do it for him.
    drowning in cross-team coordination — it slipped twice vs December. I stepped
    back in as anchor, built him a checklist with timelines, unblocked the teams
    and SREs he couldn't yet reach, and he finished it — without me taking it over.
-4. **Result (20s):** SDK family shipped consistent, ₹50 cr TPV attributed to it;
-   DR drill completed and the engineer able to run the next one.
+4. **Result (20s):** SDK family shipped consistent, ~$12M (₹100 cr) TPV attributed
+   to it; DR drill completed and the engineer able to run the next one.
 5. *(Reserve: the invariant-vs-idiomatic overrule heuristic; the "should have
    stepped in at the first slip" lesson.)*

@@ -3,10 +3,11 @@
 > **Hook (one line):** "At Zamp I designed and led a natural-language browser
 > agent — it takes an SOP written in plain English and actually drives a real
 > browser to execute it, for enterprise workflows that live behind web UIs
-> with no API. It's live today running a chargeback process that generates
-> about $8k a month."
+> with no API. It's live today for our internal ops team, running a chargeback
+> process that generates about $8k a month; the goal is to put that
+> natural-language-controlled browser directly in customers' hands."
 
-**Company**: Zamp · **Role**: SWE, design lead
+**Company**: Zamp · **Role**: SWE, design lead (team of 2 — me + 1 supporting dev)
 
 ---
 
@@ -95,12 +96,16 @@ production.
   and it handled file downloads more cleanly. **Modal gave Zamp $250k in startup
   credits**, which made the economics of running this at volume work.
 
-**What I executed:** [FILL: personally-built components vs team.]
+**What I executed:** I **led the effort as design lead on a two-person team** — me
+plus one supporting dev — so I owned the architecture and the model/framework
+evaluation and split the build with the one other engineer.
 
 ### Result
 
-- **Live in production** running a **chargeback process that generates ~$8k /
-  month** for Zamp — this is a shipped, revenue-touching agent, not a demo.
+- **Live for our internal users (the ops/FDE team)** running a **chargeback
+  process that generates ~$8k / month** for Zamp — a shipped, revenue-touching
+  agent, not a demo. The **next step is exposing it to customers** as a
+  natural-language-controlled browser they drive themselves.
 - Cost driven down through the selector-replay + prompt-caching approach and the
   Selenium → Modal migration (backed by $250k in Modal credits).
 - Every run is **recorded to S3 and cost-traced in Langfuse**, so it's auditable
@@ -114,8 +119,11 @@ production.
 
 - [ ] `[FILL]` The exact motivating portal(s)/customer for the chargeback flow.
 - [ ] `[FILL]` Success-rate / task-volume numbers beyond the $8k/month figure.
-- [ ] `[FILL]` Production status of anything beyond the chargeback process.
-- [ ] `[FILL]` Team composition; my personally-built parts.
+- [x] Production status: **live for internal users** (ops/FDE team) on the
+      chargeback process; customer-facing self-serve is the goal, not yet shipped.
+      ✓ RESOLVED.
+- [x] Team composition: **2-person team — me as design lead + 1 supporting dev.**
+      ✓ RESOLVED.
 
 ## Follow-up probes (3 levels deep — with answers)
 
@@ -207,8 +215,9 @@ production.
    dropped Stagehand because it couldn't record or hold the timeline.
 4. **Frugality (20s)**: selector-extraction + Playwright replay + prompt caching
    to stop paying the LLM every run; migrated Selenium → Modal ($250k credits).
-5. **Result (20s)**: live in production on a chargeback process making ~$8k/month,
-   with a `more_input_required` human-in-the-loop gate.
+5. **Result (20s)**: live for our internal ops team on a chargeback process making
+   ~$8k/month, with a `more_input_required` human-in-the-loop gate; next step is
+   putting it in customers' hands.
 6. *(Reserve: CDP lifecycle, the Stagehand wrong-call, the money-submit safety
    argument.)*
 

@@ -12,8 +12,8 @@ altitude, and honesty a strong bank needs — then build your own in [`../story_
 - **`source_facts.md`** — the single source of truth: every real fact (metrics, incidents, systems,
   proof artifacts) extracted and verified from the owner's own material. Story files are written
   from this; nothing is invented beyond it. Genuine unknowns are marked `[FILL]`/`[STILL NEEDED]`.
-- **`story_bank/`** — the 11 personal stories (SDK ownership, DR drill, Epoch migration, Langfuse
-  data-segregation, Actions Hub, browser agent, MS/Partner, conflict, failure, mentorship, career
+- **`story_bank/`** — the 10 personal stories (SDK ownership, DR drill, Epoch migration, Langfuse
+  data-segregation, browser agent, MS/Partner, conflict, failure, mentorship, career
   gap), each a full STAR draft + metrics checklist + 3-level probes + 2-minute compression.
 - **`PROGRESS.md`** — the personal draft→verify→compress→rehearse pipeline tracker.
 
