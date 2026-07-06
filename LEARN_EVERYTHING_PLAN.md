@@ -7,9 +7,10 @@ systems, C++, quant, data, design, and AI. If you have a fixed interview date,
 use [`SWE_AI_PLAN.md`](SWE_AI_PLAN.md) or [`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md)
 instead — see [`PLANS.md`](PLANS.md).
 
-> This supersedes the old `STUDY_PLAN.md`, which was a narrower systems-HFT-only
-> completionist plan written before the `dbms/`, `system_design/`, `infra/`,
-> `auth/`, `behavioral/`, and `ai_systems/` tracks existed.
+> This is the current full-corpus completionist plan (it took over that role from
+> an older, narrower systems-HFT-only draft). Note: [`STUDY_PLAN.md`](STUDY_PLAN.md)
+> is **not** a roadmap — it's now the live "current focus" pointer for whatever
+> single thing is being worked on right now.
 
 ## Who this is for
 

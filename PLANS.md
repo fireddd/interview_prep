@@ -26,4 +26,4 @@ The two interview plans share the **same primary core** (DSA, system design incl
 
 ---
 
-_The companion docs are not plans: [`PLAN.md`](PLAN.md) is the open-work list, [`COACH_REVIEW.md`](COACH_REVIEW.md) is the firm-readiness grade, [`REVIEW.md`](REVIEW.md) is the content review. [`STUDY_PLAN.md`](STUDY_PLAN.md) is a retired earlier draft kept for reference._
+_Companion docs (not plans): [`STUDY_PLAN.md`](STUDY_PLAN.md) is the **live "current focus" pointer** — the one thing being worked on right now (currently: completing the Python course) — separate from these full roadmaps. [`PLAN.md`](PLAN.md) is the open-work list, [`COACH_REVIEW.md`](COACH_REVIEW.md) is the firm-readiness grade, [`REVIEW.md`](REVIEW.md) is the content review._
