@@ -1,31 +1,29 @@
-# Story 04 — Introducing RBAC at Langfuse (Influence Without Authority / Open Source)
+# Story 04 — Reverse-engineering Langfuse multi-tenancy (Invent & Simplify / Frugality / Dive Deep)
 
-> **Hook (one line):** "At Zamp I integrated Langfuse for LLM observability,
-> hit a real access-control gap for our compliance needs, and instead of
-> working around it I introduced RBAC — contributing to an open-source project
-> our stack depended on."
+> **Hook (one line):** "We self-hosted Langfuse for LLM observability, but with
+> every customer's data in one org we had no per-process segregation and no
+> per-process cost visibility — and the enterprise plan that gives you that
+> costs about $100k a year. So instead of buying it, I reverse-engineered
+> Langfuse's own internal APIs and built the multi-tenancy myself."
 
 **Company**: Zamp.ai · **Role**: SWE
-**Public artifact**: `[VERIFY: the actual Langfuse PR(s)/issue link, and whether
-merged upstream vs carried on a fork — THIS DETERMINES HOW THE WHOLE STORY IS
-TOLD. Resolve before anything else in this file.]`
 
 ---
 
 ## Why this story matters
 
-Three signals in one story: **influence without authority** (you changed a
-project you didn't own, convincing maintainers who owed you nothing),
-**open-source citizenship** (public evidence of code quality under external
-review), and **security/compliance judgment** (you saw that "everyone can see
-all LLM traces" was an access-control problem before it became an incident).
-For Databricks (open-source DNA: Spark, MLflow, Delta) this story is
-firm-specific gold — see `firm_specific/databricks.md`.
+Three signals in one story: **frugality with judgment** (I saved a ~$100k/yr
+line item, but not by cutting a corner — by building the capability), **invent
+& simplify** (I reverse-engineered undocumented internal APIs and wrapped them
+into ~4 clean scripts anyone could run), and **dive deep** (the design details
+— the `system_prompt` routing flag, the multi-ton client cache, the default-org
+fallback — are where I show I actually own the system, not just the outcome).
+This is recent (2025–26), AI-infrastructure work, which is exactly the domain
+the senior loops I'm targeting hire around.
 
-> **Fact gate:** the strength of every claim below depends on the `[VERIFY]`
-> above. "Merged upstream after review-driven redesign" and "we ran a fork
-> because upstream declined" are BOTH tellable stories — but they are different
-> stories. Do not rehearse this file until you know which one is true.
+This is NOT an open-source contribution story. Nothing here was upstreamed to
+Langfuse. It's a self-hosted-platform story: I bent an open-source tool we run
+ourselves to do something its free tier doesn't, by driving its own APIs.
 
 ---
 
@@ -33,113 +31,172 @@ firm-specific gold — see `firm_specific/databricks.md`.
 
 ### Situation
 
-At Zamp we were building AI-driven automation for enterprise customers, and I
-integrated Langfuse to get observability over our LLM systems — traces,
-evaluations, cost tracking across agent runs. The integration worked, but it
-exposed a gap: [FILL: the precise gap — e.g., anyone with project access could
-see all traces, including ones containing customer data; no role separation
-between engineers, ops, and admin functions]. For an enterprise product with
-compliance requirements, "observability tool where every user sees everything"
-is not a footnote — LLM traces contain prompts, and prompts contain customer
-data.
+At Zamp we build customer automation on top of LLMs — document extraction,
+invoice matching, PO processing — and we self-host **Langfuse** for
+observability over all of it: it traces prompt inputs, model outputs, latency,
+token usage, and cost across the whole LLM pipeline. The problem was how we'd
+set it up: **all of our customer data sat in a single Langfuse org**. That gave
+us two real gaps. First, no **per-process data segregation** — every process's
+traces lived together, which is wrong for a platform where each customer process
+should be isolated. Second, and this was the one the business felt, **no
+per-process cost visibility** — Langfuse's out-of-the-box analytics only break
+cost down per process if the data is actually separated per process. We couldn't
+tell any given customer process what it cost to run.
+
+The clean answer to both is multi-tenancy with RBAC — separate orgs and projects
+per process, with access control. Langfuse offers exactly that, but only on the
+**enterprise plan, which runs about $100k a year**.
 
 ### Task
 
-Nobody assigned me "go add RBAC to an open-source project." The task I was
-given was observability; the task I *defined* was: our access-control posture
-has a hole, and the right fix is in Langfuse itself, not in a wrapper we'd
-maintain forever. I took on introducing RBAC — role-based access control — for
-our Langfuse usage [VERIFY: scope — upstream contribution, self-hosted
-configuration + contribution, or internal fork].
+Nobody was going to sign off on $100k for something we self-host. The task I
+took on was: **give us the same per-process segregation and cost tracking the
+enterprise plan would, without buying the enterprise plan** — using the fact
+that we run Langfuse ourselves.
 
 ### Action (what I decided vs what I executed)
 
-- **Framing the problem as theirs, not just ours.** For an open-source
-  maintainer, "my company needs X" is noise; "your enterprise self-hosting
-  users need X, here's the design" is a contribution. I wrote up the use case
-  in those terms [VERIFY: issue/discussion link and how the proposal was
-  actually made].
-- **Designing for their architecture, not ours.** The design had to fit
-  Langfuse's existing model — [FILL: the actual design: roles at which level
-  (org/project)? which permission granularity? how it interacted with their
-  existing membership model?]. The discipline of contributing to someone else's
-  codebase is that your taste doesn't win — their conventions do.
-- **The RBAC design itself.** [FILL: roles defined, enforcement points,
-  migration for existing users. Note: the auth track phase 5 (RBAC/ABAC/ReBAC)
-  is the vocabulary for the deep-dive probes here — role explosion, why RBAC
-  over ABAC for this case, permission checks at the API layer.]
-- **Carrying it through review.** [FILL: what maintainer feedback changed the
-  design — one concrete example of conceding a point, and one of successfully
-  defending a point. These two anecdotes ARE the influence story.]
+- **The core decision — reverse-engineer their internal APIs.** Because we
+  self-host, the full Langfuse app is running in our environment; the
+  org/project/membership machinery exists, it's just not exposed to us as a
+  supported product surface. I reverse-engineered the internal APIs behind it:
+  **org creation, project creation, add-members, login, and cookie-saving** (the
+  auth/session flow you need before any of the admin calls will work).
+- **Wrapping it into something operable, not a one-off hack.** I exposed roughly
+  **4 scripts** on top of the reverse-engineered APIs: **migrate prompts,
+  migrate datasets, create APIs, and add members.** The point was that
+  segregating a new process shouldn't be me poking at a browser session — it
+  should be a repeatable operation anyone on the team could run.
+- **The prompt-routing design (`system_prompt` flag).** Once processes are in
+  separate orgs, you have a real design question: some prompts are common across
+  every process — chain-of-thought scaffolding, shared instructions — and some
+  are process-specific. Duplicating the common ones into every org is a
+  maintenance trap. So I introduced a **`system_prompt=True`** flag: when it's
+  set, the prompt is fetched from the **shared/common org**; otherwise it's
+  fetched from the **process-specific org**. One switch decides which tenant you
+  read from.
+- **The multi-ton client cache.** Naively, per-process orgs means spinning up a
+  Langfuse client object per process/config, which blows up the memory
+  footprint. I implemented a **multi-ton** — cache exactly one client per config
+  and hand back the cached one — so we get isolation without paying for N
+  clients.
+- **Fallback to the default org.** Before a client initializes, it checks whether
+  credentials actually exist for that org/process; if they don't, it **falls
+  back to the default org** rather than failing the run. That keeps the
+  migration safe: a process that hasn't been segregated yet still works.
 
 ### Result
 
-- [VERIFY: the honest outcome — merged? partially merged? informed their later
-  official RBAC feature? used internally on our deployment?]
-- Zamp's compliance posture: [FILL: what it enabled — e.g., customer-data
-  traces restricted to need-to-know roles; passed a customer security review?]
-- Public, reviewable evidence of my code/design under external maintainer
-  review [VERIFY: link].
+- I **migrated several orgs myself** onto the new segregated model.
+- I ran **enablement sessions for the FDEs and ASMs** (the field/customer-facing
+  teams) so they could operate it, and wrote the docs.
+- Net outcome: **Langfuse + Metabase now give us per-process cost tracking** —
+  the exact capability the ~$100k enterprise plan was selling — built on our own
+  self-hosted deployment.
+- `[FILL: how many orgs/processes migrated in total; any $ figure on realized
+  cost tracking beyond the avoided $100k plan.]`
 
 ---
 
 ## Metrics to verify
 
-- [ ] `[VERIFY]` **The PR/issue links and merge status.** Everything else waits
-      on this.
-- [ ] `[FILL]` The precise access-control gap (what could whom see that they
-      shouldn't).
-- [ ] `[FILL]` The role model designed (roles, granularity, enforcement points).
-- [ ] `[FILL]` One design point conceded to maintainers + one defended.
-- [ ] `[VERIFY]` Compliance/customer-review consequence at Zamp.
-- [ ] `[VERIFY]` Langfuse's own RBAC timeline — if Langfuse shipped official
-      RBAC independently, know how my work relates to it; an interviewer who
-      checks the repo history must not find a surprise you didn't disclose.
+- [ ] `[VERIFY]` The **~$100k/yr** enterprise-plan figure is safe to state in a loop.
+- [ ] `[FILL]` Total number of orgs/processes migrated.
+- [ ] `[FILL]` How many FDEs/ASMs were enabled; how many customer processes now
+      have per-process cost tracking live.
+- [ ] `[VERIFY]` The exact set of reverse-engineered APIs (org/project/members/
+      login/cookie) and the ~4 exposed scripts (migrate prompts, migrate
+      datasets, create APIs, add members).
+- [ ] `[FILL]` Any before/after on how long it took to stand up a new segregated
+      process (manual vs script-driven).
 
 ## Follow-up probes (3 levels deep)
 
 **Thread A — the technical design:**
-1. "Why RBAC and not ABAC or something finer-grained?"
-2. "How did you avoid role explosion as customers wanted custom roles?"
-3. "Where were the enforcement points — and how did you make sure a new API
-   endpoint couldn't ship without a permission check?"
-   *(auth track Day 15/16 material: deny-by-default, middleware enforcement,
-   RBAC→ABAC migration path.)*
+1. "Walk me through what 'reverse-engineering their internal APIs' actually
+   meant — how did you find the org/project/member endpoints?"
+   *Suggested answer:* Since we self-host, the whole app runs in our environment;
+   the admin operations exist, they're just driven by Langfuse's own frontend
+   rather than exposed as a public API. I traced the calls the app makes — the
+   login flow, the session cookie it saves, then the org-create/project-create/
+   add-member calls that ride on that authenticated session — and reproduced
+   that call sequence from scripts.
+2. "The `system_prompt` flag — why route at read time instead of just copying
+   common prompts into every org?"
+   *Suggested answer:* Copying makes every common prompt N places to update and
+   drift; a common prompt is a single source of truth that many tenants read.
+   The flag keeps one shared org for common prompts (chain-of-thought, shared
+   scaffolding) and reads process-specific prompts from the process org — so
+   updating a shared prompt is one write, not N.
+3. "Why a multi-ton and not a client per call, or one global client?"
+   *Suggested answer:* One global client can't hold per-org credentials, so it
+   breaks isolation; a client per call re-auths and balloons memory. A multi-ton
+   caches exactly one client per config — isolation per tenant, but bounded
+   memory. And I gate init on whether creds exist for that org, falling back to
+   the default org so an un-migrated process still runs.
 
-**Thread B — the influence:**
-1. "Why would Langfuse's maintainers accept a design from an outsider?"
-2. "What pushback did you get, and what did you change because of it?"
-3. "Tell me about a point where you thought the maintainers were wrong. What
-   did you do — and were they?"
+**Thread B — the frugality/judgment call:**
+1. "Why not just pay for the enterprise plan — isn't $100k cheap versus your
+   time?"
+   *Suggested answer:* If we consumed Langfuse as a SaaS, buying it would be the
+   right call. But we self-host, which means the multi-tenancy machinery already
+   runs in our environment — the enterprise plan is largely selling access to
+   capability we already operate. Given that, the build was days-to-weeks of my
+   time against a recurring six-figure annual line item, and it left us owning
+   the mechanism rather than renting it.
+2. "What's the risk you took on by reverse-engineering undocumented internal
+   APIs — they can change under you."
+   *Suggested answer:* That's the real cost, and I sized it deliberately: I
+   isolated all the reverse-engineered surface into ~4 scripts, so if Langfuse
+   changes an internal endpoint on an upgrade, the blast radius is one script,
+   not the whole platform. It's a maintenance tax I accepted knowingly, versus a
+   recurring $100k, and it's contained.
+3. "How do you know your home-grown segregation is actually as safe as their
+   RBAC?"
+   *Suggested answer:* `[FILL: the honest answer — is access enforced at the org
+   boundary via separate creds per org, and is that the same boundary the
+   enterprise RBAC uses? State what's genuinely equivalent and what isn't.]`
 
-**Thread C — the judgment:**
-1. "Why contribute upstream instead of wrapping Langfuse or forking?"
-2. "What was the cost to Zamp of you spending time on an open-source project?"
-3. "How did you sell that time to your team — and would they say it was worth it?"
-   *(Answer structure: fork = permanent maintenance tax + divergence from
-   upstream security fixes; upstream = slower now, free forever. Have the
-   actual argument you made, not the retrospective rationalization.)*
+**Thread C — the ownership/rollout:**
+1. "Who else touched this, and how did the rest of the org adopt it?"
+   *Suggested answer:* I built it and migrated the initial orgs myself, then ran
+   enablement sessions for the FDEs and ASMs and wrote docs so segregating a new
+   process is a script anyone can run, not a thing only I can do.
+2. "How did you migrate live data without breaking running processes?"
+   *Suggested answer:* The default-org fallback is what made it safe — a process
+   with no segregated creds yet keeps running against the default org, so I could
+   migrate orgs incrementally rather than in a big-bang cutover. `[FILL: confirm
+   whether prompt/dataset migration ran while traffic was live.]`
+3. "What did this actually unlock for the business?"
+   *Suggested answer:* Per-process cost tracking through Langfuse + Metabase —
+   we can now attribute LLM cost to a specific customer process, which we
+   couldn't do when everything shared one org, and which was the whole reason the
+   enterprise plan was on the table.
 
 ## Question categories this story answers
 
-- Influence without authority
-- Open-source contribution / working in public
-- Security/compliance judgment
-- Seeing a problem nobody assigned you ("tell me about a time you went beyond
-  your task")
-- Working with an external team / people you can't escalate over
-- Databricks-specific: open-source culture fit
+- Frugality / doing more with less without cutting corners
+- Invent & Simplify (built the capability from undocumented APIs; wrapped into
+  clean, repeatable scripts)
+- Dive Deep (routing flag, multi-ton, fallback — real system internals)
+- "Tell me about a build-vs-buy decision"
+- "A time you solved a problem in an unconventional way"
+- Recent (2025–26) LLM-infrastructure ownership
 
 ## 2-minute spoken compression (outline)
 
-1. **Setup (20s)**: integrated Langfuse for LLM observability at Zamp; traces
-   contain customer data; everyone could see everything.
-2. **The self-defined task (15s)**: the fix belonged upstream, not in a wrapper
-   we'd maintain forever.
-3. **How you move a project you don't own (40s)**: framed it as their
-   enterprise users' need; designed inside their architecture and conventions;
-   [one concession + one defended point] through maintainer review.
-4. **Result (25s)**: [merge status], Zamp's compliance posture, public code
-   under external review.
-5. *(Reserve: role-model design detail, RBAC-vs-ABAC reasoning, fork-vs-upstream
-   economics.)*
+1. **Setup (20s)**: self-hosted Langfuse for LLM observability; all customer
+   data in one org → no per-process segregation, no per-process cost visibility.
+2. **The frugality fork (15s)**: the fix is multi-tenancy/RBAC, but that's the
+   ~$100k enterprise plan — and we self-host, so the machinery is already
+   running in our environment.
+3. **What I did (45s)**: reverse-engineered their internal APIs — login/cookie
+   auth, org/project/member creation — and wrapped them into ~4 repeatable
+   scripts; added a `system_prompt` flag to route common vs process-specific
+   prompts; a multi-ton to cache one client per config; default-org fallback so
+   un-migrated processes stay safe.
+4. **Result (25s)**: migrated the orgs, enabled FDEs/ASMs, wrote docs; Langfuse
+   + Metabase now give per-process cost tracking — the enterprise capability,
+   self-built.
+5. *(Reserve: the reverse-engineering method, multi-ton memory reasoning,
+   safe-migration via fallback.)*

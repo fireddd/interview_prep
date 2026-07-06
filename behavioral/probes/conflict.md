@@ -1,9 +1,11 @@
 # Probe Bank — Conflict & Disagreement
 
-Companion to [`../story_bank/08_conflict_disagreement.md`](../story_bank/08_conflict_disagreement.md)
-(the story) — this file is the question-bank + structure side. The category
-needs **two** incidents ready (a primary and a smaller backup) because the
-standard level-3 move is "tell me about another one."
+Generic answer-structure guide — bring your own stories (see ../story_bank/TEMPLATE.md).
+
+Maps most directly to Amazon LP **Have Backbone; Disagree and Commit** (#13),
+with **Earn Trust** (#11) scored underneath. Prepare **two** incidents (a
+primary and a smaller backup): the standard level-3 move is "tell me about
+another one," and a category with only one story collapses under it.
 
 ## The answer structure for conflict questions
 
@@ -21,38 +23,42 @@ standard level-3 move is "tell me about another one."
 
 ## The questions
 
-- "Tell me about a disagreement with a teammate." (08 primary)
-- "Tell me about a disagreement with your manager." (`[FILL: needs its own
-  incident if 08's counterpart is a peer — a prioritization or scope
-  disagreement with a lead/EM; managers-specifically is a distinct prompt at
-  Uber]`)
-- "Tell me about a technical decision where you were overruled." (08 if
-  applicable — the disagree-and-commit beat)
+- "Tell me about a disagreement with a teammate." *(Disagree and Commit)* —
+  your primary peer-conflict incident.
+- "Tell me about a disagreement with your manager." — needs its own incident
+  if your primary is peer-to-peer; a prioritization or scope disagreement with
+  a lead/EM. Disagreeing-up is a distinct prompt and is probed separately at
+  many firms.
+- "Tell me about a technical decision where you were overruled." *(Disagree
+  and Commit)* — the commit beat is the whole answer here: what you did to
+  make the decision you disagreed with succeed.
 - "Describe a conflict between your team and another team, and your role in
-  it." (03 — platform-vs-consumer; 07 — desk vs Valuation Control)
+  it." — use a cross-team story (platform-vs-consumer, or a delivery function
+  vs a control/gatekeeper function); see also cross_team_influence.md.
 - "Tell me about working with someone difficult." (**Reframe trap**: don't
   accept the "difficult person" framing — answer with a difficult *dynamic*
   and what made collaboration work. Villain stories always lose.)
-- "When do you disagree-and-commit versus keep pushing?" (structure answer:
-  reversibility of the decision × cost of delay × whether new evidence is
-  even obtainable; then one example of each side of the line)
+- "When do you disagree-and-commit versus keep pushing?" *(Disagree and
+  Commit)* — structure the answer: reversibility of the decision × cost of
+  delay × whether new evidence is even obtainable; then one example of each
+  side of the line.
 - "Tell me about a time you changed your mind under pressure from someone
-  else." (a *receiving-influence* story — have one; candidates who can only
-  tell winning-the-argument stories fail this category. Story 04's
-  maintainer-concession beat works if drafted.)
-- "Have you ever escalated over someone's head? How did that go?"
+  else." *(Earn Trust, Are Right A Lot)* — a *receiving-influence* story; have
+  one. Candidates who can only tell winning-the-argument stories fail this
+  category. A story where you conceded to a valid objection works well here.
+- "Have you ever escalated over someone's head? How did that go?" *(Earn
+  Trust)*
 - "What kind of colleague do you find hardest to work with?" (calibration
   probe — the honest answer plus your compensating behavior, not "none" and
   not a roast)
 
 ## Drill notes
 
-- Do not rehearse this bank until story 08 is chosen and drafted; structure
-  without a real incident produces exactly the hollow answers this category
-  punishes.
+- Do not rehearse this bank until your primary incident is chosen and drafted;
+  structure without a real incident produces exactly the hollow answers this
+  category punishes.
 - Rehearse the primary incident against BOTH framings: "disagreement" (neutral)
   and "conflict" (loaded). Your delivery shouldn't change — if the loaded
   framing makes you defensive, more reps.
-- The two most-failed follow-ups, per the story file: "what was their
-  strongest argument?" and "what would they say about you?" Drill those two
-  until boring.
+- The two most-failed follow-ups: "what was their strongest argument?" and
+  "what would they say about you?" Drill those two until boring.

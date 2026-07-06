@@ -1,136 +1,207 @@
-# Story 09 — Failure / Mistake `[FILL: story not yet chosen]`
+# Story 09 — Failure: the Macha S3-path bug (Earn Trust, Learn & Be Curious, Ownership)
 
-> **Hook (one line):** `[FILL — after choosing. Target shape: "I made <real
-> decision> which caused <real cost>; here's what I missed, what I did about
-> it, and the mechanism I changed so it can't recur."]`
+> **Hook (one line):** "I shipped a coding bug on our browser agent at Zamp — I
+> passed the wrong identifier into the session name, so every session recording
+> got backed up to the wrong S3 path and the customer-facing dashboard broke.
+> Mine, plainly. I caught it fast, moved the code, deployed a fix so new
+> transactions point to the right path, and backfilled the old ones. The lasting
+> change wasn't 'be more careful' — it was to stop treating the recording path as
+> a free-form string."
 
-**Status**: SCAFFOLD. No drafted story yet. Like the conflict story, this
-fails at selection more often than at delivery.
+**Status**: DRAFTED — **primary** is the Macha S3-path bug. Two documented
+**backups** kept below: the Flox accounting timeline miss, and the "your work
+needs more visibility" feedback/weakness answer. One `[FILL]` remains: the exact
+cost magnitude (how long the dashboard was broken, how many customers/txns hit) —
+marked `[STILL NEEDED]` in source.
 
 ---
 
-## What interviewers score (and the traps)
+## Why this incident works
 
-The failure question is a calibration probe: do you have accurate self-
-perception, and did the failure produce a *mechanism change* rather than a
-resolution to "be more careful"? The disqualifying answers:
+It's the cleanest "I shipped a bug with real cost" arc I have:
 
-1. **The humble-brag** — "I worked too hard / cared too much / my failure was
-   taking on too much scope." Instant credibility loss at senior level.
-2. **The no-fault failure** — a story where circumstances failed, not you.
-   ("The project was cancelled", "requirements changed.") They asked about
-   YOUR mistake.
-3. **The trivial failure** — a typo-grade error with no real cost. Signals
-   either no self-awareness or nothing bigger you're willing to share.
-4. **The unprocessed failure** — real failure, but the lesson is generic
-   ("communicate more"). The lesson must be specific enough to be checkable
-   in your later behavior.
+1. **Not a humble-brag** — it's a genuine code mistake, not "I cared too much."
+2. **Not a no-fault failure** — I wrote the line that was wrong.
+3. **Not trivial** — it broke a customer-facing dashboard on a live, revenue-
+   generating process (the browser agent runs a chargeback workflow doing
+   ~$8k/month).
+4. **The lesson is a mechanism, not a vibe** — it changed how the recording path
+   is constructed, not just my level of caution.
 
-Target shape: **a genuine misjudgment (not just bad luck) → real cost you
-state plainly and quantify → your OWN role named without hedging → concrete
-recovery actions → a durable mechanism change → evidence the mechanism worked
-later.** Senior interviewers listen hardest to the middle: do you say "I
-decided X and X was wrong" without passive voice ("mistakes were made") or
-diffusion ("we underestimated").
+---
 
-## Choosing the incident — selection criteria
-
-- [ ] **It was a decision, not an accident** — you chose something, with the
-      information available, and chose wrong.
-- [ ] **Real, statable cost** — an outage, a missed quarter-goal, rework
-      measured in weeks, a merchant/customer impact, a person you let down.
-- [ ] **You were senior enough for it to be yours** — PhonePe/Zamp era
-      preferred; a 2019-internship story reads as evasion for a 2027 senior loop.
-- [ ] **Recovered, not rescued** — YOU drove the fix.
-- [ ] **Safe to tell** — no confidentiality problems, no throwing a named
-      colleague under the bus.
-- [ ] **Not fatal to your core narrative** — it should complicate the picture
-      ("owns big things, sometimes misjudges, corrects with mechanisms"), not
-      contradict it. A payments-money-loss story is tellable IF the recovery
-      is strong; pick deliberately.
-
-### Candidate incidents to mine (prompts, not facts)
-
-- **Epoch migration** (story 03): a job that broke or double-ran during
-  cutover; a verification step you skipped that bit you; the missing-logs era
-  — did YOU discover a failure late because of it?
-- **SDK** (story 01): a breaking change or design flaw that shipped to
-  external merchants and had to be walked back; a versioning/compat mistake.
-- **DR / Mahape migration** (story 02): a migration step that caused impact.
-- **Zamp** (stories 04–06): a browser-agent scoping call that burned weeks
-  (Thread A.3 of story 06 explicitly asks this — if a real one exists, it can
-  serve both files); an Actions Hub migration regression.
-- **Morgan Stanley** (story 07): an automated number that was wrong; a
-  methodology misunderstanding that reached review.
-- **A people/process failure**: over-committed and delivered late to a
-  stakeholder; sat on a risk you'd spotted; mentored someone poorly
-  (connects to story 10's Thread C).
-- `[FILL: the honest list — write down 3 real failures before picking 1.]`
-
-## STAR skeleton (fill after selection)
+## STAR
 
 ### Situation
-`[FILL: context + what was at stake. Keep short — the failure story spends its
-time on the middle, not the setup.]`
+
+At Zamp I built a natural-language browser agent — it drives web UIs that have no
+API, using an SOP, on a Selenium grid. Every session gets a per-session video
+recording so the customer can *see* what the agent did; after the session the
+video is uploaded to S3, and a customer-facing dashboard reads those videos back
+by their S3 path. The internal name for this piece is Macha.
+
+I owned this end to end. The failure is unambiguously mine.
 
 ### Task
-`[FILL: what you were responsible for, so the failure is unambiguously yours.]`
 
-### Action (in a failure story this section is: the mistake, plainly)
-1. **The decision** — "I decided `[FILL]` because `[FILL: the reasoning, which
-   must be reasonable-at-the-time — a defensible decision that was still
-   wrong is a better story than a careless one]`."
-2. **What I missed** — `[FILL: the specific blind spot: an unvalidated
-   assumption, a stakeholder not consulted, a failure mode not priced in]`.
-3. **How it surfaced + immediate response** — `[FILL: detection, containment,
-   communication — did you surface it yourself? Self-reporting is a major
-   credibility win if true]`.
+When we request a session on the Selenium grid, we set a `session_name`. The
+recording gets persisted under a path derived from that name — the grid saves it
+as `session_name_session_id`. The dashboard reconstructs the S3 path from those
+same components to fetch the video. So the session name isn't cosmetic — it's
+load-bearing for where the artifact lands and whether anyone can find it again.
+
+### Action — the mistake, plainly
+
+1. **The decision.** I passed the `run_id` into `session_name`. At the time that
+   looked reasonable — the run id is a perfectly good unique handle for a session,
+   and it reads like exactly the kind of thing a "session name" should be. It was
+   a defensible-looking choice that was still wrong.
+
+2. **What I missed.** The recording gets stored as `session_name_session_id`, and
+   the *dashboard* rebuilds the path expecting a specific naming convention.
+   Because I fed `run_id` into the name field, the composed path — the
+   `session_name_session_id` string — didn't match what the dashboard rebuilt to
+   fetch the video. So the videos were backed up to the wrong S3 path, and the
+   dashboard broke: it was pointing at paths that had nothing there. The precise
+   miss was treating `session_name` as a free identifier instead of a value the
+   downstream path-reconstruction depends on.
+
+3. **How it surfaced + immediate response.** We caught it fast — the dashboard
+   breaking was a loud, visible symptom, not a silent data-quality rot. Once I saw
+   it, I moved the code so the session name is constructed correctly, and deployed
+   the fix so that **new** transactions point to the right path immediately.
 
 ### Result
-1. **The cost, quantified, no hedging** — `[FILL]`.
-2. **The mechanism change** — `[FILL: not "I learned to double-check" but the
-   process/checklist/test/review-gate that now exists because of this]`.
-3. **Evidence it stuck** — `[FILL: a later situation where the mechanism
-   caught the same class of error]`.
+
+1. **The cost.** `[FILL: exact magnitude — how long the dashboard was broken and
+   how many customers/transactions were affected — STILL NEEDED from owner.]`
+   What I can state: it was a customer-facing dashboard on a live chargeback
+   process, so the impact was visibility of agent runs, not lost money movement,
+   and detection was fast.
+
+2. **Recovery — new + old.** Two halves. New transactions: the deploy fixed the
+   path going forward. Old transactions already sitting at the wrong path: I
+   **backfilled** them — copied the existing recording files under the new,
+   correct names so the dashboard could find the historical videos too. So the fix
+   wasn't just "stop the bleeding," it restored the broken history.
+
+3. **The mechanism change.** The durable lesson isn't "double-check the session
+   name." It's that the recording path is a *contract* between the grid write and
+   the dashboard read — the two sides must agree on how the path is composed. I
+   stopped treating `session_name` as a free-form string an engineer can drop any
+   convenient id into, and made the naming an explicit, shared convention rather
+   than something each side reconstructs by assumption.
+
+4. **Evidence it stuck.** The backfill pattern — fix-forward for new writes, then
+   copy-under-correct-names for the existing corpus — is now my default whenever a
+   path/naming bug ships: you don't just correct the code, you reconcile the
+   artifacts already written under the bad scheme. `[FILL: a specific later
+   incident where this fix-forward-plus-backfill pattern caught/handled the same
+   class of path bug, if one exists — otherwise state it as the standing playbook.]`
+
+---
 
 ## Metrics to verify
-- [ ] `[FILL]` The cost figure (downtime, rework-weeks, money) — must survive
-      probing.
-- [ ] `[FILL]` The timeline of detection → containment → fix.
-- [ ] `[FILL]` The mechanism change and its later save.
+- [ ] `[FILL]` The cost figure — dashboard-broken duration + customers/txns hit
+      (STILL NEEDED).
+- [x] The bug: `run_id` passed into `session_name`; stored as
+      `session_name_session_id`; dashboard rebuilt a different path → broke.
+- [x] The recovery: moved code, deployed fix for new txns, backfilled old txns by
+      copying files under the correct names.
 
-## Follow-up probes (3 levels deep)
+## Follow-up probes (3 levels deep — with answers)
 
 **Thread A — ownership:**
-1. "What share of this was you vs the team/circumstances?"
-2. "You said you missed X. What information WAS available at decision time
-   that you didn't use?"
-3. "Who paid for this mistake besides you?"
+1. *"What share of this was you vs the team/circumstances?"* — All me. I wrote the
+   line that put `run_id` into `session_name`. No shared blame here.
+2. *"What information WAS available at decision time that you didn't use?"* — The
+   storage convention itself: the recording persists as `session_name_session_id`
+   and the dashboard reconstructs the path from that. That contract was knowable;
+   I just treated the name field as free rather than checking what read it back.
+3. *"Who paid for this besides you?"* — The customer, in visibility: for a window
+   they couldn't see their agent runs on the dashboard. That's why I backfilled
+   the old recordings rather than only fixing forward.
 
 **Thread B — the recovery:**
-1. "Walk me through the first hour/day after you realized."
-2. "What did you tell your manager/stakeholders, and when?"
-3. "What would have happened if you'd stayed silent a week longer?"
+1. *"Walk me through the first hour after you realized."* — Confirmed the videos
+   were physically landing at the wrong path (not missing), moved the code to
+   compose the name correctly, deployed so new sessions were correct immediately,
+   then scoped the backfill of everything already written wrong.
+2. *"What did you tell stakeholders, and when?"* — Flagged it as soon as the
+   dashboard break was understood; the fix and the backfill plan went out
+   together, so the message was "new runs are fixed now, historical ones are being
+   restored," not just "found a bug."
+3. *"What if you'd stayed silent a week longer?"* — More recordings pile up at the
+   wrong path, the backfill grows, and the customer's trust in the dashboard
+   erodes exactly when the product's whole pitch is "you can watch what the agent
+   did." Fast surfacing kept the backfill small.
 
 **Thread C — the learning:**
-1. "How do you know the lesson stuck — give me the later example."
-2. "What's a failure since then? (Same class or a new one?)"
-3. "What's your biggest current weakness that hasn't produced its failure yet?"
-   *(Yes, they ask this. Have a real answer — a genuine growth edge with a
-   mitigation you're already running, not a costume-weakness.)*
+1. *"How do you know the lesson stuck?"* — The path is now a shared convention
+   between the write and read sides rather than a free string, and my default for
+   any naming/path bug is fix-forward plus backfill-the-corpus.
+   `[FILL: concrete later save if one exists.]`
+2. *"What's a failure since then — same class or new?"* — A different class: the
+   **Flox accounting timeline miss** (see backup below) — a missed *commitment*,
+   not a code bug — where the lesson was to pull dependency owners into solutioning
+   up front.
+3. *"Biggest current weakness that hasn't produced its failure yet?"* — Visibility
+   / broadcasting my work (see the feedback backup below). It's a real growth edge
+   I'm actively mitigating — crisper standups, proactive 1:1s, docs and
+   open-sourcing — not a costume weakness.
+
+## Backup A — the Flox accounting timeline miss (missed-commitment variant)
+
+If they want a *missed deadline* rather than a shipped bug: designing the
+accounting-event schema at Partner, we deferred integrating Flox to hit the
+business timeline, but the accounting timeline still slipped — partly because Flox
+was a separate task and the tech lead was adamant about incorporating it while the
+business pushed to ship. My share of the miss: I ran the stakeholder alignment at
+decision time instead of pulling the Flox owners into the *solutioning* phase up
+front, which would have surfaced the "Flox needs to learn the partner construct +
+Athena + EDC, no bandwidth this quarter" reality earlier. Lesson = involve
+dependency owners in solutioning, not just in the decision. (Full version lives in
+Story 08.)
+
+## Backup B — "your work needs more visibility" (feedback / weakness answer)
+
+The most consistent piece of feedback across my reviews: **my work needs more
+visibility.** Earlier I was fairly shy/introverted and didn't broadcast to the
+wider team — good work that only my immediate circle knew about. What I changed,
+concretely: crisper standup updates, proactive 1:1s with my TL and manager,
+extensive documentation, open-sourcing (epoch-cli on PhonePe's GitHub), and
+running KT sessions. Evidence it took: my Epoch docs are now used org-wide for
+onboarding and debugging, and referenced by other teams standing up their own
+Epoch instances. It's the honest answer to "biggest current weakness" — a real
+edge with a mitigation already running.
 
 ## Question categories this story answers
-- Biggest mistake / failure
-- A time you missed a deadline / shipped a bug with impact
+- Biggest mistake / failure (primary: Macha S3 bug)
+- A time you shipped a bug with impact
+- A time you missed a deadline (backup A: Flox timeline)
 - A decision you'd take back
-- "Tell me about receiving hard feedback" (if the incident involved some)
-- (HFT variant) "tell me about a time you were wrong and how fast you flipped"
-  — trading firms weight speed-of-updating over depth-of-remorse; see
-  `firm_specific/hft.md` for the re-cut
+- "Tell me about receiving hard feedback" (backup B: visibility feedback)
+- (HFT variant) "a time you were wrong and how fast you flipped" — fast detection
+  via the dashboard break, immediate fix-forward + backfill.
 
-## 2-minute spoken compression (outline — finalize after drafting)
-1. Stakes + my responsibility (20s)
-2. The decision and its reasonable-at-the-time logic (25s)
-3. What I missed; how it surfaced; what it cost — plainly (35s)
-4. Recovery + the mechanism change (25s)
-5. The later save that proves the mechanism (15s)
+## Amazon LP mapping
+- **Earn Trust** — owned the bug in the first sentence, no passive voice; surfaced
+  it fast and restored the customer's historical data via backfill.
+- **Learn & Be Curious** — the lesson was a real model update: a storage path is a
+  contract between writer and reader, not a free-form string.
+- **Ownership** — I built it, I broke it, I fixed forward *and* reconciled the
+  already-written artifacts rather than declaring the fix done at the deploy.
+- **Dive Deep** (secondary) — traced the break from "dashboard is blank" down to
+  the exact `session_name` composition and the `session_name_session_id` path.
+
+## 2-minute spoken compression (outline)
+1. Stakes + my responsibility: I own the browser agent; recordings back to S3, a
+   customer dashboard reads them by path (20s)
+2. The decision + reasonable-at-the-time logic: passed `run_id` into
+   `session_name` — a fine-looking unique handle (25s)
+3. What I missed + how it surfaced + cost: stored as `session_name_session_id`,
+   dashboard rebuilt a different path → broke; caught fast (35s)
+4. Recovery + mechanism change: moved code, fixed new txns forward, backfilled old
+   by copying under correct names; path is now a shared convention (25s)
+5. The pattern that proves it: fix-forward + backfill-the-corpus is now my default
+   for any naming/path bug (15s)
