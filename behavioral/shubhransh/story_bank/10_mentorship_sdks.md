@@ -39,10 +39,9 @@ un-blocking, with shipped SDKs and a completed DR drill as evidence.
 **SDK half.** I wrote the **Java SDK** myself (story 01), and it proved the model —
 but merchants integrate in whatever language their stack uses, so we needed a
 family of SDKs in **Python, .NET, and JS** (and a couple of other languages). Those
-were built by **juniors and interns** I mentored — engineers who hadn't been through
-the design journey the Java SDK went through: the auth/signing model, the error
-taxonomy, retry/timeout semantics, the versioning-and-release policy. `[FILL: exact
-number of engineers mentored — STILL NEEDED.]`
+were built by the **3–4 juniors and interns** I mentored — engineers who hadn't been
+through the design journey the Java SDK went through: the auth/signing model, the
+error taxonomy, retry/timeout semantics, the versioning-and-release policy.
 
 **DR half.** Separately, the **OMX disaster-recovery drill** had been handed to a
 **developer who had just been promoted into the engineering track**. DR is a
@@ -114,7 +113,7 @@ not to do it for him.
 
 - [x] I wrote the **Java** SDK; mentored the **juniors/interns** who built the
       **Python, .NET, JS** (and other) SDKs. ✓ RESOLVED.
-- [ ] `[FILL]` Exact number of engineers mentored (juniors + interns).
+- [x] Number of engineers mentored: **3–4** (juniors + interns). ✓ RESOLVED.
 - [ ] `[FILL]` The design-gating mechanism — exactly what the review gate was.
 - [ ] `[FILL/VERIFY]` Growth evidence — mentee ownership/promotion; DR engineer's later scope.
 - [x] DR beat: engineer newly promoted into eng track; drill slipped 2× ~2wks vs Dec; I anchored with a checklist+timelines; drill completed. ✓ verified.

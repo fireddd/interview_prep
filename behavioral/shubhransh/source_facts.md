@@ -47,6 +47,18 @@
    Previously this was **manual**; as the business scaled they wanted to **automate as much as
    possible**, which is exactly what template management enabled — self-serve, automated custom-rate
    onboarding at scale.
+9. **Story 01 (SDK) additions:**
+   - **He drove the SDK's open-source release himself:** got **AppSec approval**, worked with
+     **architects for the necessary approvals**, and **published it to GitHub**. (Same fact underlies
+     the Story 08 manager-disagreement; in Story 01 it's an Ownership / Think Big impact beat, not the
+     conflict — keep the disagreement framing in 08.)
+   - **Mentorship:** mentored **3–4 engineers** on the SDK (resolves the Story 10 "# mentored" gap:
+     3–4 juniors/interns who built the Python/.NET/JS SDKs).
+   - (SDK reach numbers: none specific — see #10.)
+10. **Story 07 (template management) scope — CORRECTED:** the ~**15 partners** and **100+ merchants
+    referred by those partners** belong to the **template-management / dynamic-pricing-v2 story (07)**,
+    NOT the SDK story. So Story 07 scope = ~15 partners onboarded on custom-MDR templates, referring
+    100+ merchants. (The "200+ partners" in Story 08 is a separate accounting/Flox-context figure.)
 
 ## Corrections to the merged drafts (apply these)
 - **Story 01:** NOT "~$1M revenue." The SDK generated **₹50 crore (500M INR) in TPV** for PhonePe.

@@ -96,14 +96,34 @@ engineers building them rather than writing all of them myself.
   50%.**
 
 **How I multiplied it (Ownership beyond my own code):** as owner of the offerings
-I **mentored the engineers building the other-language SDKs** [FILL: which
-languages — not stated in source], gating at the design level so every SDK stayed
+I **mentored 3–4 engineers building the other-language SDKs** (juniors and interns
+on Python, .NET, and JS), gating at the design level so every SDK stayed
 behaviorally consistent with the Java one rather than becoming four dialects.
 That's covered in depth in [story 10](10_mentorship_sdks.md).
+
+**Taking it open-source (Ownership, Think Big):**
+
+- Once the Java SDK was solid, I didn't want it living only inside our internal
+  cloud repo where it just served the merchants already in the funnel. My read was
+  that a public SDK is a channel in its own right — **wider developer-community
+  reach and a way to promote PhonePe PG to developers** who'd never talked to our
+  sales team.
+- So I **drove the open-source release myself**: I got **AppSec approval**, worked
+  with the **architects to secure the necessary approvals** and stand up the public
+  repo, and **published it to GitHub** at
+  [github.com/PhonePe/phonepe-pg-sdk-java](https://github.com/PhonePe/phonepe-pg-sdk-java).
+- *(There was a real disagreement behind this call — my manager wanted it shipped
+  fast via the internal repo and wasn't keen on open-sourcing. I tell that conflict
+  in [story 08](08_conflict_disagreement.md); here it's simply an outcome I owned.)*
 
 ### Result
 
 - **~₹50 crore (500M INR) in TPV** flowed through the SDK.
+- I **drove the SDK open-source** — got AppSec approval, worked the approvals with
+  the architects, and **published it to GitHub**
+  ([github.com/PhonePe/phonepe-pg-sdk-java](https://github.com/PhonePe/phonepe-pg-sdk-java)),
+  turning the SDK into a developer-community channel to promote PhonePe PG rather
+  than a repo only the existing funnel could reach.
 - The **v2 restructure shipped within a week** with architect alignment, so
   merchant integrations were durable against the v2 contract change *and* the
   business timeline held.
@@ -122,9 +142,11 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
 - [x] TPV figure: **₹50 crore (500M INR)** through the SDK — this is the owner's
       own number; state it as "50 crore TPV," their metric (~$6M equivalent). Do
       NOT call it revenue.
-- [ ] `[FILL]` Which other-language SDKs were built, and by how many engineers.
+- [x] Other-language SDKs: **Python, .NET, JS**, built by **3–4 engineers**
+      (juniors/interns) I mentored. ✓ RESOLVED.
 - [ ] `[FILL]` Integration-time before vs after (source says "down," no number).
-- [ ] `[FILL]` Number of merchants integrated via the SDK.
+- [x] Open-source release: **I drove it** — AppSec approval + architect approvals +
+      **published to GitHub** (phonepe-pg-sdk-java). ✓ RESOLVED.
 - [x] Integration issues after the self-serve test-key flow: **down ~50%**.
 - [ ] `[VERIFY]` Confirm ₹50 cr TPV is safe to state in a loop (owner decision #5).
 
@@ -167,9 +189,10 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
 **Thread C — ownership boundaries:**
 1. *"You 'owned the offerings' — what did you personally build vs mentor?"*
    → "I personally designed and built the Java SDK and drove the v2 restructure,
-   the launch fix, and the self-serve test-key flow. The other-language SDKs I
-   mentored — I gated their design so they stayed consistent, deliberately not
-   writing them myself."
+   the launch fix, the self-serve test-key flow, and the open-source release. The
+   other-language SDKs — Python, .NET, JS — I mentored 3–4 juniors and interns to
+   build, gating their design so they stayed consistent, deliberately not writing
+   them myself."
 2. *"What would have broken if you'd left mid-project?"*
    → "The design contract was written down and the architect was aligned, so the
    Java SDK and the standards would have survived. The judgment calls — the v2
@@ -178,6 +201,22 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
    → "The v1-vs-v2 restructure call under business pressure, and the security
    design for self-serve test keys. The code anyone could write; the one-way-door
    judgment is the ownership."
+
+**Thread D — the open-source release (Ownership, Think Big):**
+1. *"Why open-source it at all — what did that buy you?"*
+   → "The internal repo only reaches merchants already in our funnel. Public on
+   GitHub, the SDK becomes a channel in its own right — wider developer-community
+   reach and a way to promote PhonePe PG to developers who'd never talk to sales.
+   I thought that was worth the extra approvals."
+2. *"What did 'driving it yourself' actually involve?"*
+   → "I got AppSec approval, worked the necessary approvals with the architects to
+   stand up the public repo, and published phonepe-pg-sdk-java to GitHub. It wasn't
+   handed to me — I did the legwork to clear it."
+3. *"Did everyone agree with open-sourcing?"*
+   → "No — my manager wanted it out fast via the internal repo and wasn't keen on
+   the public route. I pushed for the harder open path and did the approval legwork
+   myself. I tell that as a conflict story in its own right; here I'd keep it to the
+   outcome I owned."
 
 ## Question categories this story answers
 
