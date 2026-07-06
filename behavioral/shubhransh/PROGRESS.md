@@ -24,7 +24,7 @@ closed or consciously dropped) → **Compressed** (2-min version timed under 2:1
 
 | # | Story | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
 |---|-------|---------|---------|------------|-----------|-------|
-| 01 | SDK ownership → ~$1M ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 01 | SDK ownership → ₹50cr TPV ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
 | 02 | OMX DR drill ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
 | 03 | Epoch migration ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
 | 11 | Career-gap narrative ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | re-verify near loop |
@@ -34,10 +34,10 @@ closed or consciously dropped) → **Compressed** (2-min version timed under 2:1
 
 | # | Story | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
 |---|-------|---------|---------|------------|-----------|-------|
-| 04 | Langfuse RBAC | ⬜ | ⬜ | ⬜ | ⬜ | fact gate: PR/merge status FIRST |
+| 04 | Langfuse data-segregation (reverse-eng) | ⬜ | ⬜ | ⬜ | ⬜ | Invent/Frugality/Dive Deep; ~$100k saved |
 | 05 | Actions Hub migration | ⬜ | ⬜ | ⬜ | ⬜ | |
 | 06 | Browser agent 0→1 | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 07 | MS VA automation | ⬜ | ⬜ | ⬜ | ⬜ | prep ONE adjustment deep |
+| 07 | Template mgmt / dynamic-pricing v2 (swapped from MS) | ⬜ | ⬜ | ⬜ | ⬜ | needs scope #s + v2 outcome |
 | 10 | Mentorship (SDK family) | ⬜ | ⬜ | ⬜ | ⬜ | needs the letting-go example |
 | — | Verification sweep (Phase 1 stories) | | ⬜ | | | trails go cold — do early |
 

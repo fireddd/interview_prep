@@ -8,6 +8,33 @@
 > **Register:** first person, spoken, senior altitude (decisions > chronology). All numbers below
 > are the owner's own figures.
 
+## Owner answers — RESOLVED 2026-07-06 (authoritative; overrides the [STILL NEEDED] below)
+1. **Why Zamp ended (Story 11):** a **layoff** — the company was struggling financially; the **EM had
+   left, the GTM lead had left**, people were looking out for themselves, so he did the same. Frame it
+   neutrally and briefly (no bitterness): "Zamp hit financial trouble in early 2026 — leadership
+   including my EM and the GTM lead had already left — and my role was cut in the March layoffs."
+2. **Story 07 decision:** SWAP to the PhonePe **template-management / dynamic-pricing-v2** story
+   (owner did not object to the recommendation). Drop the Morgan Stanley slot (archive; MS still lives
+   in the tell-me-about-yourself lineage). Template-management facts still need scope numbers/outcome.
+3. **Story 09 / Macha cost:** owner did NOT give the Macha blast radius — keep Macha as an honest
+   "shipped-a-bug, caught-fast, fixed-forward" story with a **limited/soft** blast radius (don't
+   invent a number). The **IRCTC ₹15 cr** item is a *Deliver Results / Dive Deep* story, NOT his
+   failure (SCP's migration caused it; he found + fixed it): IRCTC refunds flow via the **SCP
+   dashboard**; IRCTC is a **govt entity bringing huge business**; ~**₹15 cr mismatch**, remediated
+   **month-by-month reconciliation** over multiple months as data allowed.
+4. **Manager disagreement (Story 08 — the distinct manager incident):** while releasing the SDK, his
+   **manager wanted it shipped ASAP via the existing internal cloud repo** and **was not keen on
+   open-sourcing** it. Shubhransh **pushed to open-source it and did the legwork himself** — got
+   **AppSec approval**, worked with **architecture to create the public GitHub repo**, secured all
+   necessary approvals, and **published phonepe-pg-sdk-java to GitHub**. Rationale he argued: wider
+   **developer-community awareness** and a channel to **promote PhonePe PG to developers**. (Have
+   Backbone / Ownership / Think Big — disagreed with the manager's fast-internal preference, committed
+   to the harder open path, and delivered it.)
+5. **Figures — safe to state:** Langfuse enterprise plan **~$100k** ✅. SDK: owner is comfortable
+   citing a **dollar TPV of ~$1M–$10M**; the documented figure is **₹50 crore TPV (~$6M)** — RECOMMEND
+   stating "over ₹50 crore in TPV" (or "~$6M+"), which is defensible; avoid "$10M" unless a current
+   number backs it.
+
 ## Corrections to the merged drafts (apply these)
 - **Story 01:** NOT "~$1M revenue." The SDK generated **₹50 crore (500M INR) in TPV** for PhonePe.
   Use TPV, not "revenue." (~$6M TPV equivalent — but state it as "50 crore TPV," their metric.)
@@ -310,11 +337,9 @@ own-it / detect / rollback arc) and keep the others as backups:
   failure rate, MTTR, code churn, PR size, review time; individual: PRs merged, review activity, bug
   rate, task-vs-estimate, on-call, code quality, business impact, initiative, mentorship, comms.
 
-## Owner decisions still required (surface these — don't guess)
-1. Story 07: keep MS valuation-adjustment (needs facts) **or** swap for Partner template-management /
-   dynamic-pricing-v2 (task 12, PDF-supported)?
-2. Story 09 primary: confirm **Macha S3 bug** as the "biggest failure," or prefer the Flox timeline
-   miss?
-3. Story 11: the one-sentence "why Zamp ended," matching-engine public state, runway sentence.
-4. Story 08: is the Flox/tech-lead incident enough, or add a distinct **manager** disagreement?
-5. Confirm the **₹50 cr TPV** and **~$100k Langfuse** figures are safe to state in a loop.
+## Owner decisions — RESOLVED (see "Owner answers" at top). Remaining genuine gaps:
+- Story 07 (now template-management): scope numbers (how many desks/products used the templates),
+  the dynamic-pricing-v2 business outcome, snapshot-versioning + event/alert specifics.
+- Story 11: matching-engine public state (repo public? benchmarks? README?) — still needed.
+- Story 09: exact Macha blast radius left intentionally soft (owner didn't specify) — fine.
+- Story 10: other-SDK languages, # engineers mentored, one concrete "let go" example.

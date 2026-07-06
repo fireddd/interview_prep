@@ -8,11 +8,12 @@
 > change wasn't 'be more careful' — it was to stop treating the recording path as
 > a free-form string."
 
-**Status**: DRAFTED — **primary** is the Macha S3-path bug. Two documented
-**backups** kept below: the Flox accounting timeline miss, and the "your work
-needs more visibility" feedback/weakness answer. One `[FILL]` remains: the exact
-cost magnitude (how long the dashboard was broken, how many customers/txns hit) —
-marked `[STILL NEEDED]` in source.
+**Status**: DRAFTED — **primary** is the Macha S3-path bug (blast radius left
+**soft** on purpose — caught fast, limited blast radius; owner gave no exact
+number, so don't invent one). Three documented **backups** below: the Flox
+accounting timeline miss, the IRCTC ₹15 cr discrepancy (a *Deliver Results / Dive
+Deep* win — explicitly **not** my personal failure), and the "your work needs more
+visibility" feedback/weakness answer.
 
 ---
 
@@ -73,11 +74,11 @@ load-bearing for where the artifact lands and whether anyone can find it again.
 
 ### Result
 
-1. **The cost.** `[FILL: exact magnitude — how long the dashboard was broken and
-   how many customers/transactions were affected — STILL NEEDED from owner.]`
-   What I can state: it was a customer-facing dashboard on a live chargeback
-   process, so the impact was visibility of agent runs, not lost money movement,
-   and detection was fast.
+1. **The cost.** I'm deliberately not putting a fabricated number on this — I
+   caught it fast, so the blast radius was limited. What I can state honestly: it
+   was a customer-facing dashboard on a live chargeback process, so the impact was
+   *visibility* of agent runs, not lost money movement; the dashboard break was a
+   loud, immediate symptom, so detection was fast and the window was small.
 
 2. **Recovery — new + old.** Two halves. New transactions: the deploy fixed the
    path going forward. Old transactions already sitting at the wrong path: I
@@ -102,8 +103,8 @@ load-bearing for where the artifact lands and whether anyone can find it again.
 ---
 
 ## Metrics to verify
-- [ ] `[FILL]` The cost figure — dashboard-broken duration + customers/txns hit
-      (STILL NEEDED).
+- [x] Blast radius intentionally left **soft** — owner didn't give exact numbers;
+      phrase it as "caught fast, limited blast radius," do NOT invent a figure.
 - [x] The bug: `run_id` passed into `session_name`; stored as
       `session_name_session_id`; dashboard rebuilt a different path → broke.
 - [x] The recovery: moved code, deployed fix for new txns, backfilled old txns by
@@ -163,7 +164,38 @@ Athena + EDC, no bandwidth this quarter" reality earlier. Lesson = involve
 dependency owners in solutioning, not just in the decision. (Full version lives in
 Story 08.)
 
-## Backup B — "your work needs more visibility" (feedback / weakness answer)
+## Backup B — IRCTC ₹15 cr refund discrepancy (Deliver Results / Dive Deep — NOT my failure)
+
+**Use this for Deliver Results or Dive Deep, not as "my mistake."** I want to be
+explicit about that framing up front: I didn't cause this one — I *found and fixed*
+it. If an interviewer tries to fold it into a failure answer, I'll correct the
+frame: the root cause was upstream, my contribution was the diagnosis and the fix.
+
+**What happened.** IRCTC refunds originate from **SCP** and flow to riders via the
+**SCP dashboard**. SCP migrated data centres **MH1 → MHX**, which raised latency on
+the call into Hermes. SCP retries on failure, so under that added latency
+concurrent duplicate refund requests started arriving; if a second request landed
+while the first was still processing, Hermes **marked it failed** (payments hadn't
+acked), producing a **~₹15 crore** mismatch. IRCTC is a **government entity and one
+of our largest sources of business** (~10% of traffic), so this was
+business-critical, not a corner case.
+
+**What I did (the Dive Deep / Deliver Results beat).** I collected the data and
+**presented it to my TL + manager**, then split the fix into two parts: **(1)** an
+**idempotency window of 10 minutes on the refund API**, shipped as a **hotfix** so
+the duplicate-under-latency path stopped creating new discrepancies; and **(2)** a
+**month-by-month reconciliation** of the already-affected transactions, worked
+through over multiple months as the data allowed and **finance-verified**. I scoped
+the framework down to deliver in about a week (from a ~1-month full fix) so
+settlements to merchants weren't blocked.
+
+**Why it's a strong backup.** It shows I can own a business-critical incident I
+didn't create — triage under a real money number, get leadership aligned on the
+data, ship a fast containment (the hotfix) and a correct long-tail remediation (the
+reconciliation) in the right order. (Full color also in the "Deliver Results —
+IRCTC" reusable material in `source_facts.md`.)
+
+## Backup C — "your work needs more visibility" (feedback / weakness answer)
 
 The most consistent piece of feedback across my reviews: **my work needs more
 visibility.** Earlier I was fairly shy/introverted and didn't broadcast to the
@@ -180,7 +212,9 @@ edge with a mitigation already running.
 - A time you shipped a bug with impact
 - A time you missed a deadline (backup A: Flox timeline)
 - A decision you'd take back
-- "Tell me about receiving hard feedback" (backup B: visibility feedback)
+- (Deliver Results / Dive Deep) diagnosing + fixing a business-critical incident you
+  didn't cause (backup B: IRCTC ₹15 cr — explicitly NOT framed as my failure)
+- "Tell me about receiving hard feedback" (backup C: visibility feedback)
 - (HFT variant) "a time you were wrong and how fast you flipped" — fast detection
   via the dashboard break, immediate fix-forward + backfill.
 
