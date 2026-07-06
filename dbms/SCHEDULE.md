@@ -3,7 +3,7 @@
 **Target loops**: Uber, DE Shaw, and general strong-tech SWE database rounds
 (also Amazon, Google, Stripe, Databricks, and product-firm backend loops).
 
-**Format**: 36 content days across 7 phases + capstones. Phases 1–5 are runnable
+**Format**: 41 content days across 8 phases + capstones. Phases 1–5 are runnable
 `sqlite3` programs (real SQL); Phase 6 (NoSQL) and Phase 7 (OLAP/analytics) use
 clearly-labeled in-process simulations (Phase 7 keeps real `sqlite3` where it
 helps — e.g. the Day 30 star schema). ~18 weekends at ~2 lessons/weekend.
@@ -136,6 +136,22 @@ of each mechanism.
 | 35 | Real-time OLAP & HTAP ⭐ | ClickHouse MergeTree sparse index, Druid/Pinot rollup-at-ingest, SingleStore rowstore+columnstore HTAP, user-facing sub-second analytics |
 | 36 | Lakehouse & table formats | Iceberg/Delta/Hudi: snapshot-log ACID, optimistic-commit concurrency, time travel, schema evolution by column ID, copy-on-write vs merge-on-read |
 | — | **Capstone: pick-the-engine analytics lab** | Design a ride-hailing analytics stack — route each workload (OLTP, warehouse, Trino, real-time OLAP, Iceberg) to the right engine and price each choice |
+
+## Phase 8 — Spark Internals / Query Engine / Delta Lakehouse (Days 37-41)
+
+Databricks-loop depth: build the engine, the optimizer, the vectorized executor,
+and the table format as working in-process models, then compose them. Day 36's
+Iceberg/Delta/Hudi survey is the prerequisite; Day 40 goes deeper into Delta
+specifically.
+
+| Day | Topic | What it covers |
+|-----|-------|----------------|
+| 37 | Spark execution model ⭐ | Lazy lineage DAG, narrow vs wide deps, stage cutting at shuffle boundaries, simulated hash exchange, skew/spill, lineage recovery vs checkpointing — a working mini-Spark |
+| 38 | Catalyst optimizer & AQE ⭐ | Logical-plan tree rewrites (pushdown, pruning, constant folding), size-based join strategy (broadcast/shuffle-hash/sort-merge, builds on Day 12c), AQE re-planning + skew-split at the stage barrier |
+| 39 | Vectorized (Photon) execution ⭐ | Volcano next()-per-row vs columnar batches, selection vectors, late materialization, dictionary-aware filters — both engines built, 10^6-row measured speedup; Photon vs Tungsten |
+| 40 | Delta Lake internals ⭐ | The _delta_log JSON actions, put-if-absent optimistic commits & conflict-by-op-type, time travel, checkpoints, OPTIMIZE/small files, Z-order bit interleaving + data skipping, schema enforcement/evolution, change feed |
+| 41 | Lakehouse architecture round | Warehouse vs lake vs lakehouse, medallion (bronze/silver/gold + quarantine), Delta/Iceberg/Hudi commit protocols, Unity-style governance, the Databricks design-question walkthrough |
+| — | **Capstone: mini lakehouse** | Delta ingest (writers racing) → file skipping → Catalyst rewrites → vectorized gold → AQE, every layer's win asserted against brute force |
 
 ---
 

@@ -1,0 +1,3 @@
+# Session logs are personal artifacts — keep the directory, ignore the logs.
+*
+!.gitignore
