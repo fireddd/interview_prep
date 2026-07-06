@@ -65,3 +65,12 @@
 | 24 | Typeahead / autocomplete | ⬜ | ⬜ | |
 | 25 | Distributed job scheduler / crawler | ⬜ | ⬜ | |
 | — | **Capstone: full design writeup** | ⬜ | — | |
+
+## Phase 6: Staff-Level Design — Driving the Conversation ⭐
+
+| Day | Topic | Content | Rehearsed out loud | Notes |
+|-----|-------|---------|--------------------|-------|
+| 26 | Driving the design conversation ⭐ | ⬜ | ⬜ | |
+| 27 | Scaling curveballs (10x / region / disagreement) | ⬜ | ⬜ | |
+| 28 | Naming tradeoffs unprompted | ⬜ | ⬜ | |
+| — | 6–8 design drills to STAFF grade (rehearsal_map.md) | ⬜ | ⬜ | log in verbal_rehearsal/PROGRESS.md |

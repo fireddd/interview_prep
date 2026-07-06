@@ -1,11 +1,15 @@
 # My Study Plan — Low Latency · OS · Networks · Python · LLD
 
-> **⚠️ Superseded.** This is the older, HFT-completionist (multi-year) systems
-> roadmap, written before the current Uber/DE Shaw-primary goal and before the
-> `dbms/`, `system_design/`, `infra/`, and `auth/` tracks were added. For the
-> current plan (~10 months to a May 2027 interview, two-tier Uber/DE Shaw →
-> Optiver/IMC/HRT), see **[`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md)**. This file is
-> kept as reference for a pure systems-HFT path.
+> **⚠️ Retired — not one of the three current plans.** This is an older,
+> narrow systems-HFT-only completionist roadmap (only `lld/`, `concurrency/`,
+> `os/`, `networks/`), written before the `dbms/`, `system_design/`, `infra/`,
+> `auth/`, `behavioral/`, and `ai_systems/` tracks existed. It is kept only for
+> reference. **Choose one of the three current plans in
+> [`PLANS.md`](PLANS.md):**
+> - [`LEARN_EVERYTHING_PLAN.md`](LEARN_EVERYTHING_PLAN.md) — full-corpus mastery
+>   (this file's completionist spirit, but across *all 14 tracks*).
+> - [`SWE_AI_PLAN.md`](SWE_AI_PLAN.md) — data/AI SWE, no HFT hedge.
+> - [`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md) — SWE primary + HFT stretch.
 
 A personalized, weekend-paced roadmap through this repo for these five goals. It targets four of the
 seven tracks — `lld/` (Python + LLD, phases 0–10), `concurrency/` (Python), `os/`, and `networks/` —

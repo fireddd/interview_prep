@@ -1,0 +1,77 @@
+# AI / ML Systems Design — Study Schedule
+
+**Target loops**: Glean, Databricks, DE Shaw, Stripe, Uber, and any senior/staff
+SWE loop with an AI-product design round. Highest-leverage track for the
+**primary** tier (see [`../SWE_HFT_PLAN.md`](../SWE_HFT_PLAN.md)).
+
+**Format**: 9 content days across 4 phases. Concepts ship with runnable,
+standard-library-only in-process models. ~5 weekends at ~2 lessons/weekend.
+
+**Language**: Python 3 standard library only — vectors are plain lists + `math`,
+serving is a deterministic tick-based simulator. No numpy, no network, no GPU.
+
+---
+
+## How to Use This Curriculum
+
+```
+Weekend rhythm:
+  Session 1 → read content/day_NN_*.py, RUN it, read the model's output.
+  Session 2 → do the docstring's design prompt before revealing; run the exercise.
+  Phase end → answer interview_questions.md from cold memory, OUT LOUD, on a whiteboard.
+```
+
+---
+
+## Fast-Track Order (high interview-yield first)
+
+1. **Day 1** — the ML-systems design frame. Non-negotiable; it's the skeleton of every answer.
+2. **Phase 2 (Days 3–5)** — RAG + retrieval + permissions. This *is* the Glean/enterprise-AI round.
+3. **Day 8** — evaluation. "How do you know it's good?" wins or loses the round.
+4. **Day 9** — the Glean capstone: run the whole frame end-to-end.
+5. **Day 2, Days 6–7** — the supporting depth (ANN, ranking funnel, serving economics).
+
+If you only have three weekends: Days 1, 3, 8, 9 — frame, RAG, eval, capstone.
+
+---
+
+## Phase 1 — Foundations (Days 1–2)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 1 | The ML/AI systems design frame ⭐ | How the AI-systems round differs from HLD; the 7-layer frame; offline vs online; the metric-first habit; the failure-mode catalog (long-tail query, stale index, hallucination, permission leak) |
+| 2 | Embeddings & vector search (ANN) | Dense embeddings, cosine/dot/L2, exact kNN is O(N·d); IVF vs HNSW; the recall-vs-latency knob (`nprobe`); quantization — runnable brute-force vs IVF index |
+
+## Phase 2 — Retrieval & RAG (Days 3–5) — the Glean core
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 3 | RAG architecture end-to-end ⭐ | Chunking, embed, retrieve, rerank, generate-with-citations; context-window budget; when RAG beats fine-tuning; the failure modes — runnable RAG pipeline |
+| 4 | Hybrid retrieval & reranking | Lexical (BM25) + dense, why each fails alone, **RRF fusion**, cross-encoder reranking, MMR diversity — runnable hybrid retriever |
+| 5 | Permissions, freshness & incremental indexing | Enterprise reality: **permission-aware retrieval** (post/pre-filter ACLs — the security round), staleness, incremental/streaming index updates, tombstones — runnable ACL-filtered index |
+
+## Phase 3 — Ranking & Serving (Days 6–7)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 6 | Recommendation & ranking systems | The multi-stage funnel (candidate gen → rank → policy), **two-tower** retrieval, feature ranking, NDCG/Recall@k/MRR, training-serving skew — runnable funnel |
+| 7 | LLM inference & serving | Prefill vs decode, the **KV cache**, TTFT vs TPOT, **continuous vs static batching**, quantization/speculative decoding, cost-per-token — runnable serving simulator |
+
+## Phase 4 — Evaluation & Case Studies (Days 8–9)
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 8 | Evaluating LLM & RAG systems ⭐ | Retrieval eval (Recall/Precision/MRR) + generation eval (**faithfulness/groundedness**, answer relevance); offline vs online (golden sets, LLM-as-judge, A/B); guardrails; drift — runnable eval harness |
+| 9 | **Capstone — Design Glean** (enterprise RAG search) | The full 7-layer frame end-to-end on enterprise search: connectors, permission-aware hybrid retrieval, reranking, grounded generation with citations, eval + guardrails, freshness — runnable core |
+
+---
+
+## What this track leaves external / adjacent
+
+- **Model training internals** (backprop, transformer math) — this is the
+  *systems* round, not the ML-theory round. Know the shapes; depth lives in
+  external ML courses if a research-heavy DE Shaw seat needs it.
+- **A real vector DB / GPU** — the models teach the mechanic; run pgvector /
+  FAISS / a hosted vector store and a real inference server to make it muscle memory.
+- **Prompt engineering craft** — covered only where it's a system concern
+  (context budget, grounding, guardrails).

@@ -32,9 +32,21 @@ system_design/
   phase3_communication/   # Days 10-13 — API design, message queues & streaming, realtime (WS/SSE), rate limiting
   phase4_reliability/     # Days 14-17b — CAP/PACELC, consensus & quorums, fault tolerance, saga/outbox/idempotency, CDC
   phase5_case_studies/    # Days 18-25 — URL shortener, feed/Twitter, chat, Uber, notifications, typeahead, and more
+  phase6_staff_design/    # Days 26-28 — DRIVING the conversation, scaling curveballs, tradeoffs-unprompted (+ rehearsal_map.md)
   tests/                  # pytest harness (unit tests on the runnable models + "every file runs" smoke test)
   SCHEDULE.md  PROGRESS.md
 ```
+
+## Phase 6 — the staff-level layer (do this if you're targeting senior/staff)
+
+Phases 1–5 teach the components. **Phase 6 teaches whether you DRIVE the design**
+— the axis that separates a senior from a staff leveling call. It covers the
+driving moves (scope out loud, surface tradeoffs unprompted, recommend don't
+enumerate, self-select the deep dive), the curveball playbook ("now 10x / now
+multi-region / now a senior disagrees"), and the choice→cost→condition sentence
+shape — each with a runnable self-grading model. Then rehearse 6–8 designs out
+loud against the drills in `cross_curriculum/verbal_rehearsal/design_drills/`
+using [`phase6_staff_design/rehearsal_map.md`](phase6_staff_design/rehearsal_map.md).
 
 ## The method (drilled in Phase 1, Day 1)
 
