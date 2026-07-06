@@ -62,8 +62,9 @@ LATENCY NUMBERS EVERY PROGRAMMER SHOULD KNOW (Jeff Dean's table, rounded)
 The two facts that decide most designs:
     - RAM is ~100x-1000x faster than SSD, which is ~10x-100x faster than a disk
       seek. This is WHY caches exist.
-    - A cross-datacenter round trip (~150 ms) dwarfs everything local. This is
-      WHY you don't make a synchronous call across regions on a hot path.
+    - A cross-region / intercontinental round trip (~150 ms) dwarfs everything
+      local. This is WHY you don't make a synchronous call across regions on a
+      hot path.
 
 -----------------------------------------------------------------------------
 THE ESTIMATION RECIPE

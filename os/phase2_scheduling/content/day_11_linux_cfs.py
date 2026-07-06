@@ -187,7 +187,7 @@ Q: How do nice values affect CPU allocation in CFS?
 A: Each nice level changes the weight by ~1.25x. The CPU share a process
    gets is proportional to its weight divided by the total weight of all
    runnable processes. Nice 0 = weight 1024. Nice -20 = weight 88761
-   (87x more CPU than nice 19 = weight 15).
+   (87x more CPU than nice 0; ~5917x more than nice 19 = weight 15).
 
 Q: What happens when a new process is created under CFS?
 A: The new process gets its vruntime initialized to the cfs_rq's

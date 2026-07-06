@@ -152,7 +152,7 @@ int main() {
     std::cout << "     can delete checks and 'prove' branches -- backwards in time.\n";
     std::cout << "  2. Signed overflow is UB; cast to unsigned for defined wrap.\n";
     std::cout << "  3. OOB and use-after-free may 'work' by luck -- ASan finds them.\n";
-    std::cout << "  4. Shift>=width, div-by-zero, uninit reads, missing return: UBSan.\n";
+    std::cout << "  4. Shift>=width, div-by-zero, missing return: UBSan; uninit reads: MSan.\n";
     std::cout << "  5. HFT: sanitize + fuzz in CI; ship UB-free optimized binaries,\n";
     std::cout << "     never binaries that merely happen to work at -O0.\n";
     return 0;

@@ -87,7 +87,7 @@ class MVCCStore:
         return self._clock
 
     def snapshot(self) -> int:
-        """A read-only snapshot marker = current highest committed txn id."""
+        """A read-only snapshot marker = current highest started/assigned txn id."""
         return self._clock
 
     # -- writes create a NEW version (never overwrite) -----------------------

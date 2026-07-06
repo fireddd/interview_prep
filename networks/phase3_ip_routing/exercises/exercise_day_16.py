@@ -191,7 +191,7 @@ if __name__ == "__main__":
             print(f"    expected {want}\n    got      {got}")
         return ok
 
-    if "--no-quiz" not in sys.argv:
+    if "--no-quiz" not in sys.argv and sys.stdin.isatty():
         print("=" * 60 + "\nQUIZ: Subnetting and CIDR\n" + "=" * 60)
         score = 0
         for i, q in enumerate(QUIZ, 1):

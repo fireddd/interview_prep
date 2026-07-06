@@ -1372,7 +1372,15 @@ if __name__ == "__main__":
     print(f"  [a] Run all demos")
     print()
 
-    choice = input("Select demo (1-5 or 'a' for all): ").strip().lower()
+    import sys
+    if sys.stdin.isatty():
+        try:
+            choice = input("Select demo (1-5 or 'a' for all): ").strip().lower()
+        except EOFError:
+            choice = "a"
+    else:
+        print("Non-interactive mode: running all demos.")
+        choice = "a"
 
     if choice == "a":
         for key, (name, func) in demos.items():
