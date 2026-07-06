@@ -1,8 +1,8 @@
-# Story 01 — The B2B Payment-Gateway SDK (Ownership → ₹50 crore TPV)
+# Story 01 — The B2B Payment-Gateway SDK (Ownership → ~$12M TPV)
 
 > **Hook (one line):** "I owned PhonePe's B2B payment-gateway SDK offerings —
 > designed and built the Java SDK end to end and mentored the engineers on the
-> other-language ones — and roughly ₹50 crore of TPV flowed through it. The two
+> other-language ones — and roughly $12M (₹100 crore) of TPV flowed through it. The two
 > moments I'm proudest of are taking a stand to restructure the SDK against the
 > incoming v2 contract before release, and then closing the loop with merchants
 > when our first launch tripped a fraud block."
@@ -14,8 +14,8 @@
 
 ## Why this is the anchor story
 
-Largest verifiable blast radius — external merchants, public code, and ₹50 crore
-in TPV riding on it — and it demonstrates four principles at once: end-to-end
+Largest verifiable blast radius — external merchants, public code, and ~$12M
+(₹100 crore) in TPV riding on it — and it demonstrates four principles at once: end-to-end
 **Ownership**, **Deliver Results** under a business deadline, **Customer
 Obsession** in how I handled the launch incident and the test-key friction, and
 **Have Backbone** in the v1-vs-v2 restructure call. When an interviewer says
@@ -92,8 +92,8 @@ engineers building them rather than writing all of them myself.
   URL, and timestamp, verified at the gateway before auth), with the **merchant
   id embedded in the token** so it could only mint that merchant's test creds. I
   pulled in **design, product, integrations, infra, appsec, and UI** to land it.
-- Result: **integration time dropped and integration issues fell by roughly
-  50%.**
+- Result: **integration time dropped from weeks to about a single day, and
+  integration issues fell by roughly 50%.**
 
 **How I multiplied it (Ownership beyond my own code):** as owner of the offerings
 I **mentored 3–4 engineers building the other-language SDKs** (juniors and interns
@@ -118,7 +118,7 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
 
 ### Result
 
-- **~₹50 crore (500M INR) in TPV** flowed through the SDK.
+- **~$12M (₹100 crore) in TPV** flowed through the SDK.
 - I **drove the SDK open-source** — got AppSec approval, worked the approvals with
   the architects, and **published it to GitHub**
   ([github.com/PhonePe/phonepe-pg-sdk-java](https://github.com/PhonePe/phonepe-pg-sdk-java)),
@@ -131,7 +131,7 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
   were folded in, and I turned the miss into a launch playbook (CUG + dev-assisted
   first onboarding).
 - The self-serve test-key flow took **integration issues down ~50%** and cut
-  integration time.
+  integration time **from weeks to about a single day**.
 - The Java SDK is public on PhonePe's GitHub — I can point interviewers at code
   I shipped, which almost no payments-infra story can do.
 
@@ -139,16 +139,16 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
 
 ## Metrics to verify (do this EARLY — trails go cold)
 
-- [x] TPV figure: **₹50 crore (500M INR)** through the SDK — this is the owner's
-      own number; state it as "50 crore TPV," their metric (~$6M equivalent). Do
-      NOT call it revenue.
+- [x] TPV figure: **~$12M (₹100 crore)** through the SDK — the owner's own number.
+      State it in USD for US loops ("about $12 million in TPV"); it's TPV, NOT
+      revenue. ✓ RESOLVED (owner confirmed ₹100 cr is the correct figure).
 - [x] Other-language SDKs: **Python, .NET, JS**, built by **3–4 engineers**
       (juniors/interns) I mentored. ✓ RESOLVED.
-- [ ] `[FILL]` Integration-time before vs after (source says "down," no number).
+- [x] Integration-time before vs after: **weeks → about a single day.** ✓ RESOLVED.
 - [x] Open-source release: **I drove it** — AppSec approval + architect approvals +
       **published to GitHub** (phonepe-pg-sdk-java). ✓ RESOLVED.
 - [x] Integration issues after the self-serve test-key flow: **down ~50%**.
-- [ ] `[VERIFY]` Confirm ₹50 cr TPV is safe to state in a loop (owner decision #5).
+- [x] ₹100 cr (~$12M) TPV confirmed safe to state in a loop. ✓ RESOLVED.
 
 ## Follow-up probes (3 levels deep — with suggested answers)
 
@@ -235,7 +235,7 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
 - **Ownership** — owned the SDK offerings end to end: design, build, the launch
   incident, the test-key friction, and the standards for the other SDKs.
 - **Deliver Results** — restructured against v2 *and still shipped in a week*;
-  ₹50 crore TPV through the SDK.
+  ~$12M (₹100 crore) TPV through the SDK.
 - **Customer Obsession** — owned the FRA launch block for merchants in days,
   folded in NPCI guidelines, and built self-serve test keys that cut integration
   issues ~50%.
@@ -260,6 +260,6 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
    onboarding — which became my launch playbook. Then I killed the test-key
    ticket queue with a DPoP-secured self-serve prod→UAT toggle: integration
    issues down ~50%.
-4. **Result (15s)**: ~₹50 crore TPV through the SDK, public repo I can show you.
+4. **Result (15s)**: ~$12M (₹100 crore) TPV through the SDK, public repo I can show you.
 5. *(Reserve for probes: idempotency/retry design, DPoP mechanics, the Salt Key
    rotation issue, which languages the other SDKs were in.)*

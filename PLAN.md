@@ -10,17 +10,17 @@ is listed below, highest-impact first. For the assessment behind these items see
 Seven tracks are in place — `networks/`, `os/`, `concurrency/` (Python), `cpp/fundamentals`,
 `cpp/concurrency`, `quant/`, and `lld/` — plus `cross_curriculum/` tooling (system-design methodology,
 debugging playbook, estimation drill, mock interview, LeetCode-concurrency, C++ drills, Python↔C++
-rosetta). Every track except the Python `concurrency/` module ships a test harness and all files run.
+rosetta). Every track ships a test harness and all files run; the Python `concurrency/` module gained its
+`tests/` dir and `os/`/`networks/` coverage was broadened to span all phases (119 passing systems-track
+tests).
 
 ## Open items
 
 ### High impact
-- **Behavioral / STAR bank.** The biggest remaining gap. Build a real story bank (conflict, failure,
-  leadership, ownership, "why this firm") with 2–3 STAR-structured stories per theme, and add a timed
-  behavioral round to `cross_curriculum/mock_interview.py`.
-- **`tests/` harness for the Python `concurrency/` module.** Every other track (networks, OS, quant, LLD)
-  has a pytest (or assert) harness; this one does not. Add `concurrency/tests/` importing the testable
-  exercise/solution functions, mirroring `networks/tests/` and `lld/tests/`.
+- **Behavioral / STAR bank — verify and rehearse.** The `behavioral/` track now exists (11 drafted
+  stories across conflict, failure, leadership, ownership, career-gap, plus probe banks and firm-specific
+  fit). What remains: clear the ~dozen files still carrying `[FILL]`/`[VERIFY]` markers with real facts,
+  and drill the stories out loud — the drafting is done, the fact-verification and reps are not.
 
 ### Medium impact
 - **OCaml coverage** for Jane Street's coding round (currently uncovered; `cpp/` covers the

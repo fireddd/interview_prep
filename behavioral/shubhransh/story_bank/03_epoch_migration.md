@@ -58,9 +58,11 @@ the people operating it every day aren't specialists.
   tested end-to-end *before* prod, plus the **production Epoch instance**. The
   staging env was a deliberate call — you don't validate money-adjacent
   scheduled jobs by running them in prod.
-- **Migrated all the scripts from Apache Mesos to Epoch.** `[FILL: exact job/
-  script count and how many teams owned them — STILL NEEDED]`, over `[FILL:
-  migration duration — STILL NEEDED]`.
+- **Migrated all the scripts from Apache Mesos to Epoch** — **over 20 scheduled
+  jobs, each owned by a different owner.** Standing up the Epoch instance and infra
+  took about **a week**; the job migration itself took **3–4 weeks**, and most of
+  that elapsed time was the coordination — reaching out to each job's individual
+  owner to move it over safely, not the technical port.
 
 **Invent & Simplify — rewrote the framework instead of lifting-and-shifting:**
 
@@ -73,8 +75,8 @@ the people operating it every day aren't specialists.
   became actionable instead of silent.
 - Wrote a **user guide and documentation** covering cluster health and repo
   hygiene. This out-ran its original purpose: **my docs are now used org-wide**
-  for onboarding people to Epoch and debugging it, and **other teams reference
-  them when standing up their own Epoch instances**.
+  for onboarding people to Epoch and debugging it, and **I helped other teams
+  stand up their own Epoch instances** off the same docs and patterns.
 - Net effect: **operational overhead of the scripts dropped by ~80%**, mostly
   because people could now test end-to-end before shipping.
 
@@ -130,8 +132,10 @@ the people operating it every day aren't specialists.
 
 ## Metrics to verify
 
-- [ ] `[FILL]` Number of jobs/scripts migrated; how many teams owned them.
-- [ ] `[FILL]` Duration of the Mesos→Epoch migration.
+- [x] Number of jobs/scripts migrated: **20+ scheduled jobs, each with a different
+      owner**; also helped other teams stand up their own Epoch instances. ✓ RESOLVED.
+- [x] Duration: Epoch instance/infra stood up in **~1 week**; job migration took
+      **3–4 weeks** (mostly per-owner coordination, not the port). ✓ RESOLVED.
 - [ ] `[FILL]` Incident count during migration (don't claim "zero" until confirmed).
 - [x] Old system = **Apache Mesos** (Olympus-era orchestration). ✓ verified.
 - [x] **~80%** operational-overhead reduction. ✓ owner's figure.
@@ -218,7 +222,9 @@ the people operating it every day aren't specialists.
 ## 2-minute spoken compression (outline)
 
 1. **Ownership (15s):** I owned Epoch — PhonePe's job scheduler — for online
-   merchants: infra, staging + prod, and the migration off Apache Mesos.
+   merchants: infra, staging + prod, and the migration of 20+ scheduled jobs off
+   Apache Mesos (instance up in ~a week; 3–4 weeks to migrate, mostly per-owner
+   coordination).
 2. **Invent & Simplify (35s):** the scripts were run by non-specialist operators,
    so I rewrote the whole framework — dynamic refresh, parameterized args, a
    staging env to test before prod, docs that ended up used org-wide — and cut

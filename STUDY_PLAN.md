@@ -190,7 +190,8 @@ Some things can't be finished inside the repo and need real practice:
 - **Hands-on Linux profiling & kernel bypass on real hardware** — `perf c2c`/`perf stat`, TSC timing,
   DPDK/AF_XDP. The lessons scaffold this with C references; run it on real Linux.
 - **General DS&algo coding** — drill LeetCode/NeetCode alongside (intentionally not duplicated here).
-- **A behavioral / STAR story bank** — build your own; it's the thinnest part of the repo.
+- **A behavioral / STAR story bank** — now scaffolded in the `behavioral/` track (drafted stories +
+  probe banks); the fact-verification (`[FILL]`/`[VERIFY]` markers) and out-loud reps are still on you.
 
 ---
 

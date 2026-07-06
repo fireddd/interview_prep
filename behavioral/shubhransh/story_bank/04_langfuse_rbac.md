@@ -87,26 +87,27 @@ that we run Langfuse ourselves.
 
 ### Result
 
-- I **migrated several orgs myself** onto the new segregated model.
+- I **migrated about 15 customer orgs myself** onto the new segregated model.
 - I ran **enablement sessions for the FDEs and ASMs** (the field/customer-facing
   teams) so they could operate it, and wrote the docs.
 - Net outcome: **Langfuse + Metabase now give us per-process cost tracking** —
   the exact capability the ~$100k enterprise plan was selling — built on our own
-  self-hosted deployment.
-- `[FILL: how many orgs/processes migrated in total; any $ figure on realized
-  cost tracking beyond the avoided $100k plan.]`
+  self-hosted deployment. And we now have **real access control: who can see
+  which customer's traces is enforced per org**, instead of everything sitting
+  open in one shared org.
 
 ---
 
 ## Metrics to verify
 
-- [ ] `[VERIFY]` The **~$100k/yr** enterprise-plan figure is safe to state in a loop.
-- [ ] `[FILL]` Total number of orgs/processes migrated.
-- [ ] `[FILL]` How many FDEs/ASMs were enabled; how many customer processes now
-      have per-process cost tracking live.
-- [ ] `[VERIFY]` The exact set of reverse-engineered APIs (org/project/members/
-      login/cookie) and the ~4 exposed scripts (migrate prompts, migrate
-      datasets, create APIs, add members).
+- [x] The **~$100k/yr** enterprise-plan figure is confirmed safe to state. ✓ RESOLVED.
+- [x] Total customer orgs migrated: **~15**. ✓ RESOLVED.
+- [x] Access-control outcome confirmed: per-org control over who can see which
+      customer's traces. ✓ RESOLVED.
+- [x] Reverse-engineered API set + ~4 scripts (org/project/members/login/cookie;
+      migrate prompts, migrate datasets, create APIs, add members) confirmed
+      correct. ✓ RESOLVED.
+- [ ] `[FILL]` How many FDEs/ASMs were enabled (count not yet confirmed).
 - [ ] `[FILL]` Any before/after on how long it took to stand up a new segregated
       process (manual vs script-driven).
 
@@ -153,9 +154,13 @@ that we run Langfuse ourselves.
    recurring $100k, and it's contained.
 3. "How do you know your home-grown segregation is actually as safe as their
    RBAC?"
-   *Suggested answer:* `[FILL: the honest answer — is access enforced at the org
-   boundary via separate creds per org, and is that the same boundary the
-   enterprise RBAC uses? State what's genuinely equivalent and what isn't.]`
+   *Suggested answer:* Access is enforced at the **org boundary** — each customer
+   process lives in its own Langfuse org with its own credentials, so a process
+   can only read its own org's traces. That's the same isolation boundary the
+   enterprise RBAC sells; what we're driving is Langfuse's own org/membership
+   machinery, not a parallel access layer bolted on top. `[If pressed on the
+   fine-grained role matrix — per-user roles within an org — be honest about what
+   we implemented vs. what the paid tier adds.]`
 
 **Thread C — the ownership/rollout:**
 1. "Who else touched this, and how did the rest of the org adopt it?"

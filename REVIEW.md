@@ -18,12 +18,16 @@ rather than demonstrates is rare. It now spans systems (concurrency / OS / netwo
 | Content depth | A- | A | A- | A | B+ | A |
 | Exercise quality | B+ | B+ | B | A- | B+ | A- |
 | Capstone realism | A- | A- | B+ | A- | B+ | A- |
-| Runnable / test-covered | ✅ pytest | ✅ pytest | ⚠️ no tests dir | ✅ assert harness | ✅ pytest | ✅ pytest |
+| Runnable / test-covered | ✅ pytest | ✅ pytest | ✅ pytest | ✅ assert harness | ✅ pytest | ✅ pytest |
 
 The tracks: `networks/` (10 phases), `os/` (9 phases), `concurrency/` (Python threading, 8 weeks),
 `cpp/fundamentals` + `cpp/concurrency` (8 weeks each), `quant/` (10 phases), and `lld/` (11 phases), plus
 `cross_curriculum/` (system design, debugging, estimation, mock interview, LeetCode-concurrency, C++
 drills, Python↔C++ rosetta).
+
+Every Python track now ships a `pytest` harness (the `concurrency/` module gained one, and `os/` and
+`networks/` were broadened from a couple of days to phase-spanning coverage — 119 passing tests across the
+three systems tracks); the `cpp/` tracks use a compiled assert/ThreadSanitizer harness.
 
 ## The Big Caveat: Python as a Teaching Language
 
@@ -96,13 +100,14 @@ material; each `PROGRESS.md` tracks per-day completion.
 
 ## Interview-Readiness Gaps
 
-1. **Behavioral / STAR** — thin; the biggest remaining gap for full-loop readiness. Build a real story
-   bank (conflict, failure, leadership, "why this firm").
+1. **Behavioral / STAR** — now scaffolded as the `behavioral/` track (11 drafted stories, probe banks,
+   firm-specific fit), but not yet interview-ready: ~a dozen files still carry `[FILL]`/`[VERIFY]` markers
+   needing real facts, and the stories need out-loud reps. Verification and rehearsal are the gap now, not
+   the story bank itself.
 2. **OCaml** — uncovered (Jane Street's coding round); use `cpp/` for the language-agnostic systems prep.
 3. **Real-hardware practice** — the profiling and kernel-bypass work (`perf c2c`, TSC timing, DPDK/
    AF_XDP) is scaffolded with C references but must be *run* on real Linux to land.
-4. **Python `concurrency/` has no `tests/` harness** — the other systems, quant, and LLD tracks do.
-5. **Verbal, timed practice** — the market-making game, mental-math, and probability rounds must be
+4. **Verbal, timed practice** — the market-making game, mental-math, and probability rounds must be
    drilled out loud under a clock; `cross_curriculum/mock_interview.py` and the `quant/` timed generators
    scaffold this but can't replace it.
 
