@@ -1,10 +1,12 @@
 # Probe Bank — Failure, Mistakes & Weakness
 
-Companion to [`../story_bank/09_failure_mistake.md`](../story_bank/09_failure_mistake.md).
+Generic answer-structure guide — bring your own stories (see ../story_bank/TEMPLATE.md).
+
 This category extends beyond the single "biggest failure" story into a family
 of calibration probes — weakness, feedback, being wrong — that all test the
 same thing: **is your self-model accurate, and does error produce mechanism
-change?**
+change?** Maps to Amazon LPs **Ownership** (#2), **Earn Trust** (#11), and
+**Learn and Be Curious** (#5).
 
 ## The answer structure for failure questions
 
@@ -21,35 +23,37 @@ change?**
 
 ## The questions
 
-- "Tell me about your biggest failure." (09 primary)
-- "Tell me about a time you shipped something that broke." (09 if technical;
-  else `[FILL: a smaller shipped-bug incident — every payments engineer has
-  one; pick one with a clean detection/rollback narrative]`)
-- "Tell me about a missed deadline/commitment." (`[FILL: needs an incident if
-  09 isn't schedule-shaped]`)
-- "Tell me about a time you were wrong in a technical argument." (bridges to
-  conflict bank — the receiving-influence story)
-- "What's your biggest weakness?" (structure: a REAL current growth edge +
-  the mitigation already running + evidence the mitigation works. Never a
-  costume-weakness ("perfectionism"), never a core-competency confession.
-  `[FILL: choose the honest one — write it down so it stays consistent
-  across a loop's five interviewers, who DO compare notes.]`)
-- "Tell me about the hardest feedback you've received." (structure: the
-  feedback verbatim-ish → the flinch, honestly → what you did → what changed.
-  `[FILL: needs a real instance]`)
-- "What would your last manager say you need to work on?" (must be consistent
-  with the weakness answer — assume a reference check happens)
-- "Tell me about a goal you didn't meet."
-- "What's a decision you'd take back?" (09, or a smaller one — variety helps)
+- "Tell me about your biggest failure." *(Ownership)* — your primary failure
+  incident.
+- "Tell me about a time you shipped something that broke." — a smaller
+  shipped-bug incident with a clean detection/rollback narrative; use this if
+  your primary failure isn't a technical-shipping story.
+- "Tell me about a missed deadline/commitment." — needs a schedule-shaped
+  incident if your primary failure isn't one.
+- "Tell me about a time you were wrong in a technical argument." *(Earn
+  Trust)* — bridges to the conflict bank; use a receiving-influence story.
+- "What's your biggest weakness?" *(Learn and Be Curious)* — structure: a REAL
+  current growth edge + the mitigation already running + evidence the
+  mitigation works. Never a costume-weakness ("perfectionism"), never a
+  core-competency confession. Choose the honest one and write it down so it
+  stays consistent across a loop's five interviewers, who DO compare notes.
+- "Tell me about the hardest feedback you've received." *(Learn and Be
+  Curious)* — structure: the feedback verbatim-ish → the flinch, honestly →
+  what you did → what changed.
+- "What would your last manager say you need to work on?" — must be consistent
+  with the weakness answer; assume a reference check happens.
+- "Tell me about a goal you didn't meet." *(Ownership)*
+- "What's a decision you'd take back?" — your primary failure, or a smaller
+  one; variety helps.
 - "When were you last completely wrong about something you were confident
   about?" (HFT favorite — they're testing updating speed; the strong answer
   gets to "and here's how fast I flipped once the evidence landed" quickly)
 
 ## Drill notes
 
-- This bank needs **three distinct items** minimum: the big failure (09), a
-  small technical miss, and the weakness/feedback answer. One story stretched
-  across all probes collapses under a five-interviewer loop.
+- This bank needs **three distinct items** minimum: the big failure, a small
+  technical miss, and the weakness/feedback answer. One story stretched across
+  all probes collapses under a five-interviewer loop.
 - Consistency check before any loop: weakness answer ≡ "what would your
   manager say" answer ≡ anything a reference might say. Write them together.
 - Tone drill: the target register is *matter-of-fact*, neither confessional

@@ -1,23 +1,26 @@
-# Story 05 — Actions Hub Modular Migration (Architecture Leadership)
+# Story 05 — Actions Hub Extraction (Architecture Leadership)
 
-> **Hook (one line):** "I led the migration of Zamp's Actions Hub to a modular
-> architecture — decoupling action registration from agent execution — so that
-> adding a new agent capability stopped requiring changes to the execution
-> core."
+> **Hook (one line):** "At Zamp I owned Actions Hub — our central tool
+> registry for making any method or API call from a workflow. I extracted it
+> out of the product monolith into our shared workflow SDK and, in doing so,
+> broke a cyclic dependency that would have made our whole integration-hub
+> vision impossible. Think of it as a more powerful n8n — with retryability
+> and workers that scale independently."
 
-**Company**: Zamp.ai · **Role**: SWE, migration lead
+**Company**: Zamp · **Role**: SWE, owner / architecture lead
 
 ---
 
 ## Why this story matters
 
-This is the **architecture-leadership** story: identifying that a system's
-coupling was taxing the whole team, designing the decoupled target state,
-and leading (not just doing) the migration. It shows judgment about *when*
-architecture work is worth it — the staff-level trap question is "how did you
-justify a refactor with no feature output?" — and it's your most recent
-deep-technical leadership evidence (2025–26, AI-agent domain, which Uber and
-Databricks are both actively hiring around).
+This is the **architecture-leadership** story: spotting that a dependency
+structure was fundamentally wrong, making the call to restructure it, and
+turning a piece of product code into shared platform infrastructure. It shows
+judgment about system boundaries — the staff-level trap is "how did you
+justify restructuring with no feature output?" — and it's recent (2025–26,
+AI-agent + workflow-orchestration domain) deep-technical evidence. The core
+move is breaking a cyclic dependency, which is a clean, defensible piece of
+architectural reasoning.
 
 ---
 
@@ -25,112 +28,181 @@ Databricks are both actively hiring around).
 
 ### Situation
 
-Zamp's Actions Hub was the catalog of actions our AI agents could perform —
-the things an agent can actually *do* in the world [FILL: rough scale — how
-many actions, how many agents/teams consuming them]. In the original design,
-action registration was coupled to agent execution: [FILL: the concrete
-coupling — e.g., adding or modifying an action meant touching the executor
-code paths / redeploying the agent runtime / every action change was a change
-to the core]. The cost showed up as [FILL: the honest tax — slow action
-onboarding? risky deploys where a bad action definition could break the
-executor? teams blocked on the core team?].
+Zamp automates enterprise customer workflows with LLMs — doc extraction,
+invoice matching, PO processing — and every one of those workflows eventually
+has to *do* something in the outside world: call a method, hit a third-party
+API, write to a system of record. **Actions Hub was our central tool registry
+for exactly that** — the single place any workflow went to make any method or
+API call. It was a "more powerful n8n": unlike a fire-and-forget script, it
+gave you retryability and workers you could scale independently of the caller.
+
+The problem was where it lived. Actions Hub had grown up inside the product
+codebase, and we had a bigger vision forming: an **integration hub** that
+would own all our integrations and universal primitives — S3 encoding,
+interceptors, the shared building blocks every service needs. But the
+integration hub couldn't depend on **Pantheon** (our core product platform),
+because Pantheon itself needed to depend on the integration hub. That's a
+**cyclic dependency** — and Actions Hub sat right in the middle of it.
+[FILL: rough scale — number of actions registered, number of agents/teams
+consuming Actions Hub — source marks this STILL NEEDED.]
 
 ### Task
 
-I led the migration to a modular architecture where **action registration was
-decoupled from agent execution** — actions became self-contained, registerable
-units, and the execution engine consumed a registry rather than compiling in
-knowledge of each action.
+I owned Actions Hub and I took on the extraction: pull it out of the product
+codebase into the **Zamp public workflow SDK** — our shared repo of common
+service code — resolve the cyclic dependencies that the integration-hub vision
+had exposed, and give workflow authors a cleaner way to register and run
+actions. [FILL: before/after time-to-add-an-action — STILL NEEDED.]
 
 ### Action (what I decided vs what I executed)
 
 **The architectural decisions (mine):**
 
-- **The contract.** The heart of the design was the interface between an
-  action and the executor: [FILL: what an action had to declare — schema for
-  inputs/outputs? auth requirements? side-effect classification?]. Registry
-  pattern: executor knows the contract, not the catalog.
-- **Where to draw the module boundary.** The tempting cut and the correct cut
-  are rarely the same. [FILL: one real boundary decision and its trade-off —
-  e.g., did validation live with the action or the executor? who owned retries?]
-- **Migration strategy over big-bang.** [FILL/VERIFY: the actual approach —
-  presumably: new registry alongside old wiring, migrate actions incrementally,
-  old path deleted last. Reconstruct what was true.] Reasoning: an in-place
-  rewrite of the execution path with live agents on it fails the "what if
-  you're wrong" test; incremental migration gives you a rollback story at
-  every step.
-- **The pitch.** This was refactor work competing with feature work. I sold it
-  on [FILL: the actual argument made — action onboarding time? incident risk?
-  the browser-agent work (story 06) needing dynamic action registration?
-  If the browser agent was the forcing function, connect them explicitly —
-  "the modular hub is what made the browser agent's action model possible" is
-  a strong causal chain].
+- **Diagnose the cycle, then cut it in the right place.** The tempting fix is
+  to let the integration hub depend on Pantheon, because that's how the code
+  happened to be wired. The correct fix was the opposite: Pantheon needs the
+  integration hub, so the integration hub must be the *lower* layer and can't
+  depend upward. Actions Hub was the piece straddling both, so **I moved
+  Actions Hub out** of the product code entirely, into the shared workflow
+  SDK, which resolved the cyclic dependencies.
+- **Turn product code into a platform primitive.** In the shared repo Actions
+  Hub sat alongside the other universal primitives — S3 encoding,
+  interceptors — so it became infrastructure any service could consume rather
+  than something bolted to one product.
+- **Two execution modes.** I introduced an **inline mode** and a **Temporal
+  mode**. Inline runs the action in-process for the simple, latency-sensitive
+  path; Temporal mode runs it as a durable workflow activity — that's where
+  the retryability and independently-scalable workers come from. Giving
+  callers both meant they weren't forced to pay for durability when they
+  didn't need it, and could opt into it when they did.
+- **Move the repo public → private.** Because Actions Hub now lived in the
+  shared SDK and carried integration internals, I **moved that repo from
+  public to private** as part of the extraction.
 
-**Led vs did:** "Led the migration" must be precise — [FILL: team size; which
-parts I designed and built personally vs delegated and reviewed].
+**Owned vs did:** I was the owner of Actions Hub. [FILL: team size and which
+parts I designed/built personally vs delegated and reviewed — reconstruct
+precisely before a loop.]
 
 ### Result
 
-- Action registration decoupled from execution: adding an action went from
-  [FILL: before — core change + redeploy?] to [FILL: after — self-serve
-  registration?].
-- [FILL: measurable consequence — onboarding time for a new action, number of
-  actions added post-migration vs pre, incident reduction].
-- Downstream: [VERIFY: whether the browser agent or org-onboarding workflows
-  built on the new architecture — the "platform enabled products" close].
+- Actions Hub extracted from the product monolith into the shared workflow
+  SDK, and the **cyclic dependency between the integration hub and Pantheon
+  was broken** — which is what unblocked the integration-hub vision at all.
+- Workflow authors got **inline and Temporal execution modes**, so orchestrated
+  actions now had retryability and independent worker scaling out of the box.
+- [FILL: measurable consequence — before/after time-to-add-an-action, number
+  of actions/teams onboarded post-extraction — STILL NEEDED.]
 
 ---
 
 ## Metrics to verify
 
 - [ ] `[FILL]` Scale: number of actions, agents, consuming teams.
-- [ ] `[FILL]` The concrete coupling pain (with one incident/anecdote if any).
-- [ ] `[FILL]` The action contract's actual shape.
-- [ ] `[FILL]` Migration mechanics: parallel path? duration? rollbacks needed?
-- [ ] `[FILL]` Team: who else worked on it; what "led" concretely meant.
 - [ ] `[FILL]` Before/after time-to-add-an-action.
+- [ ] `[FILL]` Team: who else worked on it; what "owned/led" concretely meant.
+- [ ] `[FILL]` Any incident/velocity number attributable to the extraction.
 
-## Follow-up probes (3 levels deep)
+## Follow-up probes (3 levels deep — with answers)
 
 **Thread A — the design:**
-1. "Sketch the before and after architecture for me."
-2. "What does the executor do when a registered action misbehaves — bad
-   schema, hangs, throws? Who owns that failure?"
-3. "Your registry is now a runtime dependency and a single point of failure.
-   How is it versioned, and what happens to in-flight agent runs when an
-   action definition changes underneath them?"
+
+1. *"Sketch the before and after for me."*
+   → Before: Actions Hub lived inside the product code, entangled such that the
+   integration hub would have had to depend on Pantheon while Pantheon depended
+   on the integration hub. After: Actions Hub lives in the shared workflow SDK
+   as a universal primitive next to S3 encoding and interceptors; the
+   integration hub is a clean lower layer with no upward dependency.
+
+2. *"Why not just let the integration hub depend on Pantheon and be done?"*
+   → Because that's the cycle. Pantheon needs the integration hub, so if the
+   hub also depends on Pantheon you can never build or deploy one without the
+   other, and the layering is meaningless. The integration hub has to be the
+   foundation everything else sits on, so its dependencies point strictly
+   downward. Moving Actions Hub out was the minimal cut that made that true.
+
+3. *"You gave callers inline and Temporal modes. When does each win, and what's
+   the failure story for a Temporal action mid-run?"*
+   → Inline for simple, latency-sensitive, idempotent-or-cheap calls where
+   durability isn't worth the overhead. Temporal for anything that must survive
+   a worker crash or needs bounded retries — the activity is durably recorded,
+   so a crash resumes from the last completed step rather than replaying side
+   effects. [FILL: exact retry/timeout policy defaults if asked deeper.]
 
 **Thread B — the justification (the staff trap):**
-1. "This shipped no user-visible feature. How did you justify it?"
-2. "How did you know the coupling was the real bottleneck and not just
-   engineering aesthetics?"
-3. "If you'd been wrong — migration done, velocity unchanged — how would you
-   have known, and what would you have done?"
-   *(Strong answer names the metric chosen BEFORE the migration, not after.)*
+
+1. *"This shipped no user-visible feature. How did you justify it?"*
+   → It wasn't optional polish — the integration-hub vision was literally
+   blocked by the cyclic dependency. You cannot build a hub that everything
+   depends on if it also depends back on the product. So the "feature" was
+   unblocking every future integration; extraction was the precondition, not a
+   nice-to-have.
+
+2. *"How did you know the coupling was the real blocker and not aesthetics?"*
+   → Because it wasn't a style opinion — it was a compile/deploy-time cycle.
+   You can point at the exact edges: integration-hub → Pantheon and Pantheon →
+   integration-hub. A dependency graph with a cycle in it is a fact, not a
+   taste.
+
+3. *"If you'd been wrong — extraction done, nothing improved — how would you
+   have known?"*
+   → The concrete pre-committed signal was: could the integration hub build and
+   deploy without Pantheon in its dependency closure? If after the move that was
+   still false, the cut was in the wrong place and I'd have kept going. [FILL:
+   confirm this was framed as an explicit success check up front.]
 
 **Thread C — the leadership:**
-1. "What part did you personally build vs review?"
-2. "Who disagreed with the design, and what was their alternative?"
-3. "What did you concede in the design that you still think was wrong?"
+
+1. *"What did you personally build vs review?"*
+   → [FILL: precise split — you owned Actions Hub; state what you designed and
+   coded vs delegated.]
+
+2. *"Who disagreed, and what was their alternative?"*
+   → [FILL: if there was pushback on public→private or on adding Temporal mode,
+   name it and how you resolved it; otherwise say alignment was straightforward
+   because the cycle was demonstrable.]
+
+3. *"What did you concede that you still think was wrong?"*
+   → [FILL: one honest trade-off — e.g., keeping inline mode around added a
+   second code path to maintain.]
 
 ## Question categories this story answers
 
 - Architecture / technical-leadership story
-- Justifying tech-debt / platform work to the business
-- Migration with live consumers (secondary to story 03 — don't use both in
-  one loop unless asked)
-- Recent (2025–26) senior-scope evidence; AI-agent systems domain credibility
+- Justifying platform/infra work with no direct feature output
+- Dependency management / breaking a cyclic dependency
+- Turning product code into reusable platform infrastructure
+- Recent (2025–26) senior-scope evidence; AI-agent + workflow-orchestration
+  domain credibility
 - "Tell me about a system you redesigned"
 
 ## 2-minute spoken compression (outline)
 
-1. **The tax (25s)**: Actions Hub coupled registration to execution — every
-   new capability was a core change; [the concrete pain].
-2. **The target (20s)**: actions as self-contained registerable units; executor
-   knows the contract, not the catalog.
-3. **Two decisions I'd defend (35s)**: (a) [the boundary decision]; (b)
-   incremental migration with a rollback story at every step over big-bang.
-4. **The pitch (15s)**: how I sold refactor work — [the argument].
-5. **Result (25s)**: [before → after onboarding], and it's what [browser
-   agent / downstream] was built on.
-6. *(Reserve: failure-handling design, registry versioning, the disagreement.)*
+1. **What it is (20s)**: Actions Hub — Zamp's central tool registry for any
+   method or API call from a workflow; a more powerful n8n with retryability
+   and independently-scalable workers.
+2. **The problem (25s)**: it lived in the product code, and our integration-hub
+   vision hit a cyclic dependency — the hub couldn't depend on Pantheon because
+   Pantheon needs the hub, and Actions Hub sat in the middle.
+3. **The call (30s)**: I moved Actions Hub out into the shared workflow SDK
+   next to the universal primitives, which broke the cycle and made the hub a
+   clean lower layer.
+4. **The design (20s)**: introduced inline and Temporal execution modes so
+   callers pay for durability only when they need it; moved the repo
+   public → private.
+5. **Result (20s)**: cycle broken, integration-hub vision unblocked, orchestrated
+   actions got retryability + independent scaling. [FILL: onboarding-time number.]
+6. *(Reserve: inline-vs-Temporal failure semantics, the dependency-graph
+   argument, what "owned" meant on the team.)*
+
+## Amazon LP mapping
+
+- **Invent and Simplify** — reframed a piece of tangled product code as a
+  reusable workflow primitive (inline + Temporal modes) in the shared SDK; the
+  "more powerful n8n" framing.
+- **Dive Deep** — diagnosed the actual cyclic dependency (integration hub ↔
+  Pantheon) rather than papering over it, and cut it at the correct layer.
+- **Ownership** — owned Actions Hub end to end and took on platform-level
+  restructuring that unblocked others' work, not just my own feature.
+- **Are Right, A Lot** — chose the counter-intuitive direction (hub as the
+  lower layer, Actions Hub moved out) because the dependency graph made the
+  right answer provable, not a matter of taste.

@@ -1,8 +1,7 @@
 # Firm Notes — Uber (Senior/Staff SWE Loop)
 
 _Loop-shape notes are representative of publicly known patterns as of drafting;
-`[VERIFY: re-check loop format against recent candidate reports ~1 month before
-any actual Uber process — formats drift.]`_
+`[VERIFY: re-check loop format ~1 month before your process — formats drift.]`_
 
 ## Loop shape (senior 5A / staff 6+)
 
@@ -14,60 +13,65 @@ behavioral evidence against its cultural values and for **level calibration
 happening substantially in the behavioral round** — identical technical
 performance lands senior or staff depending on the scope evidence given there.
 
-## Their axes (and the mapped stories)
+## Their axes (and how to answer each)
 
-Uber's stated values cluster into behavioral axes interviewers actually probe:
+Uber's stated values cluster into behavioral axes interviewers actually probe.
+For each, bring one story of the described shape; the aligned Amazon Leadership
+Principle (see `../amazon_leadership_principles.md`) tells you what "good" looks
+like since Uber's rubric is Amazon-derived.
 
-| Uber axis | What they probe | Primary story | Backup |
-|-----------|-----------------|---------------|--------|
-| **Go get it** (ownership, bias to action) | Did you own outcomes beyond your lane? | 01 SDK | 04 RBAC (self-defined task) |
-| **Trip-obsessed / customer** | Did the user/merchant shape your decisions? | 01 SDK (merchant-developer ergonomics) | 06 browser agent (eval = user success) |
-| **Build with heart / One Uber** (collaboration) | Cross-team behavior under friction | 02 DR drill | 10 mentorship |
-| **See the forest and the trees** (judgment, altitude) | Trade-offs priced, blast radius named | 05 Actions Hub | 03 Epoch ordering-by-risk |
-| **Bet big / innovate** | 0→1 under ambiguity | 06 browser agent | — |
-| **Do the right thing** (integrity, safety) | Risk you refused, correctness under pressure | 07 MS (controls) | 03 (double-run analysis) |
-| Conflict/feedback (always probed) | Real disagreement + commit | 08 `[FILL]` | 07 desk-vs-VC |
-| Failure (always probed) | Accurate self-model + mechanism | 09 `[FILL]` | — |
+| Uber axis | What they probe | Kind of story that answers it | Closest LP |
+|-----------|-----------------|-------------------------------|------------|
+| **Go get it** (ownership, bias to action) | Did you own outcomes beyond your lane? | You took on a problem no one assigned you, or drove an ambiguous outcome without waiting for permission | Ownership; Bias for Action |
+| **Trip-obsessed / customer** | Did the user/merchant shape your decisions? | A decision that cost you time/effort/a metric *for* a real user, backed by feedback or data | Customer Obsession |
+| **Build with heart / One Uber** (collaboration) | Cross-team behavior under friction | You resolved friction across teams, or subordinated local wins to a company outcome | Earn Trust; Ownership |
+| **See the forest and the trees** (judgment, altitude) | Trade-offs priced, blast radius named | A decision where you named the trade-offs and the blast radius, then chose deliberately | Are Right, A Lot; Dive Deep |
+| **Bet big / innovate** | 0→1 under ambiguity | You built something new or set a vision beyond the immediate ask and got buy-in | Think Big; Invent and Simplify |
+| **Do the right thing** (integrity, safety) | Risk you refused, correctness under pressure | You refused a shortcut, caught a correctness/safety risk, or held the standard under deadline pressure | Insist on Highest Standards; Broad Responsibility |
+| Conflict/feedback (always probed) | Real disagreement + commit | You disagreed (ideally with someone senior), argued with data, then committed fully | Have Backbone; Earn Trust |
+| Failure (always probed) | Accurate self-model + mechanism | A genuine failure you owned, with the specific mechanism you changed afterward | Earn Trust; Learn and Be Curious |
 
-## Why your profile lands here
+## How to position for Uber
 
-- Uber runs one of the world's largest **payments/money movement platforms**
-  — the PhonePe stories are near-domain: merchant integrations, reconciliation,
-  kill switches, DR for money-touching services. Say "merchant" and "money
-  correctness" and you're speaking their fintech org's language.
-- Marketplace + dynamic pricing gives the **quant thread** unusual relevance
-  for a big-tech loop (matching, incentives, economics degree).
-- Their AI-agent/platform investments make the Zamp stories current.
+- Uber runs one of the world's largest **payments/money-movement platforms**
+  and a **real-time marketplace** with dynamic pricing. Stories that touch money
+  correctness, reconciliation, kill switches, DR for money-touching services, or
+  matching/incentive/economics reasoning are near-domain — lead with them if you
+  have them, and speak in their vocabulary ("merchant," "money correctness,"
+  "matching").
+- Their AI-agent and platform investments make agent/platform-building stories
+  current.
+- **The turn sentence** (for tell-me-about-yourself, closing beat): write 1–2
+  true sentences naming the Uber org you're targeting (payments/fintech,
+  marketplace platform, AI platform) and a system of theirs you've actually
+  studied. Do the research near application time — a stale reference is worse
+  than none.
 
-**The turn sentence** (for tell-me-about-yourself beat 4): `[FILL: write 1–2
-true sentences — e.g., targeting Uber's payments/fintech or marketplace
-platform org, naming a system of theirs you've actually studied. Do the
-research near application time; a stale reference is worse than none.]`
+## Round-by-round allocation (avoid double-spending)
 
-## Round-by-round story allocation (avoid double-spending)
+A loop hears you as one conversation. Don't tell the same story twice; spread
+your strongest stories so each round gets fresh evidence.
 
-A loop hears you as one conversation. Default allocation:
-
-- **Hiring-manager/behavioral round**: 01 (scope) + 08 (conflict) + 09
-  (failure) — the three they must hear.
-- **System-design round openers/closers**: 02 (DR/reliability) and 03
-  (migration) — these double as design-credibility evidence; letting the
-  design interviewer pull them beats spending them in the behavioral round.
-- **Coding round chatter**: career pitch + 11 (gap) only.
-- 05/06 float: deploy where the interviewer's own team suggests (agents/
-  platform → 05, 06; infra → 03).
+- **Hiring-manager/behavioral round**: your scope story + your conflict story +
+  your failure story — the three they must hear.
+- **System-design round openers/closers**: reliability/DR and migration stories
+  double as design-credibility evidence; let the design interviewer pull them
+  rather than spending them in the behavioral round.
+- **Coding round chatter**: career pitch and any gap/transition framing only.
+- Float your remaining stories (agents/platform, infra) to wherever the
+  interviewer's own team makes them most relevant.
 
 ## Uber-specific prep notes
 
-- Expect **"tell me about a time you used data to make a decision"** — Uber
-  asks it constantly. Map: 05 (the pre-committed migration metric) or 03
-  (inventory/blast-radius analysis). Have a real number in the answer.
+- Expect **"tell me about a time you used data to make a decision"** — Uber asks
+  it constantly. Have a story with a real number and a decision the number
+  drove.
 - Expect **"biggest technical challenge"** as an opener in technical rounds —
-  it's a behavioral question wearing a technical coat; answer with 03 or 06
-  told at decision altitude.
-- Staff-leaning probes: "how did you change how other teams worked?" (03
-  standards, 10 contract) and "what did you deliberately NOT escalate/own?"
-  (know your line).
-- They probe **velocity** ("move fast" evidence). The gap year needs its
-  aimed-and-productive framing tight (story 11) — Uber culture is allergic to
-  drift; the matching-engine artifact is your proof of pace.
+  it's a behavioral question wearing a technical coat; answer at decision
+  altitude, not implementation detail.
+- Staff-leaning probes: "how did you change how other teams worked?" (standards,
+  contracts, mentorship) and "what did you deliberately NOT escalate/own?" (know
+  your line — owning everything reads as poor judgment at staff).
+- They probe **velocity** ("move fast" evidence). Uber culture is allergic to
+  drift; if you have a gap or slow stretch, frame it as aimed and productive
+  with a concrete artifact as proof of pace.

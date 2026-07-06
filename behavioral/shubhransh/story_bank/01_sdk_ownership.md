@@ -1,22 +1,26 @@
-# Story 01 — The B2B Payment-Gateway SDK (Ownership → ~$1M Revenue)
+# Story 01 — The B2B Payment-Gateway SDK (Ownership → ₹50 crore TPV)
 
-> **Hook (one line):** "I authored PhonePe's public B2B payment-gateway Java SDK
-> end-to-end — design, code, CI/CD, docs — then scaled it across languages by
-> mentoring other engineers, and the SDK line is attributed with roughly $1M in
-> revenue."
+> **Hook (one line):** "I owned PhonePe's B2B payment-gateway SDK offerings —
+> designed and built the Java SDK end to end and mentored the engineers on the
+> other-language ones — and roughly ₹50 crore of TPV flowed through it. The two
+> moments I'm proudest of are taking a stand to restructure the SDK against the
+> incoming v2 contract before release, and then closing the loop with merchants
+> when our first launch tripped a fraud block."
 
-**Company**: PhonePe (Walmart), online-merchants POD · **Role**: SWE, SDK owner
+**Company**: PhonePe, online-merchants POD · **Role**: SWE, owner of the PG SDK offerings
 **Public artifact**: [github.com/PhonePe/phonepe-pg-sdk-java](https://github.com/PhonePe/phonepe-pg-sdk-java)
 
 ---
 
 ## Why this is the anchor story
 
-Largest verifiable blast radius (external merchants, public code, revenue
-attribution), and it demonstrates four axes at once: end-to-end ownership,
-API-design judgment, multiplying yourself through others, and business framing.
-When an interviewer says "tell me about something you're proud of" or "your
-highest-impact project," this is the default.
+Largest verifiable blast radius — external merchants, public code, and ₹50 crore
+in TPV riding on it — and it demonstrates four principles at once: end-to-end
+**Ownership**, **Deliver Results** under a business deadline, **Customer
+Obsession** in how I handled the launch incident and the test-key friction, and
+**Have Backbone** in the v1-vs-v2 restructure call. When an interviewer says
+"tell me about something you owned" or "your highest-impact project," this is the
+default.
 
 ---
 
@@ -24,131 +28,199 @@ highest-impact project," this is the default.
 
 ### Situation
 
-PhonePe's B2B payment-gateway business onboards external merchants who
-integrate our payment APIs into their own systems. Before the SDK, every
-merchant integrated against raw REST APIs — reading our docs, hand-rolling
-request signing, auth, retries, and error handling. That meant long integration
-times, integration bugs that surfaced as merchant-facing payment failures, and
-our team burning support cycles walking merchants through the same mistakes.
-Integration friction was a direct drag on merchant activation — which is
-revenue.
+PhonePe's B2B payment-gateway business onboards external merchants who integrate
+our payment APIs into their own systems. Before the SDK, every merchant
+integrated against raw REST APIs — reading our docs, hand-rolling request
+signing, auth, retries, error handling. That meant long integration times,
+integration bugs that surfaced as merchant-facing payment failures, and my team
+burning support cycles walking merchants through the same mistakes. Integration
+friction was a direct drag on merchant activation, which is TPV.
 
 ### Task
 
-I was asked to lead SDK development for the B2B PG offering. Concretely: ship a
-Java SDK that made the golden-path integration nearly foolproof, and make it a
-real public product — versioned, documented, released like something an external
-engineering team can bet on. Java first because [VERIFY: largest share of our
-B2B merchants were on Java stacks].
+I was the **owner of the SDK offerings** for the B2B PG. Concretely: personally
+design and ship the **Java SDK** so the golden-path integration was nearly
+foolproof, make it a real product a merchant's engineering team could bet on, and
+then bring the other-language SDKs up to the same bar by **mentoring** the
+engineers building them rather than writing all of them myself.
 
 ### Action (what I decided vs what I executed)
 
-**Decisions that were mine:**
+**The judgment call I'm proudest of — restructuring against v2 before release
+(Have Backbone, long-term over short-term):**
 
-- **The API surface.** I designed the SDK's public interface: what the client
-  object looks like, how credentials/auth are injected, how errors surface
-  (typed exceptions vs status objects), what we hide (signing, token refresh,
-  retries) vs expose. My design rule: a merchant developer should be able to
-  take a payment in [FILL: N lines / N minutes] without reading our internals.
-  Public API surface is a one-way door — once merchants depend on a signature
-  you can't break it — so I spent disproportionate time here, reviewing the
-  surface against how Stripe/Razorpay shaped theirs [VERIFY: which references I
-  actually benchmarked].
-- **Backward-compatibility policy.** Semantic versioning, no breaking changes
-  in minor releases, deprecation before removal. I set this before v1 because
-  the cost of not having it compounds with every merchant who integrates.
-- **Owning the release machinery.** I built the CI/CD pipeline for the SDK —
-  build, test, [VERIFY: publish to Maven Central or PhonePe's distribution
-  channel], so releases were a pipeline run, not a manual ritual. My reasoning:
-  a public SDK with a manual release process will drift and rot; automation is
-  what makes "we ship fixes fast" true.
+- We'd made a deliberate call to build the SDK against **PG v1**. At the time,
+  Olympus adoption and merchant secret-sharing were still uncertain, and the
+  majority of merchants were on v1 — so v1 was the right target. Business was
+  pushing to release the SDK as fast as possible.
+- But right at release time, the **PG v2 APIs were landing**, and the SDK as
+  structured didn't account for the v2 contract changes. My read: if I shipped as-is,
+  merchant integrations would break the moment v2's contracts changed underneath
+  them — and a broken integration on a public SDK is a one-way door with an
+  external blast radius.
+- **My call was to take a stand and clean up the SDK structure first** so
+  integrations would survive the v2 contract change, even though business wanted
+  it out immediately. I didn't just dig in — I **got the architect aligned** on
+  why the restructure was non-negotiable, and I scoped it so I **still delivered
+  within a week**. So the business wasn't actually impacted; I bought durability
+  without paying a timeline I couldn't afford.
 
-**What I executed:** the Java implementation itself — request signing, auth
-token lifecycle, error mapping to a clean exception hierarchy, test suite
-(JUnit/Mockito/Wiremock against simulated gateway responses).
+**Owning the launch incident (Customer Obsession, Deliver Results):**
 
-**How I multiplied it:** once Java was live and the patterns were proven, I
-mentored the engineers building SDKs in other languages [FILL: which languages —
-Python/PHP/Node/.NET?]. I deliberately did NOT write those myself — I wrote down
-the design contract (API shape, signing behavior, error taxonomy, release
-process) and reviewed their designs against it, so every SDK felt like one
-product family rather than four dialects. That's covered in depth in
-[story 10](10_mentorship_sdks.md).
+- At launch, the **first merchants' transactions got FRA-blocked** — FRA is our
+  fraud/risk service, which whitelists prodtest MIDs and blocks cross-merchant
+  calls. The trigger was a **missing `x-merchantid` header**. Support surfaced
+  it; I **identified and rolled a fix within a couple of days**.
+- Post-incident I **incorporated the NPCI-requested guidelines** into the SDK.
+  There was also a **Salt Key mapping issue** on the API gateway when a
+  merchant's production API keys were rotated, which I tracked down as part of the
+  same cleanup.
+- **My retro, and I'd own this in the room:** I should have run a **CUG (closed
+  user group)** with a few merchants and done a **dev-assisted live onboarding of
+  the very first merchant** before GA. That would have caught the FRA header
+  problem in a controlled setting instead of in front of a real merchant. That's
+  now how I'd launch anything customer-facing.
+
+**Killing the test-key friction (Customer Obsession, Invent & Simplify):**
+
+- Merchants couldn't self-generate sandbox/test keys — each one had to ask the
+  integration team, which was manual and generated a stream of tickets. **My
+  call** was to give merchants a **self-serve toggle on the prod dashboard to
+  enable prod→UAT**, so they could mint their own test credentials.
+- I secured it with a **public/private key + DPoP** scheme (Demonstration of
+  Proof-of-Possession, RFC 9449 — a short-TTL token that binds the HTTP method,
+  URL, and timestamp, verified at the gateway before auth), with the **merchant
+  id embedded in the token** so it could only mint that merchant's test creds. I
+  pulled in **design, product, integrations, infra, appsec, and UI** to land it.
+- Result: **integration time dropped and integration issues fell by roughly
+  50%.**
+
+**How I multiplied it (Ownership beyond my own code):** as owner of the offerings
+I **mentored the engineers building the other-language SDKs** [FILL: which
+languages — not stated in source], gating at the design level so every SDK stayed
+behaviorally consistent with the Java one rather than becoming four dialects.
+That's covered in depth in [story 10](10_mentorship_sdks.md).
 
 ### Result
 
-- The SDK family is attributed with **~$1M in revenue** [VERIFY: attribution
-  method — was this revenue from merchants who onboarded via SDK, or an internal
-  figure attached to the SDK program? Know the answer before quoting it].
-- Integration time for merchants dropped from [FILL: X] to [FILL: Y].
-- Integration-related support tickets [FILL: direction + rough magnitude].
+- **~₹50 crore (500M INR) in TPV** flowed through the SDK.
+- The **v2 restructure shipped within a week** with architect alignment, so
+  merchant integrations were durable against the v2 contract change *and* the
+  business timeline held.
+- The launch FRA incident was **fixed within a couple of days**, NPCI guidelines
+  were folded in, and I turned the miss into a launch playbook (CUG + dev-assisted
+  first onboarding).
+- The self-serve test-key flow took **integration issues down ~50%** and cut
+  integration time.
 - The Java SDK is public on PhonePe's GitHub — I can point interviewers at code
   I shipped, which almost no payments-infra story can do.
-- Longer term: the SDK became the default onboarding path for B2B PG merchants
-  [VERIFY: is it the default/mandated path today?].
 
 ---
 
 ## Metrics to verify (do this EARLY — trails go cold)
 
-- [ ] `[VERIFY]` The ~$1M revenue attribution: whose number, measured how, over
-      what period. This WILL be probed. If it's soft, degrade the claim honestly
-      ("the program was credited internally with roughly $1M").
-- [ ] `[FILL]` Number of merchants integrated via the SDK (even approximate).
-- [ ] `[FILL]` Integration time before vs after (days? weeks?).
-- [ ] `[FILL]` Which other-language SDKs were built and by how many engineers.
-- [ ] `[VERIFY]` Distribution channel (Maven Central?) and versioning history —
-      the repo itself is public evidence, check its releases/tags.
-- [ ] `[VERIFY]` Whether I was the sole author of v1 or the lead of a small
-      group — get the phrasing exactly right; overclaiming here is fatal.
+- [x] TPV figure: **₹50 crore (500M INR)** through the SDK — this is the owner's
+      own number; state it as "50 crore TPV," their metric (~$6M equivalent). Do
+      NOT call it revenue.
+- [ ] `[FILL]` Which other-language SDKs were built, and by how many engineers.
+- [ ] `[FILL]` Integration-time before vs after (source says "down," no number).
+- [ ] `[FILL]` Number of merchants integrated via the SDK.
+- [x] Integration issues after the self-serve test-key flow: **down ~50%**.
+- [ ] `[VERIFY]` Confirm ₹50 cr TPV is safe to state in a loop (owner decision #5).
 
-## Follow-up probes (3 levels deep — rehearse until these don't rattle you)
+## Follow-up probes (3 levels deep — with suggested answers)
 
-**Thread A — the design:**
-1. "Walk me through the hardest API-design decision in the SDK."
-2. "You chose [typed exceptions / your answer]. What did that cost you? Who
-   disagreed?"
-3. "A merchant reports your retry logic double-charged them. Walk me through
-   how the SDK prevents that — and if it can't, why did you ship it?"
-   *(Know the idempotency story cold: idempotency keys, at-least-once vs
-   at-most-once on payment creation.)*
+**Thread A — the v1/v2 restructure (Have Backbone):**
+1. *"Why build against v1 at all if v2 was coming?"*
+   → "When we scoped it, v1 was where the merchants were — Olympus adoption and
+   merchant secret-sharing were still uncertain, so v1 was the correct target.
+   v2 only became a release-time problem because its APIs landed right as we were
+   shipping."
+2. *"Business wanted it out now. How did you win the argument to slip for a
+   restructure?"*
+   → "I didn't frame it as slipping — I framed it as a one-way door. A public SDK
+   that breaks when v2 contracts change is a merchant-facing outage we'd own
+   forever. I took it to the architect, got alignment on that risk, and committed
+   to a one-week box so business wasn't actually impacted. Backbone plus a scoped
+   commitment, not backbone alone."
+3. *"A merchant reports your retry logic double-charged them. How does the SDK
+   prevent that?"*
+   → Know the idempotency story cold: idempotency keys on payment creation,
+   at-least-once vs at-most-once semantics. [FILL: the SDK's exact idempotency
+   mechanism — not in source; verify before quoting.]
 
-**Thread B — the number:**
-1. "You said ~$1M revenue. How was that measured?"
-2. "How much of that would have happened anyway with raw API integration?"
-3. "So what's the counterfactual impact of the SDK specifically?"
-   *(Honest answer structure: the SDK's causal lever was activation rate +
-   integration speed; give the mechanism, concede attribution is
-   directional, land on the verified pieces.)*
+**Thread B — the launch incident (Customer Obsession):**
+1. *"Walk me through the FRA block at launch."*
+   → "First merchants' txns were blocked because the `x-merchantid` header was
+   missing — FRA whitelists prodtest MIDs and blocks cross-merchant calls.
+   Support surfaced it, I found it and rolled a fix in a couple of days, then
+   folded in NPCI's requested guidelines."
+2. *"Should that have been caught before GA?"*
+   → "Yes, and I own that. I should have run a closed user group and done a
+   dev-assisted live onboarding of the first merchant. That's now my default for
+   anything customer-facing."
+3. *"What's the systemic fix, not just the patch?"*
+   → "Two things: the CUG/first-onboarding playbook so launches are observed, and
+   the self-serve test-key flow so merchants can validate in UAT themselves before
+   they ever touch prod."
 
 **Thread C — ownership boundaries:**
-1. "Who set the requirements for the SDK?"
-2. "What would have happened if you'd left mid-project?"
-3. "What part of this could only YOU have done?"
-   *(The staff-level answer: the API-surface judgment and the compatibility
-   policy — the one-way doors — not the Java code.)*
+1. *"You 'owned the offerings' — what did you personally build vs mentor?"*
+   → "I personally designed and built the Java SDK and drove the v2 restructure,
+   the launch fix, and the self-serve test-key flow. The other-language SDKs I
+   mentored — I gated their design so they stayed consistent, deliberately not
+   writing them myself."
+2. *"What would have broken if you'd left mid-project?"*
+   → "The design contract was written down and the architect was aligned, so the
+   Java SDK and the standards would have survived. The judgment calls — the v2
+   one-way-door read, the DPoP test-key design — are the parts that needed me."
+3. *"What part of this could only you have done?"*
+   → "The v1-vs-v2 restructure call under business pressure, and the security
+   design for self-serve test keys. The code anyone could write; the one-way-door
+   judgment is the ownership."
 
 ## Question categories this story answers
 
 - Highest-impact project / project you're most proud of
 - End-to-end ownership / "tell me about something you owned"
+- **Have Backbone** — disagreeing with business and holding the line on the v2 call
+- **Customer Obsession** — the launch incident + self-serve test keys
 - Building for external customers / developer experience
-- Business impact of engineering work
+- Business impact of engineering work (TPV framing)
+- A time you shipped a bug / handled an incident (the FRA block)
 - (Partially) mentorship — hand off to story 10 if they dig there
 - "Show me something public you've built" — the repo link
+
+## Amazon Leadership Principle mapping
+
+- **Ownership** — owned the SDK offerings end to end: design, build, the launch
+  incident, the test-key friction, and the standards for the other SDKs.
+- **Deliver Results** — restructured against v2 *and still shipped in a week*;
+  ₹50 crore TPV through the SDK.
+- **Customer Obsession** — owned the FRA launch block for merchants in days,
+  folded in NPCI guidelines, and built self-serve test keys that cut integration
+  issues ~50%.
+- **Have Backbone; Disagree and Commit** — took a stand against business pressure
+  to restructure for the v2 contract, got architect alignment, then committed to
+  a tight timeline so the business wasn't impacted.
+- *(Secondary)* **Invent and Simplify** — the DPoP-secured prod→UAT self-serve
+  test-key toggle.
 
 ## 2-minute spoken compression (outline, not script)
 
 1. **Context (20s)**: B2B merchants integrating raw payment APIs → slow, buggy,
-   support-heavy; friction was costing activations.
-2. **My mandate (10s)**: lead the SDK program; Java first; make it a real public
-   product.
-3. **Two decisions I'd defend (45s)**: (a) the public API surface as a one-way
-   door — the "take a payment in [N] lines" rule; (b) release engineering as a
-   product requirement — CI/CD from day one, semver policy before v1.
-4. **The multiplier (20s)**: wrote the design contract, mentored the
-   other-language SDKs against it instead of writing them myself.
-5. **Result (25s)**: ~$1M attributed revenue, [verified integration-time
-   number], public repo I can show you today.
-6. *(Held in reserve for probes: idempotency/retry design, error taxonomy,
-   attribution mechanics, the compatibility incident [FILL: if one exists].)*
+   support-heavy; friction was costing activations, which is TPV. I owned the SDK
+   offerings and built the Java one myself.
+2. **The backbone call (40s)**: we built against v1 for good reasons, but at
+   release v2's APIs were landing and the SDK would break merchant integrations
+   when v2 contracts changed. I took a stand to restructure first — one-way door
+   — got the architect aligned, and still delivered in a week so business held.
+3. **Customer obsession (35s)**: at launch, first merchants got FRA-blocked on a
+   missing `x-merchantid` header; I fixed it in a couple of days and folded in
+   NPCI guidelines. My retro: I should've run a CUG and a dev-assisted first
+   onboarding — which became my launch playbook. Then I killed the test-key
+   ticket queue with a DPoP-secured self-serve prod→UAT toggle: integration
+   issues down ~50%.
+4. **Result (15s)**: ~₹50 crore TPV through the SDK, public repo I can show you.
+5. *(Reserve for probes: idempotency/retry design, DPoP mechanics, the Salt Key
+   rotation issue, which languages the other SDKs were in.)*

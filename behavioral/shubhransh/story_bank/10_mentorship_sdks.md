@@ -1,26 +1,33 @@
-# Story 10 — Mentoring the SDK Family Across Languages (Growing Others)
+# Story 10 — Growing Others: the SDK Family + Anchoring a Struggling Engineer's DR Drill (Hire & Develop, Earn Trust)
 
-> **Hook (one line):** "After shipping the Java SDK, I deliberately didn't
-> write the other-language SDKs myself — I wrote the design contract, then
-> mentored the engineers building them, so the family shipped in parallel and
-> every SDK behaved like one product."
+> **Hook (one line):** "Two ways I've grown other engineers. As owner of the PG
+> SDK offerings, I deliberately didn't write the other-language SDKs myself — I
+> gated at the design level so every SDK behaved like the Java one, and mentored
+> the devs who built them. And when a newly-promoted engineer was drowning
+> trying to run the OMX disaster-recovery drill, I stepped back in as his
+> anchor, built him a checklist with timelines, and got him through it."
 
-**Company**: PhonePe (Walmart) · **Role**: SWE, SDK program lead
-**Depends on**: [story 01](01_sdk_ownership.md) — same program, different axis.
-Don't tell both cold in one loop; if story 01 was used, open this one with
-"building on the SDK program I mentioned…"
+**Company**: PhonePe (Walmart) · **Role**: SWE, SDK program owner
+**Depends on**: [story 01](01_sdk_ownership.md) — same SDK program, mentorship axis.
+**Cross-reference, do NOT re-tell**: [story 02](02_omx_dr_drill.md) tells the OMX
+DR drill as *my* operational leadership. Here the OMX-DR beat is told from a
+different angle — *developing the engineer who owned it*. Don't narrate the drill
+mechanics again; if story 02 was already used in the loop, open the DR beat with
+"the same OMX drill I mentioned, but from the side of the engineer who owned it."
 
 ---
 
 ## Why this story matters
 
 Senior→staff loops explicitly probe **multiplication**: did you make other
-engineers better, or just produce output? The strongest version of mentorship
-isn't "I answered questions" — it's *designing the conditions under which
-less-context engineers produce your-quality output*. That's what the design
-contract + review model was. This is also the honest answer to "have you led
-people?" for someone without formal reports: led through standards, review,
-and teaching, with shipped SDKs as evidence.
+engineers better, or just produce output? I have two shapes of that, which is
+why this story pairs them. The SDK half is *scaling through standards* —
+designing the conditions under which less-context engineers produce
+your-quality output. The DR half is *scaling through rescue* — stepping into a
+project a struggling teammate owned, without taking it from him, and leaving him
+able to finish it. Together they answer "have you led people?" for someone
+without formal reports: led through design gating, teaching, and hands-on
+un-blocking, with shipped SDKs and a completed DR drill as evidence.
 
 ---
 
@@ -28,112 +35,171 @@ and teaching, with shipped SDKs as evidence.
 
 ### Situation
 
-The Java SDK (story 01) proved the model, but merchants integrate in whatever
-language their stack uses. We needed SDKs in [FILL: the actual languages —
-Python? PHP? Node? .NET?], and the engineers available to build them
-[FILL/VERIFY: who they were — same team? other teams? relative seniority?]
-hadn't gone through the design journey I had: the signing subtleties, the
-error-taxonomy decisions, the compatibility policy, the "merchant developer
-never sees our internals" rule.
+**SDK half.** The Java SDK (story 01) proved the model, but merchants integrate
+in whatever language their stack uses, so we needed a family of SDKs in
+`[FILL: the other languages — STILL NEEDED]`. The engineers building them
+`[FILL/VERIFY: who they were / relative seniority — STILL NEEDED]` hadn't been
+through the design journey the Java SDK went through: the auth/signing model, the
+error taxonomy, retry/timeout semantics, the versioning-and-release policy.
+
+**DR half.** Separately, the **OMX disaster-recovery drill** had been handed to a
+**developer who had just been promoted into the engineering track**. DR is a
+first-class program at PhonePe (RBI/BCP context), and this drill meant
+coordinating SREs and chasing several dependency teams. He struggled with that
+coordination load — the drill **slipped twice, about two weeks each time**,
+against a committed December date. I'd already run the online-merchants DR
+myself, so I had the context.
 
 ### Task
 
-Get the SDK family shipped in parallel **without becoming the bottleneck and
-without the family fragmenting into dialects** — each language idiomatic on
-the surface, identical in behavior underneath.
+**SDK half.** Get the SDK family shipped in parallel **without becoming the
+bottleneck and without the family fragmenting into dialects** — each SDK
+idiomatic on the surface, identical in behavior underneath.
+
+**DR half.** Get the OMX drill across the line **without taking it away from
+the engineer who owned it** — the goal was to leave him able to run the next one,
+not to do it for him.
 
 ### Action (what I decided vs what I executed)
 
-- **Wrote the contract before mentoring anyone.** I documented what the Java
-  SDK had learned the hard way: the API shape, signing behavior, the error
-  taxonomy, retry/timeout semantics, the versioning and release policy [FILL:
-  what the artifact actually was — a spec doc? the Java SDK annotated as
-  reference implementation?]. Principle: **mentorship scales through
-  artifacts, not availability.** Every question answered in a document is a
-  question I never answer twice.
-- **Separated the invariant from the idiomatic.** My explicit rule for the
-  other-language authors: behavior is invariant (same request on the wire,
-  same error semantics, same retry policy); *expression* is idiomatic (a
-  Python SDK should feel like Python, not transliterated Java). This gave
-  mentees a clear lane for their own judgment — which is what keeps mentorship
-  from becoming dictation.
-- **Reviewed designs, not just code.** I gated at the design level — [FILL:
-  the actual mechanism: design reviews before implementation? API-surface
-  sign-off?] — because a wrong API surface caught at code review is weeks of
-  rework, and a public wrong API surface is forever.
-- **Deliberately let go.** [FILL: one concrete instance of a mentee's decision
-  I accepted despite doing it differently myself — the story's credibility
-  hinges on ONE real example here. Its absence turns "mentored" into
-  "supervised".]
-- **CI/CD as inherited infrastructure.** The release pipeline pattern from the
-  Java SDK became the template, so each new SDK started with working release
-  machinery instead of rebuilding it [VERIFY].
+**SDK — gate at the design level, not the code level:**
+
+- I **mentored the other-language SDK authors at the design level**, not by
+  reviewing finished code. The things I held invariant across every SDK: the
+  **auth model**, the **error taxonomy**, **retry/timeout semantics**, and the
+  **versioning/release policy** — so a merchant gets identical *behavior*
+  regardless of language.
+- **Separated the invariant from the idiomatic.** Behavior is fixed (same
+  request on the wire, same error semantics, same retry policy); *expression* is
+  idiomatic — a Python SDK should feel like Python, not transliterated Java. That
+  gave each author a real lane for their own judgment, which is what keeps
+  mentoring from turning into dictation.
+- **Reviewed designs before implementation** `[FILL: exact mechanism — design
+  sign-off before code? API-surface review? — reconstruct the real one]`,
+  because a wrong API surface caught at design is a conversation, and a wrong
+  *public* API surface shipped is forever.
+
+**DR — anchor without taking over:**
+
+- I **stepped back in as mentor/anchor** on the OMX drill. The failure mode
+  wasn't technical, it was coordination overload on someone new to the track, so
+  the fix was structure, not takeover.
+- I **built him a checklist with estimated timelines** — every dependency team
+  that had to move, every SRE touchpoint, sequenced with dates — so the
+  coordination became a list he could drive instead of an amorphous chase.
+- I **actively unblocked him** where his newness left him stuck (the dependency
+  teams that hadn't migrated, the SRE coordination), and **he completed the
+  drill** with me anchoring rather than owning.
 
 ### Result
 
-- SDKs shipped in [FILL: languages + rough timeline], behaviorally consistent
-  with the Java reference.
-- The family — not just my Java SDK — carries the **~$1M revenue attribution**
-  (see story 01's verification note on that figure).
-- The engineers I mentored [FILL/VERIFY: any growth evidence — did any become
-  the long-term owner of their SDK? promotion, scope growth?].
-- I stayed out of the critical path: [FILL: evidence — e.g., releases of other
-  SDKs happened without me].
+- The SDK family shipped `[FILL: languages + rough timeline — STILL NEEDED]`,
+  **behaviorally consistent** with the Java reference, and I stayed out of the
+  critical path — I gated design, I didn't author each one.
+- The family carries the **₹50 crore (500M INR) TPV** attribution (see story 01;
+  it's TPV, not "revenue").
+- The **OMX DR drill got completed**, and the engineer who owned it came out of
+  it able to coordinate a cross-team drill — the checklist-with-timelines became
+  a reusable way for him to run the next one.
+- `[FILL/VERIFY: growth evidence — did any SDK mentee become long-term owner of
+  their SDK? did the DR engineer take on more scope after? — STILL NEEDED]`.
 
 ---
 
 ## Metrics to verify
 
-- [ ] `[FILL]` Languages, number of engineers mentored, their teams/levels.
-- [ ] `[FILL]` The contract artifact — what it was; does a copy/memory survive?
-- [ ] `[FILL]` The one "let go" example (mentee's call, accepted, worked).
-- [ ] `[FILL]` One case where review caught a real design problem early.
-- [ ] `[VERIFY]` Mentees' subsequent ownership/growth.
-- [ ] `[VERIFY]` Timeline overlap — were the SDKs truly parallel?
+- [ ] `[FILL]` Languages of the other SDKs; number of engineers mentored; their levels.
+- [ ] `[FILL]` The design-gating mechanism — exactly what the review gate was.
+- [ ] `[FILL/VERIFY]` Growth evidence — mentee ownership/promotion; DR engineer's later scope.
+- [x] DR beat: engineer newly promoted into eng track; drill slipped 2× ~2wks vs Dec; I anchored with a checklist+timelines; drill completed. ✓ verified.
+- [x] SDK invariants held: auth model, error taxonomy, retry/timeout, versioning/release. ✓.
+- [x] Family attribution: **₹50 cr TPV** (not "$1M revenue"). ✓ corrected.
 
-## Follow-up probes (3 levels deep)
+## Follow-up probes (3 levels deep — with my answers)
 
-**Thread A — the mentorship substance:**
-1. "Give me an example of something a mentee did differently than you would
-   have. What did you do?"
-2. "How did you decide when to overrule vs let them learn by shipping?"
-3. "Did anyone ship something under your mentorship that turned out wrong?
-   Whose failure was that?"
-   *(The honest staff answer: within the contract, theirs to own and fix with
-   my support; if the CONTRACT was silent on it, mine — the contract was my
-   artifact.)*
+**Thread A — the mentorship substance (SDK):**
+1. *"Give me an example of something an SDK author did differently than you
+   would have."*
+   → `[FILL: one concrete "let go" example — an idiomatic call I accepted despite
+   doing it differently in Java. STILL NEEDED — this is the beat that turns
+   "mentored" into "supervised," get one real instance.]`
+2. *"How did you decide when to overrule vs let them ship and learn?"*
+   → The line was the invariant/idiomatic split. If a choice broke behavioral
+   consistency — auth, error taxonomy, retry semantics, versioning — I held the
+   line, because that's a merchant-visible contract. If it was expression —
+   naming, structure, language idiom — it was theirs, even when I'd have done it
+   differently.
+3. *"Someone shipped something wrong under your mentorship. Whose failure is
+   that?"*
+   → If it was inside the contract I set — the invariants — and they broke it,
+   it's theirs to own and fix, with my support. If my design gate was *silent*
+   on it, that's mine: the contract was my artifact, and a gap in it is a gap I
+   left.
 
-**Thread B — scaling yourself:**
-1. "You say artifacts over availability. What did mentees still need YOU for?"
-2. "How would this have broken with 10 languages instead of [N]?"
-3. "What did mentoring cost your own output, and how did you account for that
-   with your manager?"
+**Thread B — the anchor without takeover (DR):**
+1. *"Why not just run the OMX drill yourself? You'd already done one."*
+   → Because doing it for him would have solved December and left him exactly as
+   stuck for the next drill. The point of a mentor stepping in is to leave the
+   person able to do it next time — so I gave him structure (the checklist and
+   timelines) and unblocked the specific things his newness made hard, rather
+   than taking the wheel.
+2. *"How did you keep it his project while you were that involved?"*
+   → He drove the checklist; I owned the un-blocking of the cross-team and SRE
+   coordination he didn't yet have the relationships for. The artifacts were his
+   to run, and the completion was on his record, not mine.
+3. *"The drill still slipped twice before you stepped in. Should you have been
+   in sooner?"*
+   → Fair — that's the honest lesson. I was watching it (I'd done the OM DR), and
+   I should have offered the checklist structure at the first slip, not the
+   second. Recognizing "this is coordination overload on someone new," not "he'll
+   figure it out," is the judgment I'd apply earlier next time.
 
-**Thread C — the person:**
-1. "Tell me about the mentee who struggled most."
-2. "What feedback did you give that was hard to deliver?"
-3. "What did a mentee teach YOU?"
-   *(Need one real answer each. If a struggle story doesn't exist within the
-   SDK program, widen to any PhonePe/Zamp mentoring moment — but flag the
-   context switch honestly.)*
+**Thread C — the person / your own growth:**
+1. *"Tell me about the mentee who struggled most."*
+   → The newly-promoted DR owner — it wasn't a skills gap, it was the jump from
+   writing code to orchestrating five teams and SREs. What he needed wasn't
+   answers, it was a structure to make the chaos tractable.
+2. *"What did mentoring cost your own output, and how did you handle that?"*
+   → It's real cost, and it maps to my known growth edge — I've been told my work
+   needs more *visibility*, and part of fixing that is doing exactly this kind of
+   broadcasting and enabling instead of heads-down output. I account for it with
+   my manager explicitly as part of my scope, not as a side-of-desk favor.
+3. *"What did a mentee teach you?"*
+   → `[FILL: one real answer — STILL NEEDED.]`
+
+## Amazon LP mapping
+
+- **Hire & Develop the Best** — grew SDK authors through design gating so they
+  produced my-quality output; developed a newly-promoted engineer through a real
+  DR drill instead of doing it for him.
+- **Earn Trust** — held behavioral invariants across the SDK family so merchants
+  trust every language equally; anchored a struggling teammate without taking his
+  project, leaving the completion on his record.
+- **Ownership** — stepped into a transitioned project (OMX DR) that was slipping,
+  because the outcome mattered more than whose name was on it.
 
 ## Question categories this story answers
 
-- Mentorship / growing engineers
+- Mentorship / growing engineers (two distinct shapes)
 - Leading without formal authority / "have you managed anyone?"
 - Scaling yourself out of the critical path (staff signal)
 - Setting technical standards across a group
+- Helping a struggling teammate / stepping into a transitioned project
 - Delegation and letting go
 
 ## 2-minute spoken compression (outline)
 
-1. **Setup (15s)**: Java SDK shipped; family needed in [N] languages; I could
-   be the author of one or the multiplier of all.
-2. **The mechanism (40s)**: contract-before-mentoring ("mentorship scales
-   through artifacts"); invariant behavior vs idiomatic expression — the lane
-   for their judgment; design-level review gates.
-3. **The letting-go proof (20s)**: [the one concrete example].
-4. **Result (25s)**: parallel shipping, one product family, ~$1M attributed to
-   the family, releases happening without me.
-5. *(Reserve: the struggling mentee, the review catch, the overrule-vs-let-
-   learn heuristic.)*
+1. **Setup (15s):** two ways I grow people — through standards on the SDK
+   family, and through hands-on rescue on the OMX DR drill.
+2. **SDK mechanism (35s):** I owned the SDK offerings and gated at the *design*
+   level — auth model, error taxonomy, retry/timeout, versioning — so every
+   language behaved like the Java one; behavior invariant, expression idiomatic,
+   which gave each author a real lane. I stayed out of the critical path.
+3. **DR anchor (35s):** the OMX drill went to a just-promoted engineer who was
+   drowning in cross-team coordination — it slipped twice vs December. I stepped
+   back in as anchor, built him a checklist with timelines, unblocked the teams
+   and SREs he couldn't yet reach, and he finished it — without me taking it over.
+4. **Result (20s):** SDK family shipped consistent, ₹50 cr TPV attributed to it;
+   DR drill completed and the engineer able to run the next one.
+5. *(Reserve: the invariant-vs-idiomatic overrule heuristic; the "should have
+   stepped in at the first slip" lesson.)*
