@@ -46,8 +46,10 @@ double-commit an order into a split brain.
 
 Two more ideas interviewers pair with this. Consistency models rank how fresh
 reads must be: linearizable (every read sees the most recent completed write, as
-if one global real-time timeline -- the strongest, and what quorum overlap buys
-you) > sequential (all clients agree on ONE order of operations, but it need not
+if one global real-time timeline -- the strongest; note that quorum overlap alone
+buys read-your-writes / strong-ish consistency, NOT full linearizability in general
+-- only a single-coordinator setup like this lesson's simulation reaches it)
+> sequential (all clients agree on ONE order of operations, but it need not
 match real time) > eventual (replicas merely converge once writes stop; until
 then reads can be stale or disagree). Delivery semantics rank how many times a
 message can act: at-most-once (fire-and-forget; may be lost), at-least-once

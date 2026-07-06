@@ -131,9 +131,10 @@ class Job:
     gate: bool = False          # requires approval before it can run
 
 
-def run_pipeline(jobs: dict, approvals: set | None = None) -> dict:
-    """Run a DAG of jobs. Returns {name: status} where status is one of
-    pass/fail/skipped/blocked. Independent jobs form parallel WAVES; a failed or
+def run_pipeline(jobs: dict, approvals: set | None = None) -> tuple[dict, list]:
+    """Run a DAG of jobs. Returns (status, waves): status is {name: status} where
+    each status is one of pass/fail/skipped/blocked, and waves is the ordered list
+    of parallel execution waves. Independent jobs form parallel WAVES; a failed or
     blocked dependency propagates as 'skipped' to everything downstream."""
     approvals = approvals or set()
     status: dict[str, str] = {}

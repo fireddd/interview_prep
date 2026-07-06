@@ -226,7 +226,7 @@ DESIGN PATTERNS USED
 """
 
 if __name__ == "__main__":
-    print("=== Token Bucket (10 tokens, 2/sec refill) ===")
+    print("=== Token Bucket (5 tokens, 2/sec refill) ===")
     limiter = RateLimiter(TokenBucket(capacity=5, refill_rate=2))
     for i in range(8):
         result = limiter.check("user-1")

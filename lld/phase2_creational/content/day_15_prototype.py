@@ -107,11 +107,11 @@ class GameCharacter:
         """Deep clone — new id, independent inventory."""
         GameCharacter._id_counter += 1
         clone = GameCharacter.__new__(GameCharacter)
+        memo[id(self)] = clone   # register BEFORE recursing (prevents infinite recursion on cycles)
         clone.id = GameCharacter._id_counter
         clone.name = copy.deepcopy(self.name, memo)
         clone.health = self.health
         clone.inventory = copy.deepcopy(self.inventory, memo)
-        memo[id(self)] = clone   # prevent infinite recursion
         return clone
 
     def __repr__(self):

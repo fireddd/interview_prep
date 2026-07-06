@@ -1,12 +1,10 @@
 # Progress Tracker — Behavioral & Fit
 
-> **End-of-phase quiz:** No per-rep scores are tracked. At the end of each
-> phase, Claude quizzes me verbally — cold 2-minute deliveries plus the
-> 3-level probe drills from the story files; weak spots are noted for review.
-> (See `rehearsal_protocol.md` for the quiz format per phase.)
+> **End-of-phase quiz:** No per-rep scores are tracked. At the end of each phase, quiz yourself (or
+> have a partner/Claude quiz you) verbally — cold 2-minute deliveries plus the 3-level probe drills.
+> Note weak spots in the Notes column. See [`rehearsal_protocol.md`](rehearsal_protocol.md).
 
 ## Status Legend
-
 | Symbol | Meaning |
 |--------|---------|
 | ⬜ | Not started |
@@ -14,60 +12,65 @@
 | ✅ | Completed |
 | 🔁 | Needs review |
 
-Story pipeline: **Drafted** (own-voice STAR) → **Facts ✓** (all `[FILL]`/`[VERIFY]`
-closed or consciously dropped) → **Compressed** (2-min version timed under 2:15)
-→ **Rehearsed** (all 3 probe threads survived cold).
+Story pipeline: **Drafted** (own-voice STAR) → **Facts ✓** (every number verified) →
+**Compressed** (2-min version timed ≤2:15) → **Rehearsed** (all 3 probe threads survived cold).
 
 ---
 
-## Phase 1: Foundation Stories
+## Foundations (read once, internalize)
+| Item | Status | Notes |
+|------|--------|-------|
+| `method.md` — STAR, altitude, doors, delivery | ⬜ | |
+| `amazon_leadership_principles.md` — all 16 LPs + probes | ⬜ | |
+| `story_bank/README.md` — coverage matrix understood | ⬜ | |
 
-| # | Story | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
-|---|-------|---------|---------|------------|-----------|-------|
-| 01 | SDK ownership → ~$1M ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 02 | OMX DR drill ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 03 | Epoch migration ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 11 | Career-gap narrative ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | re-verify near loop |
-| — | Tell-me-about-yourself (pitch) ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | 90s, four beats |
+## My story bank (fill in as you draft — aim for 6–8)
+| # | Story (short name) | LPs it serves | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
+|---|--------------------|---------------|---------|---------|------------|-----------|-------|
+| 1 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 2 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 3 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 4 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 5 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 6 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 7 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 8 | | | ⬜ | ⬜ | ⬜ | ⬜ | |
 
-## Phase 2: Fact Verification + Remaining Stories
+## Category coverage (every row needs ≥1 strong story)
+| Dimension | Covered by | Status |
+|-----------|-----------|--------|
+| Ownership / biggest scope | | ⬜ |
+| Conflict / disagreement (+ backup) | | ⬜ |
+| Failure / mistake | | ⬜ |
+| Influence without authority | | ⬜ |
+| Deliver under constraint | | ⬜ |
+| Quality / highest standards | | ⬜ |
+| Dive deep / data | | ⬜ |
+| Mentorship / develop others | | ⬜ |
+| Customer obsession | | ⬜ |
+| Learn & be curious | | ⬜ |
+| Tell-me-about-yourself / why-leave / why-us | | ⬜ |
 
-| # | Story | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
-|---|-------|---------|---------|------------|-----------|-------|
-| 04 | Langfuse RBAC | ⬜ | ⬜ | ⬜ | ⬜ | fact gate: PR/merge status FIRST |
-| 05 | Actions Hub migration | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 06 | Browser agent 0→1 | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 07 | MS VA automation | ⬜ | ⬜ | ⬜ | ⬜ | prep ONE adjustment deep |
-| 10 | Mentorship (SDK family) | ⬜ | ⬜ | ⬜ | ⬜ | needs the letting-go example |
-| — | Verification sweep (Phase 1 stories) | | ⬜ | | | trails go cold — do early |
+## Probe banks worked (out loud, mapped to my stories)
+| Probe bank | Status | Notes |
+|-----------|--------|-------|
+| staff_scope | ⬜ | |
+| cross_team_influence | ⬜ | |
+| conflict | ⬜ | |
+| failure | ⬜ | |
+| prioritization_tradeoffs | ⬜ | |
+| tell_me_about_yourself | ⬜ | |
+| why_leave_why_us | ⬜ | |
 
-## Phase 3: The Hard Two + Probe Banks
+## Firm targeting
+| Firm | Loop-shape reviewed | Stories mapped to axes | Notes |
+|------|---------------------|------------------------|-------|
+| Amazon | ⬜ | ⬜ | |
+| (your target) | ⬜ | ⬜ | |
 
-| # | Item | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
-|---|------|---------|---------|------------|-----------|-------|
-| 08 | Conflict story ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | selection first; needs a backup incident too |
-| 09 | Failure story ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | selection first; + weakness/feedback answers |
-| — | probes/staff_scope worked out loud | | | | ⬜ | |
-| — | probes/cross_team_influence | | | | ⬜ | 2 `[FILL]` prompts need incidents |
-| — | probes/conflict | | | | ⬜ | after 08 drafted |
-| — | probes/failure | | | | ⬜ | needs 3 distinct items |
-| — | probes/prioritization_tradeoffs | | | | ⬜ | 3 `[FILL]` prompts need incidents |
-| — | probes/why_leave_why_us | | | | ⬜ | transition sentences written verbatim |
-
-## Phase 4: Firm Targeting + Compression + Reps
-
-| # | Item | Status | Notes |
-|---|------|--------|-------|
-| — | firm_specific/uber.md — mapping + turn sentence | ⬜ | re-verify loop shape T−1 month |
-| — | firm_specific/databricks.md — mapping + turn sentence | ⬜ | |
-| — | firm_specific/hft.md — why-trading + per-firm lines | ⬜ | Sharpe-4 follow-up prepped |
-| — | All 11 compressions timed under 2:15 | ⬜ | |
-| — | Full mock behavioral round (Claude) | ⬜ | Uber register, then HFT re-cut |
-
-## Maintenance (Phase 4 → loop day)
-
-| Cadence | Item | Last done | Notes |
-|---------|------|-----------|-------|
-| Weekly | Solo rep: 3× Pass-2 + 1× full three-pass | | rotate all 11 / ~4 weeks |
-| Monthly | Mock round + pitch recording review | | |
-| T−2 weeks | Re-verify numbers >6mo old; firm allocation; register mock | | |
+## Mocks
+| Item | Status | Notes |
+|------|--------|-------|
+| Cold-start drill (random Q → 2-min answer) | ⬜ | |
+| Full mock behavioral round (45 min, live follow-ups) | ⬜ | |
+| Recording review (hedge words, pace, altitude) | ⬜ | |

@@ -90,7 +90,7 @@ def _hash(text: str) -> int:
 def partition_for(partition_key: str, num_partitions: int) -> int:
     """Deterministic token-ring placement of a partition key onto a partition.
 
-    Pure and importable. Real Cassandra hashes to a 127-bit Murmur3 token and
+    Pure and importable. Real Cassandra hashes to a 64-bit Murmur3 token and
     walks a vnode ring; the IDEA (hash the partition key -> a fixed slot) is the
     same, and choosing this key well is what avoids hot partitions.
     """
@@ -358,8 +358,9 @@ if __name__ == "__main__":
 # =============================================================================
 # HOW THE REAL ENGINES DIFFER
 # =============================================================================
-# - Real Cassandra hashes partition keys with Murmur3 onto a 127-bit vnode token
-#   ring across many physical nodes; we use modulo placement on one process.
+# - Real Cassandra hashes partition keys with Murmur3 onto a 64-bit signed vnode
+#   token ring across many physical nodes (the ~128-bit MD5 space belonged only to
+#   the deprecated RandomPartitioner); we use modulo placement on one process.
 #   Replicas are chosen by walking the ring + rack/DC-aware strategy, not a flat
 #   list. Timestamps are real microsecond clocks (client-supplied); we use a
 #   logical counter for determinism.

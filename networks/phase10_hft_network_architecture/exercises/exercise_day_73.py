@@ -206,11 +206,11 @@ def exercise_4():
     messages_bytes += struct.pack('!H', len(payload)) + payload
 
     # Add order: buy 100 shares of AAPL at 150.25
-    payload = b'A' + struct.pack('!Q', 1001) + b'B' + struct.pack('!I', 100) + b'AAPL    '.encode()[:8] + struct.pack('!I', 1502500)
+    payload = b'A' + struct.pack('!Q', 1001) + b'B' + struct.pack('!I', 100) + b'AAPL    '[:8] + struct.pack('!I', 1502500)
     messages_bytes += struct.pack('!H', len(payload)) + payload
 
     # Add order: sell 50 shares of MSFT at 310.00
-    payload = b'A' + struct.pack('!Q', 1002) + b'S' + struct.pack('!I', 50) + b'MSFT    '.encode()[:8] + struct.pack('!I', 3100000)
+    payload = b'A' + struct.pack('!Q', 1002) + b'S' + struct.pack('!I', 50) + b'MSFT    '[:8] + struct.pack('!I', 3100000)
     messages_bytes += struct.pack('!H', len(payload)) + payload
 
     # Delete order: ref 1001
@@ -371,10 +371,10 @@ def solution_4():
     payload = b'S' + b'O'
     messages_bytes += struct.pack('!H', len(payload)) + payload
 
-    payload = b'A' + struct.pack('!Q', 1001) + b'B' + struct.pack('!I', 100) + b'AAPL    '.encode()[:8] + struct.pack('!I', 1502500)
+    payload = b'A' + struct.pack('!Q', 1001) + b'B' + struct.pack('!I', 100) + b'AAPL    '[:8] + struct.pack('!I', 1502500)
     messages_bytes += struct.pack('!H', len(payload)) + payload
 
-    payload = b'A' + struct.pack('!Q', 1002) + b'S' + struct.pack('!I', 50) + b'MSFT    '.encode()[:8] + struct.pack('!I', 3100000)
+    payload = b'A' + struct.pack('!Q', 1002) + b'S' + struct.pack('!I', 50) + b'MSFT    '[:8] + struct.pack('!I', 3100000)
     messages_bytes += struct.pack('!H', len(payload)) + payload
 
     payload = b'D' + struct.pack('!Q', 1001)

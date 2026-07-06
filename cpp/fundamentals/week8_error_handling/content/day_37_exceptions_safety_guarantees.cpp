@@ -116,8 +116,8 @@ public:
     // Basic guarantee: on throw, orders_ and total_ stay individually valid,
     // but total_ may not equal the sum of orders_ (invariant weakened).
     void add(int qty) {
-        orders_.push_back(qty);   // may throw (reallocation / bad_alloc)
-        total_ += qty;            // only reached if push_back succeeded
+        total_ += qty;            // nothrow side effect applied first...
+        orders_.push_back(qty);   // ...may throw here, leaving total_ != sum(orders_)
     }
     long long total() const { return total_; }
     std::size_t count() const { return orders_.size(); }

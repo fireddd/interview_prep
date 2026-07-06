@@ -1,58 +1,52 @@
 # Probe Bank — "Tell Me About Yourself"
 
+Generic answer-structure guide — bring your own stories (see ../story_bank/TEMPLATE.md).
+
 Asked in every round of every loop — often five times in one onsite, by five
 people who compare notes. It is not an icebreaker: it sets the frame every
 subsequent question gets asked inside, and it's your one guaranteed chance to
-choose your own narrative. The strong version already exists — the
-**quant + payments infra + AI trio** — this file's job is structure,
-compression, and per-audience tuning.
+choose your own narrative. This file's job is structure, compression, and
+per-audience tuning — you supply the content.
 
-## The existing pitch (raw material — verified)
+## From resume to argument
 
-> Dual degree from BITS Pilani in Economics and Computer Science. Research at
-> MIT Media Lab and UNSW Sydney. Runner-up at Citadel's Harvard-vs-MIT
-> hackathon representing MIT; 2nd in India at WorldQuant's Spring Alphathon.
-> Worked at AlphaGrep, WorldQuant, Morgan Stanley, PhonePe, and IBM. At
-> PhonePe (online-merchants POD): authored the B2B payment-gateway Java SDK,
-> ran the DR drill coordinating SREs to shorten RTO, owned the epoch migration,
-> wrote epoch-cli. At Zamp: introduced RBAC at Langfuse, built the browser
-> agent.
-
-Good bones — it's a fact inventory. The interview version needs an *argument*:
-why these three threads make one engineer, and why that engineer is in this
-chair.
+Most people answer this with a fact inventory — degrees, employers, projects,
+in chronological order. That's raw material, not an answer. The interview
+version needs an *argument*: a thesis that makes your career make sense, and a
+reason that engineer belongs in *this* chair. Before drilling structure, write
+down the one sentence that ties your moves together — the throughline. If you
+can't, that's the work to do first.
 
 ## The structure (90 seconds, four beats)
 
-1. **The thesis (10s).** One sentence that makes the career make sense.
-   Candidate: "I'm a systems engineer whose career has run through three
-   worlds — quantitative finance, payments infrastructure at scale, and AI
-   agents — and the throughline is building software where a wrong answer
-   costs money."
-2. **The proof, one beat per world (45s).** Not a chronology — a claim + its
-   strongest evidence each:
-   - *Quant*: Morgan Stanley FID strat (10+ valuation adjustments across
-     desks), with AlphaGrep/WorldQuant lineage — signals traded live.
-   - *Payments*: PhonePe online merchants — authored the public B2B PG Java
-     SDK (~$1M attributed), ran the OMX DR drill, owned the Epoch migration.
-   - *AI*: Zamp — RBAC contributed at Langfuse, led the Actions Hub re-
-     architecture, designed the NL browser agent.
-3. **The now (20s).** The gap-year planks — deliberate systems deep-skilling +
-   the C++ matching engine (see story 11; keep consistent with it verbatim-
-   level).
-4. **The turn to them (15s).** Why THIS room: one sentence connecting the trio
-   to the firm — different per company, prepared per company (see
+1. **The thesis (10s).** One sentence that makes the career make sense — a
+   throughline, not a title. Good throughlines are claims about *what kind of
+   engineer you are* ("I build software where a wrong answer costs money"),
+   not lists of technologies.
+2. **The proof, one beat per thread (45s).** Not a chronology — a claim + its
+   strongest evidence each. If your background spans two or three distinct
+   worlds, give one beat per world, each as *a capability you demonstrated*
+   plus the single hardest piece of evidence for it (an owned system, a
+   quantified outcome, a launch).
+3. **The now (20s).** What you're doing/optimizing for currently, framed as
+   deliberate and pointed at this class of role — not "between things."
+4. **The turn to them (15s).** Why THIS room: one sentence connecting your
+   throughline to the firm — different per company, prepared per company (see
    `../firm_specific/`).
 
 ## Per-audience tuning (same skeleton, different emphasis)
 
+The same skeleton flexes per audience: lead with the thread that firm cares
+about most, trim the least-relevant thread to a single clause, and swap the
+closing "turn" sentence. Build a small table for your own targets, e.g.:
+
 | Audience | Lead thread | Trim | The turn |
 |----------|-------------|------|----------|
-| **Uber** (senior/staff SWE) | Payments infra — scale, reliability, the DR drill | Quant to one clause | marketplace/payments systems where correctness is money |
-| **Databricks** | AI-agents thread + open-source (Langfuse RBAC) | AlphaGrep detail | data+AI platform, OSS culture |
-| **DE Shaw** | Quant + systems dual fluency | AI-agent detail slightly | technology-driven finance — both languages natively |
-| **Optiver/IMC/HRT** | Quant lineage FIRST (WorldQuant → AlphaGrep → MS), then systems | Zamp to one sentence | the matching engine + why-trading (see hft.md) |
-| **Recruiter screen** | Balanced trio, most compressed (45–60s) | everything secondary | enthusiasm + logistics-clean |
+| **Large-scale infra / product co.** | Scale + reliability work | Niche/early background to a clause | systems where correctness is money |
+| **Data/AI platform** | AI + open-source contributions | Older background detail | the platform + OSS culture |
+| **Technology-driven finance** | Quant + systems dual fluency | AI detail slightly | speaks both languages natively |
+| **Trading firm (HFT)** | Quant lineage FIRST, then systems | Other threads to one sentence | why-trading (see hft.md) |
+| **Recruiter screen** | Balanced, most compressed (45–60s) | everything secondary | enthusiasm + logistics-clean |
 
 ## Rules
 
@@ -64,25 +58,24 @@ chair.
 - **Same skeleton every round of a loop.** Interviewers compare notes;
   emphasis may shift per interviewer, facts and thesis may not.
 - **Every claim must have a story behind it** — the pitch is a table of
-  contents for the story bank. Don't name-drop anything you can't take three
-  levels deep (that's why hackathon/Alphathon credentials stay in the pitch
-  only for quant audiences, where you can back them).
+  contents for your story bank. Don't name-drop anything you can't take three
+  levels deep. Credentials you can't back under questioning stay out (or stay
+  in only for the one audience where you can defend them).
 
 ## Follow-up probes it must survive
 
-1. "Three very different worlds — are you a generalist who'll leave in two
-   years?" *(Answer: the throughline thesis, restated with the gap-year's
-   aim at THIS role as evidence of direction, not drift.)*
-2. "Which of the three are you best at?" *(Pick honestly per audience; have
-   the same answer all loop.)*
-3. "Sounds impressive — what's the failure in this story?" *(Bridge to story
-   09 without flinching; a pitch that can't absorb this question was
+1. "Several very different worlds — are you a generalist who'll leave in two
+   years?" *(Answer: the throughline thesis, restated with your current
+   direction as evidence of aim, not drift.)*
+2. "Which of these are you best at?" *(Pick honestly per audience; have the
+   same answer all loop.)*
+3. "Sounds impressive — what's the failure in this story?" *(Bridge to your
+   failure story without flinching; a pitch that can't absorb this question was
    over-polished.)*
 
 ## Drill notes
 
-- Record the 90-second version once per month from Phase 3; check timing and
-  hedge-words.
-- Write the four "turn" sentences (Uber, Databricks, DE Shaw, HFT) as actual
-  sentences and keep them in `../firm_specific/` — the turn is the only part
-  that changes, so it's the part that goes stale.
+- Record the 90-second version once a month; check timing and hedge-words.
+- Write the "turn" sentence for each target firm as an actual sentence and keep
+  them in `../firm_specific/` — the turn is the only part that changes, so it's
+  the part that goes stale.

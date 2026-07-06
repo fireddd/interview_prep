@@ -1,20 +1,23 @@
 # Probe Bank — Cross-Team Influence (Without Authority)
 
+Generic answer-structure guide — bring your own stories (see ../story_bank/TEMPLATE.md).
+
 The staff-defining axis: moving people and decisions you don't control. The
 interviewer's real question is **"where does your leverage come from when the
 org chart gives you none?"** — and the credible sources are: evidence, artifacts
 that make the right thing cheap, framing that aligns incentives, and earned
-trust. "I explained it well and they agreed" is not a mechanism.
+trust. "I explained it well and they agreed" is not a mechanism. Maps to Amazon
+LPs **Earn Trust** (#11), **Think Big** (#8), and **Deliver Results** (#14).
 
 ## The answer structure for influence questions
 
 1. **The gap** — who owned the decision, what you wanted changed, why they had
    no default reason to care. State their incentives fairly.
-2. **The mechanism** — the specific lever: reframed in their terms (RBAC → the
-   maintainers' enterprise users, not Zamp's need), made compliance cheap
-   (epoch-cli, migration help, the SDK design contract), brought evidence
-   (parallel-run diffs, reconciliation matches), or borrowed trust (the
-   sponsor/escalation agreed in advance for the DR drill).
+2. **The mechanism** — the specific lever: reframed the ask in *their* terms
+   (tie it to their users/goals, not your team's need), made compliance cheap
+   (tooling, a migration path, a clean design contract), brought evidence
+   (parallel-run diffs, reconciliation matches, benchmarks), or borrowed trust
+   (a sponsor or escalation path agreed in advance).
 3. **The friction** — where it didn't work at first. Influence stories without
    resistance are persuasion anecdotes; the level-2 probe always hunts for the
    resistance, so lead with it.
@@ -23,35 +26,42 @@ trust. "I explained it well and they agreed" is not a mechanism.
 
 ## The questions
 
-- "Tell me about a time you influenced a decision owned by another team." (04
-  RBAC — external maintainers; 03 — team migration ordering/standards)
-- "How do you get engineers to adopt something they didn't ask for?" (03 —
-  epoch-cli + standards-at-migration-leverage; 10 — the design contract)
+- "Tell me about a time you influenced a decision owned by another team."
+  *(Earn Trust)* — a decision another team owned that you reframed in their
+  terms, or a standard you drove across teams.
+- "How do you get engineers to adopt something they didn't ask for?" *(Think
+  Big, Deliver Results)* — the strongest shape pairs a cheap-to-adopt artifact
+  (tooling, a design contract) with a natural leverage moment (a migration, a
+  launch) where adopting it is the path of least resistance.
 - "Tell me about coordinating people who don't report to you under time
-  pressure." (02 DR drill — the canonical answer)
-- "Describe convincing a more senior person they were wrong." (`[FILL: needs a
-  real instance — mine story 07's desk/VC mediation or story 08 once chosen]`)
-- "How did you handle a team that simply refused?" (03 Thread B — have the
-  named-team anecdote ready)
-- "Tell me about influencing without being in the room." (10 — artifacts over
-  availability; 01 — the compatibility policy governing future work)
-- "When did you escalate, and how?" (08 once drafted; 02 — pre-agreed
-  escalation path. The strong shape: escalated *jointly*, with a neutral
-  write-up, as a decision-request not a complaint.)
+  pressure." — a cross-functional drill or incident where you drove people you
+  didn't manage toward a deadline.
+- "Describe convincing a more senior person they were wrong." *(Earn Trust)* —
+  needs a real instance; a mediation between two senior stakeholders, or a
+  disagree-up story, both work.
+- "How did you handle a team that simply refused?" — have the named-team
+  anecdote ready: the outright "no" and what you did next.
+- "Tell me about influencing without being in the room." *(Think Big)* —
+  artifacts over availability: a policy, contract, or standard that governed
+  decisions you weren't present for.
+- "When did you escalate, and how?" *(Earn Trust)* — the strong shape:
+  escalated *jointly*, with a neutral write-up, as a decision-request not a
+  complaint.
 - "How do you build trust with an SRE/platform/control-function counterpart
-  whose job is to say no?" (02 — SREs; 07 — Valuation Control: you earn a
-  skeptic's yes with verification artifacts, not enthusiasm)
-- "Tell me about a time your influence attempt failed." (`[FILL: needs a real
-  instance — the honest miss and what you changed about your approach]`)
+  whose job is to say no?" *(Earn Trust)* — you earn a skeptic's yes with
+  verification artifacts, not enthusiasm.
+- "Tell me about a time your influence attempt failed." — the honest miss and
+  what you changed about your approach afterward.
 
 ## Drill notes
 
-- Two `[FILL]` questions above have no story yet — resolve them when drafting
-  story 08; they are common level-1 prompts, not exotic ones.
+- Two questions above (the failed attempt, and convincing a senior person)
+  commonly have no story ready — resolve them early; they are common level-1
+  prompts, not exotic ones.
 - For every influence story, pre-compute the level-3 probe: **"what would the
   other party say about how you handled it?"** If you wince, re-work the story
-  (or your memory of it) until the answer is tellable — interviewers at
-  Uber/Databricks do ask exactly this.
+  (or your memory of it) until the answer is tellable — interviewers do ask
+  exactly this.
 - HFT variant: influence questions at trading firms compress to "how do you
   argue?" — they want speed, directness, and updating on evidence, not
   stakeholder choreography. Same stories, re-cut: lead with the evidence

@@ -302,7 +302,7 @@ def demo_false_sharing():
     iterations = 500_000
 
     # --- Adjacent counters (false sharing) ---
-    shared_adjacent = multiprocessing.Array(ctypes.c_long, num_workers)
+    shared_adjacent = multiprocessing.Array(ctypes.c_long, num_workers, lock=False)
 
     t0 = time.perf_counter()
     procs = []
@@ -321,7 +321,7 @@ def demo_false_sharing():
     # Each counter separated by 64 bytes (8 longs)
     pad_factor = CACHE_LINE_SIZE // 8
     shared_padded = multiprocessing.Array(
-        ctypes.c_long, num_workers * pad_factor
+        ctypes.c_long, num_workers * pad_factor, lock=False
     )
 
     t0 = time.perf_counter()
@@ -428,7 +428,7 @@ def demo_read_vs_write_sharing():
     iterations = 200_000
 
     # Read-only sharing
-    shared_val = multiprocessing.Value(ctypes.c_long, 42)
+    shared_val = multiprocessing.Value(ctypes.c_long, 42, lock=False)
 
     t0 = time.perf_counter()
     procs = []
@@ -442,8 +442,8 @@ def demo_read_vs_write_sharing():
         p.join()
     read_time = time.perf_counter() - t0
 
-    # Write sharing (with lock to avoid corruption)
-    shared_val = multiprocessing.Value(ctypes.c_long, 0)
+    # Write sharing (lock=False so we time cache-line bouncing, not lock contention)
+    shared_val = multiprocessing.Value(ctypes.c_long, 0, lock=False)
 
     t0 = time.perf_counter()
     procs = []

@@ -50,17 +50,6 @@ class SingletonNew:
             self.value = value
             self._initialized = True
 
-class Singleton:
-    _instance = None
-
-    def __new__(cls, *args, **kwargs):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-    def __init(self, value=None):
-        if not hasattr(self, "_initialized"):
-            self.value = value
-            self._initialized = True
-
 # s1 = SingletonNew("first")
 # s2 = SingletonNew("second")
 # s1 is s2  → True
@@ -158,13 +147,6 @@ class ThreadSafeSingleton:
         if not hasattr(self, "_initialized"):
             self.value = value
             self._initialized = True
-
-class ThreadSafeSingletonNew:
-    _instance = None
-    _lock = threading.Lock()
-
-
-
 
 def thread_safe_singleton(cls):
     """Decorator: make any class a thread-safe singleton (double-checked locking)."""

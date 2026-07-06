@@ -301,6 +301,18 @@ if __name__ == "__main__":
     print("=" * 60)
 
     # -- Quiz --
+    QUIZ = [
+        {"answer": "b", "explanation": "Nagle buffers small writes until the "
+                                       "outstanding ACK arrives or a full MSS accumulates"},
+        {"answer": "b", "explanation": "TCP_NODELAY disables Nagle; every write is "
+                                       "sent immediately as its own segment"},
+        {"answer": "b", "explanation": "The 200ms trap: sender buffers waiting for an "
+                                       "ACK while the receiver delays the ACK up to 200ms"},
+        {"answer": "b", "explanation": "TCP_CORK holds outgoing data until uncorked, then "
+                                       "flushes as optimally few segments"},
+        {"answer": "c", "explanation": "HFT mandates TCP_NODELAY because any Nagle buffering "
+                                       "delay is unacceptable when races are decided in ns"},
+    ]
     print("\n--- Quiz Answers ---")
     for i, q in enumerate(QUIZ, 1):
         print(f"  Q{i}: ({q['answer']}) {q['explanation'][:70]}...")

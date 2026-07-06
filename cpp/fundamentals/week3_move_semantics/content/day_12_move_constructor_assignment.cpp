@@ -142,7 +142,8 @@ public:
     LegacyOwner& operator=(const LegacyOwner&) { std::cout << "    [Legacy COPY assign]\n"; return *this; }
     ~LegacyOwner() { delete[] p_; }     // user destructor => implicit moves suppressed
 private:
-    int* p_;
+    int* p_ = nullptr;   // safe default: the copy ctor below doesn't set it,
+                         // and ~LegacyOwner does delete[] p_ (delete[] nullptr is a no-op)
 };
 
 void demo_suppressed_moves() {
