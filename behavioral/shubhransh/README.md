@@ -18,10 +18,10 @@ altitude, and honesty a strong bank needs — then build your own in [`../story_
 - **`PROGRESS.md`** — the personal draft→verify→compress→rehearse pipeline tracker.
 
 ## Open decisions the owner still needs to resolve
-See the bottom of [`source_facts.md`](source_facts.md) for the current list — including the Story 07
-(MS vs PhonePe template-management) swap, the primary failure choice, the "why the last role ended"
-sentence, the matching-engine public state, and confirmation of the headline figures (₹50 cr TPV,
-~$100k enterprise-plan saving) before citing them in a loop.
+Most owner decisions are now resolved (see the "Owner answers — RESOLVED" section at the top of
+[`source_facts.md`](source_facts.md)). Note: the **matching engine is deliberately not used** in any
+story (it's private learning, not an interview artifact). A few minor `[FILL]`s remain for
+rehearsal-time detail (Story 07 scope numbers, self-reflection probe answers).
 
 > **No invented facts.** Anything marked `[FILL]` must be supplied by the owner before it's used in
 > an interview.

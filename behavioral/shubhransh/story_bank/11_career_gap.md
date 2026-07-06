@@ -5,9 +5,11 @@ why-leave / why-now question (see `probes/why_leave_why_us.md`).
 
 > **Hook (one line):** "My role at Zamp was cut in the March 2026 layoffs — the
 > company hit financial trouble — and instead of taking the next role immediately
-> I made a deliberate call to spend the time deep-skilling on systems — building
-> the fundamentals at implementation depth and a C++ matching engine from scratch
-> — so I'm in this chair with more capability than I've ever had, not less."
+> I made a deliberate call to spend the time deep-skilling on systems: taking the
+> fundamentals I'd used in production but never built from the ground up — OS,
+> networking, concurrency, C++, database internals, distributed design, quant — to
+> implementation depth, on a structured curriculum. So I'm in this chair with more
+> capability than I've ever had, not less, and those skills are freshly at peak."
 
 **This is not optional.** By a ~mid-2027 loop the gap is over a year and every
 interviewer and recruiter screen will ask. The question is a gift IF the answer
@@ -26,22 +28,21 @@ set of deep systems skills — the kind you can't build in evening hours around 
 delivery schedule — that I wanted before my next role, because I wanted the next
 role to be a different *class* of role.
 
-**The two planks (specific, checkable, in priority order):**
+**The one plank (specific, checkable, and the whole point):**
 
-1. **Systems depth, done properly.** A structured curriculum I built and worked
-   through — operating systems, networking, concurrency, database internals,
-   distributed systems design, low-latency C++ — at implementation depth, not
-   article depth. `[VERIFY at interview time: honest summary of tracks actually
-   completed — the PROGRESS.md files in this repo are the ground truth; claim
-   only what's done.]`
-2. **The C++ matching engine.** A limit-order-book matching engine built from
-   scratch in modern C++. Chosen deliberately: it sits at the intersection of my
-   quant history and the systems depth I was building — a wrong fill or a slow
-   path is a real bug, so it forces the correctness-and-latency posture I wanted
-   to own. `[FILL/VERIFY at interview time: actual public state — is the repo
-   public? feature set (order types, cancel/amend, price-time priority)?
-   benchmark numbers if measured? README quality? Assume the interviewer opens
-   GitHub during the call.]`
+**Deliberate, structured systems/CS deep-skilling — done properly.** A curriculum
+I designed and worked through, at implementation depth rather than article depth,
+across the fundamentals I'd *used* in production but never *built* from the ground
+up: operating systems, networking, concurrency, modern C++, database internals,
+distributed systems design, and the quant foundations. The distinction that matters:
+in delivery roles I depended on these — a scheduler, a concurrency primitive, a
+storage engine, a congestion-control assumption — as things that worked. This was
+about taking each one apart and rebuilding it, so I understand it at the level of
+someone who could implement it, not just use it. The rigor is the point, not any
+one artifact: it was a planned, sequenced ramp, and the skills are freshly at peak
+and aimed squarely at this class of role. `[VERIFY at interview time: honest summary
+of tracks actually completed — the PROGRESS.md files in this repo are the ground
+truth; claim only what's done. Do NOT claim a public repo or benchmark.]`
 
 **The closing turn (always land here):** this wasn't time off from engineering —
 it was the most engineering-dense stretch I've had, and it was *aimed*. The
@@ -52,8 +53,11 @@ not another one.
 
 - **Don't apologize.** No "I know the gap looks bad, but…". Present it as a
   decision because it was one. Apologetic framing invites the doubt it fears.
-- **Don't overstuff.** Two planks, not eight. Rattling off every track in this
-  repo sounds like cramming, not depth.
+- **Don't overstuff.** One clear plank told well, not eight tracks rattled off.
+  Listing every track in this repo sounds like cramming, not depth — name a couple
+  concretely and offer to go deep on demand.
+- **Don't claim a public artifact.** No "I built and open-sourced X." The story is
+  the *rigor and intentionality* of the ramp; don't invent a repo or a benchmark.
 - **Don't claim unfinished things.** Every artifact named must survive "show me."
 - **Don't badmouth Zamp** or dramatize the ending. One neutral sentence, move to
   the planks.
@@ -67,16 +71,18 @@ not another one.
 > moved on. I was at a
 > point where I'd shipped across three domains — quant at Morgan Stanley,
 > payments infrastructure at PhonePe, AI agents at Zamp — and I decided to
-> invest in myself before the next role, deliberately. Two reasons. First, I
-> wanted systems depth at a level you can't build around a delivery schedule, so
-> I built a full curriculum and worked through OS, networking, concurrency,
-> database internals, and distributed design at implementation depth, and picked
-> up modern C++ from scratch. Second, I wanted proof, not claims — the
-> centerpiece is a matching engine I built in C++, which sits exactly at the
-> intersection of my quant background and the systems work.
-> `[FILL: one sentence on the matching engine's public state / artifacts as of
-> interview day.]` So the honest summary: it was the most engineering-dense
-> stretch of my career, and it was aimed at exactly this kind of role."
+> invest in myself before the next role, deliberately. The whole of it was one
+> thing done seriously: systems and CS depth at a level you can't reach around a
+> delivery schedule. I built a structured curriculum and worked through it at
+> implementation depth — operating systems, networking, concurrency, modern C++,
+> database internals, distributed design, and the quant foundations. The point
+> was to take the fundamentals I'd *used* in production — a scheduler, a
+> concurrency primitive, a storage engine — and actually rebuild them from the
+> ground up, so I understand them like someone who could implement them, not just
+> someone who calls them. It was a planned, sequenced ramp, not a break — so the
+> honest summary is that it was the most engineering-dense stretch of my career,
+> the skills are freshly at their peak, and the whole thing was aimed at exactly
+> this kind of role."
 
 ## Metrics to verify (mostly: verify FUTURE facts near interview time)
 
@@ -85,8 +91,11 @@ not another one.
       including my EM and the GTM lead had already left." Neutral, no bitterness,
       pivot straight to the planks. Keep verbatim.
 - [ ] `[VERIFY]` Track-completion reality check against the PROGRESS.md files in
-      this repo (do this ~2 weeks pre-loop; claim only what's done).
-- [ ] `[FILL/VERIFY]` Matching-engine state: repo public? benchmarks? README solid?
+      this repo (do this ~2 weeks pre-loop; claim only what's done). Pick two
+      concrete deep-dives you can defend cold (see Thread B) and rehearse them.
+- [x] No public artifact claimed — the story is the rigor of the ramp, not a repo
+      or benchmark. Keep it that way: private learning projects stay off the table
+      entirely; do not name or reference any of them in an interview.
 - [x] "Was this forced?" — honest answer: the *exit* wasn't my choice — my role
       was cut in the layoff — but what I did *with* the time was. I could have
       scrambled into the first available role; instead I made a deliberate,
@@ -98,10 +107,10 @@ not another one.
 **Thread A — the decision:**
 1. *"Why not just get another job and learn on the side?"*
    → "Because the whole point was depth I *can't* reach around a delivery
-   schedule. Evening hours give you article-depth familiarity; implementing an OS
-   concept, a database's storage layer, or a matching engine's hot path takes
-   uninterrupted focus. I wanted to change the class of role I could hold, and
-   that needed dedicated time, not spare time."
+   schedule. Evening hours give you article-depth familiarity; actually
+   implementing an OS scheduler, a database's storage layer, or a lock-free
+   concurrent structure takes uninterrupted focus. I wanted to change the class of
+   role I could hold, and that needed dedicated time, not spare time."
 2. *"Weren't you worried about the market moving on you, especially in AI?"*
    → "I'd just spent my most recent stretch at Zamp doing production LLM systems
    — browser agents, observability, multi-tenancy — so I wasn't stepping away
@@ -117,13 +126,21 @@ not another one.
 
 **Thread B — the substance (this converts the behavioral round into a technical
 spot-check — make sure the goods are behind it):**
-1. *"What did you actually build? Show me."*
-   → Walk the matching engine + name the tracks you genuinely finished. `[VERIFY
-   the list is live and truthful before you say it.]`
-2. *"What's the hardest thing in the matching engine, technically?"*
-   → `[FILL with the real answer once built — e.g., correctness of price-time
-   priority under cancels/amends, the data structures for the book, or the
-   latency of the hot path. Answer from the code, not from theory.]`
+1. *"What did you actually work through? Walk me through it."*
+   → Name the tracks you genuinely finished and pick one to go deep on
+   unprompted. `[VERIFY the list is live and truthful before you say it.]` Don't
+   list all eight — name a couple and offer depth on any of them.
+2. *"Walk me through one systems concept you went deep on."*
+   → Pick one you can defend cold and go to implementation depth. A concrete
+   example that plays well: **a lock-free / concurrent data structure** — e.g. a
+   single-producer/single-consumer ring buffer or a Treiber stack, why the
+   compare-and-swap loop is correct, the ABA problem and how a tagged pointer or
+   hazard pointer addresses it, and why memory ordering (acquire/release) matters
+   on the hot path. Equally usable: **a DB storage layer** — LSM-tree vs B-tree,
+   the write path through the memtable and WAL, compaction and read/write
+   amplification trade-offs; or **TCP/congestion control** — the slow-start /
+   congestion-avoidance state machine, how loss vs delay signals are interpreted,
+   head-of-line blocking. Answer from having built/traced it, not from theory.
 3. *"You studied database internals for a while — [any Day-N internals question]."*
    → Answer it cold. The deal you're offering the interviewer is that the gap is
    verifiable on the spot; take the question and go deep.
@@ -159,7 +176,9 @@ spot-check — make sure the goods are behind it):**
   distributed systems, and low-latency C++ — learning as a deliberate investment,
   not a reaction.
 - **Ownership:** owned my own development like a project — set the goal, built the
-  plan, produced public artifacts (the matching engine), and can show the work.
+  plan, sequenced a real curriculum, and held myself to implementation depth
+  rather than skimming. The discipline of a long, self-directed effort is the
+  evidence, not a flashy artifact.
 
 ## 2-minute spoken compression
 

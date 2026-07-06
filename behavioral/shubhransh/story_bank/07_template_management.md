@@ -37,10 +37,15 @@ senior-altitude signal a loop is listening for.
 
 ### Situation
 
-Partner service was moving to **dynamic pricing v2** — `[FILL: the one-line
-business "why" — e.g., partners needed pricing that varied by construct/segment
-rather than a single static rate, and the v1 model couldn't express it]`. Pricing
-wasn't a standalone screen. **Referral, the partner dashboards, and the Salesforce
+Partner service was moving to **dynamic pricing v2**. The business "why": PhonePe's
+partners onboard merchants, and each partner wants to put its merchants on a
+**custom MDR — merchant discount rate — structure**. PhonePe allows effectively any
+rate a partner negotiates, as long as PhonePe still makes money on the transaction.
+Historically that custom-rate onboarding was a **manual process**, and as the
+business scaled they wanted to automate as much of it as possible so partners could
+onboard merchants on bespoke pricing self-serve, at scale — that's what dynamic
+pricing v2 was for, and template management is the piece that expresses those
+pricing definitions. Pricing wasn't a standalone screen. **Referral, the partner dashboards, and the Salesforce
 integration all needed to read and act on the same pricing definitions.** Without a
 shared, well-modelled way to define and version those definitions, every one of
 those consumers would have hard-coded its own interpretation and drifted apart.
@@ -83,8 +88,12 @@ systems, partners live.]`
 
 - Template management shipped as the **foundation of dynamic pricing v2**; the
   **referral flow, the partner dashboards, and the Salesforce integration all built
-  on top of it.** `[FILL: the business outcome dynamic pricing v2 unlocked — new
-  pricing constructs live, partners onboarded, revenue/TPV if attributable.]`
+  on top of it.** The business outcome: it **replaced the manual custom-rate
+  onboarding process** with **self-serve, automated onboarding of merchants onto
+  bespoke MDR structures at scale** — partners could put their merchants on custom
+  pricing (any rate where PhonePe still profits) without a human running each setup,
+  which is exactly what the business needed as partner volume grew. `[FILL: scope —
+  how many partners/products/merchants onboarded on templates; TPV if attributable.]`
 - The component was **depended on safely**: snapshot-versioned models, published
   contracts + UML, documented events with alerts, and handed-over integrations — so
   consumers moved independently without funnelling back through me.
@@ -96,7 +105,10 @@ systems, partners live.]`
 - [ ] `[FILL]` Exact title/level and dates.
 - [ ] `[FILL]` Scope: how many desks/products/template types used the templates, #
       of consuming systems, partners live.
-- [ ] `[FILL]` The business outcome dynamic pricing v2 delivered.
+- [x] Business outcome — RESOLVED: template management replaced a **manual**
+      custom-rate onboarding process with **self-serve, automated onboarding of
+      merchants onto custom MDR structures at scale** (PhonePe allows any rate where
+      it still profits). Scope numbers still `[FILL]`.
 - [ ] `[FILL]` Snapshot-versioning mechanism specifics (how consumers pinned/rolled).
 - [ ] `[FILL]` Which events + what the alerts fire on.
 - [ ] `[FILL]` Any incident avoided / caught because the contracts + alerts existed.
@@ -109,7 +121,11 @@ systems, partners live.]`
    → "Because pricing definitions were the shared truth every other piece read —
    referral, dashboards, Salesforce. If that truth wasn't modelled and versioned in
    one place, each consumer would fork its own interpretation and they'd drift.
-   Owning the templates meant owning the contract the whole capability agreed on."
+   Owning the templates meant owning the contract the whole capability agreed on.
+   And the business point of the whole capability was to let partners onboard their
+   merchants onto custom MDR structures self-serve — replacing a manual process that
+   didn't scale — so the templates were the thing that made that automation
+   possible; without them there's nothing for the automation to act on."
 2. *"Why snapshot the models — what breaks without it?"*
    → "Consumers were integrating in parallel while the model was still evolving. A
    snapshot gave them a stable, referenceable version to build against so they
@@ -178,5 +194,7 @@ systems, partners live.]`
    UML.
 4. The bar (20s) — event docs + alerts + handover sessions so teams built on it
    safely and independently — no single-person bottleneck.
-5. Result (15s) — `[FILL: the v2 business outcome]`; and it directly fixed my own
-   growth edge — making the work visible and shared.
+5. Result (15s) — it replaced a manual custom-rate onboarding process with
+   self-serve, automated onboarding of merchants onto bespoke MDR structures at
+   scale; and it directly fixed my own growth edge — making the work visible and
+   shared.
