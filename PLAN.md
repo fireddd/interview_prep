@@ -7,12 +7,16 @@ is listed below, highest-impact first. For the assessment behind these items see
 
 ## Current state (one-line)
 
-Seven tracks are in place — `networks/`, `os/`, `concurrency/` (Python), `cpp/fundamentals`,
-`cpp/concurrency`, `quant/`, and `lld/` — plus `cross_curriculum/` tooling (system-design methodology,
-debugging playbook, estimation drill, mock interview, LeetCode-concurrency, C++ drills, Python↔C++
-rosetta). Every track ships a test harness and all files run; the Python `concurrency/` module gained its
-`tests/` dir and `os/`/`networks/` coverage was broadened to span all phases (119 passing systems-track
-tests).
+The tracks in place — `networks/`, `os/`, `concurrency/` (Python), `cpp/fundamentals`, `cpp/concurrency`,
+`quant/`, `lld/`, `dbms/`, `system_design/` (now incl. **phase 6 — the staff-level "driving the
+conversation" layer**), `infra/`, `auth/`, `behavioral/`, and the **new `ai_systems/` track** (RAG,
+retrieval, ranking, LLM serving, evaluation — the DE Shaw/Databricks/Glean differentiator) — plus
+`cross_curriculum/` tooling (system-design methodology, debugging playbook, estimation drill, mock
+interview, LeetCode-concurrency, C++ drills, Python↔C++ rosetta, verbal rehearsal). Every code track ships
+a pytest/assert harness and all files run. **There are now three study plans to choose from** — see
+[`PLANS.md`](PLANS.md): full-corpus mastery ([`LEARN_EVERYTHING_PLAN.md`](LEARN_EVERYTHING_PLAN.md)),
+data/AI SWE with no HFT hedge ([`SWE_AI_PLAN.md`](SWE_AI_PLAN.md)), or SWE primary + HFT stretch
+([`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md)). All three center on the primary DE Shaw/data-AI SWE loop.
 
 ## Open items
 
@@ -23,6 +27,11 @@ tests).
   and drill the stories out loud — the drafting is done, the fact-verification and reps are not.
 
 ### Medium impact
+- **`ai_systems/` depth extras** — the track ships 9 runnable content days + a pytest harness (framework,
+  embeddings/ANN, RAG, hybrid retrieval, permissions/freshness, ranking, LLM serving, eval, Glean
+  capstone). It has no `exercises/` dir yet (content files carry in-docstring design prompts instead), and
+  could gain more case studies (a recsys/feed-ranking capstone, a feature-store design, an LLM-agent
+  design) if the AI loops warrant more reps.
 - **OCaml coverage** for Jane Street's coding round (currently uncovered; `cpp/` covers the
   language-agnostic systems prep in the meantime).
 - **Reframe the firm attributions.** The "— HRT (Day 4)" tags across the question banks read as fact but

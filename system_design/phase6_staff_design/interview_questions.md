@@ -1,0 +1,37 @@
+# Interview Questions — phase6_staff_design
+
+_System Design (HLD) curriculum, Phase 6: Staff-level design — driving the conversation. Firm-attributed questions are representative of the firm's STYLE, not verbatim; day numbers point to the prep file that arms you for each. These are meta-skill probes: they test HOW you design, not which components you know._
+
+## Driving the conversation (Day 26)
+
+- "Design a system of your choosing and narrate how you'd budget the 45 minutes before you start drawing." — Databricks (Day 26)
+- "You've drawn a working design. I haven't asked a single 'why' yet — talk me through the three choices you're least sure about and their tradeoffs." — Stripe (Day 26)
+- "What's the difference between how a senior and a staff engineer would run this exact round?" — Google (Day 26)
+- "Pick the hardest part of this problem yourself and tell me why it's the hard part before we go deep." — Uber (Day 26)
+- "You don't remember an exact number you need for the estimate. What do you do?" — DE Shaw (Day 26)
+- "Scope this problem for me out loud — what's in, what's out, and why — and get my agreement before designing." — Amazon (Day 26)
+
+## Scaling curveballs (Day 27)
+
+- "Your design works at today's load. Now it's 10x. Walk me through what breaks first and why — don't redesign." — Uber (Day 27)
+- "What's the single component in your design that CAN'T just scale out by adding boxes, and what do you do about it?" — Databricks (Day 27)
+- "Now make it multi-region. What's actually hard, and what does it cost?" — Stripe (Day 27)
+- "Scale it until it breaks, fix that, and tell me the NEW bottleneck. Keep going three times." — Google (Day 27)
+- "A hot partition is taking 80% of your write traffic. How do you find it and fix it live?" — DE Shaw (Day 27)
+- "A senior engineer on the reviewing team thinks your approach is over-engineered and wants the simpler version. Convince me — or don't." — Databricks (Day 27, influence)
+- "You get overruled on a design decision you believe in. What happens next?" — Amazon (Day 27, disagree-and-commit)
+
+## Naming tradeoffs unprompted (Day 28)
+
+- "For every datastore in your design, tell me what you gave up by choosing it." — Stripe (Day 28)
+- "Strong vs eventual consistency here — pick, defend, and tell me what would make you switch." — Uber (Day 28)
+- "You said NoSQL. Sell me the SQL version, then tell me why you still wouldn't." — Google (Day 28)
+- "Where in this design did you take a one-way-door decision, and how did that change your caution level?" — DE Shaw (Day 28)
+- "Someone demands exactly-once delivery. Respond." — Databricks (Day 28)
+- "Give me one decision in this design you'd reverse if the read/write ratio flipped." — Amazon (Day 28)
+
+## Drill notes
+
+- Every question above is answered by a MOVE, not a fact. Rehearse the move out loud against the 8 drills in `cross_curriculum/verbal_rehearsal/design_drills/` and self-grade with `day_26`'s `grade_session()` until STAFF is consistent.
+- The curveball questions (Day 27) are where rounds are won or lost — rehearse the "what breaks first → fix → new bottleneck" loop until it's automatic and you never freeze.
+- The influence questions ("they disagree", "you're overruled") are behavioral as much as technical — cross-drill with `behavioral/probes/cross_team_influence.md` and `staff_scope.md`.
