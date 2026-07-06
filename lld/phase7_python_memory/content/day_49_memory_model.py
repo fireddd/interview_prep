@@ -473,7 +473,7 @@ Variable-length objects add:
     Total:     24 bytes header
 
 Plus the actual data. That's WHY even a small int is 28 bytes:
-    16 bytes header + 4 bytes size info + 8 bytes for the digit = 28 bytes
+    24 bytes object header (refcount 8 + type ptr 8 + ob_size 8) + 4 bytes digit = 28 bytes
 """
 
 

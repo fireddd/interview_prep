@@ -74,7 +74,7 @@ void demo_fold_arithmetic() {
 
 // ---------------------------------------------------------------------------
 // 2. Fold over a logical operator and over the comma operator. all_true uses
-//    a unary right fold with &&; print_all uses a comma fold to visit each arg.
+//    a unary left fold with &&; print_all uses a comma fold to visit each arg.
 // ---------------------------------------------------------------------------
 template <typename... Ts>
 bool all_true(Ts... flags) {

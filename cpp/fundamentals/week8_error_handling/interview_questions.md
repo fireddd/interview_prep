@@ -8,7 +8,7 @@ _C++ language-fundamentals curriculum. Firm-attributed questions for this phase,
 - "Show me how to upgrade a mutating operation from the basic guarantee to the strong guarantee using copy-and-swap. Which single line is the commit point, and why must it be nothrow?" — Optiver/IMC (Day 37)
 - "Explain why RAII — not a try/finally block — is the only way to get deterministic cleanup in C++. Sketch a guard class that closes a handle on every exit path." — Two Sigma (Day 37)
 - "In a base/derived exception hierarchy, why do you catch by `const&`? What goes wrong if you catch by value, and why must the more-derived handler appear before the base handler?" — Five Rings Capital (Day 37)
-- "Design an order-book mutator that maintains the invariant `total == sum(orders)` under the strong guarantee. Where exactly can `push_back` throw and what state is visible if it does?" — Flow Traders (Day 37)
+- "Design an order-book mutator for the invariant `total == sum(orders)`. Under the basic guarantee (side effect, then `push_back`), where exactly can `push_back` throw and what invariant-violating state is visible if it does?" — Flow Traders (Day 37)
 - "In an HFT engine, where do exceptions belong and where are they banned? Justify keeping the per-tick trade path exception-free in terms of unwinding cost and latency determinism." — Jump Trading (Day 37)
 - "What does `noexcept` actually mean — a hint or a promise? Explain that it's part of the function's type and how the standard library dispatches on it." — Jane Street (Day 38)
 - "Why must a move constructor be `noexcept` for `std::vector` to use it on reallocation? Walk through what the vector does when the move can throw, and why." — Citadel (Day 38)

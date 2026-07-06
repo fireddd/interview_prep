@@ -257,7 +257,8 @@ void demo_percentiles() {
     std::cout << "  p99   = " << s.p99   << " ns\n";
     std::cout << "  p99.9 = " << s.p999  << " ns   <- the number HFT reports\n";
     std::cout << "  max   = " << s.max   << " ns   <- the packet that hurt\n";
-    std::cout << "  the mean looks fine; p99.9/max reveal the 10-us spikes.\n";
+    std::cout << "  the mean looks fine; only max reveals the 10-us spikes "
+                 "(10 in 100k = 0.01%, past p99.9 -- you'd need p99.99).\n";
 }
 
 void demo_external_tools() {

@@ -617,7 +617,7 @@ def demo_4_binary_message_parsing():
     #   price:       4 bytes (uint32)  -- price * 10000
     #   quantity:    4 bytes (uint32)
 
-    HEADER_FMT = "!BHIIb"
+    HEADER_FMT = "!BHIQb"
     HEADER_SIZE = struct.calcsize(HEADER_FMT)
 
     ADD_BODY_FMT = "!Qc8sIIx"

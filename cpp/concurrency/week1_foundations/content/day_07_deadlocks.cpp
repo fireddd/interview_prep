@@ -125,6 +125,8 @@ void demo_deadlock_detected_via_timeout() {
 // thread acquires in the same total order. No cycle can form -> no deadlock,
 // even with plain blocking lock() and no timeout.
 bool ordered_transfer(Account& from, Account& to, long long amt) {
+    if (&from == &to) return true;   // same account: no-op, and avoids double-locking
+                                     // a non-recursive mutex (would self-deadlock)
     Account* first  = &from;
     Account* second = &to;
     if (first > second) std::swap(first, second);   // global order by address

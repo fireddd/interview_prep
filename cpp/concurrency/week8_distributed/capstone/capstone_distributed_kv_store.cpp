@@ -38,8 +38,10 @@ are versioning and quorums.
     and EVERY write quorum share at least one node (pigeonhole: two subsets of an
     N-set whose sizes sum to more than N must intersect). That shared node has the
     latest committed write, so a GET is guaranteed to observe it. Here N=5, W=3,
-    R=3, and 3 + 3 = 6 > 5, so reads see the latest write. This is "strong
-    consistency" purchased with quorum overlap -- no consensus protocol required.
+    R=3, and 3 + 3 = 6 > 5, so reads see the latest write. Overlap alone buys
+    read-your-writes / strong-ish consistency, NOT full linearizability in general
+    -- it reaches linearizable behavior here only because a single coordinator
+    assigns versions; no consensus protocol required.
 
   - Read-repair. Replicas outside a write quorum, or that were down during a
     write, fall behind. When a GET reads a stale replica, the coordinator writes
