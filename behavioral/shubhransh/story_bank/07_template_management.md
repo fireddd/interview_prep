@@ -92,8 +92,9 @@ systems, partners live.]`
   onboarding process** with **self-serve, automated onboarding of merchants onto
   bespoke MDR structures at scale** — partners could put their merchants on custom
   pricing (any rate where PhonePe still profits) without a human running each setup,
-  which is exactly what the business needed as partner volume grew. `[FILL: scope —
-  how many partners/products/merchants onboarded on templates; TPV if attributable.]`
+  which is exactly what the business needed as partner volume grew. Concretely, it
+  put **~15 partners** onto custom-MDR templates, and those partners **referred 100+
+  merchants** onboarded on bespoke pricing through the automated flow.
 - The component was **depended on safely**: snapshot-versioned models, published
   contracts + UML, documented events with alerts, and handed-over integrations — so
   consumers moved independently without funnelling back through me.
@@ -103,8 +104,8 @@ systems, partners live.]`
 ## Metrics to verify
 
 - [ ] `[FILL]` Exact title/level and dates.
-- [ ] `[FILL]` Scope: how many desks/products/template types used the templates, #
-      of consuming systems, partners live.
+- [x] Scope — RESOLVED: ~**15 partners** onboarded on custom-MDR templates, **referring
+      100+ merchants**. (# of template types / consuming systems still `[FILL]`.)
 - [x] Business outcome — RESOLVED: template management replaced a **manual**
       custom-rate onboarding process with **self-serve, automated onboarding of
       merchants onto custom MDR structures at scale** (PhonePe allows any rate where
