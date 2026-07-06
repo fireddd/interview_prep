@@ -2,7 +2,7 @@
 
 **Target firms**: Optiver, IMC, SIG, Akuna Capital, Five Rings, DRW, Jane Street, Jump Trading, Citadel Securities, Flow Traders, Wolverine, Chicago Trading Company, Old Mission, Tower Research, Virtu
 
-**Format**: 18 content days across 10 phases + 4 capstones + a timed mock-interview finale. Weekend pace, but the daily *drill* (mental math + one puzzle) should be every day.
+**Format**: 26 content days across 13 phases + 5 capstones + a timed mock-interview finale. Phases 1–10 are the *trading-seat* gate; phases 11–13 are the *quant-researcher (QR)* layer. Weekend pace, but the daily *drill* (mental math + one puzzle) should be every day.
 
 **Language**: Python (stdlib only) — used to *check* answers and *simulate*, never as a crutch. The rounds are verbal/whiteboard.
 
@@ -150,6 +150,36 @@ Folder: `phase10_mock_interview/`
 | 18 | Timed mixed mock — mental math + probability + EV + market-making game, scored, readiness gate | `content/day_18_mock_interview.py` |
 | — | **Capstone: Full Scored Mock** (`capstone/`) |
 
+## Phase 11 — Stochastic Calculus (Days 19-21) · QR layer
+
+Folder: `phase11_stochastic_calculus/`
+
+| Day | Topic | File |
+|-----|-------|------|
+| 19 | Brownian motion — random-walk scaling limit, quadratic variation, non-differentiability, reflection principle | `content/day_19_brownian_motion.py` |
+| 20 | Itô calculus — dW²=dt, Itô's lemma derived, GBM solved exactly, Euler–Maruyama convergence, OU process | `content/day_20_ito_calculus.py` |
+| 21 | Black-Scholes properly — replication → PDE, Girsanov intuition, risk-neutral MC vs closed form, discrete delta-hedger | `content/day_21_black_scholes_derivation.py` |
+
+## Phase 12 — Microstructure Models (Days 22-23) · QR layer
+
+Folder: `phase12_microstructure_models/`
+
+| Day | Topic | File |
+|-----|-------|------|
+| 22 | Glosten-Milgrom & Kyle — spread from adverse selection, Bayesian price discovery, Kyle's λ recovered by regression | `content/day_22_glosten_milgrom_kyle.py` |
+| 23 | Avellaneda-Stoikov — reservation price, optimal half-spread from the FOC, Poisson-LOB simulation, γ sweep | `content/day_23_avellaneda_stoikov.py` |
+| — | **Capstone: A-S quoter vs Glosten-Milgrom informed flow** — each theory layer's P&L contribution asserted | `capstone/capstone_as_vs_informed_flow.py` |
+
+## Phase 13 — Stat-Arb & Time Series (Days 24-26) · QR layer
+
+Folder: `phase13_stat_arb_time_series/`
+
+| Day | Topic | File |
+|-----|-------|------|
+| 24 | Mean reversion & pairs — OU estimation, half-life, cointegration vs correlation, Engle–Granger, pairs backtest | `content/day_24_mean_reversion_pairs.py` |
+| 25 | Time series — ACF/PACF from scratch, AR/MA duality, stationarity, GARCH(1,1) by hand-rolled MLE | `content/day_25_time_series_garch.py` |
+| 26 | Linear algebra for quant — Gaussian elimination, normal equations & conditioning, factor regression, PCA via power iteration | `content/day_26_linear_algebra_quant.py` |
+
 ---
 
 ## Interview-Format Coverage
@@ -163,7 +193,11 @@ Folder: `phase10_mock_interview/`
 | Options / put-call parity / Greeks | Phase 9 + capstone |
 | Kelly / bet-sizing | Phase 7 |
 | Mixed timed mock + readiness | Phase 10 + capstone |
+| QR gate: stochastic calculus / Itô / BS derivation | Phase 11 |
+| QR gate: formal MM models (Glosten-Milgrom, Kyle, Avellaneda-Stoikov) | Phase 12 + capstone |
+| QR gate: stat-arb, time series, regression/PCA | Phase 13 |
 
 **Not covered (out of scope):** OCaml (Jane Street coding round — see `cpp/` for the
-language-agnostic systems prep), and deep stochastic calculus (Itô, PDEs) — rarely
-needed for the *trading* (as opposed to *quant research*) seat.
+language-agnostic systems prep). Deep stochastic calculus, formal microstructure
+models, and stat-arb/time-series — previously out of scope — are now the QR layer
+(phases 11–13): skip for pure trading seats, mandatory for QR loops (HRT/Jump/Citadel research).

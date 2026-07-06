@@ -90,3 +90,27 @@
 |-----|-------|---------|----------|-------|
 | 18 | Timed Mixed Mock | ⬜ | — | |
 | — | **Capstone: Full Scored Mock** | ⬜ | — | |
+
+## Phase 11: Stochastic Calculus (QR layer)
+
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 19 | Brownian Motion & Reflection | ⬜ | ⬜ | |
+| 20 | Ito Calculus & SDEs (GBM, OU) | ⬜ | ⬜ | |
+| 21 | Black-Scholes Derivation & Risk-Neutral Pricing | ⬜ | ⬜ | |
+
+## Phase 12: Microstructure Models (QR layer)
+
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 22 | Glosten-Milgrom & Kyle's Lambda | ⬜ | ⬜ | |
+| 23 | Avellaneda-Stoikov Optimal Quoting | ⬜ | ⬜ | |
+| — | **Capstone: A-S Market Maker vs Informed Flow** | ⬜ | — | |
+
+## Phase 13: Stat-Arb & Time Series (QR layer)
+
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 24 | Mean Reversion, Cointegration & Pairs | ⬜ | ⬜ | |
+| 25 | Time Series — AR/MA, ACF/PACF, GARCH | ⬜ | ⬜ | |
+| 26 | Linear Algebra — Least Squares, Conditioning, PCA | ⬜ | ⬜ | |

@@ -1,6 +1,6 @@
 # Interview Questions — week7_architecture_patterns
 
-_Concurrency curriculum (C++). Firm-attributed questions for this phase, focused on concurrency ARCHITECTURE PATTERNS. Unlike other weeks, the 50-day curriculum has no standalone week7 lesson files — these patterns are applied across weeks 4–8 (async/futures, parallel algorithms, lock-free, distributed). Questions therefore reference the weeks/days where the underlying primitives are taught rather than a dedicated week7 day. Coverage: reactor/proactor, actor model, thread-per-core / shared-nothing, SPSC & MPMC queues, LMAX Disruptor / ring buffers with sequence barriers, pipeline parallelism, work-stealing schedulers, and how HFT systems compose them._
+_Concurrency curriculum (C++). Firm-attributed questions for this phase, focused on concurrency ARCHITECTURE PATTERNS. This week now has standalone lessons: day 45d (thread-per-core / shared-nothing pipelines), 45e (actor model), 45f (event loop / reactor), 45g (work stealing / Chase–Lev), 45h (backpressure & conflation), plus a capstone market-data pipeline with a latency histogram. Week references in the questions below point at where the underlying primitive was first taught (weeks 2–6); the pattern itself is built in the corresponding 45x lesson. Kernel-bypass, NUMA, and SIMD follow-ups are taught hands-on in `cpp/lowlatency_systems/`. Coverage: reactor/proactor, actor model, thread-per-core / shared-nothing, SPSC & MPMC queues, LMAX Disruptor / ring buffers with sequence barriers, pipeline parallelism, work-stealing schedulers, and how HFT systems compose them._
 
 ## Reactor / Proactor
 
@@ -61,6 +61,14 @@ _Concurrency curriculum (C++). Firm-attributed questions for this phase, focused
 - "Compare a work-stealing thread pool against a single shared-queue thread pool for many short tasks. Where does the shared queue become a contention bottleneck, and how does stealing distribute load without a central dispatcher?" — Citadel (Week 6)
 - "When a worker's deque is empty it must find a victim. Random victim selection vs scanning — how do you avoid a thundering herd of thieves all hammering one busy worker, and how do you park idle workers without missing new work?" — Point72 (Week 6)
 - "Your parallel `for` over a large dataset has uneven per-element cost, so static chunking leaves some cores idle. How does work stealing rebalance dynamically, and what chunk/grain size stops steal overhead from dominating?" — AQR Capital Management (Week 5)
+
+## Backpressure & Conflation (Day 45h)
+
+- "Your feed handler produces 2M updates/s in bursts; the strategy consumes 50k/s. The queue between them is bounded. Walk me through block vs drop-newest vs drop-oldest vs conflate, and pick one for quotes and one for fills." — Optiver (Day 45h)
+- "Implement a conflating quote queue: per-symbol latest-value slot plus a queue of dirty symbols. How do you guarantee a symbol appears in the pending queue at most once, and why must the consumer clear the dirty flag BEFORE reading the slot?" — HRT (Day 45h)
+- "Why is a seqlock the right primitive for the per-symbol slot rather than a mutex or an atomic exchange of a pointer? Who is prioritized, and what does the reader do on a torn read?" — Jump Trading (Day 45h)
+- "Your pipeline blocks on full queues and the exchange feed doesn't slow down. Where does the data actually get lost, and why is that worse than an explicit drop counter?" — Jane Street (Day 45h; kernel socket buffer overflows silently)
+- "State the conservation law for each overflow policy (e.g., accepted + rejected == offered; consumed + overwritten == accepted) and how you'd assert them in a test." — Five Rings Capital (Day 45h)
 
 ## Composing Patterns in HFT Systems
 
