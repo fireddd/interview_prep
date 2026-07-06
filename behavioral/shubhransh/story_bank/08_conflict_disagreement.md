@@ -1,4 +1,13 @@
-# Story 08 — Conflict: accounting DB-schema / Flox disagreement (Earn Trust, Have Backbone, Disagree and Commit, Deliver Results)
+# Story 08 — Conflict / Disagreement (Earn Trust, Have Backbone, Disagree and Commit, Ownership, Think Big, Deliver Results)
+
+> **Two incidents in this file.** (1) **Primary — peer + tech-lead** disagreement
+> on the accounting DB schema / Flox (below). (2) **Manager disagreement** — the
+> SDK open-sourcing push (jump to *SECOND INCIDENT*), use this one whenever the
+> prompt specifically asks for a disagreement with your *manager*.
+
+---
+
+## PRIMARY INCIDENT — accounting DB-schema / Flox (peer + tech lead)
 
 > **Hook (one line):** "I disagreed with a teammate on the DB schema for
 > accounting events at PhonePe's Partner service — he wanted the schema designed
@@ -10,8 +19,9 @@
 > decision phase."
 
 **Status**: DRAFTED from real facts (source_facts STORY 08 + Extra reusable
-material). One optional gap remains: a *distinct manager* disagreement is still
-`[FILL]` — the tech-lead variant folded in below is the closest thing on record.
+material). The distinct *manager* disagreement is now captured as the SECOND
+INCIDENT below (SDK open-sourcing) — use it for the "disagreement with your
+manager" prompt.
 
 ---
 
@@ -121,15 +131,86 @@ two engineers are already dug in on opposite designs.
 
 ---
 
+# SECOND INCIDENT — Disagreeing with my manager: open-sourcing the PG SDK (Have Backbone; Disagree and Commit, Ownership, Think Big)
+
+> **Use this one when the prompt specifically says "a disagreement with your
+> *manager*."** Different axis from the Flox story: there it was a peer/tech-lead
+> architecture split; here I took a stand *against my own manager's* preferred
+> path and did the legwork to prove the harder one out.
+
+> **Hook (one line):** "When we were releasing PhonePe's PG Java SDK, my manager
+> wanted it shipped ASAP through our existing internal cloud repo and wasn't keen
+> on open-sourcing it. I disagreed — I believed a public SDK was worth far more to
+> the developer community and as a channel to promote PhonePe PG — so I didn't
+> just argue it; I did the legwork: got AppSec approval, worked with architecture
+> to stand up the public GitHub repo, cleared every approval, and published it.
+> It's live at github.com/PhonePe/phonepe-pg-sdk-java."
+
+## STAR (short)
+
+**Situation.** I owned PhonePe's PG SDK offerings and had designed and built the
+Java SDK. As we moved to release it, my manager's call was to ship it fast through
+the existing *internal* cloud repo and not spend cycles open-sourcing it — the
+internal path was quicker and lower-friction, and there was delivery pressure.
+
+**Task.** I disagreed with that trade. My read: a payment-gateway SDK that lives
+only in an internal repo reaches almost no one, whereas a public, open-sourced SDK
+gets wider developer-community awareness and becomes an actual channel to promote
+PhonePe PG to developers integrating payments. The point of an SDK is adoption, and
+adoption lives where developers already are — public GitHub.
+
+**Action.** Rather than relitigate it in the abstract, I made the harder path
+cheap for my manager to say yes to by doing the work myself. I took the open-source
+route end to end: secured **AppSec approval**, worked with **architecture to stand
+up the public GitHub repo**, and chased down every remaining approval so there was
+no open risk or loose end for anyone to object to. Then I **published it**.
+
+**Result.** The Java SDK went out publicly as **github.com/PhonePe/phonepe-pg-sdk-java**
+— disagreed with my manager on the channel, committed to delivering it without
+letting it slip the release, and shipped it the way that maximizes developer reach.
+It's now the public front door for integrating PhonePe PG.
+
+## Follow-up probes (with answers)
+
+1. *"How did you push back without it becoming a standoff?"* — I didn't make it a
+   debate about who was right; I made it about de-risking the option my manager was
+   worried about. His concerns were speed and exposure, so I removed both: I owned
+   the AppSec and architecture legwork personally so open-sourcing didn't cost the
+   team time, and I got a formal security sign-off so "public" wasn't a risk. Once
+   the objection had no teeth, the better channel was an easy yes.
+
+2. *"What if AppSec had said no, or your manager had held firm?"* — Then I'd have
+   committed to the internal-repo release without dragging my feet — the SDK
+   shipping mattered more than my preferred channel. My stand was strong but not
+   stubborn: I was willing to be overruled by a real constraint like a security
+   veto. It just turned out the constraint didn't exist once I actually chased it.
+
+3. *"Why did this matter enough to disagree with your manager over it?"* — Because
+   an SDK's whole value is adoption, and I was thinking bigger than this one
+   release: a public SDK compounds — every developer who finds it is a potential
+   PhonePe PG integration, and it signals we build in the open. That long-term
+   developer-reach upside was worth spending my own effort and a bit of
+   disagreement capital on.
+
+## 2-minute compression (one line)
+Manager wanted the PG SDK shipped fast via the internal cloud repo and wasn't keen
+to open-source it; I disagreed on developer-reach grounds, did the legwork myself —
+AppSec approval, architecture stood up the public repo, all approvals cleared — and
+published it at github.com/PhonePe/phonepe-pg-sdk-java. (Have Backbone; Disagree and
+Commit + Ownership + Think Big.)
+
+---
+
 ## Metrics to verify
 - [x] Facts of the incident: Partner-service accounting-event schema; teammate
       wanted Flox-first, I didn't; convened Flox owners + TL + manager.
 - [x] The other party's argument: Flox is the strategic home for accounting
       events — checkable, it's why we kept the revisit path.
 - [x] What shipped: non-Flox schema, on timeline; **200+ partners transacting**.
-- [ ] `[FILL]` A *distinct manager-specific* disagreement — the PDF flags
-      "Conflict with your manager?" as unanswered; the TL/TL's-manager variant
-      above is the closest on record. Add one peer/manager split if pressed.
+- [x] A *distinct manager-specific* disagreement — RESOLVED: the SDK
+      open-sourcing push (SECOND INCIDENT above). Manager wanted internal-repo
+      ASAP; I pushed to open-source, did the AppSec + architecture legwork, and
+      published github.com/PhonePe/phonepe-pg-sdk-java.
 
 ## Follow-up probes (3 levels deep — with answers)
 

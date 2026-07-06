@@ -3,11 +3,11 @@
 **Amazon LPs:** Learn & Be Curious (primary), Ownership. Also serves the
 why-leave / why-now question (see `probes/why_leave_why_us.md`).
 
-> **Hook (one line):** "Zamp ended in March 2026, and instead of taking the
-> next role immediately I made a deliberate call to spend the time deep-skilling
-> on systems — building the fundamentals at implementation depth and a C++
-> matching engine from scratch — so I'm in this chair with more capability than
-> I've ever had, not less."
+> **Hook (one line):** "My role at Zamp was cut in the March 2026 layoffs — the
+> company hit financial trouble — and instead of taking the next role immediately
+> I made a deliberate call to spend the time deep-skilling on systems — building
+> the fundamentals at implementation depth and a C++ matching engine from scratch
+> — so I'm in this chair with more capability than I've ever had, not less."
 
 **This is not optional.** By a ~mid-2027 loop the gap is over a year and every
 interviewer and recruiter screen will ask. The question is a gift IF the answer
@@ -18,11 +18,9 @@ live. Rehearse it to reflex.
 
 ## The frame (get this right and the rest follows)
 
-**Honest core.** Zamp ended in March 2026 — `[FILL: the one-sentence truthful
-framing of WHY it ended — startup wind-down / role wound down / chose to leave.
-This sentence must be exactly true, deliverable without flinching, and identical
-across every interview and reference check. Write it once, keep it verbatim.]`
-Rather than jumping straight into the next role, I made a deliberate call. I'd
+**Honest core.** Zamp hit financial trouble in early 2026 — leadership including
+my EM and the GTM lead had already left — and my role was cut in the March
+layoffs. Rather than jumping straight into the next role, I made a deliberate call. I'd
 spent years shipping across quant, payments, and AI, and there was a specific
 set of deep systems skills — the kind you can't build in evening hours around a
 delivery schedule — that I wanted before my next role, because I wanted the next
@@ -64,7 +62,9 @@ not another one.
 
 ## Narrative draft (~90 seconds spoken — this is a story, not a STAR)
 
-> "Zamp ended in March 2026 — `[FILL: the one truthful sentence]`. I was at a
+> "My role at Zamp was cut in the March 2026 layoffs — the company had hit
+> financial trouble and leadership including my EM and the GTM lead had already
+> moved on. I was at a
 > point where I'd shipped across three domains — quant at Morgan Stanley,
 > payments infrastructure at PhonePe, AI agents at Zamp — and I decided to
 > invest in myself before the next role, deliberately. Two reasons. First, I
@@ -80,12 +80,18 @@ not another one.
 
 ## Metrics to verify (mostly: verify FUTURE facts near interview time)
 
-- [ ] `[FILL]` The one-sentence Zamp-ending framing — exact, true, rehearsed.
+- [x] The one-sentence Zamp-ending framing — RESOLVED: "My role at Zamp was cut
+      in the March 2026 layoffs — the company hit financial trouble and leadership
+      including my EM and the GTM lead had already left." Neutral, no bitterness,
+      pivot straight to the planks. Keep verbatim.
 - [ ] `[VERIFY]` Track-completion reality check against the PROGRESS.md files in
       this repo (do this ~2 weeks pre-loop; claim only what's done).
 - [ ] `[FILL/VERIFY]` Matching-engine state: repo public? benchmarks? README solid?
-- [ ] `[FILL]` Financial-runway sentence IF asked "was this forced?" — the honest,
-      comfortable answer that it was affordable and planned.
+- [x] "Was this forced?" — honest answer: the *exit* wasn't my choice — my role
+      was cut in the layoff — but what I did *with* the time was. I could have
+      scrambled into the first available role; instead I made a deliberate,
+      affordable call to invest in depth first. The trigger was involuntary; the
+      year was chosen. (Keep the financial-runway detail light unless pushed.)
 
 ## Follow-up probes (3 levels deep, with answers)
 
