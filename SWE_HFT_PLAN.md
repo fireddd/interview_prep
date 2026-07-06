@@ -78,26 +78,31 @@ By ~February, honestly assess the stretch:
 
 | Repo track | Primary | Stretch |
 |-----------|:------:|:------:|
-| `dbms/` (SQL + NoSQL) | ✅ core | ○ |
+| `dbms/` (SQL + NoSQL + OLAP + Spark/lakehouse ph. 8 — the Databricks lane) | ✅ core | ○ |
 | `system_design/` (HLD) | ✅ core | ✅ (low-latency design) |
 | `infra/` (Kafka/Flink/etc.) | ✅ core | ○ |
 | `auth/` | ✅ core | ○ |
 | `lld/` | ✅ core | ✅ (dev design round) |
-| `cross_curriculum/` (mock, estimation, debugging) | ✅ | ✅ |
-| `quant/` (math, EV, market-making) | ○ | ✅✅ **the HFT door** |
-| `cpp/` (fundamentals + concurrency) | ○ | ✅✅ (dev seats) |
+| `cross_curriculum/` (mock, estimation, debugging, **verbal rehearsal**) | ✅ | ✅ |
+| `behavioral/` (STAR bank, probes, firm fit) | ✅✅ core | ✅ ("why trading") |
+| `quant/` (math, EV, market-making; phases 11–13 = QR layer) | ○ | ✅✅ **the HFT door** |
+| `cpp/` (fundamentals + concurrency + **lowlatency_systems**: SIMD/NUMA/kernel bypass) | ○ | ✅✅ (dev seats) |
 | `os/`, `networks/`, `concurrency/` low-latency phases | ○ (fundamentals only) | ✅ |
 | DSA / LeetCode (external) | ✅✅ | ✅✅ |
 
 `✅✅` = highest leverage · `✅` = core · `○` = optional/skip for that target.
 
-## Off the page (can't be finished in a repo)
+## Off the page (the repo now scaffolds these — the *doing* is still on you)
 
-- **A behavioral / STAR story bank** — 6–8 stories (impact, conflict, failure,
-  leadership, "why leave", "why this firm/why trading"). Heavily weighted at
-  senior level; the repo's thinnest area. Draft early, polish Mar–Apr.
-- **Out-loud, timed practice** — the mental-math, market-making, and system-design
-  rounds must be rehearsed under a clock, spoken aloud.
+- **Behavioral / STAR story bank** — now a track: `behavioral/` (11 drafted stories
+  from the real record incl. the career-gap narrative, probe banks, firm-specific
+  fit for Uber/Databricks/HFT, rehearsal protocol). The drafts need fact
+  verification (`[FILL]`/`[VERIFY]` markers) and out-loud reps — draft-polish
+  early, rehearse continuously, final pass Mar–Apr.
+- **Out-loud, timed practice** — now tooled: `cross_curriculum/verbal_rehearsal/`
+  (8 Claude-as-interviewer design drills, oral quiz runner over every track's
+  question bank, 80-in-8 math sprint, market-making game dealer, machine-coding
+  shot clock). The tools only count when run under a real clock, speaking aloud.
 - **DBMS/SQL on a real engine** and **C++ on real Linux** — the tracks build the
   model; run the real thing to make it muscle memory.
 

@@ -24,13 +24,12 @@ cpp/concurrency/
     interview_questions.md # firm-attributed questions for this week
   week2_mutexes_sync/
     ...
-  week7_architecture_patterns/   # synthesis week -- no standalone lessons
+  week7_architecture_patterns/   # days 45d-45h -- built patterns + capstone
   SCHEDULE.md  PROGRESS.md
 ```
 
 Each week's `interview_questions.md` is that week's firm-attributed interview-question
-deck, pulled out into its own file. (Week 7 has no standalone lessons or questions —
-its patterns are introduced on Day 28 and applied across the Week 4-8 capstones.)
+deck, pulled out into its own file.
 
 ---
 
@@ -216,16 +215,19 @@ compare-exchange.
 | 31 | -- | **Capstone: Lock-Free Library** | `week6_advanced_lock_free/capstone/` |
 | **32** | **--** | **Buffer / Review: benchmark your lock-free implementations under TSan** | |
 
-## Week 7: Architecture Patterns (synthesis week)
+## Week 7: Architecture Patterns (Days 45d-45h)
 
-Folder: `week7_architecture_patterns/` — **no standalone lessons.** The architecture
-patterns (actor model, reactor/proactor, pipeline, backpressure, supervision) are
-introduced on Day 28 and applied across the Week 4-8 capstones. Use this weekend to
-consolidate.
+Folder: `week7_architecture_patterns/` — the patterns introduced on Day 28, now built
+for real: each day is a working implementation with asserted invariants, HFT-framed.
 
-| Weekend | Focus |
-|---------|-------|
-| 33 | Re-read Day 28; map each pattern to the capstone that uses it (Chat Server = reactor, Task Processor = pipeline/actor, KV Store = supervision/replication). Sketch each from memory. |
+| Day | Topic |
+|-----|-------|
+| 45d | Thread-per-core / shared-nothing — pinned feed→book→strategy pipeline over SPSC rings, symbol-sharded lanes, bit-exact vs serial reference |
+| 45e | Actor model — bounded-mailbox actor vs mutex-guarded shared state, move-only messages (zero deep copies asserted), promise-in-message request/response |
+| 45f | Event loop / reactor — poll(2) reactor, drain-until-EAGAIN, measured head-of-line blocking from one slow handler |
+| 45g | Work stealing — real Chase–Lev deque (correct fences, TSan-clean), LIFO-local/FIFO-steal pool, exactly-once asserts, skew rebalancing |
+| 45h | Backpressure & conflation — block/drop-newest/drop-oldest conservation laws + seqlock conflating quote queue (THE market-data pattern) |
+| Cap | **Market-data pipeline** — pinned stages + conflated monitor tap + tick-to-signal latency histogram (p50/p90/p99/max) |
 
 ## Week 8: Distributed Systems (Days 46-50)
 
@@ -264,7 +266,7 @@ Week 3:  [17] [18] [19] [20] [21] [22] [23] [cap] [buf]
 Week 4:  [24] [25] [26] [27] [28] [29] [30] [31] [32] [33] [34] [35] [cap] [cap] [buf]
 Week 5:  [36] [37] [38] [39] [40] [cap] [buf]
 Week 6:  [41] [42] [43] [44] [45] [45b] [45c] [cap] [buf]
-Week 7:  [synthesis/review]
+Week 7:  [45d] [45e] [45f] [45g] [45h] [cap] [buf]
 Week 8:  [46] [47] [48] [49] [50] [cap] [buf]
 ```
 

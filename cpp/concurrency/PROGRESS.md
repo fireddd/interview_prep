@@ -133,16 +133,18 @@ Folder: `week6_advanced_lock_free/` — questions in `week6_advanced_lock_free/i
 | 45c | Bounded MPMC queue -- Vyukov array algorithm, per-cell sequence numbers, allocation-free/reclamation-free, `alignas` padding | [ ] | [ ] | Not started |  |
 | Cap | Lock-Free Library | [ ] | [ ] | Not started |  |
 
-## Week 7: Architecture Patterns
+## Week 7: Architecture Patterns (Days 45d-45h)
 
-No standalone lesson-days. The architecture patterns (actor model, reactor/proactor,
-pipeline, backpressure, supervision) are introduced on Day 28 and applied across the
-capstones in Weeks 4-8. Use this week as a synthesis/review checkpoint.
+Folder: `week7_architecture_patterns/` — questions in `week7_architecture_patterns/interview_questions.md`
 
-| Item | Done | Status | Notes |
-|---|---:|---|---|
-| Re-read Day 28 (system design patterns) and map each pattern to a capstone | [ ] | Not started |  |
-| Pattern review: actor, reactor/proactor, pipeline, backpressure, supervision | [ ] | Not started |  |
+| Day | Topic | Built/ran | Exercise done | Status | Notes |
+|---|---|---:|---:|---|---|
+| 45d | Thread-per-core / shared-nothing -- pinned pipeline stages, SPSC hops, symbol sharding | [ ] | [ ] | Not started |  |
+| 45e | Actor model -- bounded mailbox + serial worker, move-only messages, promise replies | [ ] | [ ] | Not started |  |
+| 45f | Event loop / reactor -- poll/epoll/kqueue, drain-to-EAGAIN, head-of-line blocking | [ ] | [ ] | Not started |  |
+| 45g | Work stealing -- Chase-Lev deque, LIFO-local/FIFO-steal, seq_cst fences | [ ] | [ ] | Not started |  |
+| 45h | Backpressure -- block/drop policies + conflating (coalescing) quote queue | [ ] | [ ] | Not started |  |
+| Cap | Market-Data Pipeline (latency histogram p50/p99) | [ ] | [ ] | Not started |  |
 
 ## Week 8: Distributed Systems (Days 46-50)
 

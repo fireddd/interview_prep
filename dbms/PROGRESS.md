@@ -89,3 +89,14 @@
 | 35 | Real-time OLAP & HTAP ⭐ | ⬜ | ⬜ | |
 | 36 | Lakehouse & table formats | ⬜ | ⬜ | |
 | — | **Capstone: pick-the-engine analytics lab** | ⬜ | — | |
+
+## Phase 8: Spark Internals / Query Engine / Delta Lakehouse
+
+| Day | Topic | Content | Exercise | Notes |
+|-----|-------|---------|----------|-------|
+| 37 | Spark execution model ⭐ | ⬜ | ⬜ | |
+| 38 | Catalyst optimizer & AQE ⭐ | ⬜ | ⬜ | |
+| 39 | Vectorized (Photon) execution ⭐ | ⬜ | ⬜ | |
+| 40 | Delta Lake internals ⭐ | ⬜ | ⬜ | |
+| 41 | Lakehouse architecture round | ⬜ | ⬜ | |
+| — | **Capstone: mini lakehouse end to end** | ⬜ | — | |
