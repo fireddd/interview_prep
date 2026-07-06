@@ -90,6 +90,20 @@ design, behavioral, AI systems) are non-negotiable and must not get squeezed.
   stretch, `quant/` + `cpp/` + OS/networks low-latency come back via
   [`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md) — a different bet.
 
+## Firm coverage (verified) — see [`INTERVIEW_COVERAGE.md`](INTERVIEW_COVERAGE.md)
+
+The plan's Stages 1–8 were checked against the real senior/staff loops at
+Databricks, Confluent, Google, Stripe, Glean, Rippling, DE Shaw, and Uber. Verdict:
+**covered end-to-end** after adding a multi-tenant SaaS design case, per-firm
+behavioral fit notes (`behavioral/firm_specific/`), and a practical-rounds guide
+(`cross_curriculum/practical_coding_rounds.md`). **One open decision:**
+
+- **DE Shaw OS-internals.** DE Shaw's SWE loop genuinely drills OS internals
+  (virtual memory, paging, semaphores) — which Stage 9 (`os/`) de-scopes. **If DE
+  Shaw is a serious target, pull a thin OS-internals slice in as a rider** (VM/
+  paging + synchronization). Its SWE probability is only a light brainteaser (not
+  a gate), so keeping `quant/` out is fine.
+
 ## How to use this file
 
 Keep it current. When a stage is done, tick it in the log and move the **Now**

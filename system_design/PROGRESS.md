@@ -64,6 +64,7 @@
 | 23 | Notification system | ⬜ | ⬜ | |
 | 24 | Typeahead / autocomplete | ⬜ | ⬜ | |
 | 25 | Distributed job scheduler / crawler | ⬜ | ⬜ | |
+| 25b | Multi-tenant B2B SaaS ⭐ | ⬜ | — | Rippling/Databricks/Glean |
 | — | **Capstone: full design writeup** | ⬜ | — | |
 
 ## Phase 6: Staff-Level Design — Driving the Conversation ⭐
