@@ -34,6 +34,19 @@
    citing a **dollar TPV of ~$1M–$10M**; the documented figure is **₹50 crore TPV (~$6M)** — RECOMMEND
    stating "over ₹50 crore in TPV" (or "~$6M+"), which is defensible; avoid "$10M" unless a current
    number backs it.
+6. **⛔ DO NOT USE THE MATCHING ENGINE ANYWHERE.** The C++ matching engine is private learning, not an
+   interview artifact — remove it from every story and probe. **Reframe Story 11 (career gap)** around
+   the **deliberate, structured systems/CS deep-skilling** alone (OS, networks, concurrency, C++, DBMS,
+   system design, quant — fundamentals he'd used but never built from the ground up). The "why now" =
+   intentional, rigorous ramp with skills freshly at peak; do NOT claim a flashy public artifact.
+7. **Story 10 — SDK languages/mentees:** HE wrote the **Java** SDK himself; he **mentored juniors and
+   interns** who wrote the **Python, .NET, JS** (and other) SDKs, gating at the design level so all
+   stayed behaviorally consistent with Java.
+8. **Story 07 — dynamic-pricing-v2 outcome:** template management let **partners onboard customers on
+   custom MDR rates for merchants** (PhonePe allows any rate as long as PhonePe still makes money).
+   Previously this was **manual**; as the business scaled they wanted to **automate as much as
+   possible**, which is exactly what template management enabled — self-serve, automated custom-rate
+   onboarding at scale.
 
 ## Corrections to the merged drafts (apply these)
 - **Story 01:** NOT "~$1M revenue." The SDK generated **₹50 crore (500M INR) in TPV** for PhonePe.
@@ -292,9 +305,10 @@ own-it / detect / rollback arc) and keep the others as backups:
 # STORY 11 — Career gap (since Zamp, March 2026)
 - **Zamp ended March 2026.** `[STILL NEEDED]` the **one true sentence** on *why* it ended
   (layoff / chose to leave / role wound down) — PDF doesn't say.
-- Gap spent on **deliberate systems deep-skilling** (this repo's tracks) + a **C++ matching engine**.
-  `[STILL NEEDED]` matching-engine public state (repo public? benchmarks? README?), and the
-  financial-runway sentence if asked "was this forced?"
+- Gap spent on **deliberate systems/CS deep-skilling** (this repo's tracks — OS, networks, concurrency,
+  C++, DBMS, system design, quant). ⛔ **No matching engine** in the story (see Owner answer #6). The
+  "why now" leans on the *intentionality and rigor* of the ramp, not a public artifact. Layoff was
+  involuntary (answer #1); the year was deliberate.
 
 ---
 
@@ -340,6 +354,6 @@ own-it / detect / rollback arc) and keep the others as backups:
 ## Owner decisions — RESOLVED (see "Owner answers" at top). Remaining genuine gaps:
 - Story 07 (now template-management): scope numbers (how many desks/products used the templates),
   the dynamic-pricing-v2 business outcome, snapshot-versioning + event/alert specifics.
-- Story 11: matching-engine public state (repo public? benchmarks? README?) — still needed.
+- Story 11: none — matching engine removed; gap reframed around the deep-skilling itself.
 - Story 09: exact Macha blast radius left intentionally soft (owner didn't specify) — fine.
 - Story 10: other-SDK languages, # engineers mentored, one concrete "let go" example.

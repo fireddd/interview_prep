@@ -1,11 +1,12 @@
 # Story 10 — Growing Others: the SDK Family + Anchoring a Struggling Engineer's DR Drill (Hire & Develop, Earn Trust)
 
 > **Hook (one line):** "Two ways I've grown other engineers. As owner of the PG
-> SDK offerings, I deliberately didn't write the other-language SDKs myself — I
-> gated at the design level so every SDK behaved like the Java one, and mentored
-> the devs who built them. And when a newly-promoted engineer was drowning
-> trying to run the OMX disaster-recovery drill, I stepped back in as his
-> anchor, built him a checklist with timelines, and got him through it."
+> SDK offerings, I wrote the Java SDK myself, then deliberately did *not* write
+> the Python, .NET, and JS ones — I mentored the juniors and interns who built
+> them and gated at the design level so every SDK behaved like the Java
+> reference. And when a newly-promoted engineer was drowning trying to run the OMX
+> disaster-recovery drill, I stepped back in as his anchor, built him a checklist
+> with timelines, and got him through it."
 
 **Company**: PhonePe (Walmart) · **Role**: SWE, SDK program owner
 **Depends on**: [story 01](01_sdk_ownership.md) — same SDK program, mentorship axis.
@@ -35,12 +36,13 @@ un-blocking, with shipped SDKs and a completed DR drill as evidence.
 
 ### Situation
 
-**SDK half.** The Java SDK (story 01) proved the model, but merchants integrate
-in whatever language their stack uses, so we needed a family of SDKs in
-`[FILL: the other languages — STILL NEEDED]`. The engineers building them
-`[FILL/VERIFY: who they were / relative seniority — STILL NEEDED]` hadn't been
-through the design journey the Java SDK went through: the auth/signing model, the
-error taxonomy, retry/timeout semantics, the versioning-and-release policy.
+**SDK half.** I wrote the **Java SDK** myself (story 01), and it proved the model —
+but merchants integrate in whatever language their stack uses, so we needed a
+family of SDKs in **Python, .NET, and JS** (and a couple of other languages). Those
+were built by **juniors and interns** I mentored — engineers who hadn't been through
+the design journey the Java SDK went through: the auth/signing model, the error
+taxonomy, retry/timeout semantics, the versioning-and-release policy. `[FILL: exact
+number of engineers mentored — STILL NEEDED.]`
 
 **DR half.** Separately, the **OMX disaster-recovery drill** had been handed to a
 **developer who had just been promoted into the engineering track**. DR is a
@@ -64,11 +66,12 @@ not to do it for him.
 
 **SDK — gate at the design level, not the code level:**
 
-- I **mentored the other-language SDK authors at the design level**, not by
-  reviewing finished code. The things I held invariant across every SDK: the
-  **auth model**, the **error taxonomy**, **retry/timeout semantics**, and the
-  **versioning/release policy** — so a merchant gets identical *behavior*
-  regardless of language.
+- I **mentored the junior and intern SDK authors at the design level**, not by
+  reviewing finished code. Because I'd built the Java SDK myself, I knew exactly
+  which decisions were load-bearing, and I held those invariant across the Python,
+  .NET, and JS SDKs: the **auth model**, the **error taxonomy**, **retry/timeout
+  semantics**, and the **versioning/release policy** — so a merchant gets identical
+  *behavior* regardless of language.
 - **Separated the invariant from the idiomatic.** Behavior is fixed (same
   request on the wire, same error semantics, same retry policy); *expression* is
   idiomatic — a Python SDK should feel like Python, not transliterated Java. That
@@ -93,9 +96,10 @@ not to do it for him.
 
 ### Result
 
-- The SDK family shipped `[FILL: languages + rough timeline — STILL NEEDED]`,
-  **behaviorally consistent** with the Java reference, and I stayed out of the
-  critical path — I gated design, I didn't author each one.
+- The SDK family shipped in **Python, .NET, and JS** (plus a couple of others),
+  `[FILL: rough timeline — STILL NEEDED]`, **behaviorally consistent** with the
+  Java reference I wrote — and I stayed out of the critical path: I authored Java
+  and gated design on the rest, I didn't write each one.
 - The family carries the **₹50 crore (500M INR) TPV** attribution (see story 01;
   it's TPV, not "revenue").
 - The **OMX DR drill got completed**, and the engineer who owned it came out of
@@ -108,7 +112,9 @@ not to do it for him.
 
 ## Metrics to verify
 
-- [ ] `[FILL]` Languages of the other SDKs; number of engineers mentored; their levels.
+- [x] I wrote the **Java** SDK; mentored the **juniors/interns** who built the
+      **Python, .NET, JS** (and other) SDKs. ✓ RESOLVED.
+- [ ] `[FILL]` Exact number of engineers mentored (juniors + interns).
 - [ ] `[FILL]` The design-gating mechanism — exactly what the review gate was.
 - [ ] `[FILL/VERIFY]` Growth evidence — mentee ownership/promotion; DR engineer's later scope.
 - [x] DR beat: engineer newly promoted into eng track; drill slipped 2× ~2wks vs Dec; I anchored with a checklist+timelines; drill completed. ✓ verified.
@@ -191,10 +197,12 @@ not to do it for him.
 
 1. **Setup (15s):** two ways I grow people — through standards on the SDK
    family, and through hands-on rescue on the OMX DR drill.
-2. **SDK mechanism (35s):** I owned the SDK offerings and gated at the *design*
-   level — auth model, error taxonomy, retry/timeout, versioning — so every
-   language behaved like the Java one; behavior invariant, expression idiomatic,
-   which gave each author a real lane. I stayed out of the critical path.
+2. **SDK mechanism (35s):** I owned the SDK offerings, wrote the Java SDK myself,
+   then mentored the juniors and interns who built the Python, .NET, and JS ones —
+   gating at the *design* level: auth model, error taxonomy, retry/timeout,
+   versioning — so every language behaved like the Java reference. Behavior
+   invariant, expression idiomatic, which gave each author a real lane. I stayed
+   out of the critical path.
 3. **DR anchor (35s):** the OMX drill went to a just-promoted engineer who was
    drowning in cross-team coordination — it slipped twice vs December. I stepped
    back in as anchor, built him a checklist with timelines, unblocked the teams
