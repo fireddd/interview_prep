@@ -333,15 +333,19 @@ def solution_2_task_done_join():
                 break
 
     prod = threading.Thread(target=producer)
-    prod.start()
-    prod.join()
-
     workers = []
     for _ in range(3):
         workers.append(threading.Thread(target=consumer, daemon=True))
+
+    # Start producer and consumers concurrently: with a bounded (capacity=5)
+    # queue, the producer blocks on the 6th put() until consumers drain it, so
+    # the consumers MUST be running before we wait on the producer. (Starting
+    # consumers only after prod.join() deadlocks the producer on a full queue.)
+    prod.start()
     for w in workers:
         w.start()
 
+    prod.join()
     q.join()
     print(f"  All 10 items processed: {sorted(done_items)}")
     assert len(done_items) == 10
@@ -371,11 +375,16 @@ class SolPriorityBlockingQueue:
 
 
 def solution_3_priority_blocking_queue():
-    q = SolPriorityBlockingQueue(capacity=5)
     items_with_prio = [
         ("low-urgency", 10), ("critical", 1), ("medium", 5),
         ("high", 2), ("normal", 7), ("urgent", 0),
     ]
+    # Capacity must fit every item: this demo enqueues ALL items, then drains
+    # to show strict *global* priority order (urgent, critical, ...). A queue
+    # smaller than the item count would block the producer's last put() forever
+    # (no consumer has started yet) — and draining before all items are present
+    # would break the global-ordering guarantee this exercise is demonstrating.
+    q = SolPriorityBlockingQueue(capacity=len(items_with_prio))
     results = []
 
     def producer():
@@ -488,6 +497,64 @@ def coding_exercise_1_bounded_blocking_queue():
     print(f"PASSED: Bounded blocking queue delivered {len(consumed)} items!")
 
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║             STOP — CODING-EXERCISE SOLUTIONS BELOW               ║
+# ║   Try the coding exercises above before scrolling past here.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+def solution_coding_exercise_1_bounded_blocking_queue():
+    """Reference solution for coding_exercise_1_bounded_blocking_queue."""
+    import threading
+
+    class BoundedQueue:
+        def __init__(self, capacity):
+            self.capacity = capacity
+            self.buffer = []
+            self.cond = threading.Condition()
+
+        def put(self, item):
+            with self.cond:
+                self.cond.wait_for(lambda: len(self.buffer) < self.capacity)
+                self.buffer.append(item)
+                self.cond.notify_all()
+
+        def get(self):
+            with self.cond:
+                self.cond.wait_for(lambda: len(self.buffer) > 0)
+                item = self.buffer.pop(0)
+                self.cond.notify_all()
+                return item
+
+    # --- Test ---
+    q = BoundedQueue(capacity=3)
+    consumed = []
+    lock = threading.Lock()
+
+    def producer(pid):
+        for i in range(8):
+            q.put(f"p{pid}-{i}")
+
+    def consumer(cid):
+        for _ in range(8):
+            item = q.get()
+            with lock:
+                consumed.append(item)
+
+    threads = []
+    for pid in range(2):
+        threads.append(threading.Thread(target=producer, args=(pid,)))
+    for cid in range(2):
+        threads.append(threading.Thread(target=consumer, args=(cid,)))
+
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(consumed) == 16, f"Expected 16 items, got {len(consumed)}"
+    print(f"PASSED: Bounded blocking queue delivered {len(consumed)} items!")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("Day 16 Exercises -- Blocking Queue")
@@ -508,6 +575,8 @@ if __name__ == "__main__":
     print("Uncomment to run:")
     print("  coding_exercise_1_bounded_blocking_queue()")
     # coding_exercise_1_bounded_blocking_queue()
+    print("\n--- Coding Exercise 1 Solution ---")
+    solution_coding_exercise_1_bounded_blocking_queue()
 
     print("\n" + "=" * 60)
     print("All solutions passed.")

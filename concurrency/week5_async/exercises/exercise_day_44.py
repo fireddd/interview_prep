@@ -324,6 +324,53 @@ def coding_exercise_1_async_task_scheduler():
     asyncio.run(main())
 
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║             STOP — CODING-EXERCISE SOLUTIONS BELOW               ║
+# ║   Try the coding exercises above before scrolling past here.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+def solution_coding_exercise_1_async_task_scheduler():
+    """Reference solution for coding_exercise_1_async_task_scheduler."""
+    import asyncio
+    import time
+
+    async def fetch_user():
+        await asyncio.sleep(1.0)
+        return "User: Alice"
+
+    async def fetch_orders():
+        await asyncio.sleep(1.5)
+        return "Orders: 3 items"
+
+    async def fetch_recommendations():
+        await asyncio.sleep(0.8)
+        return "Recs: 5 items"
+
+    async def main():
+        start = time.perf_counter()
+
+        results = await asyncio.gather(
+            fetch_user(),
+            fetch_orders(),
+            fetch_recommendations(),
+        )
+
+        elapsed = time.perf_counter() - start
+
+        print(f"Results: {results}")
+        print(f"Elapsed: {elapsed:.2f}s (should be ~1.5s, not ~3.3s)")
+
+        assert elapsed < 2.0, (
+            f"Too slow ({elapsed:.2f}s) -- are you running sequentially?"
+        )
+        assert len(results) == 3, f"Expected 3 results, got {len(results)}"
+
+        print("PASSED: Async scheduler ran 3 tasks concurrently!")
+        return results
+
+    return asyncio.run(main())
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("CODING EXERCISES")
@@ -331,3 +378,5 @@ if __name__ == "__main__":
     print("Uncomment to run:")
     print("  coding_exercise_1_async_task_scheduler()")
     # coding_exercise_1_async_task_scheduler()
+    print("\n--- Coding Exercise 1 Solution ---")
+    solution_coding_exercise_1_async_task_scheduler()

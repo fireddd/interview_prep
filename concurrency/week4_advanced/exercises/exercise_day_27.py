@@ -366,6 +366,63 @@ def coding_exercise_1_gil_impact_threading_vs_multiprocessing():
     pass  # Replace with your implementation
 
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║             STOP — CODING-EXERCISE SOLUTIONS BELOW               ║
+# ║   Try the coding exercises above before scrolling past here.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+# Defined at module level so it is picklable by multiprocessing's
+# 'spawn' start method (the default on macOS and Windows).
+def _cx1_cpu_work(n=2_000_000):
+    total = 0
+    for i in range(n):
+        total += i * i
+    return total
+
+
+def solution_coding_exercise_1_gil_impact_threading_vs_multiprocessing():
+    """Reference solution for coding_exercise_1_gil_impact_threading_vs_multiprocessing."""
+    import threading
+    import multiprocessing
+    import time
+
+    N = 2_000_000
+
+    # --- Sequential ---
+    t0 = time.perf_counter()
+    for _ in range(4):
+        _cx1_cpu_work(N)
+    sequential_time = time.perf_counter() - t0
+
+    # --- Threading ---
+    t0 = time.perf_counter()
+    threads = [threading.Thread(target=_cx1_cpu_work, args=(N,)) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    threaded_time = time.perf_counter() - t0
+
+    # --- Multiprocessing ---
+    t0 = time.perf_counter()
+    processes = [multiprocessing.Process(target=_cx1_cpu_work, args=(N,)) for _ in range(4)]
+    for p in processes:
+        p.start()
+    for p in processes:
+        p.join()
+    multiproc_time = time.perf_counter() - t0
+
+    print(f"Sequential:       {sequential_time:.3f}s")
+    print(f"Threaded:         {threaded_time:.3f}s  "
+          f"(ratio: {threaded_time/sequential_time:.2f}x)")
+    print(f"Multiprocessing:  {multiproc_time:.3f}s  "
+          f"(speedup: {sequential_time/multiproc_time:.2f}x)")
+    print()
+    print("Key insight: threading is ~1x (no speedup) for CPU-bound work")
+    print("because the GIL serializes execution. Multiprocessing gives")
+    print("real parallelism because each process has its own GIL.")
+
+
 if __name__ == "__main__":
     print("Day 22: GIL Deep Dive\n")
 
@@ -393,5 +450,7 @@ if __name__ == "__main__":
     print("Uncomment to run:")
     print("  coding_exercise_1_gil_impact_threading_vs_multiprocessing()")
     # coding_exercise_1_gil_impact_threading_vs_multiprocessing()
+    print("\n--- Coding Exercise 1 Solution ---")
+    solution_coding_exercise_1_gil_impact_threading_vs_multiprocessing()
 
     print("\nAll exercises complete.")
