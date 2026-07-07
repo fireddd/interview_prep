@@ -10,3 +10,6 @@ __pycache__/
 build/
 *.o
 *.d
+
+# spaced-repetition local progress (per-user, not shared)
+cross_curriculum/verbal_rehearsal/recall_state.json

@@ -1,0 +1,56 @@
+# Recall — Phase 4: Evaluation & Case Studies
+
+> Active-recall deck. Cover the answer, retrieve OUT LOUD, then reveal and grade.
+> Drive with `cross_curriculum/verbal_rehearsal/recall_runner.py --track ai_systems/phase4_eval_and_cases`.
+
+## Day 08 — Evaluating LLM & RAG Systems
+- Q: Why must you measure BOTH halves of a RAG system, and what does that let you do?
+  A: A bad answer can come from the RETRIEVER or the GENERATOR. Measuring both
+     (retrieval + generation metrics) lets you LOCALIZE the failure — otherwise you
+     can't tell which half to fix.
+- Q: What is the localization rule for a bad RAG answer?
+  A: Low recall → fix the retriever/index/chunking (if the doc isn't retrieved the
+     generator physically can't ground on it). High recall but low faithfulness →
+     fix the prompt/generator/grounding.
+- Q: What is faithfulness/groundedness and why is it the load-bearing generation metric?
+  A: The fraction of the answer's claims that are actually SUPPORTED by the
+     retrieved context — the anti-hallucination metric. A fluent, confident, WRONG
+     answer scores below 1.0; nothing else catches it.
+- Q: Why do you need BOTH offline and online eval — what is the offline-online gap?
+  A: Offline golden/regression sets catch regressions cheaply and gate every deploy;
+     online A/B + thumbs/task-success measure REAL impact. The golden set is a stale,
+     narrow snapshot, so a change can improve offline yet regress online (over-fit,
+     or judge disagrees with humans).
+- Q: LLM-as-judge is cheap and scalable — why can't you trust it as ground truth?
+  A: It's BIASED (position, verbosity, self-preference) and NOISY (inconsistent).
+     Rule: CALIBRATE it against human labels, trust it only on the slice where it
+     agrees, and re-check agreement whenever you change the judge model.
+- Q: How do you make guardrails measurable, and how do you catch drift?
+  A: Guardrails are rates, not vibes: faithfulness gate (block/regenerate below
+     threshold), PII/safety block rate, refusal handling (refuse the unanswerable
+     without over-refusing). For drift, re-run the golden set on a schedule and
+     ALERT when a metric drops below a baseline tolerance.
+
+## Day 09 — CAPSTONE: Design Glean (Enterprise RAG Search)
+- Q: What are the two properties a Glean design must prove above all, and how?
+  A: (a) answers are grounded + cited (grounded prompt + faithfulness gate + honest
+     refusal), and (b) NO permission leak ever reaches results or the answer
+     (pre-filter + ACL-on-chunk + a leak canary pinned at zero).
+- Q: Describe the offline (indexing) architecture for Glean.
+  A: Connectors pull docs AND their native ACLs → normalize/extract → chunk → embed
+     → build BOTH a dense and a BM25 index, with ACLs DENORMALIZED onto every chunk.
+     Driven by change streams (webhooks/CDC) for incremental upserts + tombstones.
+- Q: Trace the online query path for Glean end to end.
+  A: query+identity → PRE-FILTER to the user's permitted set → HYBRID retrieve
+     (BM25 ⊕ dense, RRF fuse) → cross-encoder RERANK top-N → build grounded prompt
+     within context budget → LLM answer with citations (refuse if weak) → guardrails
+     (faithfulness gate, PII/safety).
+- Q: Which earlier lessons does the capstone compose, and why is that the point?
+  A: Embeddings/ANN (Day 2), RAG (3), hybrid+rerank (4), permissions/freshness (5),
+     evaluation (8), all inside the 7-layer frame (1). Being able to run it out loud
+     in ~35 min with tradeoffs named is the readiness bar for the enterprise-AI round.
+- Q: How do you close a Glean answer on evaluation — offline and online?
+  A: Offline: per-connector golden set with Recall@k/MRR (retrieval) and
+     faithfulness/answer-relevance (generation), gated by a regression check in CI.
+     Online: A/B on click/success, guardrail-block rate, and a permission-leak canary
+     that must stay at exactly zero.
