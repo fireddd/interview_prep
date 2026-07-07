@@ -26,6 +26,7 @@ _Infrastructure & data-platform curriculum, Phase 2 (Stream & Batch Processing: 
 - "Spark Structured Streaming vs Flink — when would you pick each, and what's the latency tradeoff of micro-batch?" — Netflix (Day 06)
 - "When would you NOT use Spark at all? What metrics do you watch to diagnose a slow batch job?" — Stripe (Day 06)
 - "Design a nightly pipeline that joins a 10 TB clickstream with a user dimension table and writes daily aggregates. Where's the shuffle and how do you keep it from blowing up?" — LinkedIn (Day 06)
+- "Debug a slow Spark job with heavy shuffle spill — walk through partition sizing, join strategy, caching, and Adaptive Query Execution." — Databricks (Day 06)
 
 ## Day 07 — Kafka Streams & ksqlDB
 
@@ -38,3 +39,4 @@ _Infrastructure & data-platform curriculum, Phase 2 (Stream & Batch Processing: 
 - "When would you NOT use Kafka Streams, and what would you use instead? What are the top signals you'd alert on in production?" — Stripe (Day 07)
 - "Design a service that enriches a click event stream with a slowly-changing user profile table and maintains per-user counts, surviving instance restarts. How does state move when you scale out?" — Uber (Day 07)
 - "You want to express a streaming aggregation as SQL without deploying a JVM app. What does ksqlDB compile that query down to under the hood?" — Confluent (Day 07)
+- "Design a reliable event-ingestion pipeline that handles out-of-order records with exactly-once semantics (offsets, dedup, watermarks)." — Confluent (Day 07)

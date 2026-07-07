@@ -75,6 +75,7 @@ _A deeper set for these five firms, cross-referencing the ride-hailing (D63), jo
 - "Design a log-compacted topic that keeps only the latest value per key. Then add a background compaction pass and tombstone deletes for removed keys." — Confluent (Day 69)
 - "Design a schema registry with versioned subjects and compatibility checks. Then reject an incompatible schema on register and support backward/forward modes." — Confluent (Day 69)
 - "Design a sink-connector framework that batches records and commits offsets only after a successful downstream flush (at-least-once), with a dead-letter for poison records." — Confluent (Day 69)
+- "Implement an in-memory file system supporting file copy, move, and management operations." — Rubrik (Day 72)
 
 ## Firm × Problem coverage matrix
 

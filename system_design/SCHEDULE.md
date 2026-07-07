@@ -90,6 +90,7 @@ through Phases 2–4 for the supporting depth.
 | 23 | Notification system | Multi-channel, dedup, retries, user preferences, rate limiting at scale |
 | 24 | Typeahead / search autocomplete | Trie + top-k, prefix sharding, freshness vs cost — runnable trie |
 | 25 | Distributed job scheduler / web crawler | At-least-once execution, dedup, politeness, backpressure |
+| 25b | **Multi-tenant B2B SaaS** ⭐ | Tenant isolation (silo/pool/bridge), cross-tenant-leak prevention, noisy-neighbor per-tenant limits, the "whale" tenant — runnable (Rippling/Databricks/Glean) |
 | — | **Capstone: full design writeup** | Take one large system end-to-end through all 7 steps with a runnable core model |
 
 ## Phase 6 — Staff-Level Design: Driving the Conversation (Days 26–28) ⭐

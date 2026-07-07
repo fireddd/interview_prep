@@ -14,6 +14,10 @@ _Authentication & Authorization curriculum. Firm-attributed questions are repres
 - "When would you use an ACL over RBAC, and why do ACLs stop scaling?" — Airbnb (Day 15)
 - "Implement a `check(subject, relation, object)` over relationship tuples with group membership expansion. How do you keep it from looping on cyclic groups?" — Stripe (Day 15)
 - "How would you answer 'what can this user access?' under RBAC vs ABAC vs ReBAC — and why is it harder in one of them?" — Databricks (Day 15)
+- "Design tenant-isolated RBAC for a multi-tenant SaaS: roles scoped per organization, with no path to cross-tenant privilege escalation." — Rippling (Day 15)
+- "How do you enforce data residency and per-tenant encryption for a payroll/HR SaaS under GDPR/SOC2/HIPAA?" — Rippling (Day 15)
+- "Design permission-aware search: a user must never retrieve a document they can't access. Pre-filter vs post-filter — which and why?" — Glean (Day 15)
+- "How do you isolate tenants in a shared vector store — a per-tenant index vs a shared index with metadata filtering? Cost vs isolation." — Glean (Day 15)
 
 ## Microservice authorization & zero-trust (Day 16)
 

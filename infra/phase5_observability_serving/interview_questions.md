@@ -51,3 +51,4 @@ prepares you for each question._
 - "A rollout is stuck — how do you debug it? What are you watching?" — Stripe (Day 18)
 - "When is Kubernetes overkill, and what would you use instead?" — DoorDash (Day 18)
 - "What do you monitor to know the cluster and your deploys are healthy?" — Databricks (Day 18)
+- "Design a logging / monitoring system with high availability and time-series storage." — Rubrik (Day 15)

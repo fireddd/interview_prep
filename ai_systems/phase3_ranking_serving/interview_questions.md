@@ -11,6 +11,7 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 - "Compute NDCG for this ranking." — Meta (Day 6)
 - "What is training-serving skew and how do you avoid it?" — Databricks (Day 6) *(answer: log features at serving time)*
 - "Your offline NDCG went up but the online metric didn't move. What happened?" — Uber (Day 6)
+- "Design a multi-tenant feature store serving 50K QPS at sub-50ms for online inference." — Databricks (Day 6)
 
 ## LLM inference & serving (Day 7)
 
@@ -21,6 +22,13 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 - "TTFT vs TPOT — which SLO matters for a chat product vs a batch summarization job?" — Databricks (Day 7)
 - "You need to serve 2x the traffic on the same GPUs. What levers do you pull?" — GenAI infra (Day 7) *(answer: batching, quantization, spec decoding)*
 - "How do you size an LLM deployment — by FLOPs or by something else?" — Databricks (Day 7) *(answer: KV-cache memory)*
+- "Design an LLM inference-serving system for millions of requests/sec. Walk through prefill vs decode, the KV cache, continuous batching, and how you size the GPU fleet." — OpenAI (Day 7)
+- "Your p99 time-to-first-token is too high under load. What levers do you pull — continuous batching, paged KV cache, speculative decoding, quantization?" — Anthropic (Day 7)
+- "How do you serve many models and many tenants on a shared GPU fleet without one workload starving another?" — OpenAI (Day 7)
+- "Estimate the cost per token to serve a large model, then design for a 10x traffic increase on a fixed GPU budget." — Anthropic (Day 7)
+- "Add speculative decoding to a serving stack — where does the speedup come from, and what breaks if the draft model is poorly matched?" — OpenAI (Day 7)
+- "Design an inference batching system: a GPU processes up to 100 inputs per batch and users submit synchronously and wait — how do you map async batch results back to the right waiting caller, and handle the case where no GPU has capacity?" — Anthropic (Day 7)
+- "Design distributed search over ~1B documents at ~1M QPS combined with LLM inference: sharding, caching, avoiding hotspots, and optimizing GPU memory." — Anthropic (Day 7)
 
 ## Drill notes
 

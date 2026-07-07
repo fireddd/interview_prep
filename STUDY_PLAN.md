@@ -90,6 +90,20 @@ design, behavioral, AI systems) are non-negotiable and must not get squeezed.
   stretch, `quant/` + `cpp/` + OS/networks low-latency come back via
   [`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md) — a different bet.
 
+## Firm coverage note
+
+The section question banks (`*/interview_questions.md`) carry firm-representative
+questions for the target loops (Databricks, Confluent, Google, Stripe, Glean,
+Rippling, DE Shaw, Uber) — drill them at the end of each phase. **One open
+decision:**
+
+- **DE Shaw OS-internals.** DE Shaw's SWE loop genuinely drills OS internals
+  (virtual memory, paging, semaphores) — which Stage 9 (`os/`) de-scopes. The
+  `os/` question banks now carry DE Shaw-tagged questions; **if DE Shaw is a
+  serious target, pull a thin OS-internals slice in as a rider** (VM/paging +
+  synchronization). Its SWE probability is only a light brainteaser (not a gate),
+  so keeping `quant/` out is fine.
+
 ## How to use this file
 
 Keep it current. When a stage is done, tick it in the log and move the **Now**

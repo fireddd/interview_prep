@@ -11,6 +11,8 @@ _AI/ML Systems Design, Phase 2: Retrieval & RAG (the Glean core). Firm-attribute
 - "More retrieved context is always better — true or false? Explain 'lost in the middle'." — DE Shaw (Day 3)
 - "Where do citations come from, and what do you do when the top chunk doesn't actually support the claim?" — Glean (Day 3)
 - "Nothing relevant is retrieved. What should the system do?" — Databricks (Day 3) *(answer: refuse, don't hallucinate)*
+- "Design retrieval for a chat assistant that must ground its answers in a user's uploaded documents. Cover chunking, retrieval, and how you prevent hallucination." — Anthropic (Day 3)
+- "Design an AI agent with tool use, planning, and memory. How do you handle tool errors, multi-step planning, context/memory, and guardrails?" — Anthropic (Day 3)
 
 ## Hybrid retrieval & reranking (Day 4)
 

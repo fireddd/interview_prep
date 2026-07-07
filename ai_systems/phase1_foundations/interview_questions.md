@@ -11,6 +11,8 @@ _AI/ML Systems Design, Phase 1: Foundations. Firm-attributed questions are repre
 - "What's the difference between the model metric and the product metric here, and which do you optimize?" — Uber (Day 1)
 - "What are the failure modes specific to an AI system that a normal system doesn't have?" — Glean (Day 1)
 - "You retrieve 5000 candidates and want to rerank. Where's the trap?" — Databricks (Day 1)
+- "Design the end-to-end system behind a production LLM assistant: the offline vs online components, and where the latency budget goes." — OpenAI (Day 1)
+- "How do you know your AI assistant is actually good? Define the metrics and the eval loop before designing anything." — Anthropic (Day 1)
 
 ## Embeddings & vector search / ANN (Day 2)
 
@@ -21,6 +23,15 @@ _AI/ML Systems Design, Phase 1: Foundations. Firm-attributed questions are repre
 - "Cosine, dot product, or L2 — how do you choose, and why must it match how the embeddings were trained?" — Databricks (Day 2)
 - "What does quantization buy you and what does it cost?" — Glean (Day 2)
 - "You quote '15 ms ANN latency'. What's the missing number that makes that claim meaningless without it?" — Uber (Day 2) *(answer: recall@k)*
+- "You're embedding a billion documents for semantic search. How do you pick the embedding model, dimension, and ANN index, and what's the recall/latency/cost tradeoff?" — OpenAI (Day 2)
+
+## ML-implementation coding (ML-eng / research tracks)
+
+_From-scratch coding rounds, not systems design — these appear on ML-engineer / research-engineer loops (e.g. Anthropic), not generalist SWE ones. Prep signal: write nanoGPT/minGPT-style components from memory._
+
+- "Implement multi-head self-attention from scratch in PyTorch. Explain the O(n²·d) complexity and why you scale the scores by √dₖ." — Anthropic
+- "Implement a BPE tokenizer, or a temperature + top-k sampler, from scratch." — Anthropic
+- "Here's a broken model-training loop — debug it." — Anthropic
 
 ## Drill notes
 

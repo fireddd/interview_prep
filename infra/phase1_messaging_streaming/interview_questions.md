@@ -46,3 +46,4 @@ _Infrastructure curriculum, Phase 1 (Messaging & Event Streaming). Firm-attribut
 - "Kafka vs RabbitMQ vs SQS — give me the decision tree you'd draw on the whiteboard for choosing a messaging backbone." — Airbnb (Day 01, 03, 04)
 - "Every one of these systems is at-least-once by default. What does that force you to build, and how do you make a downstream write idempotent?" — Stripe (Day 01, 03, 04)
 - "For each system, name the single metric you'd alert on for 'consumers are falling behind' — Kafka, Pulsar, RabbitMQ, SQS, Kinesis." — Datadog (Day 01-04)
+- "Design a message-queue system with pub/sub; compare your design to Kafka and RabbitMQ." — Rubrik (Day 01, 03)
