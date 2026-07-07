@@ -219,6 +219,8 @@
   docs. **Langfuse + Metabase now give per-process cost tracking.**
 
 # STORY 05 — Actions Hub extraction (Architecture leadership, Invent & Simplify, Dive Deep)
+> **RETIRED as a story (owner: "not much here").** Facts kept below as raw record; no
+> `story_bank/05_*.md` exists. Reuse this material inside another story if it becomes useful.
 - **Actions Hub** = Zamp's central **tool registry** for making any method/API call. He **extracted
   it into the Zamp public workflow SDK** (the shared repo of common service code — S3 encoding,
   interceptors, universal primitives) and **introduced inline mode + Temporal mode**.

@@ -366,6 +366,55 @@ def solution_5_weak_cache():
     print(f"  cache.get('item_2') → {cache.get('item_2')}")
 
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    import gc
+
+    # --- Exercise 2: circular reference detector ---
+    class Node:
+        def __init__(self, name):
+            self.name = name
+            self.partner = None
+
+    a, b = Node("A"), Node("B")
+    a.partner = b
+    b.partner = a
+    assert solution_2_has_circular_ref(a, b) is True, "A<->B is circular"
+
+    c, d = Node("C"), Node("D")
+    c.partner = d  # one-way only
+    assert solution_2_has_circular_ref(c, d) is False, "C->D is not circular"
+
+    la, lb = [1], [2]
+    la.append(lb)
+    lb.append(la)
+    assert solution_2_has_circular_ref(la, lb) is True, "list<->list is circular"
+
+    # --- Exercise 5: weak cache reflects collection of its values ---
+    class Item:
+        pass
+
+    cache = SolutionWeakCache()
+    obj = Item()
+    cache.put("k", obj)
+    assert cache.get("k") is obj
+    assert cache.size() == 1
+    assert cache.alive_keys() == ["k"]
+    del obj
+    gc.collect()
+    assert cache.get("k") is None, "value collected -> weak cache returns None"
+    assert cache.size() == 0
+    assert cache.alive_keys() == []
+
+    # --- Weakref invariant: dead referent dereferences to None ---
+    live = Item()
+    wr = weakref.ref(live)
+    assert wr() is live
+    del live
+    gc.collect()
+    assert wr() is None
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("EXERCISE MODULE 2: Reference Counting — Solutions")
@@ -418,3 +467,6 @@ if __name__ == "__main__":
     print(f"\n{'='*70}")
     print("ALL EXERCISES COMPLETE")
     print(f"{'='*70}")
+
+    _verify()
+    print("[OK] exercise_day_50.py verification passed")

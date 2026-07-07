@@ -136,6 +136,50 @@ class SnakeLadderGame:
         return self._winner
 
 
+def _verify():
+    """Self-verifying asserts of Snake & Ladder rules vs spec."""
+    # Board resolution: snakes move down, ladders move up.
+    board = Board(100)
+    board.add_snake(99, 54)
+    board.add_ladder(6, 25)
+    assert board.resolve_position(99) == (54, "snake")
+    assert board.resolve_position(6) == (25, "ladder")
+    assert board.resolve_position(50) == (50, None)  # plain square
+
+    # A full game produces a winner who lands exactly on the final square.
+    random.seed(7)
+    b2 = Board(100)
+    b2.add_snake(99, 54)
+    b2.add_snake(70, 55)
+    b2.add_ladder(6, 25)
+    b2.add_ladder(46, 90)
+    logger = GameLogger()
+    game = SnakeLadderGame(b2, ["Alice", "Bob"])
+    game.add_observer(logger)
+    winner = game.play_full_game()
+    assert winner is not None
+    assert game.is_over
+    assert winner.position == 100, winner.position  # exact finish
+    # A win event was emitted for the winner.
+    assert ("win", {"player": winner.name}) in logger.events
+
+    # Overshoot rule: a roll past the final square forfeits the move.
+    b3 = Board(10)
+    g3 = SnakeLadderGame(b3, ["Solo"])
+    p = g3._players[0]
+    p.position = 8
+    g3._dice = type("D", (), {"roll": staticmethod(lambda: 5)})()  # would land on 13 > 10
+    g3.play_turn()
+    assert p.position == 8, p.position  # stayed put, no move
+    assert not g3.is_over
+
+    # Exact roll to the final square wins.
+    g3._dice = type("D", (), {"roll": staticmethod(lambda: 2)})()
+    g3.play_turn()
+    assert p.position == 10
+    assert g3.is_over and g3._winner is p
+
+
 if __name__ == "__main__":
     print("=== Snake & Ladder Game ===\n")
     random.seed(42)
@@ -155,3 +199,6 @@ if __name__ == "__main__":
 
     winner = game.play_full_game()
     print(f"\nGame over! Winner: {winner.name if winner else 'No winner'}")
+
+    _verify()
+    print("[OK] exercise_day_38.py verification passed")

@@ -408,6 +408,72 @@ def coding_exercise_1_multi_producer_multi_consumer_poison():
     print(f"PASSED: {len(results)} items consumed, counts per producer: {counts}")
 
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║              STOP — CODING-EXERCISE SOLUTIONS BELOW              ║
+# ║   Try the coding exercises above before scrolling past here.     ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+def solution_coding_exercise_1_multi_producer_multi_consumer_poison():
+    q = queue.Queue(maxsize=10)
+    results = []
+    results_lock = threading.Lock()
+
+    POISON = None
+    NUM_PRODUCERS = 3
+    NUM_CONSUMERS = 2
+    ITEMS_PER_PRODUCER = 10
+
+    def producer(pid):
+        for seq in range(ITEMS_PER_PRODUCER):
+            q.put((pid, seq))
+
+    def consumer():
+        while True:
+            item = q.get()
+            if item is POISON:
+                break
+            with results_lock:
+                results.append(item)
+
+    # Start producers
+    producers = [threading.Thread(target=producer, args=(pid,))
+                 for pid in range(NUM_PRODUCERS)]
+    for p in producers:
+        p.start()
+
+    # Start consumers
+    consumers = [threading.Thread(target=consumer)
+                 for _ in range(NUM_CONSUMERS)]
+    for c in consumers:
+        c.start()
+
+    # Wait for all producers to finish
+    for p in producers:
+        p.join()
+
+    # One poison pill per consumer, placed only after all items are queued.
+    for _ in range(NUM_CONSUMERS):
+        q.put(POISON)
+
+    # Wait for all consumers to finish
+    for c in consumers:
+        c.join()
+
+    # Verify
+    assert len(results) == 30, f"Expected 30 items, got {len(results)}"
+
+    counts = {}
+    for pid, _ in results:
+        counts[pid] = counts.get(pid, 0) + 1
+    for pid in range(NUM_PRODUCERS):
+        assert counts.get(pid, 0) == ITEMS_PER_PRODUCER, (
+            f"Producer {pid} contributed {counts.get(pid, 0)}, "
+            f"expected {ITEMS_PER_PRODUCER}"
+        )
+
+    print(f"PASSED: {len(results)} items consumed, counts per producer: {counts}")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("Day 8-9 Exercises -- Producer-Consumer")
@@ -431,5 +497,7 @@ if __name__ == "__main__":
     print("Uncomment to run:")
     print("  coding_exercise_1_multi_producer_multi_consumer_poison()")
     # coding_exercise_1_multi_producer_multi_consumer_poison()
+    print("\n--- Coding Exercise 1: Multi-Producer Multi-Consumer Poison ---")
+    solution_coding_exercise_1_multi_producer_multi_consumer_poison()
 
     print("\nAll solutions passed.")

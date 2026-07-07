@@ -27,4 +27,9 @@ _System Design (HLD) case studies. Firm-attributed questions are representative 
 - "Design a distributed web crawler. How do you guarantee at-least-once fetching, avoid crawling the same URL twice, and stay polite to each domain?" — Google (Day 25)
 - "Design a distributed job scheduler. A worker leases a job and crashes mid-run — how does the job still complete without being lost?" — Databricks (Day 25)
 - "Your crawl frontier grows faster than workers can drain it during a link explosion. Design the backpressure." — Uber (Day 25)
+- "Design a multi-tenant B2B SaaS platform. How do you guarantee one tenant can never read another tenant's data?" — Rippling (Day 25b)
+- "One tenant's traffic is degrading everyone (noisy neighbor) — how do you isolate it? And how do you handle a 'whale' tenant too big for a shared shard?" — Databricks (Day 25b)
+- "A new customer just signed up — walk me through onboarding a new tenant with zero downtime for existing tenants." — Rippling (Day 25b)
+- "Design enterprise search over a company's internal documents (Drive, Slack, Jira) with permission-aware, ranked results." — Glean
+- "Design an rsync/FTP-like chunked file-transfer system: chunk-based transfer, resumability, fault tolerance, and throughput." — Rubrik
 - "Take one system — Twitter or Uber — end to end: requirements, capacity math, the scaling decision that math forces, and the one hard component in depth." — DE Shaw (Capstone)

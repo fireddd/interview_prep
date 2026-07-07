@@ -213,6 +213,34 @@ def _(node):
     return f"({pretty_print(node.left)} * {pretty_print(node.right)})"
 
 
+def _verify():
+    # Visitor: same tree, different visitors -> different algorithms
+    tree = AddNode(MultiplyNode(NumberNode(3), NumberNode(4)), NumberNode(5))
+    assert tree.accept(Evaluator()) == 17               # (3*4)+5
+    assert tree.accept(PrettyPrinter()) == "((3 * 4) + 5)"
+    assert tree.accept(TypeChecker()) == "int"
+
+    tree2 = MultiplyNode(
+        AddNode(NumberNode(2), NumberNode(3)),
+        AddNode(NumberNode(4), NumberNode(1.5)),
+    )
+    assert tree2.accept(Evaluator()) == 27.5            # 5 * 5.5
+    assert tree2.accept(PrettyPrinter()) == "((2 + 3) * (4 + 1.5))"
+    assert tree2.accept(TypeChecker()) == "float"       # 1.5 propagates float
+
+    # singledispatch visitor mirrors the classic-visitor results
+    tree3 = SumNode(ProductNode(NumNode(3), NumNode(4)), NumNode(5))
+    assert evaluate(tree3) == 17
+    assert pretty_print(tree3) == "((3 * 4) + 5)"
+
+    # unregistered types fall through to the base dispatcher -> TypeError
+    try:
+        evaluate(42)
+        assert False, "expected TypeError for unregistered type"
+    except TypeError:
+        pass
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Classic Visitor ===")
     tree = AddNode(
@@ -243,3 +271,6 @@ if __name__ == "__main__":
     )
     print(f"  Expression: {pretty_print(tree3)}")
     print(f"  Result: {evaluate(tree3)}")
+
+    _verify()
+    print("[OK] exercise_day_33.py verification passed")

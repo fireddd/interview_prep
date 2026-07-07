@@ -394,6 +394,70 @@ def solution_detect_caching(value):
 
 
 # =============================================================================
+# VERIFICATION
+# =============================================================================
+
+
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Exercise 1: pymalloc size-class math ---
+    assert solution_calculate_size_class(0) is None
+    assert solution_calculate_size_class(513) is None
+    assert solution_calculate_size_class(1) == (0, 8, 512)
+    assert solution_calculate_size_class(8) == (0, 8, 512)
+    assert solution_calculate_size_class(9) == (1, 16, 256)
+    assert solution_calculate_size_class(512) == (63, 512, 8)
+
+    # --- Exercise 2: pool free-list allocate/deallocate/state ---
+    pool = SolutionPoolSimulator(block_size=32)  # 4096 // 32 = 128 blocks
+    assert pool.total_blocks == 128
+    assert pool.state == "empty"
+    blocks = [pool.allocate() for _ in range(5)]
+    assert pool.allocated_count == 5 and pool.free_count == 123
+    assert pool.state == "used"
+    pool.deallocate(blocks[2])
+    assert pool.allocated_count == 4
+    assert pool.allocate() == blocks[2], "freed block returns to front of free list"
+    try:
+        pool.deallocate(999)
+        assert False, "deallocating an unallocated block must raise"
+    except ValueError:
+        pass
+    while pool.free_count > 0:
+        pool.allocate()
+    assert pool.state == "full"
+    try:
+        pool.allocate()
+        assert False, "allocating from a full pool must raise"
+    except MemoryError:
+        pass
+
+    # --- Exercise 3: fragmentation analysis ---
+    frag = solution_analyze_fragmentation([
+        ["full", "used", "empty", "empty"],
+        ["empty", "empty", "empty", "empty"],
+    ])
+    assert frag["total_arenas"] == 2
+    assert frag["releasable_arenas"] == 1
+    assert frag["fragmented_arenas"] == 1
+    assert frag["total_pools"] == 8
+    assert frag["empty_pools"] == 6
+    assert frag["wasted_pools"] == 2
+    assert abs(frag["fragmentation_ratio"] - 2 / 8) < 1e-9
+
+    # --- Exercise 4: deep size exceeds shallow ---
+    assert solution_deep_getsizeof([1, 2, 3]) > sys.getsizeof([1, 2, 3])
+
+    # --- Exercise 5: cache detection ---
+    assert solution_detect_caching(0)["is_cached"] is True
+    assert solution_detect_caching(256)["is_cached"] is True
+    assert solution_detect_caching(257)["is_cached"] is False
+    assert solution_detect_caching(None)["is_cached"] is True
+    assert solution_detect_caching(True)["is_cached"] is True
+    assert solution_detect_caching(())["is_cached"] is True
+
+
+# =============================================================================
 # MAIN — Run the solutions
 # =============================================================================
 
@@ -497,3 +561,6 @@ if __name__ == "__main__":
         cached = "CACHED" if info["is_cached"] else "not cached"
         print(f"  {repr(val):>20}  [{cached:>10}]  {info['explanation']}")
     print()
+
+    _verify()
+    print("[OK] exercise_day_52.py verification passed")

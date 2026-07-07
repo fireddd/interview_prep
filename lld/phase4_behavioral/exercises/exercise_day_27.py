@@ -155,6 +155,37 @@ def csv_parser(raw):
     return [dict(zip(headers, line.split(","))) for line in lines[1:]]
 
 
+def _verify():
+    # Template method fixes the skeleton; subclasses supply extract/parse
+    csv_result = CSVMiner().mine("x")
+    assert csv_result["count"] == 3  # Alice, Bob, Charlie
+    assert csv_result["summary"] == "Analyzed 3 records"
+    assert "avg_age" not in csv_result  # base analyze() has no avg_age
+
+    json_result = JSONMiner().mine("x")
+    assert json_result["count"] == 2  # Alice, Bob
+
+    # DatabaseMiner overrides the analyze() hook -> extra avg_age field
+    db_result = DatabaseMiner().mine("x")
+    assert db_result["count"] == 3
+    assert abs(db_result["avg_age"] - 30.0) < 1e-9  # (30+25+35)/3
+    assert "avg age: 30.0" in db_result["summary"]
+
+    # Functional pipeline mirrors the class-based extract/parse steps
+    fn_result = data_mining_pipeline("x", csv_extractor, csv_parser)
+    assert fn_result["count"] == 2  # csv_extractor yields Alice, Bob
+
+    # Custom analyzer/reporter hooks are honored
+    seen = {}
+    out = data_mining_pipeline(
+        "x", csv_extractor, csv_parser,
+        analyzer=lambda parsed: {"count": len(parsed), "summary": "custom"},
+        reporter=lambda a: seen.update(a),
+    )
+    assert out["summary"] == "custom"
+    assert seen["summary"] == "custom"
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Data Mining Framework ===")
     for miner in [CSVMiner(), JSONMiner(), DatabaseMiner()]:
@@ -165,3 +196,6 @@ if __name__ == "__main__":
     print("\n=== Exercise 2: Functional Template Method ===")
     result = data_mining_pipeline("data.csv", csv_extractor, csv_parser)
     print(f"  Result: {result}")
+
+    _verify()
+    print("[OK] exercise_day_27.py verification passed")

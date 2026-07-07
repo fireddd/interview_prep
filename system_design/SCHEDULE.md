@@ -90,7 +90,25 @@ through Phases 2–4 for the supporting depth.
 | 23 | Notification system | Multi-channel, dedup, retries, user preferences, rate limiting at scale |
 | 24 | Typeahead / search autocomplete | Trie + top-k, prefix sharding, freshness vs cost — runnable trie |
 | 25 | Distributed job scheduler / web crawler | At-least-once execution, dedup, politeness, backpressure |
+| 25b | **Multi-tenant B2B SaaS** ⭐ | Tenant isolation (silo/pool/bridge), cross-tenant-leak prevention, noisy-neighbor per-tenant limits, the "whale" tenant — runnable (Rippling/Databricks/Glean) |
 | — | **Capstone: full design writeup** | Take one large system end-to-end through all 7 steps with a runnable core model |
+
+## Phase 6 — Staff-Level Design: Driving the Conversation (Days 26–28) ⭐
+
+_The reframe for senior/staff loops. Phases 1–5 teach WHAT the components are;
+this phase teaches whether YOU drive the design — the axis that actually
+separates a senior from a staff leveling decision. Pairs with the 8 out-loud
+drills in `cross_curriculum/verbal_rehearsal/design_drills/` (see
+[`phase6_staff_design/rehearsal_map.md`](phase6_staff_design/rehearsal_map.md))._
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 26 | Driving the design conversation ⭐ | Senior-vs-staff altitude; the driving moves (scope out loud, tradeoff-first, recommend don't enumerate, self-select the deep dive, timebox); a runnable staff-bar session grader |
+| 27 | Scaling curveballs | The "now 10x / now multi-region / now they disagree" playbook; a runnable capacity model that names what saturates first and the unscalable single point |
+| 28 | Naming tradeoffs unprompted | The choice→cost→condition sentence shape; a tradeoff catalog + a context-driven surfacer that tells you which tradeoffs to volunteer for a given system |
+
+**Milestone:** run 6–8 of the design drills to a consistent STAFF grade, never
+freezing on a curveball. See `phase6_staff_design/rehearsal_map.md` for the protocol.
 
 ---
 

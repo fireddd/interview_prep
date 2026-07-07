@@ -97,6 +97,53 @@ class MessageBroker:
         return {topic: len(msgs) for topic, msgs in self._history.items()}
 
 
+def _verify():
+    """Self-verifying asserts of pub-sub broker behavior vs spec."""
+    broker = MessageBroker(max_history=100)
+    orders = PrintSubscriber("orders")
+    star = PrintSubscriber("star")
+    urgent = FilteredSubscriber("urgent", lambda m: m.payload.get("priority") == "high")
+
+    broker.subscribe("orders", orders)
+    broker.subscribe("*", star)          # wildcard sees every topic
+    broker.subscribe("alerts", urgent)
+
+    m1 = broker.publish("orders", {"id": 1})
+    broker.publish("orders", {"id": 2})
+    broker.publish("alerts", {"priority": "low"})
+    broker.publish("alerts", {"priority": "high"})
+
+    # Topic-scoped delivery: orders subscriber got only the 2 order messages.
+    assert len(orders.received) == 2
+    assert [msg.payload["id"] for msg in orders.received] == [1, 2]
+
+    # Wildcard subscriber received all 4 messages.
+    assert len(star.received) == 4
+
+    # Filtered subscriber only kept the high-priority alert.
+    assert len(urgent.received) == 1
+    assert urgent.received[0].payload["priority"] == "high"
+
+    # Messages carry unique ids and correct topic.
+    assert m1.topic == "orders"
+    assert m1.message_id == "msg-000001"
+
+    # Unsubscribe stops further delivery.
+    broker.unsubscribe("orders", orders)
+    broker.publish("orders", {"id": 3})
+    assert len(orders.received) == 2  # unchanged
+
+    # Replay of last N history messages for a topic (3 orders published total).
+    replay_sub = PrintSubscriber("replay")
+    broker.replay("orders", replay_sub, count=2)
+    assert [msg.payload["id"] for msg in replay_sub.received] == [2, 3]
+
+    # Topic stats count messages retained in history per topic.
+    stats = broker.topic_stats()
+    assert stats["orders"] == 3
+    assert stats["alerts"] == 2
+
+
 if __name__ == "__main__":
     print("=== Pub-Sub System ===\n")
     broker = MessageBroker()
@@ -125,3 +172,6 @@ if __name__ == "__main__":
     broker.replay("orders", replay_sub, count=2)
 
     print(f"\nTopic stats: {broker.topic_stats()}")
+
+    _verify()
+    print("[OK] exercise_day_41.py verification passed")

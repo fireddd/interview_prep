@@ -168,6 +168,31 @@ def take(n, iterable):
         yield item
 
 
+def _verify():
+    # Iterator: in-order traversal yields sorted values; reversed yields descending
+    bst = BinarySearchTree()
+    for v in [5, 3, 7, 1, 4, 6, 8]:
+        bst.insert(v)
+    assert list(bst) == [1, 3, 4, 5, 6, 7, 8]
+    assert list(reversed(bst)) == [8, 7, 6, 5, 4, 3, 1]
+    assert 4 in bst and 9 not in bst           # __contains__ via iteration
+    assert len(bst) == 7
+    assert list(bst) == [1, 3, 4, 5, 6, 7, 8]  # re-iterable (fresh generator each time)
+
+    # Paginator: fixed-size pages, final page may be short, count is exact
+    pages = list(Paginator(list(range(1, 24)), page_size=5))
+    assert len(pages) == 5
+    assert pages[0] == [1, 2, 3, 4, 5]
+    assert pages[-1] == [21, 22, 23]
+    assert Paginator(list(range(23)), 5).total_pages == 5
+    assert Paginator([], 5).total_pages == 0
+
+    # Infinite generators, bounded by take()
+    assert list(take(10, fibonacci())) == [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+    assert list(take(7, cycle(["A", "B", "C"]))) == ["A", "B", "C", "A", "B", "C", "A"]
+    assert list(take(0, fibonacci())) == []
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: BST Iterator ===")
     bst = BinarySearchTree()
@@ -188,3 +213,6 @@ if __name__ == "__main__":
     print("\n=== Exercise 3: Infinite Generators ===")
     print(f"Fibonacci (first 10): {list(take(10, fibonacci()))}")
     print(f"Cycle: {list(take(7, cycle(['A', 'B', 'C'])))}")
+
+    _verify()
+    print("[OK] exercise_day_30.py verification passed")

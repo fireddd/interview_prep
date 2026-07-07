@@ -161,6 +161,38 @@ class SortedCollection:
         return sorted(self._items, key=key_func, reverse=reverse)
 
 
+def _verify():
+    # Strategy swaps behavior: same cart, different totals per strategy
+    cart = ShoppingCart()
+    cart.add_item("Laptop", 1000.0, 1)
+    cart.add_item("Mouse", 30.0, 4)  # base = 1000 + 120 = 1120
+
+    cart.set_strategy(NoDiscount())
+    assert abs(cart.total() - 1120.0) < 1e-9, cart.total()
+    cart.set_strategy(PercentageDiscount(10))
+    assert abs(cart.total() - 1120.0 * 0.9) < 1e-9, cart.total()
+    cart.set_strategy(BuyOneGetOneFree())
+    # Laptop qty1 -> pay 1 (1000); Mouse qty4 -> pay 2 (60) => 1060
+    assert abs(cart.total() - 1060.0) < 1e-9, cart.total()
+
+    # Function-based strategies match their class-based counterparts
+    items = [CartItem("Laptop", 1000.0, 1), CartItem("Mouse", 30.0, 4)]
+    assert abs(STRATEGIES["none"](items) - NoDiscount().calculate(items)) < 1e-9
+    assert abs(STRATEGIES["10_percent"](items) - PercentageDiscount(10).calculate(items)) < 1e-9
+    assert abs(STRATEGIES["bogo"](items) - BuyOneGetOneFree().calculate(items)) < 1e-9
+
+    # Sorting strategy: each key yields a different order, source untouched
+    coll = SortedCollection([
+        Product("B", 30.0, 4.2),
+        Product("A", 10.0, 4.9),
+        Product("C", 20.0, 4.5),
+    ])
+    assert [p.name for p in coll.sorted_by(lambda p: p.name)] == ["A", "B", "C"]
+    assert [p.price for p in coll.sorted_by(lambda p: p.price)] == [10.0, 20.0, 30.0]
+    assert [p.rating for p in coll.sorted_by(lambda p: p.rating, reverse=True)] == [4.9, 4.5, 4.2]
+    assert [p.name for p in coll._items] == ["B", "A", "C"]  # sort is non-mutating
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Pricing Strategies ===")
     cart = ShoppingCart()
@@ -188,3 +220,6 @@ if __name__ == "__main__":
         reverse = "desc" in label
         result = products.sorted_by(key, reverse=reverse)
         print(f"  By {label}: {[(p.name, p.price) for p in result]}")
+
+    _verify()
+    print("[OK] exercise_day_24.py verification passed")

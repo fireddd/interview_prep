@@ -56,3 +56,6 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Explain how kernel bypass frameworks (DPDK, SPDK) manage memory outside the kernel's page allocator. How do you allocate huge-page-backed memory pools for packet buffers and what happens to the kernel's view of that memory?" — QRT (Day 22-23)
 - "How would you use perf mem to profile memory access patterns in a trading application? Walk through identifying which data structures cause the most TLB misses and L3 cache misses." — QRT (Day 19, 22)
 - "Design a pre-faulted, NUMA-local, huge-page-backed memory region for a low-latency trading application. What system calls and flags do you use, and how do you verify at runtime that no page faults will occur?" — QRT (Day 20, 22, 24)
+- "Explain virtual vs physical memory, paging, and segmentation. Walk me through exactly what happens on a page fault." — DE Shaw (Day 17, 20)
+- "What is demand paging, and how does the page-replacement policy affect performance? Compare LRU, FIFO, clock." — DE Shaw (Day 20, 26)
+- "Distinguish internal vs external memory fragmentation and explain how paging addresses external fragmentation." — DE Shaw (Day 21)

@@ -444,6 +444,54 @@ def coding_exercise_1_deadlock_and_fix():
     print(f"Part B: Fixed with lock ordering, counter = {counter[0]}  PASSED!")
 
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║              STOP — CODING-EXERCISE SOLUTIONS BELOW              ║
+# ║   Try the coding exercises above before scrolling past here.     ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+def solution_coding_exercise_1_deadlock_and_fix():
+    lock_a = threading.Lock()
+    lock_b = threading.Lock()
+
+    # --- Part A: Define the deadlock (DO NOT RUN) ---
+    def thread_1_deadlock():
+        """Would deadlock: acquires lock_a then lock_b."""
+        with lock_a:
+            time.sleep(0.01)
+            with lock_b:
+                pass
+
+    def thread_2_deadlock():
+        """Would deadlock: acquires lock_b then lock_a (opposite order!)."""
+        with lock_b:
+            time.sleep(0.01)
+            with lock_a:
+                pass
+
+    print("Part A: Deadlock scenario defined (not run -- would hang)")
+    print("  Thread 1: lock_a -> lock_b")
+    print("  Thread 2: lock_b -> lock_a  (circular wait!)")
+
+    # --- Part B: Fix with consistent lock ordering ---
+    counter = [0]
+
+    def worker_fixed():
+        for _ in range(1000):
+            # Both threads acquire in the SAME order: lock_a then lock_b.
+            with lock_a:
+                with lock_b:
+                    counter[0] += 1
+
+    threads = [threading.Thread(target=worker_fixed) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert counter[0] == 2000, f"Expected 2000, got {counter[0]}"
+    print(f"Part B: Fixed with lock ordering, counter = {counter[0]}  PASSED!")
+
+
 if __name__ == "__main__":
     print("\n" + "=" * 60)
     print("  DAY 7 EXERCISES: DEADLOCKS")
@@ -485,6 +533,8 @@ if __name__ == "__main__":
     print("  Uncomment to run:")
     print("    coding_exercise_1_deadlock_and_fix()")
     # coding_exercise_1_deadlock_and_fix()
+    print("\n--- Coding Exercise 1: Deadlock and Fix ---")
+    solution_coding_exercise_1_deadlock_and_fix()
 
     print("\n" + "=" * 60)
     print("  ALL EXERCISES PASSED")

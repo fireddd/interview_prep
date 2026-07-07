@@ -18,5 +18,13 @@ _Firm-attributed probability questions. Conditional probability and Bayes are as
 - "I have two kids. One is a boy born on a Tuesday. P(both boys)?" — Jane Street (Day 4-5)
 - "You're 80% sure a coin is fair vs two-headed. You flip 3 heads. Now how sure are you it's two-headed?" — Five Rings (Day 5)
 - "P(at least one shared birthday among 30 people)?" — DRW (Day 4)
+- "Can two events with positive probability be both mutually exclusive and independent?" — IMC (Day 4) (no — exclusivity forces P(A∩B)=0, but independence needs P(A)P(B)>0)
+- "Urn A holds 2 red, 3 blue; urn B holds 4 red, 1 blue. Pick an urn at random, draw one ball. P(red)?" — Optiver (Day 4) (law of total probability: ½·⅖ + ½·⅘ = 0.6)
+- "Deal a well-shuffled deck one card at a time. P(the 10th card dealt is an ace)?" — Citadel Securities (Day 4) (by symmetry every position is alike: 4/52 = 1/13)
+- "If A and B are independent, prove Aᶜ and B are also independent." — Jane Street (Day 4) (P(Aᶜ∩B)=P(B)−P(A)P(B)=P(Aᶜ)P(B))
+- "Flip a fair coin 4 times. Given exactly two heads appeared, P(the first flip was heads)?" — SIG (Day 4) (favorable C(3,1)=3 over C(4,2)=6 → 1/2)
+- "Prior odds a coin is biased are 1:3. The evidence you saw is 4× more likely under 'biased.' Posterior odds and probability?" — Two Sigma (Day 5) (odds form: 4:3 → 4/7)
+- "A box is fair (p=0.5) or biased (p=0.7), equal prior. You observe H, H, T. Posterior P(biased)?" — DRW (Day 5) (likelihoods .5³=.125 vs .7²·.3=.147 → .147/.272 ≈ 0.54)
+- "A test has 95% sensitivity, 90% specificity, prevalence 2%. Given a negative result, P(actually healthy)?" — HRT (Day 5) (negative predictive value: .98·.90 / (.98·.90 + .02·.05) ≈ 0.9989)
 
 **Habit to build:** for any "given X" question, shrink the sample space to X and recount. For any "how accurate is this positive result" question, reach for Bayes / natural frequencies — never trust the raw accuracy number.

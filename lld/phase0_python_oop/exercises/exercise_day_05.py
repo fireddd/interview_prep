@@ -614,6 +614,54 @@ def sliding_window(iterable, size):
         yield tuple(window)
 
 
+def _verify():
+    root = TreeNode(
+        4,
+        TreeNode(2, TreeNode(1), TreeNode(3)),
+        TreeNode(6, TreeNode(5), TreeNode(7)),
+    )
+    # Exercise 1: in-order iterator and generator both yield sorted BST order
+    assert list(BinaryTreeClassBased(root)) == [1, 2, 3, 4, 5, 6, 7]
+    assert list(BinaryTreeGenerator(root)) == [1, 2, 3, 4, 5, 6, 7]
+    # Exercise 6: all three level-order (BFS) variants agree
+    bfs = [4, 2, 6, 1, 3, 5, 7]
+    assert list(BinaryTreeLevelOrder(root)) == bfs
+    assert list(level_order(root)) == bfs
+    assert list(level_order_recursive(root)) == bfs
+    # Exercise 2: DatabaseTransaction commits/rolls back and never suppresses exceptions
+    with DatabaseTransaction("db") as db:
+        assert db._connected is True
+        db.execute("SELECT 1")
+    assert db._connected is False
+    raised = False
+    try:
+        with DatabaseTransaction("db"):
+            raise RuntimeError("boom")
+    except RuntimeError:
+        raised = True
+    assert raised, "DatabaseTransaction must propagate exceptions"
+    # Exercise 3: __init_subclass__ auto-registration
+    assert set(Plugin.list_plugins()) == {"json", "xml", "csv"}
+    assert Plugin.get_plugin("json").execute() == "Processing JSON data"
+    try:
+        Plugin.get_plugin("nope")
+        raise AssertionError("unknown plugin must raise ValueError")
+    except ValueError:
+        pass
+    # Exercise 4: __new__ singleton
+    a = ConnectionPool()
+    b = ConnectionPool()
+    assert a is b
+    # Exercise 5: __slots__ removes per-instance __dict__
+    assert not hasattr(PointSlotted(1, 2), "__dict__")
+    assert hasattr(PointRegular(1, 2), "__dict__")
+    # Exercise 7: sliding windows (class iterator + generator agree)
+    expected = [(1, 2, 3), (2, 3, 4), (3, 4, 5)]
+    assert list(SlidingWindow([1, 2, 3, 4, 5], 3)) == expected
+    assert list(sliding_window([1, 2, 3, 4, 5], 3)) == expected
+    assert list(sliding_window([1, 2], 3)) == []            # window bigger than input
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Iterator vs Generator ===")
     root = TreeNode(
@@ -660,3 +708,6 @@ if __name__ == "__main__":
     print("\n=== Exercise 7: Sliding Window ===")
     print("Class-based:  ", list(SlidingWindow([1, 2, 3, 4, 5], 3)))
     print("Generator:    ", list(sliding_window([1, 2, 3, 4, 5], 3)))
+
+    _verify()
+    print("[OK] exercise_day_05.py verification passed")

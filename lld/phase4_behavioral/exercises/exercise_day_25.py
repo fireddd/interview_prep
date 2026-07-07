@@ -163,6 +163,47 @@ class PriceAlert:
             self._triggered = False
 
 
+def _verify():
+    # Observer: emit notifies every subscriber of that event
+    mgr = EventManager()
+    analytics = AnalyticsService()
+    inv = InventoryService()
+    mgr.subscribe("order_placed", analytics)
+    mgr.subscribe("order_placed", inv)
+    mgr.subscribe("order_shipped", analytics)
+    mgr.emit("order_placed", {"order_id": "X"})
+    mgr.emit("order_shipped", {"order_id": "X"})
+    assert len(analytics.events) == 2, analytics.events
+    assert analytics.events[0]["event"] == "order_placed"
+    assert analytics.events[1]["event"] == "order_shipped"
+
+    # unsubscribe removes a listener -> no further notifications
+    mgr.unsubscribe("order_placed", analytics)
+    mgr.emit("order_placed", {"order_id": "Y"})
+    assert len(analytics.events) == 2  # unchanged
+
+    # StockMarket observer: threshold alert fires once, resets below threshold
+    market = StockMarket()
+    alert = PriceAlert("AAPL", 200.0)
+    market.add_observer(alert)
+    market.set_price("AAPL", 150.0)
+    market.set_price("AAPL", 195.0)
+    assert alert._triggered is False
+    market.set_price("AAPL", 205.0)
+    assert alert._triggered is True   # crossed above threshold
+    market.set_price("AAPL", 210.0)
+    assert alert._triggered is True   # stays latched, no re-alert
+    market.set_price("AAPL", 190.0)
+    assert alert._triggered is False  # reset when back below threshold
+    assert market.get_price("AAPL") == 190.0
+
+    # observer only reacts to its own symbol
+    alert2 = PriceAlert("MSFT", 100.0)
+    market.add_observer(alert2)
+    market.set_price("AAPL", 500.0)
+    assert alert2._triggered is False
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: E-commerce Events ===")
     events = EventManager()
@@ -194,3 +235,6 @@ if __name__ == "__main__":
 
     for price in [150.0, 180.0, 195.0, 205.0, 210.0, 190.0]:
         market.set_price("AAPL", price)
+
+    _verify()
+    print("[OK] exercise_day_25.py verification passed")

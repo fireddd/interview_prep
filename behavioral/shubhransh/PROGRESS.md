@@ -24,21 +24,21 @@ closed or consciously dropped) → **Compressed** (2-min version timed under 2:1
 
 | # | Story | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
 |---|-------|---------|---------|------------|-----------|-------|
-| 01 | SDK ownership → ₹50cr TPV ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 02 | OMX DR drill ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 03 | Epoch migration ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 11 | Career-gap narrative ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | re-verify near loop |
+| 01 | SDK ownership → ~$12M TPV ⭐ | ⬜ | ✅ | ⬜ | ⬜ | facts filled: $12M/₹100cr TPV, integ. weeks→~1 day; idempotency scoped to Hermes (not SDK) |
+| 02 | OMX DR drill ⭐ | ⬜ | ✅ | ⬜ | ⬜ | facts filled: RTO ~1hr→<7min, 6-mo cadence; headcount (10+auditors) + RPO (MariaDB ~2min binding) done |
+| 03 | Epoch migration ⭐ | ⬜ | ✅ | ⬜ | ⬜ | facts filled: 20+ jobs, ~1wk infra + 3–4wk migrate; incident count = no reliable # (honest); retro written |
+| 11 | Career-gap narrative ⭐ | ⬜ | ✅ | ⬜ | ⬜ | FILLs closed: month-2-offer stance, "missed about a team", "time alone taught". 3 `[VERIFY at interview time]` markers stay live by design (track-completion truthfulness) |
 | — | Tell-me-about-yourself (pitch) ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | 90s, four beats |
 
 ## Phase 2: Fact Verification + Remaining Stories
 
 | # | Story | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
 |---|-------|---------|---------|------------|-----------|-------|
-| 04 | Langfuse data-segregation (reverse-eng) | ⬜ | ⬜ | ⬜ | ⬜ | Invent/Frugality/Dive Deep; ~$100k saved |
-| 05 | Actions Hub migration | ⬜ | ⬜ | ⬜ | ⬜ | |
-| 06 | Browser agent 0→1 | ⬜ | ⬜ | ⬜ | ⬜ | |
+| 04 | Langfuse data-segregation (reverse-eng) | ⬜ | ✅ | ⬜ | ⬜ | facts filled: ~$100k, ~15 orgs, 15 ASMs+7 FDEs; value=access-control (no speed win); prompt/dataset = owned one-time cutover |
+| 06 | Browser agent 0→1 | ⬜ | ⬜ | ⬜ | ⬜ | facts filled: internal-users live, team of 2; portal + success-rate open |
 | 07 | Template mgmt / dynamic-pricing v2 (swapped from MS) | ⬜ | ⬜ | ⬜ | ⬜ | needs scope #s + v2 outcome |
-| 10 | Mentorship (SDK family) | ⬜ | ⬜ | ⬜ | ⬜ | needs the letting-go example |
+| 10 | Mentorship (SDK family) | ⬜ | ✅ | ⬜ | ⬜ | facts filled: Python-SDK author→owner (growth), generics/interfaces "let go" example, ~1qtr timeline (events churn), mentee-taught answer |
+| — | ~~05 Actions Hub migration~~ | | | | | **retired** — owner: "not much here," removed |
 | — | Verification sweep (Phase 1 stories) | | ⬜ | | | trails go cold — do early |
 
 ## Phase 3: The Hard Two + Probe Banks
@@ -46,7 +46,7 @@ closed or consciously dropped) → **Compressed** (2-min version timed under 2:1
 | # | Item | Drafted | Facts ✓ | Compressed | Rehearsed | Notes |
 |---|------|---------|---------|------------|-----------|-------|
 | 08 | Conflict story ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | selection first; needs a backup incident too |
-| 09 | Failure story ⭐ | ⬜ | ⬜ | ⬜ | ⬜ | selection first; + weakness/feedback answers |
+| 09 | Failure story ⭐ | ⬜ | ✅ | ⬜ | ⬜ | facts filled: ~50 videos, Temporal patching + Metabase scoping + dashboard verify; "later save" = standing playbook (no 2nd incident), IRCTC as cross-domain echo |
 | — | probes/staff_scope worked out loud | | | | ⬜ | |
 | — | probes/cross_team_influence | | | | ⬜ | 2 `[FILL]` prompts need incidents |
 | — | probes/conflict | | | | ⬜ | after 08 drafted |

@@ -290,6 +290,47 @@ def coding_exercise_1_producer_consumer_condvar():
     print(f"PASSED: Producer-consumer with condvar collected {len(collected)} items!")
 
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║              STOP — CODING-EXERCISE SOLUTIONS BELOW              ║
+# ║   Try the coding exercises above before scrolling past here.     ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+def solution_coding_exercise_1_producer_consumer_condvar():
+    buffer = []
+    BUFFER_SIZE = 5
+    collected = []
+    cond = threading.Condition()
+
+    def producer():
+        for i in range(20):
+            with cond:
+                while len(buffer) >= BUFFER_SIZE:
+                    cond.wait()
+                buffer.append(i)
+                cond.notify()
+
+    def consumer():
+        for _ in range(20):
+            with cond:
+                while len(buffer) == 0:
+                    cond.wait()
+                item = buffer.pop(0)
+                cond.notify()
+            collected.append(item)
+
+    prod = threading.Thread(target=producer)
+    cons = threading.Thread(target=consumer)
+    prod.start()
+    cons.start()
+    prod.join()
+    cons.join()
+
+    assert collected == list(range(20)), (
+        f"Expected 0..19 in order, got {collected}"
+    )
+    print(f"PASSED: Producer-consumer with condvar collected {len(collected)} items!")
+
+
 if __name__ == "__main__":
     print("\n" + "=" * 60)
     print("  DAY 5 EXERCISES: CONDITION VARIABLES")
@@ -331,6 +372,8 @@ if __name__ == "__main__":
     print("  Uncomment to run:")
     print("    coding_exercise_1_producer_consumer_condvar()")
     # coding_exercise_1_producer_consumer_condvar()
+    print("\n--- Coding Exercise 1: Producer-Consumer Condvar ---")
+    solution_coding_exercise_1_producer_consumer_condvar()
 
     print("\n" + "=" * 60)
     print("  ALL EXERCISES PASSED")

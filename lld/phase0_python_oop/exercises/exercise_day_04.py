@@ -312,6 +312,57 @@ def pipeline(*functions):
     return execute
 
 
+def _verify():
+    import math as _math
+    # Exercise 1: Strategy — class-based and function-based give the same numbers
+    assert NoDiscount().calculate(200) == 200
+    assert _math.isclose(PercentageDiscount(20).calculate(200), 160.0)
+    assert FixedDiscount(50).calculate(200) == 150
+    assert FixedDiscount(500).calculate(200) == 0          # clamped at 0, not negative
+    assert DISCOUNT_STRATEGIES["none"](200) == 200
+    assert _math.isclose(DISCOUNT_STRATEGIES["percent_10"](200), 180.0)
+    assert _math.isclose(DISCOUNT_STRATEGIES["percent_20"](200), 160.0)
+    assert DISCOUNT_STRATEGIES["fixed_50"](200) == 150
+    # Exercise 2: closure validator + .calls counter
+    v = make_validator(0, 150)
+    assert v(25) is True
+    assert v(200) is False
+    assert v(-1) is False
+    assert v.calls == 3
+    # Exercise 3: decorators
+    @memoize
+    def fib(n):
+        return n if n < 2 else fib(n - 1) + fib(n - 2)
+    assert fib(10) == 55
+    assert (10,) in fib.cache                                # results are cached
+
+    calls = {"n": 0}
+    @retry(max_attempts=3)
+    def flaky():
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise ConnectionError("down")
+        return "ok"
+    assert flaky() == "ok" and calls["n"] == 3              # retried until success
+
+    @retry(max_attempts=2)
+    def always_fail():
+        raise ValueError("nope")
+    try:
+        always_fail()
+        raise AssertionError("retry must re-raise after exhausting attempts")
+    except ValueError:
+        pass
+
+    @timer
+    def named():
+        return 42
+    assert named() == 42 and named.__name__ == "named"      # functools.wraps preserved
+    # Exercise 4: pipeline applies left-to-right: ((5*2)+10)**2 == 400
+    transform = pipeline(lambda x: x * 2, lambda x: x + 10, lambda x: x ** 2)
+    assert transform(5) == 400
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Strategy Pattern ===")
     price = 200
@@ -367,3 +418,6 @@ if __name__ == "__main__":
         lambda x: x ** 2,
     )
     print(f"pipeline(5) = ((5*2)+10)^2 = {transform(5)}")
+
+    _verify()
+    print("[OK] exercise_day_04.py verification passed")

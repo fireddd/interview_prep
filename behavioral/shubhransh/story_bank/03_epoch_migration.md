@@ -58,9 +58,11 @@ the people operating it every day aren't specialists.
   tested end-to-end *before* prod, plus the **production Epoch instance**. The
   staging env was a deliberate call — you don't validate money-adjacent
   scheduled jobs by running them in prod.
-- **Migrated all the scripts from Apache Mesos to Epoch.** `[FILL: exact job/
-  script count and how many teams owned them — STILL NEEDED]`, over `[FILL:
-  migration duration — STILL NEEDED]`.
+- **Migrated all the scripts from Apache Mesos to Epoch** — **over 20 scheduled
+  jobs, each owned by a different owner.** Standing up the Epoch instance and infra
+  took about **a week**; the job migration itself took **3–4 weeks**, and most of
+  that elapsed time was the coordination — reaching out to each job's individual
+  owner to move it over safely, not the technical port.
 
 **Invent & Simplify — rewrote the framework instead of lifting-and-shifting:**
 
@@ -73,8 +75,8 @@ the people operating it every day aren't specialists.
   became actionable instead of silent.
 - Wrote a **user guide and documentation** covering cluster health and repo
   hygiene. This out-ran its original purpose: **my docs are now used org-wide**
-  for onboarding people to Epoch and debugging it, and **other teams reference
-  them when standing up their own Epoch instances**.
+  for onboarding people to Epoch and debugging it, and **I helped other teams
+  stand up their own Epoch instances** off the same docs and patterns.
 - Net effect: **operational overhead of the scripts dropped by ~80%**, mostly
   because people could now test end-to-end before shipping.
 
@@ -123,16 +125,24 @@ the people operating it every day aren't specialists.
   whether epoch-cli could support **primary→secondary DC backup of recons**, I
   had them write a **one-page requirement doc**, we worked through feasibility,
   and now there's a supported way to back up recons.
-- Incident record during the migration: `[FILL: incident count — STILL NEEDED;
-  I believe it was clean, confirm before claiming zero]`.
+- Incident record during the migration: **honest answer — I can't give a clean
+  number, and that's the point.** We had no visibility into how many jobs failed
+  or when; we only knew when someone raised an incident and folks verified it
+  after the fact — **reactive, not proactive.** Do NOT claim "zero incidents" —
+  the truthful framing is "we lacked the observability to even know," which is
+  exactly the invisible-failures problem the migration was meant to fix. ✓ RESOLVED.
 
 ---
 
 ## Metrics to verify
 
-- [ ] `[FILL]` Number of jobs/scripts migrated; how many teams owned them.
-- [ ] `[FILL]` Duration of the Mesos→Epoch migration.
-- [ ] `[FILL]` Incident count during migration (don't claim "zero" until confirmed).
+- [x] Number of jobs/scripts migrated: **20+ scheduled jobs, each with a different
+      owner**; also helped other teams stand up their own Epoch instances. ✓ RESOLVED.
+- [x] Duration: Epoch instance/infra stood up in **~1 week**; job migration took
+      **3–4 weeks** (mostly per-owner coordination, not the port). ✓ RESOLVED.
+- [x] Incident count during migration: **no reliable number — we had no proactive
+      visibility, only incident-driven detection.** Answer with the honesty, not a
+      figure; ties back to the invisible-failures theme. ✓ RESOLVED.
 - [x] Old system = **Apache Mesos** (Olympus-era orchestration). ✓ verified.
 - [x] **~80%** operational-overhead reduction. ✓ owner's figure.
 - [x] epoch-cli public, my authorship: github.com/PhonePe/epoch-cli. ✓ verified.
@@ -190,9 +200,20 @@ the people operating it every day aren't specialists.
    promise is empty if the logs evaporate. Owning the outcome meant owning the
    dependency.
 3. *"Knowing everything now, what would you change about the migration?"*
-   → `[FILL: honest reflection once migration duration/incident facts are
-   confirmed — e.g., sequencing, or getting the logging fix in before cutover
-   rather than during. STILL NEEDED.]`
+   → "Three things, in order of how much they'd have mattered:
+   **One — put the quality gate in from the start.** The painful one-time
+   migration only existed because the bar (protected branch, restricted merge,
+   visible failures) was added late. If that gate had been there from day one,
+   there's no big-bang cleanup to do.
+   **Two — make it self-service instead of absorbing it myself.** I migrated the
+   20+ jobs largely by hand because that was *faster in the moment*, but the
+   scalable move is the paved road: ship epoch-cli + a migration template + a hard
+   per-owner deadline and have each owner migrate their own job. That's exactly
+   what epoch-cli became afterward — I'd have led with it, not arrived at it.
+   **Three — I mis-categorized the work up front.** The technical port was ~1
+   week; the real cost was **3–4 weeks of per-owner coordination.** I scoped it as
+   an engineering task when it was mostly a socialization/coordination task —
+   naming that early would have set the right expectations and the right plan."
 
 ## Amazon LP mapping
 
@@ -218,7 +239,9 @@ the people operating it every day aren't specialists.
 ## 2-minute spoken compression (outline)
 
 1. **Ownership (15s):** I owned Epoch — PhonePe's job scheduler — for online
-   merchants: infra, staging + prod, and the migration off Apache Mesos.
+   merchants: infra, staging + prod, and the migration of 20+ scheduled jobs off
+   Apache Mesos (instance up in ~a week; 3–4 weeks to migrate, mostly per-owner
+   coordination).
 2. **Invent & Simplify (35s):** the scripts were run by non-specialist operators,
    so I rewrote the whole framework — dynamic refresh, parameterized args, a
    staging env to test before prod, docs that ended up used org-wide — and cut

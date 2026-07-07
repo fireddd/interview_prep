@@ -186,6 +186,56 @@ def _triangle_area(base, height):
     return 0.5 * base * height
 
 
+def _verify():
+    import io
+    import contextlib
+    import math as _math
+    # Exercise 1: new channels extend behaviour without touching NotificationManager
+    mgr = NotificationManager()
+    mgr.register_channel(EmailChannel())
+    mgr.register_channel(SMSChannel())
+    mgr.register_channel(SlackChannel())
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        mgr.notify_all("hi")
+    out = buf.getvalue()
+    assert out.count("hi") == 3                       # dispatched to every registered channel
+    assert "email" in out and "SMS" in out and "Slack" in out
+    # A brand-new channel class works with no manager change (OCP)
+    class WebhookChannel(NotificationChannel):
+        def send(self, message):
+            print(f"Webhook: {message}")
+    mgr.register_channel(WebhookChannel())
+    with contextlib.redirect_stdout(io.StringIO()):
+        mgr.notify_all("x")
+    # Exercise 2: registry-based formatter, extendable, unknown -> ValueError
+    fmt = TextFormatter()
+    fmt.register("upper", str.upper)
+    fmt.register("reverse", lambda s: s[::-1])
+    assert fmt.format("upper", "abc") == "ABC"
+    assert fmt.format("reverse", "abc") == "cba"
+    assert set(fmt.available()) == {"upper", "reverse"}
+    try:
+        fmt.format("missing", "abc")
+        raise AssertionError("unknown formatter must raise ValueError")
+    except ValueError:
+        pass
+    # Exercise 3: decorator-registered shape areas; new shapes need no edits
+    assert _math.isclose(ShapeArea.calculate("circle", radius=5), _math.pi * 25)
+    assert ShapeArea.calculate("rectangle", width=4, height=6) == 24
+    assert ShapeArea.calculate("triangle", base=3, height=8) == 12.0
+    try:
+        ShapeArea.calculate("hexagon")
+        raise AssertionError("unknown shape must raise ValueError")
+    except ValueError:
+        pass
+
+    @ShapeArea.register("square")
+    def _square_area(side):
+        return side * side
+    assert ShapeArea.calculate("square", side=4) == 16
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Notification System (OCP) ===")
     manager = NotificationManager()
@@ -211,3 +261,6 @@ if __name__ == "__main__":
     print(f"Circle(r=5): {ShapeArea.calculate('circle', radius=5):.2f}")
     print(f"Rectangle(4x6): {ShapeArea.calculate('rectangle', width=4, height=6):.2f}")
     print(f"Triangle(b=3,h=8): {ShapeArea.calculate('triangle', base=3, height=8):.2f}")
+
+    _verify()
+    print("[OK] exercise_day_08.py verification passed")

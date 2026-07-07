@@ -227,6 +227,40 @@ class MenuCategory(MenuComponent):
             item.display(indent + 1)
 
 
+def _verify():
+    # Exercise 1: directory size aggregates all descendant file sizes recursively
+    d = Directory("root")
+    sub = Directory("sub")
+    sub.add(File("a.txt", 100))
+    sub.add(File("b.txt", 50))
+    d.add(sub)
+    d.add(File("c.txt", 25))
+    assert sub.get_size() == 150
+    assert d.get_size() == 175
+    # leaf and composite share the get_size() interface
+    assert File("x", 42).get_size() == 42
+
+    # Exercise 2: composite aggregates salary and headcount recursively
+    dept = Department("D")
+    dept.add(Employee("A", "r", 100))
+    inner = Department("Inner")
+    inner.add(Employee("B", "r", 200))
+    inner.add(Employee("C", "r", 300))
+    dept.add(inner)
+    assert dept.headcount() == 3
+    assert dept.total_salary() == 600
+    assert Employee("solo", "r", 5).headcount() == 1
+
+    # Exercise 3: category price sums items; discount applies to the whole category
+    cat = MenuCategory("C")
+    cat.add(MenuItem("x", 10.0))
+    cat.add(MenuItem("y", 5.0))
+    assert cat.get_price() == 15.0
+    disc = MenuCategory("D", discount=0.1)
+    disc.add(MenuItem("z", 10.0))
+    assert abs(disc.get_price() - 9.0) < 1e-9
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: File System ===")
     root = Directory("project")
@@ -278,3 +312,6 @@ if __name__ == "__main__":
     menu.add(MenuItem("Side Salad", 4.99))
 
     menu.display()
+
+    _verify()
+    print("\n[OK] exercise_day_19.py verification passed")

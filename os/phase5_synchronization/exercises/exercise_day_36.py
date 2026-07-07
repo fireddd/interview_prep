@@ -507,6 +507,9 @@ def solution_exercise_3():
             spins = 0
             while self.now_serving != my_ticket:
                 spins += 1
+                time.sleep(0)  # yield the GIL so the serving thread can
+                               # release; a bare busy-spin starves it for a
+                               # full ~5ms GIL quantum per handoff (hangs).
             if spins > 0:
                 with self._stats_lock:
                     self.total_spins += spins

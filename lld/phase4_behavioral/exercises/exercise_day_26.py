@@ -168,6 +168,51 @@ class MacroCommand(Command):
             cmd.undo()
 
 
+def _verify():
+    # Command execute mutates state; undo restores exactly; redo re-applies
+    ed = TextEditor()
+    ed.execute(InsertText(ed, 0, "Hello World"))
+    assert ed.text == "Hello World"
+    ed.execute(InsertText(ed, 5, ", Beautiful"))
+    assert ed.text == "Hello, Beautiful World"
+    ed.execute(DeleteText(ed, 5, 11))
+    assert ed.text == "Hello World"
+    ed.undo()  # undo delete -> restores deleted text
+    assert ed.text == "Hello, Beautiful World"
+    ed.undo()  # undo second insert
+    assert ed.text == "Hello World"
+    ed.redo()  # redo second insert
+    assert ed.text == "Hello, Beautiful World"
+
+    # A fresh execute after undo clears the redo stack
+    ed.undo()
+    assert ed.text == "Hello World"
+    ed.execute(InsertText(ed, 0, "X"))
+    assert ed.text == "XHello World"
+    ed.redo()  # nothing to redo (stack cleared)
+    assert ed.text == "XHello World"
+
+    # ReplaceText round-trips via undo
+    ed2 = TextEditor()
+    ed2.execute(InsertText(ed2, 0, "Hello World"))
+    ed2.execute(ReplaceText(ed2, "World", "Python"))
+    assert ed2.text == "Hello Python"
+    ed2.undo()
+    assert ed2.text == "Hello World"
+
+    # MacroCommand executes all in order, undo reverses all
+    ed3 = TextEditor()
+    macro = MacroCommand([
+        InsertText(ed3, 0, "Hello"),
+        InsertText(ed3, 5, " World"),
+        InsertText(ed3, 11, "!"),
+    ])
+    ed3.execute(macro)
+    assert ed3.text == "Hello World!"
+    ed3.undo()
+    assert ed3.text == ""
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Text Editor ===")
     editor = TextEditor()
@@ -202,3 +247,6 @@ if __name__ == "__main__":
 
     editor2.undo()
     print(f"After undo:   '{editor2.text}'")
+
+    _verify()
+    print("[OK] exercise_day_26.py verification passed")

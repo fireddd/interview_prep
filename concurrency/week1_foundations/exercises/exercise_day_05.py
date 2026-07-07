@@ -340,6 +340,70 @@ def coding_exercise_2_race_condition_demo():
     print(f"Part B (with lock): counter = {counter_fixed[0]}  PASSED!")
 
 
+# ===================================================================== #
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║              STOP — CODING-EXERCISE SOLUTIONS BELOW              ║
+# ║   Try the coding exercises above before scrolling past here.     ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+# ===================================================================== #
+
+def solution_coding_exercise_1_thread_safe_counter():
+    counter = [0]
+    lock = threading.Lock()
+
+    def worker():
+        for _ in range(1000):
+            with lock:
+                counter[0] += 1
+
+    threads = [threading.Thread(target=worker) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert counter[0] == 4000, f"Expected 4000, got {counter[0]}"
+    print("PASSED: Thread-safe counter works!")
+
+
+def solution_coding_exercise_2_race_condition_demo():
+    # --- Part A: Show the race condition ---
+    counter_broken = [0]
+
+    def worker_no_lock():
+        for _ in range(100_000):
+            counter_broken[0] += 1
+
+    threads = [threading.Thread(target=worker_no_lock) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    print(f"Part A (no lock): counter = {counter_broken[0]}  "
+          f"(expected 400000, likely less due to race condition)")
+
+    # --- Part B: Fix it with a lock ---
+    counter_fixed = [0]
+    lock = threading.Lock()
+
+    def worker_with_lock():
+        for _ in range(100_000):
+            with lock:
+                counter_fixed[0] += 1
+
+    threads = [threading.Thread(target=worker_with_lock) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert counter_fixed[0] == 400_000, (
+        f"Expected 400000, got {counter_fixed[0]}"
+    )
+    print(f"Part B (with lock): counter = {counter_fixed[0]}  PASSED!")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("Day 3 Exercises -- Locks")
@@ -368,5 +432,7 @@ if __name__ == "__main__":
     print("  coding_exercise_2_race_condition_demo()")
     # coding_exercise_1_thread_safe_counter()
     # coding_exercise_2_race_condition_demo()
+    solution_coding_exercise_1_thread_safe_counter()
+    solution_coding_exercise_2_race_condition_demo()
 
     print("\nAll solutions passed.")

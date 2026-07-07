@@ -278,6 +278,65 @@ def coding_exercise_1_simple_thread_pool():
     print(f"PASSED: Thread pool processed 12 tasks, results = {sorted(results)}")
 
 
+# ╔═══════════════════════════════════════════════════════════════════╗
+# ║             STOP — CODING-EXERCISE SOLUTIONS BELOW               ║
+# ║   Try the coding exercises above before scrolling past here.      ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+def solution_coding_exercise_1_simple_thread_pool():
+    """Reference solution for coding_exercise_1_simple_thread_pool."""
+    import threading
+    from queue import Queue
+
+    class MyThreadPool:
+        def __init__(self, max_workers=4):
+            self._queue = Queue()
+            self._workers = []
+            for _ in range(max_workers):
+                t = threading.Thread(target=self._worker, daemon=True)
+                t.start()
+                self._workers.append(t)
+
+        def _worker(self):
+            while True:
+                item = self._queue.get()
+                if item is None:
+                    self._queue.task_done()
+                    break
+                fn, args = item
+                try:
+                    fn(*args)
+                finally:
+                    self._queue.task_done()
+
+        def submit(self, fn, *args):
+            self._queue.put((fn, args))
+
+        def shutdown(self):
+            for _ in self._workers:
+                self._queue.put(None)
+            for t in self._workers:
+                t.join()
+
+    # --- Test the pool ---
+    results = []
+    lock = threading.Lock()
+
+    def task(task_id):
+        with lock:
+            results.append(task_id * 10)
+
+    pool = MyThreadPool(max_workers=3)
+    for i in range(12):
+        pool.submit(task, i)
+    pool.shutdown()
+
+    assert sorted(results) == [i * 10 for i in range(12)], (
+        f"Expected {[i*10 for i in range(12)]}, got {sorted(results)}"
+    )
+    print(f"PASSED: Thread pool processed 12 tasks, results = {sorted(results)}")
+
+
 # ============================================================
 if __name__ == "__main__":
     print("=" * 56)
@@ -328,6 +387,8 @@ if __name__ == "__main__":
     print("Uncomment to run:")
     print("  coding_exercise_1_simple_thread_pool()")
     # coding_exercise_1_simple_thread_pool()
+    print("\n--- Coding Exercise 1 Solution ---")
+    solution_coding_exercise_1_simple_thread_pool()
 
     print("\n" + "=" * 56)
     print("All demos finished.")

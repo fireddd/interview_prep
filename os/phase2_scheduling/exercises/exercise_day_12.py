@@ -376,6 +376,13 @@ def solution_2(tasks, simulation_time):
         for j in missed:
             deadline_misses.append((j[1], j[0]))
             jobs.remove(j)
+            # If the missed job is the one currently running, close out its
+            # timeline segment and stop tracking it — otherwise the later
+            # jobs.remove(running) would fail (it is no longer in `jobs`).
+            if running is j:
+                if t > run_start:
+                    timeline.append((running[1], run_start, t))
+                running = None
 
         # Pick job with earliest deadline
         ready_jobs = [j for j in jobs if j[2] > 0 and j[3] <= t]

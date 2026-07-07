@@ -41,8 +41,9 @@ December commitment because I trusted dependency teams to self-serve).
 PhonePe's online merchant services process external merchants' payments —
 downtime isn't an internal inconvenience, it's merchants failing to collect
 money, and under RBI's business-continuity expectations we have to *demonstrate*
-recoverability, not assert it. DR is a first-class program there. The big push
-was **Q1 2025**. I'd already been an active contributor on the **PA-PG DR for
+recoverability, not assert it — a **DR drill is mandated every 6 months for
+compliance**, so this is a recurring proof, not a one-off. DR is a first-class
+program there. The big push was **Q1 2025**. I'd already been an active contributor on the **PA-PG DR for
 Hermes**, our accounting/settlement service, and I was asked to **lead the DR
 for OMX** — plan it, drive it across teams, and prove a recovery time on a live
 drill.
@@ -99,7 +100,8 @@ same DR muscle under a live, no-notice deadline rather than a planned drill.
 
 - I led OMX to a **completed DR drill** with a measured recovery time, on the
   **correct** failover path (router registry), not the one that would merely
-  have passed. **`[FILL: exact RTO before → after — the headline number; source_facts marks this STILL NEEDED]`**
+  have passed. **RTO came down from ~1 hour to under 7 minutes**, and driving it
+  lower still is the ongoing goal.
 - The **SOP/DR doc was updated** to require the router-registry path for OMX-class
   services — a durable artifact that outlives the single drill.
 - I owned the **December slip** honestly: postponed twice (~2 weeks each) on
@@ -112,10 +114,13 @@ same DR muscle under a live, no-notice deadline rather than a planned drill.
 
 ## Metrics to verify
 
-- [ ] `[FILL]` RTO before → after (the headline number of this story). *(source_facts: STILL NEEDED)*
-- [ ] `[FILL]` Headcount / how many people-teams were on the drill call. *(source_facts: STILL NEEDED)*
+- [x] RTO before → after: **~1 hour → under 7 minutes** (headline number); goal is
+      to reduce it further. ✓ RESOLVED.
+- [x] Headcount / who was on the drill call: **4 devs, 1 architect, 2 SREs, 1 SRE
+      manager, 2 compliance folks, plus external auditors** (~10 internal + auditors).
+      It's a cross-functional, audited exercise — not just an eng call. ✓ RESOLVED.
 - [x] Regulator context: yes — RBI/BCP expectations for payment systems make the
-      drill compliance-driven; state it.
+      drill compliance-driven, on a **mandated 6-month cadence**; state it.
 - [x] Concrete DR substance for probes: cross-DC replication, API-gateway
       routing (ranger-sharded vs router registry), service discovery across DCs.
 - [x] The real judgment moment: ranger-sharded vs router-registry consequence call.
@@ -139,11 +144,26 @@ same DR muscle under a live, no-notice deadline rather than a planned drill.
    the migration despite the timeline cost."
 3. *"What was your RPO — how much data could you afford to lose, and how did you
    know replication lag was inside it?"*
-   → **`[FILL: RPO / replication-lag bound — not in source_facts; answer from the
-   system-design track's RTO/RPO vocabulary, or say I'd confirm the exact bound.]`**
-   *(Behavioral and system-design rounds converge here — the system_design
-   track's Day 9b material, RTO/RPO, active-passive, async replication lag = RPO,
-   is the exact vocabulary. Use it.)*
+   → "RPO was **per-datastore**, and it was bounded by our slowest one. We ran
+   **active-passive — only one DC takes writes at a time** — across three infra
+   components:
+   • **MariaDB** (the transactional store) — active-passive with **~1.5–2 min
+     replication lag**. That's the binding constraint: it *was* our RPO, and the
+     minimum lag we were driving the drill down toward.
+   • **Aerospike** — run in **AP (available-partition) mode with bidirectional
+     replication at ~200 ms** — effectively real-time, so negligible RPO.
+   • **RabbitMQ** — only async processing; **the durable state lives in the DB, so
+     RMQ messages are reconstructable from persisted DB state** — not a data-loss
+     surface on its own.
+   So the honest RPO is **~2 minutes, set by MariaDB's async lag**; Aerospike and
+   RMQ don't move it. The drill mechanics matched that: **engage the API-killer at
+   the start, mark the DB state as authoritative only once replication had settled,
+   then switch traffic at the API gateway to the secondary DC and bring the service
+   up there.** A lot of that was still manual — we were **writing automation to cut
+   the RTO** on those steps."
+   *(Behavioral and system-design rounds converge here — active-passive, async
+   replication lag = RPO is the exact system-design vocabulary; now backed by the
+   real per-store numbers above. ✓ RESOLVED.)*
 
 **Thread B — the leadership without authority (Have Backbone / Earn Trust):**
 1. *"You raised that the plan was wrong. How did you get it changed rather than
@@ -204,10 +224,12 @@ same DR muscle under a live, no-notice deadline rather than a planned drill.
 3. **The judgment call (35s)**: the plan kept the gateway on ranger-sharded with
    a sidecar redirect — passes the drill, but a real disaster takes the whole DC
    down, so it's false confidence. I made the consequence call for router
-   registry despite the timeline cost and got it added to the SOP.
+   registry despite the timeline cost, got it added to the SOP, and we brought
+   RTO from ~1 hour to under 7 minutes.
 4. **The honest miss (25s)**: December commitment slipped twice, ~2 weeks each —
    dependency teams weren't migrated to router registry in time. Lesson: chase
    dependencies as my own deliverable.
 5. **Bias for Action (15s)**: during the India–Pakistan conflict I led 4 services
    to NBX in 2 days and supported the Epoch cutover.
-6. *(Reserve: RTO number, RPO/replication detail, the SOP follow-up assignment.)*
+6. *(Reserve: RPO/replication detail, the SOP follow-up assignment, the 6-month
+   compliance cadence.)*

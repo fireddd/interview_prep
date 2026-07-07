@@ -555,7 +555,10 @@ def solution_3():
             self._memory_barrier()
 
             while self.flag[other] and self.turn == other:
-                pass  # spin
+                time.sleep(0)  # spin -- yield the GIL so the other thread
+                               # can run its critical section and release;
+                               # a bare `pass` starves it for a full ~5ms
+                               # GIL quantum per handoff (effectively hangs).
 
         def release(self, thread_id):
             # No barrier needed before this store on TSO (stores are

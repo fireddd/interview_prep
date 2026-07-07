@@ -87,28 +87,31 @@ that we run Langfuse ourselves.
 
 ### Result
 
-- I **migrated several orgs myself** onto the new segregated model.
+- I **migrated about 15 customer orgs myself** onto the new segregated model.
 - I ran **enablement sessions for the FDEs and ASMs** (the field/customer-facing
   teams) so they could operate it, and wrote the docs.
 - Net outcome: **Langfuse + Metabase now give us per-process cost tracking** —
   the exact capability the ~$100k enterprise plan was selling — built on our own
-  self-hosted deployment.
-- `[FILL: how many orgs/processes migrated in total; any $ figure on realized
-  cost tracking beyond the avoided $100k plan.]`
+  self-hosted deployment. And we now have **real access control: who can see
+  which customer's traces is enforced per org**, instead of everything sitting
+  open in one shared org.
 
 ---
 
 ## Metrics to verify
 
-- [ ] `[VERIFY]` The **~$100k/yr** enterprise-plan figure is safe to state in a loop.
-- [ ] `[FILL]` Total number of orgs/processes migrated.
-- [ ] `[FILL]` How many FDEs/ASMs were enabled; how many customer processes now
-      have per-process cost tracking live.
-- [ ] `[VERIFY]` The exact set of reverse-engineered APIs (org/project/members/
-      login/cookie) and the ~4 exposed scripts (migrate prompts, migrate
-      datasets, create APIs, add members).
-- [ ] `[FILL]` Any before/after on how long it took to stand up a new segregated
-      process (manual vs script-driven).
+- [x] The **~$100k/yr** enterprise-plan figure is confirmed safe to state. ✓ RESOLVED.
+- [x] Total customer orgs migrated: **~15**. ✓ RESOLVED.
+- [x] Access-control outcome confirmed: per-org control over who can see which
+      customer's traces. ✓ RESOLVED.
+- [x] Reverse-engineered API set + ~4 scripts (org/project/members/login/cookie;
+      migrate prompts, migrate datasets, create APIs, add members) confirmed
+      correct. ✓ RESOLVED.
+- [x] FDEs/ASMs enabled: **15 ASMs + 7 FDEs**. ✓ RESOLVED.
+- [x] Before/after time to stand up a segregated org: **N/A — do not claim a speed
+      win.** Provisioning time was never the problem; the concern was **unauthorized
+      people having access to a customer's org**, and that's what this addressed.
+      Frame the value as **access control / least-privilege**, not throughput. ✓ RESOLVED.
 
 ## Follow-up probes (3 levels deep)
 
@@ -153,20 +156,31 @@ that we run Langfuse ourselves.
    recurring $100k, and it's contained.
 3. "How do you know your home-grown segregation is actually as safe as their
    RBAC?"
-   *Suggested answer:* `[FILL: the honest answer — is access enforced at the org
-   boundary via separate creds per org, and is that the same boundary the
-   enterprise RBAC uses? State what's genuinely equivalent and what isn't.]`
+   *Suggested answer:* Access is enforced at the **org boundary** — each customer
+   process lives in its own Langfuse org with its own credentials, so a process
+   can only read its own org's traces. That's the same isolation boundary the
+   enterprise RBAC sells; what we're driving is Langfuse's own org/membership
+   machinery, not a parallel access layer bolted on top. `[If pressed on the
+   fine-grained role matrix — per-user roles within an org — be honest about what
+   we implemented vs. what the paid tier adds.]`
 
 **Thread C — the ownership/rollout:**
 1. "Who else touched this, and how did the rest of the org adopt it?"
    *Suggested answer:* I built it and migrated the initial orgs myself, then ran
-   enablement sessions for the FDEs and ASMs and wrote docs so segregating a new
+   enablement sessions for the FDEs and ASMs (**15 ASMs + 7 FDEs**) and wrote docs so segregating a new
    process is a script anyone can run, not a thing only I can do.
 2. "How did you migrate live data without breaking running processes?"
-   *Suggested answer:* The default-org fallback is what made it safe — a process
-   with no segregated creds yet keeps running against the default org, so I could
-   migrate orgs incrementally rather than in a big-bang cutover. `[FILL: confirm
-   whether prompt/dataset migration ran while traffic was live.]`
+   *Suggested answer:* Two things kept it safe. **Org onboarding was incremental,
+   not big-bang** — the default-org fallback means a process with no segregated
+   creds yet keeps running against the default org, so nothing broke by simply
+   existing. And for the **prompt/dataset migration specifically, it was a
+   controlled one-time cutover, not a live migration** — since **we authored the
+   prompts/datasets ourselves**, I owned the timing: do the one-time move into the
+   segregated org, then callers pass the params that identify their org and their
+   prompts. So I'm not claiming zero-downtime live data migration — I'm claiming I
+   controlled the cutover because I owned the data being moved. *(Be precise here:
+   the safety came from ownership + the default-org fallback, not from migrating
+   under live traffic.)*
 3. "What did this actually unlock for the business?"
    *Suggested answer:* Per-process cost tracking through Langfuse + Metabase —
    we can now attribute LLM cost to a specific customer process, which we

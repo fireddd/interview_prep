@@ -298,6 +298,38 @@ def make_it_quack(thing):
     thing.quack()
 
 
+def _verify():
+    import math as _math
+    import io
+    import contextlib
+    # Exercise 1: Shape hierarchy (SOLUTION classes)
+    assert _math.isclose(Circle(5).area(), _math.pi * 25)
+    assert Circle.from_diameter(10).radius == 5
+    assert Circle.is_valid_radius(5) is True
+    assert Circle.is_valid_radius(-1) is False
+    assert Rectangle(4, 6).area() == 24
+    assert Rectangle.square(5).area() == 25
+    assert Rectangle.is_valid_dimension(0) is False
+    assert "Circle" in str(Circle(1))
+    # Exercise 2: Employee
+    before = Employee.employee_count
+    e = Employee.from_string("Bob-60000")
+    assert e.get_email() == "bob@company.com"          # from_string + lowercased email
+    assert Employee.employee_count == before + 1        # class-var counter increments
+    assert Employee.is_valid_salary(100) is True
+    assert Employee.is_valid_salary(-1) is False
+    # Exercise 3: duck typing — each class prints its own sound
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        make_it_quack(Duck())
+        make_it_quack(Person())
+        make_it_quack(RubberDuck())
+    out = buf.getvalue()
+    assert "Quack!" in out
+    assert "I'm quacking like a duck!" in out
+    assert "Squeak!" in out
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Shape Hierarchy ===")
     c = Circle(5)
@@ -321,3 +353,6 @@ if __name__ == "__main__":
     print("\n=== Exercise 3: Duck Typing ===")
     for obj in [Duck(), Person(), RubberDuck()]:
         make_it_quack(obj)
+
+    _verify()
+    print("[OK] exercise_day_01.py verification passed")

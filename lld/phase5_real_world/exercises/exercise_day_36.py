@@ -168,6 +168,53 @@ class LibraryFacade:
         return self._catalog.available_books()
 
 
+def _verify():
+    """Self-verifying asserts of library behavior vs spec."""
+    lib = LibraryFacade()
+    lib.add_book("i1", "Clean Code", "Robert Martin")
+    lib.add_book("i2", "Refactoring", "Martin Fowler")
+    alice = lib.register_member("A", "Alice", "a@x.com")
+    bob = lib.register_member("B", "Bob", "b@x.com")
+
+    # Catalog Iterator + len.
+    assert len(lib._catalog) == 2
+    assert len(list(lib._catalog)) == 2
+
+    # Search by title and author (Iterator/filter).
+    assert [b.isbn for b in lib.search("clean")] == ["i1"]
+    assert {b.isbn for b in lib.search("Martin")} == {"i1", "i2"}  # author + title match
+
+    # Checkout transitions status and records the borrow.
+    assert lib._catalog.find_by_isbn("i1").status == BookStatus.AVAILABLE
+    lib.checkout("A", "i1")
+    assert lib._catalog.find_by_isbn("i1").status == BookStatus.BORROWED
+    assert "i1" in alice.borrowed_books
+    assert lib._catalog.find_by_isbn("i1").due_date is not None
+    # Available list excludes the borrowed book.
+    assert "i1" not in [b.isbn for b in lib.list_available()]
+
+    # Cannot checkout an already-borrowed book.
+    try:
+        lib.checkout("B", "i1")
+        raise AssertionError("expected ValueError on double checkout")
+    except ValueError:
+        pass
+
+    # Observer: Bob reserves i1, then Alice returns it -> Bob is notified.
+    lib.reserve("B", "i1")
+    assert len(bob.notifications) == 0
+    lib.return_book("A", "i1")
+    assert len(bob.notifications) == 1, bob.notifications
+    assert "available" in bob.notifications[0].lower()
+    assert lib._catalog.find_by_isbn("i1").status == BookStatus.AVAILABLE
+    assert "i1" not in alice.borrowed_books
+
+    # Reservation event is one-shot: a second return does not re-notify.
+    lib.checkout("A", "i1")
+    lib.return_book("A", "i1")
+    assert len(bob.notifications) == 1, bob.notifications
+
+
 if __name__ == "__main__":
     print("=== Library Management System ===\n")
     library = LibraryFacade()
@@ -192,3 +239,6 @@ if __name__ == "__main__":
 
     print(f"\nSearch 'Martin': {[b.title for b in library.search('Martin')]}")
     print(f"Available: {[b.title for b in library.list_available()]}")
+
+    _verify()
+    print("[OK] exercise_day_36.py verification passed")

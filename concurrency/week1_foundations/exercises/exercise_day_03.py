@@ -196,30 +196,35 @@ def solution_2_stack_isolation():
     return result
 
 
+# Module-level helpers so multiprocessing works under the "spawn" start method
+# (macOS/Windows default): a Process target and anything it calls must be
+# importable/picklable, so these cannot be nested inside solution_3.
+def _d03_get_rss_mb():
+    import resource
+    usage = resource.getrusage(resource.RUSAGE_SELF)
+    if sys.platform == "darwin":
+        return usage.ru_maxrss / (1024 * 1024)  # bytes on macOS
+    return usage.ru_maxrss / 1024  # KB on Linux
+
+
+def _d03_child_func(q):
+    time.sleep(0.1)
+    q.put(_d03_get_rss_mb())
+
+
 def solution_3_process_memory_overhead():
     import multiprocessing
 
     try:
-        import resource
+        import resource  # noqa: F401  (probe availability before spawning)
     except ImportError:
         print("[Solution 3] Skipped: resource module not available")
         return {"parent_rss_mb": 0, "child_rss_mb": 0, "overhead_mb": 0}
 
-    def get_rss_mb():
-        usage = resource.getrusage(resource.RUSAGE_SELF)
-        if sys.platform == "darwin":
-            return usage.ru_maxrss / (1024 * 1024)  # bytes on macOS
-        return usage.ru_maxrss / 1024  # KB on Linux
-
-    parent_rss = get_rss_mb()
-
-    def child_func(q):
-        time.sleep(0.1)
-        child_rss = get_rss_mb()
-        q.put(child_rss)
+    parent_rss = _d03_get_rss_mb()
 
     q = multiprocessing.Queue()
-    p = multiprocessing.Process(target=child_func, args=(q,))
+    p = multiprocessing.Process(target=_d03_child_func, args=(q,))
     p.start()
     child_rss = q.get(timeout=5)
     p.join()

@@ -118,11 +118,12 @@ not another one.
    database internals, and low-latency C++ are exactly what makes AI systems fast
    and correct. If anything the gap made me *more* current on the parts that last."
 3. *"If a great offer had arrived in month two, would you have taken it?"*
-   → `[FILL — decide the true answer and hold it.]` A defensible honest version:
-   "I'd have considered a genuinely great fit seriously — but the plan had a
-   payoff I could see, and nothing arrived that beat finishing it. I'd rather
-   walk into a senior systems role having actually built the muscle than take the
-   first thing to close the gap."
+   → "Honestly, I'd have considered a genuinely great fit seriously — I wasn't
+   hiding from the market. But the plan had a payoff I could see coming, and
+   nothing that showed up beat finishing it. I'd rather walk into a senior systems
+   role having actually built the muscle than grab the first thing to close the
+   gap. So — open to an exceptional fit, not anxious to cut the plan short, and as
+   it happened nothing made me want to."
 
 **Thread B — the substance (this converts the behavioral round into a technical
 spot-check — make sure the goods are behind it):**
@@ -152,13 +153,21 @@ spot-check — make sure the goods are behind it):**
    the year is the opposite of a flight risk: I built the skills specifically so I
    could do exactly this job well and for the long term."
 2. *"What did you miss about working on a team?"*
-   → `[FILL — genuine answer; the missing part is real, name it honestly. Likely
-   true for you: the tight feedback loop of shipping with others, stakeholder
-   solutioning, and mentoring — which you'd already flagged as your growth edge.]`
+   → "The tight feedback loop most of all — shipping alongside other people, where
+   an idea gets pressure-tested in a design discussion the same afternoon instead
+   of only against my own judgment. And the two things I get real energy from:
+   **stakeholder solutioning** — getting the right owners in a room and turning an
+   ambiguous ask into a plan — and **mentoring**. Those are exactly the muscles you
+   can't exercise solo, and missing them is part of why I'm looking to be back on a
+   team, not heads-down indefinitely."
 3. *"What did the time alone teach you about how you work?"*
-   → `[FILL — a real, specific reflection; e.g., how you plan/pace a long
-   self-directed effort, where your discipline holds and where it needs
-   structure.]`
+   → "That my discipline holds when I impose structure on myself, and gets soft
+   without it. A long self-directed effort has no standups and no deadlines, so I
+   had to build my own scaffolding — a sequenced curriculum, tracked progress, a
+   fixed daily cadence — and with that in place I was more productive than in some
+   delivery roles. The honest flip side: I work best with an external rhythm, so
+   where I had to be my own project manager I learned to *manufacture* that rhythm
+   deliberately rather than assume motivation would carry it."
 
 ## Question categories this story answers
 

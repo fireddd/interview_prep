@@ -189,6 +189,58 @@ class TextEditorMemento:
         return f"Editor('{self._content}', cursor={self._cursor}, history={len(self._history)})"
 
 
+def _verify():
+    # Memento captures full state; caretaker manages named slots
+    hero = GameCharacter("Hero", 100)
+    hero.move(10, 20)
+    hero.add_item("Sword")
+    saves = SaveManager()
+    saves.save("start", hero)
+
+    hero.take_damage(40)
+    hero.move(50, 60)
+    hero.add_item("Shield")
+    saves.save("mid", hero)
+
+    hero.take_damage(100)          # health floored at 0
+    assert "hp=0" in repr(hero)
+
+    saves.load("mid", hero)        # restore intermediate snapshot
+    assert "hp=60" in repr(hero)
+    assert "pos=(50, 60)" in repr(hero)
+    assert "'Shield'" in repr(hero)
+
+    saves.load("start", hero)      # restore earliest snapshot
+    assert "hp=100" in repr(hero)
+    assert "pos=(10, 20)" in repr(hero)
+    assert "'Shield'" not in repr(hero)   # save predates the Shield
+
+    # restored inventory is a copy, independent of the memento
+    hero.add_item("Bow")
+    saves.load("start", hero)
+    assert "'Bow'" not in repr(hero)
+
+    # loading a missing slot raises
+    try:
+        saves.load("nope", hero)
+        assert False, "expected ValueError for missing slot"
+    except ValueError:
+        pass
+
+    # Editor: full-state undo restores prior snapshots in reverse
+    editor = TextEditorMemento()
+    editor.type_text("Hello")
+    editor.type_text(" World")
+    editor.type_text("!")
+    assert editor.text == "Hello World!"
+    editor.undo()
+    assert editor.text == "Hello World"
+    editor.undo()
+    assert editor.text == "Hello"
+    editor.undo()
+    assert editor.text == ""
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Game Save System ===")
     hero = GameCharacter("Hero", 100)
@@ -231,3 +283,6 @@ if __name__ == "__main__":
     print(f"  After undo: {editor}")
     editor.undo()
     print(f"  After undo: {editor}")
+
+    _verify()
+    print("[OK] exercise_day_32.py verification passed")
