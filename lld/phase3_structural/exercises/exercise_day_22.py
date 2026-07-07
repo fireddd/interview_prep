@@ -161,6 +161,35 @@ class Forest:
         return len(self._trees)
 
 
+def _verify():
+    # Exercise 1: identical glyph descriptors share ONE flyweight instance
+    f = GlyphFactory()
+    g1 = f.get_glyph("Arial", 12, "black")
+    g2 = f.get_glyph("Arial", 12, "black")
+    assert g1 is g2, "same descriptor must return the shared glyph"
+    f.get_glyph("Courier", 12, "black")
+    assert f.glyph_count == 2
+    # "Hello World": Arial for uppercase, Courier otherwise -> exactly 2 glyphs
+    f2 = GlyphFactory()
+    chars = []
+    for i, ch in enumerate("Hello World"):
+        font = "Arial" if ch.isupper() else "Courier"
+        chars.append(Character(ch, 0, i, f2.get_glyph(font, 12, "black")))
+    assert f2.glyph_count == 2
+    assert len(chars) == 11
+    # extrinsic state (position) lives on the context, not the shared glyph
+    assert chars[0].char == "H" and chars[0].col == 0
+
+    # Exercise 2: thousands of trees share a handful of type flyweights
+    forest = Forest()
+    for i in range(100):
+        forest.plant_tree(i, i, "Oak", "green", "rough_bark")
+    assert forest.tree_count == 100
+    t1 = TreeFactory.get_tree_type("Oak", "green", "rough_bark")
+    t2 = TreeFactory.get_tree_type("Oak", "green", "rough_bark")
+    assert t1 is t2, "same tree type descriptor must be shared"
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Text Editor Flyweight ===")
     factory = GlyphFactory()
@@ -193,3 +222,6 @@ if __name__ == "__main__":
     print(f"\n  Trees planted: {forest.tree_count}")
     print(f"  Tree types created: {TreeFactory.type_count()}")
     print(f"  Memory saved: {forest.tree_count - TreeFactory.type_count()} shared type objects")
+
+    _verify()
+    print("\n[OK] exercise_day_22.py verification passed")

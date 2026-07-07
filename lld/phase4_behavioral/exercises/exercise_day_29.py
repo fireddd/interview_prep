@@ -199,6 +199,38 @@ class ManagerSupport(SupportHandler):
         return f"[Manager] Escalated and resolved: {ticket.title}"
 
 
+def _verify():
+    # Chain/pipeline: each middleware handles or passes to the next
+    pipeline = build_pipeline(
+        LoggingMiddleware(),
+        AuthMiddleware(),
+        RateLimitMiddleware(max_requests=3),
+        RequestHandler(),
+    )
+    auth = {"Authorization": "Bearer t"}
+    assert pipeline.handle(HttpRequest("/a", headers=auth)).status == 200   # count 1
+    assert pipeline.handle(HttpRequest("/b", headers=auth)).status == 200   # count 2
+    # missing token rejected at auth -> never reaches rate limiter
+    assert pipeline.handle(HttpRequest("/c", headers={})).status == 401
+    assert pipeline.handle(HttpRequest("/d", headers=auth)).status == 200   # count 3 (<= max)
+    assert pipeline.handle(HttpRequest("/e", headers=auth)).status == 429   # count 4 (> max)
+    # malformed token also rejected at auth
+    assert pipeline.handle(HttpRequest("/f", headers={"Authorization": "tok"})).status == 401
+
+    # Support escalation routes each ticket to the right handler level
+    def fresh_chain():
+        l1 = Level1Support()
+        l1.set_next(Level2Support()).set_next(Level3Support()).set_next(ManagerSupport())
+        return l1
+
+    assert fresh_chain().handle(SupportTicket("password_reset", "low", "")).startswith("[L1]")
+    assert fresh_chain().handle(SupportTicket("slow_query", "medium", "")).startswith("[L2]")
+    assert fresh_chain().handle(SupportTicket("breach", "critical", "")).startswith("[L3]")
+    assert fresh_chain().handle(SupportTicket("alien", "unknown", "")).startswith("[Manager]")
+    # L1 also handles known titles regardless of severity
+    assert fresh_chain().handle(SupportTicket("faq", "high", "")).startswith("[L1]")
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: HTTP Middleware ===")
     pipeline = build_pipeline(
@@ -234,3 +266,6 @@ if __name__ == "__main__":
     for ticket in tickets:
         result = chain.handle(ticket)
         print(f"  {ticket.title} ({ticket.severity}): {result}")
+
+    _verify()
+    print("[OK] exercise_day_29.py verification passed")

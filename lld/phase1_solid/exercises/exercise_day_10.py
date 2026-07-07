@@ -276,6 +276,50 @@ class CachedReadOnlyRepository:
         return self._source.find_all()
 
 
+def _verify():
+    import io
+    import contextlib
+    # Exercise 1: segregated Protocols — a client only matches the roles it implements
+    human = HumanWorker("Alice")
+    robot = RobotWorker("RX-78")
+    assert human.work() == "Alice is working"
+    assert robot.recharge() == "Robot RX-78 is recharging"
+    # HumanWorker implements work/eat/sleep but NOT recharge -> not Rechargeable
+    assert isinstance(human, Workable)
+    assert isinstance(human, Feedable)
+    assert isinstance(human, Sleepable)
+    assert not isinstance(human, Rechargeable)
+    # RobotWorker implements work/recharge but NOT eat/sleep
+    assert isinstance(robot, Workable)
+    assert isinstance(robot, Rechargeable)
+    assert not isinstance(robot, Feedable)
+    assert not isinstance(robot, Sleepable)
+    with contextlib.redirect_stdout(io.StringIO()):
+        assign_work(human)
+        assign_work(robot)
+        feed_worker(human)
+    # Exercise 2: printer interfaces — SimplePrinter isn't forced to scan/fax
+    simple = SimplePrinter()
+    mfp = MultiFunctionPrinter()
+    assert isinstance(simple, Printable)
+    assert not isinstance(simple, Scannable)
+    assert not isinstance(simple, Faxable)
+    assert isinstance(mfp, Printable) and isinstance(mfp, Scannable) and isinstance(mfp, Faxable)
+    assert isinstance(ScannerOnly(), Scannable) and not isinstance(ScannerOnly(), Printable)
+    assert simple.print_document("d") == "Printing: d"
+    assert mfp.fax_document("c", "555") == "MFP Faxing 'c' to 555"
+    # Exercise 3: read/write repositories usable independently
+    repo = UserReadWriteRepository()
+    with contextlib.redirect_stdout(io.StringIO()):
+        repo.save({"id": "1", "name": "Alice"})
+    assert repo.find_by_id("1") == {"id": "1", "name": "Alice"}
+    assert repo.find_by_id("missing") == {}
+    cached = CachedReadOnlyRepository(repo)
+    assert cached.find_by_id("1") == {"id": "1", "name": "Alice"}
+    assert "1" in cached._cache                        # second read is served from cache
+    assert cached.find_all() == [{"id": "1", "name": "Alice"}]
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Worker ISP ===")
     human = HumanWorker("Alice")
@@ -304,3 +348,6 @@ if __name__ == "__main__":
     cached = CachedReadOnlyRepository(repo)
     print(f"Find by ID: {cached.find_by_id('1')}")
     print(f"Find all: {cached.find_all()}")
+
+    _verify()
+    print("[OK] exercise_day_10.py verification passed")

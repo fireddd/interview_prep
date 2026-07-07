@@ -190,6 +190,46 @@ def cache_size():
     return len(_app_cache)
 
 
+def _verify():
+    """Self-verifying asserts of the reference solution's actual behavior."""
+    # Exercise 1: __new__ singleton — same instance, first construction wins
+    p1 = ConnectionPoolNew(5)
+    p2 = ConnectionPoolNew(20)
+    assert p1 is p2
+    assert p1._max == 5  # the max=20 second call is ignored
+    conn = p1.get_connection()
+    avail_after_get = len(p1._available)
+    assert conn in p1._in_use
+    p1.release_connection(conn)
+    assert len(p1._available) == avail_after_get + 1
+    assert conn not in p1._in_use
+
+    # Exercise 2: metaclass singleton — one instance, shared state
+    cfg1 = Config()
+    cfg1.set("k", 1)
+    cfg2 = Config()
+    assert cfg1 is cfg2
+    assert cfg2.get("k") == 1
+    assert cfg2.get("missing", "d") == "d"
+
+    # Exercise 3: decorator singleton — one instance, first init wins
+    l1 = Logger("a")
+    l2 = Logger("b")
+    assert l1 is l2
+    assert l1._name == l2._name and l1._name != "b"  # first construction wins
+    n = len(l1.get_logs())
+    l2.log("msg")
+    assert len(l1.get_logs()) == n + 1  # shared log list
+
+    # Exercise 4: module-level singleton cache
+    cache_clear()
+    cache_set("x", 1)
+    assert cache_size() == 1 and cache_get("x") == 1
+    assert cache_get("nope", "def") == "def"
+    cache_clear()
+    assert cache_size() == 0
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: __new__ Singleton ===")
     pool1 = ConnectionPoolNew(5)
@@ -224,3 +264,6 @@ if __name__ == "__main__":
     print(f"User 1: {cache_get('user:1')}")
     cache_clear()
     print(f"After clear: {cache_size()}")
+
+    _verify()
+    print("[OK] exercise_day_16.py verification passed")

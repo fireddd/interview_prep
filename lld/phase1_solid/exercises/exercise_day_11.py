@@ -235,6 +235,49 @@ class PaymentService:
         return True
 
 
+def _verify():
+    import io
+    import contextlib
+    # Exercise 1: ReportGenerator depends on the DataSource abstraction, not a concrete DB
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert ReportGenerator(InMemoryDatabase([{"id": 1}, {"id": 2}])).generate() \
+            == "Report: 2 records found"
+        assert ReportGenerator(MySQLDatabase()).generate() == "Report: 2 records found"
+
+    # Any duck-typed source works without inheritance (structural DIP)
+    class FakeSource:
+        def query(self, sql):
+            return [{"x": 1}, {"x": 2}, {"x": 3}]
+    assert ReportGenerator(FakeSource()).generate() == "Report: 3 records found"
+
+    # Exercise 2: injected store + notifier; duplicate registration rejected
+    store = InMemoryUserStore()
+    notifier = CompositeNotifier([EmailNotifier(), SMSNotifier()])
+    service = UserRegistrationService(store, notifier)
+    with contextlib.redirect_stdout(io.StringIO()):
+        user = service.register("alice", "alice@example.com")
+    assert user == {"username": "alice", "email": "alice@example.com"}
+    assert store.find_user("alice") == user
+    try:
+        service.register("alice", "again@example.com")
+        raise AssertionError("duplicate registration must raise ValueError")
+    except ValueError:
+        pass
+
+    # CompositeNotifier fans out to every injected notifier
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        notifier.notify("x@example.com", "hello")
+    out = buf.getvalue()
+    assert "[Email]" in out and "[SMS]" in out
+
+    # Exercise 3: PaymentService logs via the injected Logger and returns True
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert PaymentService(ConsoleLogger()).process_payment(99.99, "card") is True
+    assert "Processing $99.99 via card" in buf.getvalue()
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: ReportGenerator with DIP ===")
     for db in [MySQLDatabase(), PostgreSQLDatabase(), InMemoryDatabase([{"id": 1}])]:
@@ -253,3 +296,6 @@ if __name__ == "__main__":
         svc = PaymentService(logger)
         svc.process_payment(99.99, "credit_card")
         print()
+
+    _verify()
+    print("[OK] exercise_day_11.py verification passed")

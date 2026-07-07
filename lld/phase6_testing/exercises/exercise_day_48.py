@@ -227,6 +227,40 @@ DIP (Dependency Inversion):
 """
 
 
+def _verify():
+    """Self-verifying asserts of the refactored (SOLID) reference solution."""
+    # DIP: UserService is composed entirely from injected collaborators
+    repo = InMemoryUserRepository()
+    service = UserService(repo, SHA256Hasher(), EmailNotifier(), ConsoleLogger())
+    service.create_user("Alice", "alice@x.com", "secret")
+    assert repo.count() == 1
+    # authentication works against the injected repo + hasher
+    assert service.authenticate("alice@x.com", "secret") is True
+    assert service.authenticate("alice@x.com", "wrong") is False
+    assert service.authenticate("ghost@x.com", "secret") is False
+    # password is stored hashed, never in plaintext
+    assert repo.find("alice@x.com")["password"] != "secret"
+    service.delete_user("alice@x.com")
+    assert repo.count() == 0
+
+    # SHA256Hasher round-trips through verify
+    h = SHA256Hasher()
+    assert h.verify("pw", h.hash("pw")) is True
+    assert h.verify("pw", h.hash("other")) is False
+
+    # OCP/ISP: report service accepts interchangeable exporters
+    repo2 = InMemoryUserRepository()
+    repo2.save({"name": "Bob", "email": "bob@x.com", "password": "z"})
+    report = UserReportService(repo2)
+    assert report.summary() == "Total users: 1"
+    csv_out = report.export(CSVExporter())
+    json_out = report.export(JSONExporter())
+    assert csv_out.startswith("name,email") and "Bob" in csv_out
+    import json as _json
+    assert _json.loads(json_out)[0]["name"] == "Bob"
+    assert csv_out != json_out  # swapping strategy changes output
+
+
 if __name__ == "__main__":
     print("=== SOLID-Compliant User System ===\n")
     repo = InMemoryUserRepository()
@@ -244,3 +278,6 @@ if __name__ == "__main__":
     print(f"\nJSON Export:\n{report.export(JSONExporter())}")
 
     print(SOLID_CHECKLIST)
+
+    _verify()
+    print("[OK] exercise_day_48.py verification passed")

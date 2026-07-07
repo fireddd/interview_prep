@@ -490,6 +490,47 @@ def solution_5_demo():
     print(f"    (PEP 442 makes these collectable in Python 3.4+)")
 
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Cycle GC frees an unreachable cycle that refcounting cannot ---
+    gc.collect()
+
+    class Cyc:
+        pass
+
+    a, b = Cyc(), Cyc()
+    a.ref = b
+    b.ref = a
+    wa, wb = weakref.ref(a), weakref.ref(b)
+    del a, b  # refcount stays > 0 due to the cycle; only cycle GC can free it
+    gc.collect()
+    assert wa() is None and wb() is None, "gc.collect must break the cycle"
+
+    # --- Exercise 5: leak detector distinguishes cyclic garbage ---
+    def cyclic():
+        x, y = {}, {}
+        x["r"] = y
+        y["r"] = x  # unreachable cycle after return
+
+    report = solution_5_leak_detector(cyclic)
+    assert report["cycles_collected"] > 0, "cyclic garbage must be collected"
+    assert report["potential_leak"] is True
+
+    # --- Exercise 4: GC monitor observes at least one collection ---
+    monitor = SolutionGCMonitor()
+    try:
+        for _ in range(50):
+            p, q = {}, {}
+            p["r"] = q
+            q["r"] = p
+            del p, q
+        gc.collect()
+        assert sum(monitor.collections.values()) >= 1
+        assert monitor.total_uncollectable == 0
+    finally:
+        monitor.unregister()
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("EXERCISE MODULE 3: Generational Garbage Collection — Solutions")
@@ -523,3 +564,6 @@ if __name__ == "__main__":
     print(f"\n{'='*70}")
     print("ALL EXERCISES COMPLETE")
     print(f"{'='*70}")
+
+    _verify()
+    print("[OK] exercise_day_51.py verification passed")

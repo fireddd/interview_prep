@@ -421,6 +421,69 @@ class SolutionFlyweightColor:
 
 
 # =============================================================================
+# VERIFICATION
+# =============================================================================
+
+
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    import types
+
+    # --- Exercise 1: __slots__ removes __dict__ and blocks new attributes ---
+    s = SolutionEmployeeSlots(1, "Alice", "Eng", 100.0)
+    assert not hasattr(s, "__dict__"), "__slots__ instance must have no __dict__"
+    try:
+        s.bonus = 10
+        assert False, "assigning an unslotted attribute must raise"
+    except AttributeError:
+        pass
+    r = SolutionEmployeeRegular(1, "Alice", "Eng", 100.0)
+    assert hasattr(r, "__dict__"), "regular instance keeps a __dict__"
+
+    # --- Exercise 2: interning collapses duplicates to one object each ---
+    res = solution_compare_interning(1000)
+    assert res["interned_unique_objects"] == 4, "4 canonical interned strings"
+    assert res["raw_unique_objects"] > 4, "un-interned strings are distinct objects"
+
+    # --- Exercise 3: struct pack/unpack round-trips ---
+    packed = solution_pack_record(42, 3.5, "Alice")
+    assert len(packed) == RECORD_SIZE
+    rec = solution_unpack_record(packed)
+    assert rec["user_id"] == 42
+    assert abs(rec["score"] - 3.5) < 1e-6  # 3.5 is exact in float32
+    assert rec["name"] == "Alice"
+
+    store = SolutionBinaryRecordStore()
+    store.append(1, 1.0, "x")
+    store.append(2, 2.0, "y")
+    assert len(store) == 2
+    assert store.total_bytes() == 2 * RECORD_SIZE
+    assert store.get(1)["user_id"] == 2
+    try:
+        store.get(5)
+        assert False, "out-of-range get must raise"
+    except IndexError:
+        pass
+
+    # --- Exercise 4: generator pipeline is lazy and counts correctly ---
+    gen = solution_generate_log_lines(8)
+    assert isinstance(gen, types.GeneratorType), "must be a generator, not a list"
+    # levels cycle INFO, WARN, ERROR, DEBUG -> ERROR at i%4 == 2 -> i = 2, 6
+    result = solution_process_pipeline(8)
+    assert result["error_count"] == 2
+    assert result["line_number_sum"] == 2 + 6
+
+    # --- Exercise 5: flyweight returns one instance per (r, g, b) ---
+    SolutionFlyweightColor.clear_cache()
+    red1 = SolutionFlyweightColor(255, 0, 0)
+    red2 = SolutionFlyweightColor(255, 0, 0)
+    assert red1 is red2, "same rgb must share one flyweight instance"
+    green = SolutionFlyweightColor(0, 255, 0)
+    assert red1 is not green
+    assert SolutionFlyweightColor.cache_size() == 2
+
+
+# =============================================================================
 # MAIN — Run the solutions
 # =============================================================================
 
@@ -523,3 +586,6 @@ if __name__ == "__main__":
     without = 100_000 * sys.getsizeof(object())
     print(f"    Without flyweight:    ~{without:,} bytes")
     print()
+
+    _verify()
+    print("[OK] exercise_day_53.py verification passed")

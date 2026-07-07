@@ -415,6 +415,66 @@ class ErrorCollectorSolution:
             return None
 
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Exercise 1: weak parent ref breaks the parent<->child cycle ---
+    p = ParentFixed("P")
+    c = ChildFixed("C")
+    p.add_child(c)
+    assert c.parent is p
+    assert c in p.children
+    del p
+    gc.collect()
+    assert c.parent is None, "weak parent ref clears once parent is freed"
+
+    # --- Exercise 2: bounded LRU evicts the least-recently-used key ---
+    cache = BoundedLRUCacheSolution(maxsize=2)
+    cache.put("a", 1)
+    cache.put("b", 2)
+    assert cache.get("a") == 1          # "a" is now most-recently-used
+    cache.put("c", 3)                   # evicts LRU, which is "b"
+    assert cache.get("b") is None, "LRU entry must be evicted"
+    assert cache.get("a") == 1
+    assert cache.get("c") == 3
+    st = cache.stats()
+    assert st["size"] == 2 and st["maxsize"] == 2
+    assert st["hits"] >= 1 and st["misses"] >= 1
+    cache.clear()
+    assert cache.stats()["size"] == 0
+
+    # --- Exercise 4: EventBus drops dead weak handlers ---
+    bus = EventBusSolution()
+
+    class L:
+        def __init__(self):
+            self.n = 0
+
+        def on(self, data):
+            self.n += 1
+
+    listeners = [L() for _ in range(5)]
+    for lis in listeners:
+        bus.subscribe("e", lis.on)
+    assert bus.handler_count("e") == 5
+    bus.emit("e", None)
+    assert all(obj.n == 1 for obj in listeners)
+    del listeners, lis  # drop the leaked loop var holding the last listener
+    gc.collect()
+    assert bus.handler_count("e") == 0, "dead bound-method handlers auto-removed"
+
+    # --- Exercise 5: ErrorCollector stores plain info, not exception objects ---
+    def boom():
+        raise ValueError("bad")
+
+    col = ErrorCollectorSolution()
+    col.run_and_collect(boom)
+    assert len(col.errors) == 1
+    assert col.errors[0]["type"] == "ValueError"
+    assert col.errors[0]["message"] == "bad"
+    assert not isinstance(col.errors[0], BaseException), \
+        "must not retain the exception (and its traceback)"
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("Exercise Module 9 — Solutions")
@@ -492,3 +552,6 @@ if __name__ == "__main__":
     print("\n" + "=" * 70)
     print("All exercises complete!")
     print("=" * 70)
+
+    _verify()
+    print("[OK] exercise_day_57.py verification passed")

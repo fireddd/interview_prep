@@ -178,6 +178,51 @@ class ModernLoggerAdapter:
         self._logger.write_log("DEBUG", message, self._now())
 
 
+def _verify():
+    # Exercise 1: adapter converts to JSON and round-trips through XML
+    adp = XMLToJSONAdapter(XMLParser())
+    out = adp.to_json({"name": "Bob", "age": 25})
+    parsed = json.loads(out)
+    assert parsed == {"name": "Bob", "age": 25}, parsed
+    assert adp.from_json(out) == {"name": "Bob", "age": 25}
+    # age survives the XML round-trip as an int
+    assert isinstance(parsed["age"], int)
+
+    # Exercise 2: both providers expose the unified process() interface
+    stripe = PaymentProcessor(StripeAdapter(StripeAPI()))
+    paypal = PaymentProcessor(PayPalAdapter(PayPalAPI()))
+    assert stripe.pay(49.99, "USD", "card_tok") is True
+    assert paypal.pay(49.99, "USD", "u@e.com") is True
+
+    # Stripe adapter maps the unified interface onto the adaptee (dollars -> cents)
+    class _SpyStripe:
+        def __init__(self):
+            self.args = None
+
+        def charge(self, amount_cents, currency, card_token):
+            self.args = (amount_cents, currency, card_token)
+            return {"status": "success"}
+
+    spy = _SpyStripe()
+    assert StripeAdapter(spy).process(50.0, "EUR", "tok") is True
+    assert spy.args == (5000, "EUR", "tok"), spy.args
+
+    # Exercise 3: modern methods map to legacy write_log with correct levels
+    class _SpyLogger:
+        def __init__(self):
+            self.calls = []
+
+        def write_log(self, level, message, timestamp):
+            self.calls.append((level, message))
+
+    spy_log = _SpyLogger()
+    ml = ModernLoggerAdapter(spy_log)
+    ml.info("a")
+    ml.error("b")
+    ml.debug("c")
+    assert spy_log.calls == [("INFO", "a"), ("ERROR", "b"), ("DEBUG", "c")], spy_log.calls
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: XML to JSON Adapter ===")
     xml_parser = XMLParser()
@@ -199,3 +244,6 @@ if __name__ == "__main__":
     logger.info("Application started")
     logger.error("Connection failed")
     logger.debug("Variable x = 42")
+
+    _verify()
+    print("\n[OK] exercise_day_17.py verification passed")

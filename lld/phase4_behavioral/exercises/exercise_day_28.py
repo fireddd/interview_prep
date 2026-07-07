@@ -286,6 +286,46 @@ class VendingMachine:
         return f"VendingMachine(state={self.state}, balance=${self.balance:.2f})"
 
 
+def _verify():
+    # State pattern: behavior + transitions depend on current state
+    doc = DocumentWorkflow("T")
+    assert str(doc.state) == "Draft"
+    doc.edit("v1")
+    assert doc.content == "v1"
+    assert "Cannot approve" in doc.approve()   # invalid action, no transition
+    assert str(doc.state) == "Draft"
+    doc.submit()
+    assert str(doc.state) == "Moderation"
+    assert doc.edit("v2") == "Cannot edit during moderation"
+    assert doc.content == "v1"                  # edit was rejected
+    doc.reject()
+    assert str(doc.state) == "Draft"
+    doc.submit()
+    doc.approve()
+    assert str(doc.state) == "Published"
+    assert "Cannot edit" in doc.edit("v3")
+    doc.unpublish()
+    assert str(doc.state) == "Draft"
+
+    # Vending machine: state transitions + balance/inventory bookkeeping
+    vm = VendingMachine()
+    assert str(vm.state) == "Idle"
+    assert vm.select_item("Cola") == "Please insert money first"
+    assert str(vm.state) == "Idle"
+    vm.insert_money(1.00)
+    assert str(vm.state) == "HasMoney"
+    assert "Insufficient" in vm.select_item("Cola")  # 1.00 < 1.50
+    assert str(vm.state) == "HasMoney"
+    vm.insert_money(1.00)  # balance 2.00
+    start_qty = vm.inventory["Cola"]["qty"]
+    result = vm.select_item("Cola")
+    assert "Dispensed 'Cola'" in result
+    assert "Change: $0.50" in result             # 2.00 - 1.50
+    assert str(vm.state) == "Idle"
+    assert vm.balance == 0.0
+    assert vm.inventory["Cola"]["qty"] == start_qty - 1
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Document Workflow ===")
     doc = DocumentWorkflow("My Article")
@@ -321,3 +361,6 @@ if __name__ == "__main__":
         method = getattr(vm, op)
         result = method(arg)
         print(f"  {op}({arg}): {result}  [{vm}]")
+
+    _verify()
+    print("[OK] exercise_day_28.py verification passed")

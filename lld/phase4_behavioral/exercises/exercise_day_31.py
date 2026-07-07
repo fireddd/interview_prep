@@ -227,6 +227,44 @@ class DialogMediator:
             self._label.set_text(f"Selected: {self._dropdown.selected}")
 
 
+def _verify():
+    # Mediator routes messages; users never reference each other directly
+    room = ChatRoom("R")
+    alice = ChatUser("Alice")
+    bob = ChatUser("Bob")
+    room.add_user(alice)   # only member -> nobody notified
+    room.add_user(bob)     # broadcasts join to existing members (alice)
+    assert alice.message_history == ["[Bob]: Bob joined the room"]
+    assert bob.message_history == []
+
+    alice.send("hi")       # broadcast reaches others, not the sender
+    assert bob.message_history[-1] == "[Alice]: hi"
+    assert all("hi" not in m for m in alice.message_history)
+
+    bob.send_private("Alice", "secret")   # direct routing to one recipient
+    assert alice.message_history[-1] == "[Bob]: (private) secret"
+    assert all("secret" not in m for m in bob.message_history)
+
+    # private to an unknown user notifies the sender via System
+    alice.send_private("Nobody", "hello?")
+    assert alice.message_history[-1] == "[System]: User 'Nobody' not found"
+
+    # UI mediator coordinates dependent components
+    cb = Checkbox("cb")
+    ti = TextInput("ti", enabled=False)
+    dd = Dropdown("dd", ["Bug", "Feature"])
+    lbl = Label("lbl")
+    DialogMediator(cb, ti, dd, lbl)
+    cb.toggle()                       # checkbox on -> enables text input
+    assert ti.enabled is True
+    dd.select("Feature")              # dropdown -> updates label
+    assert lbl.text == "Selected: Feature"
+    cb.toggle()                       # checkbox off -> disables text input
+    assert ti.enabled is False
+    ti.set_text("nope")               # disabled input ignores writes
+    assert ti.text == ""
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Chat Room ===")
     room = ChatRoom("General")
@@ -264,3 +302,6 @@ if __name__ == "__main__":
     print("\nToggle checkbox OFF:")
     cb.toggle()
     ti.set_text("Should fail")
+
+    _verify()
+    print("[OK] exercise_day_31.py verification passed")

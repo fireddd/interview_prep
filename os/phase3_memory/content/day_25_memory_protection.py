@@ -760,8 +760,17 @@ KEY TAKEAWAYS - Memory Protection
 if __name__ == "__main__":
     print(__doc__)
     demo_mprotect_permissions()
-    demo_sigsegv_catch()
     demo_aslr_randomization()
-    demo_guard_page()
     demo_write_xor_execute()
+    # demo_sigsegv_catch() and demo_guard_page() deliberately dereference a bad
+    # address in a child process. That child is killed by SIGSEGV, which macOS
+    # logs as a *crash report* on every run. They're skipped by default; opt in
+    # with OS_RUN_FAULT_DEMO=1 to actually trigger (and crash-report) them.
+    if os.environ.get("OS_RUN_FAULT_DEMO") == "1":
+        demo_sigsegv_catch()
+        demo_guard_page()
+    else:
+        print("\n[Skipped demo_sigsegv_catch + demo_guard_page: they crash a "
+              "child on purpose (SIGSEGV) and macOS files a crash report each "
+              "time. Set OS_RUN_FAULT_DEMO=1 to run them.]")
     print(KEY_TAKEAWAYS)

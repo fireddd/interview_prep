@@ -162,6 +162,67 @@ class Splitwise:
         return transactions
 
 
+def _verify():
+    """Self-verifying asserts of Splitwise split/balance logic vs spec."""
+    app = Splitwise()
+    for uid in ("a", "b", "c"):
+        app.add_user(uid, uid.upper(), f"{uid}@x.com")
+
+    # Equal split: payer excluded, others owe equal share; shares sum to
+    # the non-payer portion of the total.
+    exp = app.add_expense("Dinner", 300, "a", ["a", "b", "c"])
+    assert exp.splits == {"b": 100.0, "c": 100.0}, exp.splits
+    assert abs(sum(exp.splits.values()) - 200.0) < 1e-9
+    # Each non-payer was notified.
+    assert len(app._users["b"].notifications) == 1
+
+    # Balances are antisymmetric: b owes a 100, a is owed 100 by b.
+    assert app._balances["b"]["a"] == 100.0
+    assert app._balances["a"]["b"] == -100.0
+    assert app.get_balance("b") == {"A": 100.0}
+    assert app.get_balance("a") == {"B": -100.0, "C": -100.0}
+
+    # Percentage split: b pays; a owes 40% (=80), c owes 60% (=120) of 200.
+    app.add_expense("Trip", 200, "b", ["a", "b", "c"],
+                    strategy="percentage", split_details={"a": 40, "b": 0, "c": 60})
+    # a's ledger toward b: -100 from dinner (b owed a) + 80 now owed to b = -20.
+    assert abs(app._balances["a"]["b"] - (-100.0 + 80.0)) < 1e-9, app._balances["a"]["b"]
+
+    # Exact split must sum to the total, else ValueError.
+    try:
+        app.add_expense("Bad", 100, "a", ["a", "b"],
+                        strategy="exact", split_details={"b": 40})
+        raise AssertionError("expected ValueError: exact split must sum to total")
+    except ValueError:
+        pass
+    # Percentages must sum to 100.
+    try:
+        app.add_expense("Bad2", 100, "a", ["a", "b"],
+                        strategy="percentage", split_details={"b": 40})
+        raise AssertionError("expected ValueError: percentages must sum to 100")
+    except ValueError:
+        pass
+    # Unknown strategy rejected.
+    try:
+        app.add_expense("Bad3", 10, "a", ["a", "b"], strategy="nope")
+        raise AssertionError("expected ValueError: unknown strategy")
+    except ValueError:
+        pass
+
+    # Debt simplification conserves money: total settled == total owed,
+    # and each transaction is positive.
+    app2 = Splitwise()
+    for uid in ("x", "y", "z"):
+        app2.add_user(uid, uid.upper(), f"{uid}@x.com")
+    app2.add_expense("A", 90, "x", ["x", "y", "z"])   # y,z each owe x 30
+    txns = app2.simplify_debts()
+    total_settled = sum(amt for _d, _c, amt in txns)
+    assert abs(total_settled - 60.0) < 1e-6, txns
+    assert all(amt > 0 for _d, _c, amt in txns)
+    # Everyone pays the single creditor x.
+    assert all(cred == "x" for _d, cred, _a in txns)
+
+
 if __name__ == "__main__":
     print("=== Splitwise System ===\n")
     app = Splitwise()
@@ -188,3 +249,6 @@ if __name__ == "__main__":
     print("\n--- Simplified Debts ---")
     for debtor, creditor, amount in app.simplify_debts():
         print(f"  {app._users[debtor].name} pays {app._users[creditor].name}: ${amount:.2f}")
+
+    _verify()
+    print("[OK] exercise_day_39.py verification passed")

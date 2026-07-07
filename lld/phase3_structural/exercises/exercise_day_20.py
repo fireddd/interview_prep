@@ -224,6 +224,25 @@ class WhipCreamDecorator(CoffeeDecorator):
         return super().description() + " + whip cream"
 
 
+def _verify():
+    # Exercise 1: stacked decorators preserve data through a write/read round-trip
+    src = CompressionDecorator(EncryptionDecorator(InMemoryDataSource()))
+    payload = "Round-trip payload " * 5
+    src.write(payload)
+    assert src.read() == payload
+    # a single decorator also composes correctly and round-trips
+    enc = EncryptionDecorator(InMemoryDataSource())
+    enc.write("secret")
+    assert enc.read() == "secret"
+
+    # Exercise 3: decorators compose cost and description additively, and stack
+    assert BaseCoffee().cost() == 2.00
+    assert MilkDecorator(BaseCoffee()).cost() == 2.50
+    full = WhipCreamDecorator(SugarDecorator(MilkDecorator(BaseCoffee())))
+    assert abs(full.cost() - (2.00 + 0.50 + 0.25 + 0.75)) < 1e-9
+    assert full.description() == "Plain coffee + milk + sugar + whip cream"
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: GoF Decorator — Data Source ===")
     source = CompressionDecorator(EncryptionDecorator(InMemoryDataSource()))
@@ -246,3 +265,6 @@ if __name__ == "__main__":
     ]
     for coffee in orders:
         print(f"  {coffee.description()}: ${coffee.cost():.2f}")
+
+    _verify()
+    print("\n[OK] exercise_day_20.py verification passed")

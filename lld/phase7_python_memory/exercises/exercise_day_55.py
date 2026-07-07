@@ -282,6 +282,53 @@ def clone_graph_solution(root: GraphNode) -> GraphNode:
 # MAIN — Run Solutions
 # =============================================================================
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Exercise 1: classify alias vs shallow vs deep ---
+    original = [[1, 2], [3, 4]]
+    assert classify_independence_solution(original, original) == "alias"
+    assert classify_independence_solution(original, copy.copy(original)) == "shallow_copy"
+    assert classify_independence_solution(original, copy.deepcopy(original)) == "deep_copy"
+
+    # --- Exercise 2: safe_copy picks the cheapest sufficient strategy ---
+    assert safe_copy_solution(42) is 42, "immutable int returned as-is"
+    t = (1, 2, 3)
+    assert safe_copy_solution(t) is t, "tuple of immutables returned as-is"
+    lst = [1, 2, 3]
+    sc = safe_copy_solution(lst)
+    assert sc is not lst and sc == lst, "list of immutables -> shallow copy"
+    nested = [[1], [2]]
+    dc = safe_copy_solution(nested)
+    assert dc is not nested and dc[0] is not nested[0], "nested list -> deep copy"
+
+    # --- Exercise 3: fixed logger gives each instance independent state ---
+    f1, f2 = FixedLogger("a"), FixedLogger("b")
+    f1.log("x")
+    assert f1.entries is not f2.entries, "entries must not be shared"
+    assert len(f2.entries) == 0
+    assert f1.entries[0]["tags"] == {"a"}
+
+    # --- Exercise 4: frozen dataclass is immutable, hashable, copy-on-write ---
+    cfg = AppConfigSolution(host="h", port=1)
+    try:
+        cfg.port = 2
+        assert False, "frozen dataclass assignment must raise"
+    except AttributeError:
+        pass
+    assert hash(cfg) == hash(AppConfigSolution(host="h", port=1))
+    cfg2 = cfg.with_override(port=9)
+    assert cfg2.port == 9 and cfg.port == 1, "override returns a new, changed config"
+
+    # --- Exercise 5: manual graph clone is independent and cycle-safe ---
+    a, b = GraphNode("A"), GraphNode("B")
+    a.neighbors = [b]
+    b.neighbors = [a]  # cycle A <-> B
+    ca = clone_graph_solution(a)
+    assert ca is not a
+    assert ca.neighbors[0] is not b, "cloned neighbor is a new object"
+    assert ca.neighbors[0].neighbors[0] is ca, "cycle preserved among clones"
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("Exercise Module 7 — Solutions")
@@ -403,3 +450,6 @@ if __name__ == "__main__":
     print("\n" + "=" * 70)
     print("All exercises completed.")
     print("=" * 70)
+
+    _verify()
+    print("[OK] exercise_day_55.py verification passed")

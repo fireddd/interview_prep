@@ -195,6 +195,51 @@ class PrototypeRegistry:
         return list(self._prototypes.keys())
 
 
+def _verify():
+    """Self-verifying asserts of the reference solution's actual behavior."""
+    # Exercise 1: cloned templates are deep-independent
+    r1 = create_from_template("report")
+    r2 = create_from_template("report")
+    assert r1 is not r2 and r1.sections is not r2.sections
+    r1.sections[0]["content"] = "changed"
+    assert r2.sections[0]["content"] == ""
+    assert r1 is not TEMPLATES["report"]  # never hand out the prototype itself
+    assert TEMPLATES["report"].sections[0]["content"] == ""  # prototype untouched
+    assert [s["name"] for s in create_from_template("proposal").sections] == [
+        "Overview", "Objectives", "Budget", "Timeline",
+    ]
+    try:
+        create_from_template("nope")
+        assert False, "expected ValueError for unknown template"
+    except ValueError:
+        pass
+
+    # Exercise 2: __copy__ shares position, __deepcopy__ is independent, id is fresh
+    orig = GameEntity("Hero", 100, [1, 2])
+    shallow = copy.copy(orig)
+    deep = copy.deepcopy(orig)
+    assert shallow.position is orig.position       # shallow shares the list
+    assert deep.position is not orig.position       # deep copies the list
+    orig.position[0] = 99
+    assert shallow.position[0] == 99
+    assert deep.position[0] == 1
+    assert orig._id != shallow._id and orig._id != deep._id and shallow._id != deep._id
+    assert shallow.name == orig.name and deep.health == orig.health
+
+    # Exercise 3: prototype registry clones and applies overrides
+    reg = PrototypeRegistry()
+    reg.register("warrior", GameEntity("Warrior", 100, [0, 0]))
+    p = reg.create("warrior", name="Conan", health=150)
+    assert (p.name, p.health) == ("Conan", 150)
+    assert reg._prototypes["warrior"].name == "Warrior"  # prototype not mutated
+    assert reg.available() == ["warrior"]
+    try:
+        reg.create("ghost")
+        assert False, "expected ValueError for unknown prototype"
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Document Templates ===")
     report1 = create_from_template("report")
@@ -233,3 +278,6 @@ if __name__ == "__main__":
     print(f"Available: {registry.available()}")
     print(f"Player 1: {player1}")
     print(f"Player 2: {player2}")
+
+    _verify()
+    print("[OK] exercise_day_15.py verification passed")
