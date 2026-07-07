@@ -82,9 +82,16 @@ load-bearing for where the artifact lands and whether anyone can find it again.
 
 2. **Recovery — new + old.** Two halves. New transactions: the deploy fixed the
    path going forward. Old transactions already sitting at the wrong path: I
-   **backfilled** them — copied the existing recording files under the new,
-   correct names so the dashboard could find the historical videos too. So the fix
-   wasn't just "stop the bleeding," it restored the broken history.
+   **backfilled** them — **manually re-uploaded the existing recordings under the
+   correct names on the write path** so the dashboard could find the historical
+   videos too. Two things kept this contained: the agent runs on **Temporal**, so
+   with **workflow patching** only the impacted workflows — the ones that had
+   actually executed the faulty code — needed reprocessing, and that count was very
+   manageable (**~50 videos**). I used **Metabase to query exactly which workflows
+   were impacted**, re-uploaded those, then used the **dashboard itself to verify
+   the fix** — the videos became visible again. So the fix wasn't just "stop the
+   bleeding," it restored the broken history *and I could prove the reconciliation
+   was complete*.
 
 3. **The mechanism change.** The durable lesson isn't "double-check the session
    name." It's that the recording path is a *contract* between the grid write and
@@ -94,17 +101,22 @@ load-bearing for where the artifact lands and whether anyone can find it again.
    than something each side reconstructs by assumption.
 
 4. **Evidence it stuck.** The backfill pattern — fix-forward for new writes, then
-   copy-under-correct-names for the existing corpus — is now my default whenever a
-   path/naming bug ships: you don't just correct the code, you reconcile the
-   artifacts already written under the bad scheme. `[FILL: a specific later
-   incident where this fix-forward-plus-backfill pattern caught/handled the same
-   class of path bug, if one exists — otherwise state it as the standing playbook.]`
+   reconcile the existing corpus, and *prove* the reconciliation with data (Metabase
+   to find every impacted record, the dashboard to confirm each fix) — is now my
+   default whenever a path/naming bug ships: you don't just correct the code, you
+   reconcile the artifacts already written under the bad scheme and verify you got
+   all of them. I won't claim a second identical path-bug incident — honestly I
+   don't have one — but this is a **standing playbook** I reach for on the whole
+   naming/path class of bug, not a one-off reaction to Macha.
 
 ---
 
 ## Metrics to verify
-- [x] Blast radius intentionally left **soft** — owner didn't give exact numbers;
-      phrase it as "caught fast, limited blast radius," do NOT invent a figure.
+- [x] Blast radius: **~50 recordings** not visible (owner-confirmed). **Temporal
+      workflow patching** scoped reprocessing to only the workflows that ran the
+      faulty code, which is why the number stayed small. Safe to state: "caught
+      fast, ~50 videos, limited blast radius." Metabase identified the impacted
+      set; the dashboard verified the fix.
 - [x] The bug: `run_id` passed into `session_name`; stored as
       `session_name_session_id`; dashboard rebuilt a different path → broke.
 - [x] The recovery: moved code, deployed fix for new txns, backfilled old txns by
@@ -127,7 +139,9 @@ load-bearing for where the artifact lands and whether anyone can find it again.
 1. *"Walk me through the first hour after you realized."* — Confirmed the videos
    were physically landing at the wrong path (not missing), moved the code to
    compose the name correctly, deployed so new sessions were correct immediately,
-   then scoped the backfill of everything already written wrong.
+   then used **Metabase to scope exactly which workflows were impacted** and, via
+   **Temporal patching**, reprocessed only those — about **50 recordings** — rather
+   than blindly re-touching the whole corpus.
 2. *"What did you tell stakeholders, and when?"* — Flagged it as soon as the
    dashboard break was understood; the fix and the backfill plan went out
    together, so the message was "new runs are fixed now, historical ones are being
@@ -140,8 +154,13 @@ load-bearing for where the artifact lands and whether anyone can find it again.
 **Thread C — the learning:**
 1. *"How do you know the lesson stuck?"* — The path is now a shared convention
    between the write and read sides rather than a free string, and my default for
-   any naming/path bug is fix-forward plus backfill-the-corpus.
-   `[FILL: concrete later save if one exists.]`
+   any naming/path bug is fix-forward plus reconcile-the-corpus, *verified with
+   data*. I won't pretend I've had a second identical incident since — I haven't —
+   but that two-move reflex (contain forward, then reconcile what's already written
+   wrong, then prove it's complete) is now how I approach the whole class. It's the
+   same shape as how I handled the **IRCTC refund discrepancy** (backup B): an
+   idempotency hotfix to stop new damage, then a month-by-month reconciliation of
+   the already-affected records — different domain, identical playbook.
 2. *"What's a failure since then — same class or new?"* — A different class: the
    **Flox accounting timeline miss** (see backup below) — a missed *commitment*,
    not a code bug — where the lesson was to pull dependency owners into solutioning

@@ -107,9 +107,11 @@ that we run Langfuse ourselves.
 - [x] Reverse-engineered API set + ~4 scripts (org/project/members/login/cookie;
       migrate prompts, migrate datasets, create APIs, add members) confirmed
       correct. ✓ RESOLVED.
-- [ ] `[FILL]` How many FDEs/ASMs were enabled (count not yet confirmed).
-- [ ] `[FILL]` Any before/after on how long it took to stand up a new segregated
-      process (manual vs script-driven).
+- [x] FDEs/ASMs enabled: **15 ASMs + 7 FDEs**. ✓ RESOLVED.
+- [x] Before/after time to stand up a segregated org: **N/A — do not claim a speed
+      win.** Provisioning time was never the problem; the concern was **unauthorized
+      people having access to a customer's org**, and that's what this addressed.
+      Frame the value as **access control / least-privilege**, not throughput. ✓ RESOLVED.
 
 ## Follow-up probes (3 levels deep)
 
@@ -165,13 +167,20 @@ that we run Langfuse ourselves.
 **Thread C — the ownership/rollout:**
 1. "Who else touched this, and how did the rest of the org adopt it?"
    *Suggested answer:* I built it and migrated the initial orgs myself, then ran
-   enablement sessions for the FDEs and ASMs and wrote docs so segregating a new
+   enablement sessions for the FDEs and ASMs (**15 ASMs + 7 FDEs**) and wrote docs so segregating a new
    process is a script anyone can run, not a thing only I can do.
 2. "How did you migrate live data without breaking running processes?"
-   *Suggested answer:* The default-org fallback is what made it safe — a process
-   with no segregated creds yet keeps running against the default org, so I could
-   migrate orgs incrementally rather than in a big-bang cutover. `[FILL: confirm
-   whether prompt/dataset migration ran while traffic was live.]`
+   *Suggested answer:* Two things kept it safe. **Org onboarding was incremental,
+   not big-bang** — the default-org fallback means a process with no segregated
+   creds yet keeps running against the default org, so nothing broke by simply
+   existing. And for the **prompt/dataset migration specifically, it was a
+   controlled one-time cutover, not a live migration** — since **we authored the
+   prompts/datasets ourselves**, I owned the timing: do the one-time move into the
+   segregated org, then callers pass the params that identify their org and their
+   prompts. So I'm not claiming zero-downtime live data migration — I'm claiming I
+   controlled the cutover because I owned the data being moved. *(Be precise here:
+   the safety came from ownership + the default-org fallback, not from migrating
+   under live traffic.)*
 3. "What did this actually unlock for the business?"
    *Suggested answer:* Per-process cost tracking through Langfuse + Metabase —
    we can now attribute LLM cost to a specific customer process, which we

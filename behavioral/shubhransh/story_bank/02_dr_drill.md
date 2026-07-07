@@ -116,7 +116,9 @@ same DR muscle under a live, no-notice deadline rather than a planned drill.
 
 - [x] RTO before → after: **~1 hour → under 7 minutes** (headline number); goal is
       to reduce it further. ✓ RESOLVED.
-- [ ] `[FILL]` Headcount / how many people-teams were on the drill call. *(source_facts: STILL NEEDED)*
+- [x] Headcount / who was on the drill call: **4 devs, 1 architect, 2 SREs, 1 SRE
+      manager, 2 compliance folks, plus external auditors** (~10 internal + auditors).
+      It's a cross-functional, audited exercise — not just an eng call. ✓ RESOLVED.
 - [x] Regulator context: yes — RBI/BCP expectations for payment systems make the
       drill compliance-driven, on a **mandated 6-month cadence**; state it.
 - [x] Concrete DR substance for probes: cross-DC replication, API-gateway
@@ -142,11 +144,26 @@ same DR muscle under a live, no-notice deadline rather than a planned drill.
    the migration despite the timeline cost."
 3. *"What was your RPO — how much data could you afford to lose, and how did you
    know replication lag was inside it?"*
-   → **`[FILL: RPO / replication-lag bound — not in source_facts; answer from the
-   system-design track's RTO/RPO vocabulary, or say I'd confirm the exact bound.]`**
-   *(Behavioral and system-design rounds converge here — the system_design
-   track's Day 9b material, RTO/RPO, active-passive, async replication lag = RPO,
-   is the exact vocabulary. Use it.)*
+   → "RPO was **per-datastore**, and it was bounded by our slowest one. We ran
+   **active-passive — only one DC takes writes at a time** — across three infra
+   components:
+   • **MariaDB** (the transactional store) — active-passive with **~1.5–2 min
+     replication lag**. That's the binding constraint: it *was* our RPO, and the
+     minimum lag we were driving the drill down toward.
+   • **Aerospike** — run in **AP (available-partition) mode with bidirectional
+     replication at ~200 ms** — effectively real-time, so negligible RPO.
+   • **RabbitMQ** — only async processing; **the durable state lives in the DB, so
+     RMQ messages are reconstructable from persisted DB state** — not a data-loss
+     surface on its own.
+   So the honest RPO is **~2 minutes, set by MariaDB's async lag**; Aerospike and
+   RMQ don't move it. The drill mechanics matched that: **engage the API-killer at
+   the start, mark the DB state as authoritative only once replication had settled,
+   then switch traffic at the API gateway to the secondary DC and bring the service
+   up there.** A lot of that was still manual — we were **writing automation to cut
+   the RTO** on those steps."
+   *(Behavioral and system-design rounds converge here — active-passive, async
+   replication lag = RPO is the exact system-design vocabulary; now backed by the
+   real per-store numbers above. ✓ RESOLVED.)*
 
 **Thread B — the leadership without authority (Have Backbone / Earn Trust):**
 1. *"You raised that the plan was wrong. How did you get it changed rather than
