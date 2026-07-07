@@ -375,6 +375,50 @@ class DuckBird(Flyer, Swimmer):
         return f"{self._name} says Quack!"
 
 
+def _verify():
+    import math as _math
+    # Exercise 1: Temperature properties + absolute-zero validation
+    t = Temperature(100)
+    assert t.fahrenheit == 212.0
+    assert t.kelvin == 373.15
+    t.fahrenheit = 32
+    assert _math.isclose(t.celsius, 0.0, abs_tol=1e-9)
+    try:
+        Temperature(-300)
+        raise AssertionError("below absolute zero must raise ValueError")
+    except ValueError:
+        pass
+    # Exercise 2: Product dataclass — computed value + price ordering + validation
+    p1 = Product("Laptop", 999.99, 5)
+    p2 = Product("Mouse", 29.99, 20)
+    assert _math.isclose(p1.total_value, 4999.95)
+    assert p1 > p2                                   # ordered by price via sort_index
+    try:
+        Product("Bad", -1.0)
+        raise AssertionError("negative price must raise ValueError")
+    except ValueError:
+        pass
+    # Exercise 3: PaymentProcessor template method returns the auth id, abstract enforced
+    pid = StripeProcessor().process(10)
+    assert pid.startswith("stripe_pay_")
+    try:
+        PaymentProcessor()
+        raise AssertionError("abstract PaymentProcessor must not instantiate")
+    except TypeError:
+        pass
+    # Exercise 4: Protocol structural subtyping (runtime_checkable)
+    assert DrawableCircle(1).draw() == "Drawing circle with radius 1"
+    assert isinstance(DrawableCircle(1), Drawable)
+    assert isinstance(TextBox("x"), Drawable)
+    assert not isinstance(object(), Drawable)
+    # Exercise 5: MRO / cooperative super()
+    d = DuckBird("Donald")
+    assert [c.__name__ for c in DuckBird.__mro__] == [
+        "DuckBird", "Flyer", "Swimmer", "Animal", "object"]
+    assert d.speak() == "Donald says Quack!"
+    assert "flies" in d.fly() and "swims" in d.swim()
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Temperature Properties ===")
     t = Temperature(100)
@@ -404,3 +448,6 @@ if __name__ == "__main__":
     print(d.speak())
     print(d.fly())
     print(f"MRO: {[c.__name__ for c in DuckBird.__mro__]}")
+
+    _verify()
+    print("[OK] exercise_day_03.py verification passed")

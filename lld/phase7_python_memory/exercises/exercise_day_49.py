@@ -304,6 +304,40 @@ def solution_5_memory_comparison():
     print(f"  + shared small-int cache for values < 257).")
 
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Exercise 1: name binding is aliasing, rebinding breaks the alias ---
+    a = [10, 20, 30]
+    b = a
+    assert a is b, "b = a must alias the same list object"
+    b.append(40)
+    assert a == [10, 20, 30, 40], "mutation through alias is visible via a"
+    b = [10, 20, 30, 40]
+    assert a is not b, "rebinding b must not affect what a points to"
+    assert a == [10, 20, 30, 40]
+
+    # --- Exercise 2: small-int cache boundaries are deterministic ---
+    assert solution_2_find_cache_boundaries() == (-5, 256)
+    x, y = 100, 100
+    assert x is y, "small ints (-5..256) share one cached object"
+    assert int("1000") is not int("1000"), "large ints are not cached"
+
+    # --- Exercise 3: deep size exceeds shallow, and cycles terminate ---
+    nested = {"a": [1, 2, 3], "b": {"c": [4, 5], "d": "hello"}}
+    assert solution_3_deep_getsizeof(nested) > sys.getsizeof(nested)
+    circular = [1, 2]
+    circular.append(circular)
+    size = solution_3_deep_getsizeof(circular)  # must not infinite-loop
+    assert isinstance(size, int) and size > 0
+
+    # --- Exercise 4: identity vs equality invariants ---
+    same = [1, 2, 3]
+    assert (same is same) and (same == same)
+    other = [1, 2, 3]
+    assert (same is not other) and (same == other)
+    assert (None is None) and (() is ())
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("EXERCISE MODULE 1: Python's Memory Model — Solutions")
@@ -350,3 +384,6 @@ if __name__ == "__main__":
     print(f"\n{'='*70}")
     print("ALL EXERCISES COMPLETE")
     print(f"{'='*70}")
+
+    _verify()
+    print("[OK] exercise_day_49.py verification passed")

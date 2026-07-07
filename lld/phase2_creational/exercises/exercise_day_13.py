@@ -197,6 +197,39 @@ def build_ui_pythonic(theme):
     return [create_widget(theme, wt) for wt in ["button", "textbox", "checkbox"]]
 
 
+def _verify():
+    """Self-verifying asserts of the reference solution's actual behavior."""
+    # Exercise 1: each concrete factory produces a consistent family
+    dark = DarkThemeFactory()
+    assert isinstance(dark.create_button(), DarkButton)
+    assert isinstance(dark.create_textbox(), DarkTextBox)
+    assert isinstance(dark.create_checkbox(), DarkCheckbox)
+    light = LightThemeFactory()
+    assert isinstance(light.create_button(), LightButton)
+    assert isinstance(light.create_textbox(), LightTextBox)
+    assert isinstance(light.create_checkbox(), LightCheckbox)
+    dark_ui = build_ui(dark)
+    assert len(dark_ui) == 3 and all("Dark" in s for s in dark_ui)
+    assert all("Light" in s for s in build_ui(light))
+
+    # Exercise 2: dict-based factory yields the same family, no ABCs
+    widgets = build_ui_pythonic("dark")
+    assert [w.widget_type for w in widgets] == ["Button", "TextBox", "Checkbox"]
+    assert all(w.theme == "Dark" for w in widgets)
+    assert all(w.theme == "Light" for w in build_ui_pythonic("light"))
+    assert create_widget("dark", "button").style == {"bg": "#333", "fg": "white"}
+    try:
+        create_widget("neon", "button")
+        assert False, "expected ValueError for unknown theme"
+    except ValueError:
+        pass
+    try:
+        create_widget("dark", "slider")
+        assert False, "expected ValueError for unknown widget"
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Class-based Abstract Factory ===")
     for factory in [DarkThemeFactory(), LightThemeFactory()]:
@@ -209,3 +242,6 @@ if __name__ == "__main__":
         print(f"\n{theme.title()} Theme:")
         for widget in build_ui_pythonic(theme):
             print(f"  {widget.render()}")
+
+    _verify()
+    print("[OK] exercise_day_13.py verification passed")

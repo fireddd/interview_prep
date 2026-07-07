@@ -106,6 +106,59 @@ def rate_limit(strategy: RateLimitStrategy, client_id_arg=0):
     return decorator
 
 
+def _verify():
+    """Deterministic asserts of rate-limiter algorithms vs spec.
+
+    Timing is kept controlled: large windows / zero refill so no wall-clock
+    sleeps are needed and results are stable.
+    """
+    # Token bucket: capacity N, refill so slow it doesn't matter within the
+    # test -> first N allowed, then blocked.
+    tb = TokenBucket(capacity=3, refill_rate=0.0)
+    results = [tb.allow_request("u") for _ in range(5)]
+    assert results == [True, True, True, False, False], results
+    # reset() restores the client to a full bucket.
+    tb.reset("u")
+    assert tb.allow_request("u") is True
+
+    # Per-client isolation: a separate client has its own budget.
+    tb2 = TokenBucket(capacity=1, refill_rate=0.0)
+    assert tb2.allow_request("a") is True
+    assert tb2.allow_request("a") is False
+    assert tb2.allow_request("b") is True  # different client unaffected
+
+    # Fixed window (huge window so all requests share one bucket): first
+    # `max` allowed, then blocked.
+    fw = FixedWindow(max_requests=3, window_seconds=10_000)
+    fw_results = [fw.allow_request("u") for _ in range(5)]
+    assert fw_results == [True, True, True, False, False], fw_results
+    fw.reset("u")
+    assert fw.allow_request("u") is True
+
+    # Sliding window log (huge window): first `max` allowed, then blocked.
+    sw = SlidingWindowLog(max_requests=2, window_seconds=10_000)
+    sw_results = [sw.allow_request("u") for _ in range(4)]
+    assert sw_results == [True, True, False, False], sw_results
+
+    # Decorator raises once the underlying strategy denies.
+    limiter = TokenBucket(capacity=2, refill_rate=0.0)
+
+    @rate_limit(limiter)
+    def api(client_id, data):
+        return f"ok:{data}"
+
+    assert api("c", 1) == "ok:1"
+    assert api("c", 2) == "ok:2"
+    raised = False
+    try:
+        api("c", 3)
+    except Exception:
+        raised = True
+    assert raised, "decorator should raise past the limit"
+    # A different client still gets through.
+    assert api("other", 1) == "ok:1"
+
+
 if __name__ == "__main__":
     print("=== Rate Limiter ===\n")
 
@@ -130,3 +183,6 @@ if __name__ == "__main__":
             print(f"  {result}")
         except Exception as e:
             print(f"  ❌ {e}")
+
+    _verify()
+    print("[OK] exercise_day_40.py verification passed")

@@ -353,6 +353,59 @@ def memory_report_solution():
     print(f"  └──────────────────────────────────────────────────")
 
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Exercise 1: __slots__ record — no __dict__, __eq__, from_dict ---
+    rec = RecordSolution("Alice", 30, 95.5)
+    assert not hasattr(rec, "__dict__"), "__slots__ instance has no __dict__"
+    try:
+        rec.extra = 1
+        assert False, "assigning an unslotted attribute must raise"
+    except AttributeError:
+        pass
+    assert rec == RecordSolution.from_dict({"name": "Alice", "age": 30, "score": 95.5})
+    assert rec != RecordSolution("Bob", 30, 95.5)
+
+    # --- Exercise 2: identity/equality invariants guaranteed by the language ---
+    cases = {c[0]: c for c in identity_vs_equality_cases_solution()}
+    # equality is deterministic for every declared case
+    for desc, a, b, _exp_is, exp_eq in cases.values():
+        assert (a == b) == exp_eq, f"equality mismatch: {desc}"
+    # identity: assert only cases guaranteed by the language spec
+    assert (cases["Small int (10)"][1] is cases["Small int (10)"][2]) is True
+    assert (cases["String interned"][1] is cases["String interned"][2]) is True
+    assert (cases["None"][1] is cases["None"][2]) is True
+    assert (cases["List same ref"][1] is cases["List same ref"][2]) is True
+    assert (cases["List equal values"][1] is cases["List equal values"][2]) is False
+    assert (cases["Bool True"][1] is cases["Bool True"][2]) is True
+
+    # --- Exercise 3: object pool reuses released objects ---
+    def factory():
+        return bytearray(10)
+
+    pool = ObjectPoolSolution(factory=factory, maxsize=2)
+    for _ in range(5):
+        with pool.checkout():
+            pass
+    st = pool.stats()
+    assert st["total_created"] == 1, "only one object ever created"
+    assert st["total_reused"] == 4, "remaining checkouts reuse the pooled object"
+    assert st["in_use"] == 0
+
+    # --- Exercise 4: cycle detector flags a cycle, ignores acyclic graphs ---
+    class A:
+        pass
+
+    class B:
+        pass
+
+    x, y = A(), B()
+    x.ref = y
+    y.ref = x
+    assert len(find_cycles_solution(x)) > 0, "A<->B cycle must be detected"
+    assert find_cycles_solution({"k": [1, 2, 3]}) == [], "acyclic graph -> no cycles"
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("Exercise Module 10 — Solutions")
@@ -452,3 +505,6 @@ if __name__ == "__main__":
     print("\n" + "=" * 70)
     print("All exercises complete!")
     print("=" * 70)
+
+    _verify()
+    print("[OK] exercise_day_58.py verification passed")

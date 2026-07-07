@@ -244,6 +244,41 @@ class OrderProcessor:
         self._notification.send_confirmation(customer_email, f"${discounted + tax:.2f}")
 
 
+def _verify():
+    import io
+    import contextlib
+    import math as _math
+    # Exercise 1: each collaborator owns one responsibility, wired via injection
+    hasher = PasswordHasher()
+    h = hasher.hash("secret123")
+    assert h == hasher.hash("secret123")            # deterministic
+    assert hasher.verify("secret123", h) is True
+    assert hasher.verify("wrong", h) is False
+
+    repo = UserRepository()
+    svc = UserService(repo, hasher, EmailService())
+    with contextlib.redirect_stdout(io.StringIO()):
+        svc.create_user("alice", "secret123", "alice@example.com")
+    assert svc.authenticate("alice", "secret123") is True
+    assert svc.authenticate("alice", "wrong") is False
+    assert svc.authenticate("ghost", "x") is False   # unknown user
+    assert repo.count() == 1
+    assert repo.find("alice")["email"] == "alice@example.com"
+    assert UserReportGenerator(repo).generate() == "Total users: 1"
+
+    # Exercise 2: OrderProcessor delegates; pricing math is correct
+    pricing = PricingService()
+    items = [{"name": "L", "price": 100.0, "qty": 1}, {"name": "M", "price": 10.0, "qty": 2}]
+    total = pricing.calculate_total(items)
+    assert total == 120.0
+    assert _math.isclose(pricing.calculate_tax(total), 9.6)       # 8%
+    assert _math.isclose(pricing.apply_discount(total), 114.0)    # 5% off
+    proc = OrderProcessor(pricing, PaymentService(), NotificationService(),
+                          InventoryService(), InvoiceService())
+    with contextlib.redirect_stdout(io.StringIO()):
+        proc.process(items, "c@example.com")         # runs end-to-end without error
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Refactored UserService ===")
     repo = UserRepository()
@@ -268,3 +303,6 @@ if __name__ == "__main__":
         {"name": "Mouse", "price": 29.99, "qty": 2},
     ]
     processor.process(items, "customer@example.com")
+
+    _verify()
+    print("[OK] exercise_day_07.py verification passed")

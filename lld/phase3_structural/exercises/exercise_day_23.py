@@ -211,6 +211,47 @@ class DocumentProxy:
         return self._document.delete()
 
 
+def _verify():
+    # Exercise 1: virtual proxy defers loading until display() is called
+    proxy = LazyImageProxy("x.jpg")
+    assert proxy._real_image is None
+    assert "not loaded" in proxy.get_info()
+    assert proxy.display() == "Displaying x.jpg"
+    assert proxy._real_image is not None  # now loaded and cached
+    assert "bytes" in proxy.get_info()
+
+    # Exercise 2: caching proxy serves repeats from cache, tracks hits/misses
+    cp = CachingProxy(APIClient())
+    for u in ["/a", "/b", "/a", "/a", "/b"]:
+        cp.get(u)
+    stats = cp.cache_stats()
+    assert stats["hits"] == 3 and stats["misses"] == 2, stats
+    # a cached URL returns the identical object the adaptee produced
+    assert cp.get("/a") is cp.get("/a")
+    cp.cache_clear()
+    assert cp.cache_stats() == {"hits": 0, "misses": 0, "hit_rate": "0.0%"}
+
+    # Exercise 3: protection proxy enforces role permissions
+    doc = Document("d.txt", "content")
+    viewer = DocumentProxy(doc, "viewer")
+    assert viewer.read() == "content"
+    for action in (lambda: viewer.write("x"), lambda: viewer.delete()):
+        try:
+            action()
+            assert False, "viewer should be denied"
+        except PermissionError:
+            pass
+    editor = DocumentProxy(doc, "editor")
+    assert editor.write("new") == "Written to d.txt"
+    try:
+        editor.delete()
+        assert False, "editor should not delete"
+    except PermissionError:
+        pass
+    admin = DocumentProxy(doc, "admin")
+    assert "Deleted" in admin.delete()
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Lazy Image Proxy ===")
     images = [LazyImageProxy(f"photo_{i}.jpg") for i in range(5)]
@@ -247,3 +288,6 @@ if __name__ == "__main__":
             print(f"    Delete: {proxy.delete()}")
         except PermissionError as e:
             print(f"    Delete: {e}")
+
+    _verify()
+    print("\n[OK] exercise_day_23.py verification passed")

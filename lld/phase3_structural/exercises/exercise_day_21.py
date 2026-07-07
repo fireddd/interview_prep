@@ -187,6 +187,33 @@ class HomeTheater:
         self._lights.on()
 
 
+def _verify():
+    import io
+    from contextlib import redirect_stdout
+
+    # Exercise 1: facade returns the converted filename with the target extension
+    conv = VideoConverter()
+    with redirect_stdout(io.StringIO()):
+        assert conv.convert("vacation.avi", "mp4") == "vacation.mp4"
+        assert conv.convert("clip.mov", "webm", target_bitrate=2000) == "clip.webm"
+
+    # Exercise 2: watch_movie orchestrates the subsystems (title reaches the DVD player)
+    theater = HomeTheater()
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        theater.watch_movie("Inception")
+    out = buf.getvalue()
+    assert "Playing 'Inception'" in out, out
+    assert "Dimming" in out and "Widescreen" in out, out
+    assert "[Amp] Turning on" in out
+    # end_movie tears the subsystems back down
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        theater.end_movie()
+    down = buf.getvalue()
+    assert "Stopping" in down and "Turning off" in down, down
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Video Converter Facade ===")
     converter = VideoConverter()
@@ -197,3 +224,6 @@ if __name__ == "__main__":
     theater = HomeTheater()
     theater.watch_movie("The Matrix")
     theater.end_movie()
+
+    _verify()
+    print("\n[OK] exercise_day_21.py verification passed")

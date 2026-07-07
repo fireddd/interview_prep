@@ -280,6 +280,54 @@ class KeyValueSerializer(Serializer, format_name="kv"):
         return result
 
 
+def _verify():
+    """Self-verifying asserts of the reference solution's actual behavior."""
+    # Exercise 1: class-based factory returns the correct subtype
+    assert isinstance(Notification.create("email"), EmailNotification)
+    assert isinstance(Notification.create("sms"), SMSNotification)
+    assert isinstance(Notification.create("push"), PushNotification)
+    assert Notification.create("email").send("hi") == "[Email] hi"
+    assert Notification.create("sms").send("hi") == "[SMS] hi"
+    assert Notification.create("push").send("hi") == "[Push] hi"
+    try:
+        Notification.create("carrier-pigeon")
+        assert False, "expected ValueError for unknown notification type"
+    except ValueError:
+        pass
+    # Function-based factory returns the same concrete types
+    assert isinstance(create_notification("push"), PushNotification)
+    assert create_notification("push").send("x") == "[Push] x"
+    try:
+        create_notification("fax")
+        assert False, "expected ValueError for unknown notification type"
+    except ValueError:
+        pass
+
+    # Exercise 2: Document alternative constructors build the right object
+    d = Document.from_dict({"title": "Memo", "body": "info"})
+    assert (d._title, d._body) == ("Memo", "info")
+    assert Document.empty("Draft")._body == ""
+    assert "TO:" in Document.from_template("N", "memo")._body
+    assert Document.from_template("N", "unknown")._body == ""
+
+    # Exercise 3: __init_subclass__ auto-registration + round-trip fidelity
+    assert isinstance(Serializer.create("json"), JSONSerializer)
+    assert isinstance(Serializer.create("csv"), CSVSerializer)
+    assert isinstance(Serializer.create("kv"), KeyValueSerializer)
+    js = Serializer.create("json")
+    assert js.deserialize(js.serialize({"a": 1, "b": [2, 3]})) == {"a": 1, "b": [2, 3]}
+    kv = Serializer.create("kv")
+    assert kv.deserialize(kv.serialize({"k": "v", "n": "1"})) == {"k": "v", "n": "1"}
+    csv_s = Serializer.create("csv")
+    rows = [{"name": "Alice", "age": "30"}, {"name": "Bob", "age": "25"}]
+    assert csv_s.deserialize(csv_s.serialize(rows)) == rows
+    try:
+        Serializer.create("toml")
+        assert False, "expected ValueError for unknown serializer format"
+    except ValueError:
+        pass
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Notification Factory ===")
     for ntype in ["email", "sms", "push"]:
@@ -311,3 +359,6 @@ if __name__ == "__main__":
     csv_text = csv_s.serialize(csv_data)
     print(f"\n[csv] Serialized:\n{csv_text}")
     print(f"[csv] Deserialized: {csv_s.deserialize(csv_text)}")
+
+    _verify()
+    print("[OK] exercise_day_12.py verification passed")

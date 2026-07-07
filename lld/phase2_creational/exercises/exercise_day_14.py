@@ -204,6 +204,52 @@ class HttpRequest:
         return "\n".join(parts)
 
 
+def _verify():
+    """Self-verifying asserts of the reference solution's actual behavior."""
+    # Exercise 1: fluent SQL builder produces the exact expected string
+    q = (
+        QueryBuilder()
+        .select("name", "email", "age")
+        .from_table("users")
+        .where("age > 18")
+        .where("country = 'US'")
+        .order_by("name")
+        .limit(10)
+        .build()
+    )
+    assert q == (
+        "SELECT name, email, age FROM users "
+        "WHERE age > 18 AND country = 'US' ORDER BY name LIMIT 10"
+    )
+    assert QueryBuilder().from_table("products").build() == "SELECT * FROM products"
+    assert QueryBuilder().from_table("t").order_by("x", desc=True).build().endswith("ORDER BY x DESC")
+    try:
+        QueryBuilder().select("a").build()
+        assert False, "expected ValueError when table is missing"
+    except ValueError:
+        pass
+
+    # Exercise 2: HTML builder — leaf self-closes, nesting renders children
+    assert HTMLBuilder().tag("br").build() == "<br />"
+    html = (
+        HTMLBuilder()
+        .tag("div")
+        .attr("class", "container")
+        .child(HTMLBuilder().tag("p").text("hi"))
+        .build()
+    )
+    assert '<div class="container">' in html
+    assert "  <p>" in html and "    hi" in html
+    assert "  </p>" in html and html.endswith("</div>")
+
+    # Exercise 3: dataclass replaces the builder with defaults + independent mutables
+    r1 = HttpRequest("https://x")
+    assert (r1.method, r1.timeout, r1.retries, r1.headers, r1.body) == ("GET", 30, 0, {}, None)
+    r2 = HttpRequest("https://x", method="POST", timeout=60, retries=3)
+    assert (r2.method, r2.timeout, r2.retries) == ("POST", 60, 3)
+    assert HttpRequest("a").headers is not HttpRequest("b").headers
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: SQL Query Builder ===")
     query = (
@@ -254,3 +300,6 @@ if __name__ == "__main__":
     print(req1)
     print()
     print(req2)
+
+    _verify()
+    print("[OK] exercise_day_14.py verification passed")

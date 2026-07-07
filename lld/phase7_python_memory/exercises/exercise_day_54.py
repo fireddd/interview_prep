@@ -338,6 +338,74 @@ class NodeSolution:
 # MAIN — Run Solutions
 # =============================================================================
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Exercise 1: WeakValueDictionary cache drops collected values ---
+    class Item:
+        pass
+
+    cache = WeakCacheSolution()
+    obj = Item()
+    cache.put("a", obj)
+    assert cache.get("a") is obj
+    assert cache.hit_count == 1
+    assert cache.get("missing") is None
+    assert cache.miss_count == 1
+    del obj
+    gc.collect()
+    assert cache.get("a") is None, "collected value -> cache miss"
+
+    # --- Exercise 2: WeakSet event bus auto-removes dead subscribers ---
+    bus = EventBusSolution()
+    s1, s2 = Subscriber("A"), Subscriber("B")
+    bus.subscribe("ch", s1)
+    bus.subscribe("ch", s2)
+    assert bus.subscriber_count("ch") == 2
+    bus.publish("ch", "msg")
+    assert s1.received == [("ch", "msg")]
+    del s2
+    gc.collect()
+    assert bus.subscriber_count("ch") == 1, "dead subscriber auto-removed"
+
+    # --- Exercise 3: WeakKeyDictionary metadata drops when key dies ---
+    reg = MetadataRegistrySolution()
+
+    class W:
+        pass
+
+    w = W()
+    reg.attach(w, color="red")
+    reg.attach(w, size=5)
+    assert reg.lookup(w) == {"color": "red", "size": 5}
+    assert reg.count == 1
+    del w
+    gc.collect()
+    assert reg.count == 0, "metadata removed when keyed object dies"
+
+    # --- Exercise 4: weakref.finalize cleanup fires exactly on collection ---
+    ResourceManagerSolution.cleaned_up.clear()
+    mgr = ResourceManagerSolution()
+    r = TempResource("res1")
+    mgr.register(r)
+    assert mgr.active_count == 1
+    del r
+    gc.collect()
+    assert mgr.active_count == 0
+    assert "res1" in ResourceManagerSolution.cleaned_up
+
+    # --- Exercise 5: weak parent back-ref does not keep the parent alive ---
+    root = NodeSolution("root")
+    child = NodeSolution("c")
+    root.add_child(child)
+    assert child.parent is root
+    assert child in root.children
+    wr = weakref.ref(root)
+    del root
+    gc.collect()
+    assert child.parent is None, "weak parent ref clears after parent freed"
+    assert wr() is None
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("Exercise Module 6 — Solutions")
@@ -468,3 +536,6 @@ if __name__ == "__main__":
     print("\n" + "=" * 70)
     print("All exercises completed.")
     print("=" * 70)
+
+    _verify()
+    print("[OK] exercise_day_54.py verification passed")

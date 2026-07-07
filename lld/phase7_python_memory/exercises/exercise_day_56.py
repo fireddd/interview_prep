@@ -288,6 +288,56 @@ class MemoryMonitorSolution:
         return False
 
 
+def _verify():
+    """Deterministic self-checks for the reference solutions."""
+    # --- Exercise 1: deep size exceeds shallow, and shared objects dedup ---
+    data = {"key": [1, 2, 3], "nested": {"inner": [4, 5, 6]}}
+    assert total_size_solution(data) > sys.getsizeof(data)
+    shared = ["x" * 50]
+    both = [shared, shared]                 # shared counted once
+    distinct = [["x" * 50], ["y" * 50]]     # two separate inner structures
+    assert total_size_solution(both) < total_size_solution(distinct), \
+        "id()-based dedup must not double-count a shared object"
+
+    # --- Exercise 2: all structures measured; set carries more overhead ---
+    res = compare_structures_solution(1000)
+    assert set(res.keys()) == {"list", "tuple", "array.array", "set", "deque"}
+    assert all(v > 0 for v in res.values())
+    assert res["set"] > res["list"], "hash-set overhead exceeds a plain list"
+    # The real compactness win: array.array's packed buffer is far smaller than
+    # a list once its individual PyObject ints are counted.
+    raw_arr = array.array("l", range(1000))
+    assert sys.getsizeof(raw_arr) < total_size_solution(list(range(1000)))
+
+    # --- Exercise 3: profiling decorator returns the wrapped result ---
+    @profile_memory_solution(top_n=2)
+    def make():
+        return list(range(1000))
+
+    out = make()
+    assert out == list(range(1000))
+    assert not tracemalloc.is_tracing(), "decorator must stop tracemalloc"
+
+    # --- Exercise 4: leak detector returns one (iter, growth) tuple per pass ---
+    box = []
+
+    def work():
+        box.extend(range(1000))
+
+    leak = detect_leak_solution(work, iterations=3)
+    assert len(leak) == 3
+    assert all(isinstance(t, tuple) and len(t) == 2 for t in leak)
+    assert [i for i, _ in leak] == [0, 1, 2]
+
+    # --- Exercise 5: MemoryMonitor records positive growth for a big alloc ---
+    with MemoryMonitorSolution() as mon:
+        big = list(range(100_000))
+    assert len(big) == 100_000
+    assert mon.current_delta > 0
+    assert mon.peak > 0
+    assert not tracemalloc.is_tracing(), "monitor must stop tracemalloc on exit"
+
+
 if __name__ == "__main__":
     print("=" * 70)
     print("Exercise Module 8 — Solutions")
@@ -346,3 +396,6 @@ if __name__ == "__main__":
     print("\n" + "=" * 70)
     print("All exercises complete!")
     print("=" * 70)
+
+    _verify()
+    print("[OK] exercise_day_56.py verification passed")

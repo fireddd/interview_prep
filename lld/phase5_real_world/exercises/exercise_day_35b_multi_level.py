@@ -286,6 +286,59 @@ class MultiLevelParkingLot:
 # DEMO
 # ============================================================================
 
+def _verify():
+    """Self-verifying asserts of multi-level parking behavior vs spec."""
+    MultiLevelParkingLot._instance = None
+    lot = MultiLevelParkingLot(
+        "Verify Multi",
+        pricing=HourlyPricing(rate_per_hour=3.0),
+        spot_strategy=LowestFloorFirstStrategy(),
+    )
+    # Floor 1 has a single car-capable spot (MEDIUM); floor 2 has the rest.
+    lot.add_floor(1, small=1, medium=1, large=0)
+    lot.add_floor(2, small=1, medium=1, large=1)
+
+    # Singleton.
+    assert MultiLevelParkingLot("Other") is lot
+
+    # Global vs per-floor accounting.
+    assert lot.available_spots_global() == {"SMALL": 2, "MEDIUM": 2, "LARGE": 1}
+    per = lot.available_spots_per_floor()
+    assert per[1] == {"SMALL": 1, "MEDIUM": 1}
+    assert per[2] == {"SMALL": 1, "MEDIUM": 1, "LARGE": 1}
+
+    # LowestFloorFirst: first car goes to floor 1's only MEDIUM spot.
+    t1 = lot.park_vehicle(Vehicle("C-1", VehicleSize.CAR))
+    assert t1.floor.floor_number == 1, t1.floor.floor_number
+    assert t1.spot.size == SpotSize.MEDIUM
+    # Floor 1 has no car-capable spot left -> second car spills to floor 2.
+    t2 = lot.park_vehicle(Vehicle("C-2", VehicleSize.CAR))
+    assert t2.floor.floor_number == 2, t2.floor.floor_number
+
+    # Motorcycle takes smallest available spot on lowest floor (floor 1 SMALL).
+    t3 = lot.park_vehicle(Vehicle("M-1", VehicleSize.MOTORCYCLE))
+    assert t3.floor.floor_number == 1 and t3.spot.size == SpotSize.SMALL
+
+    # Global count reflects three parked vehicles (5 total - 3 = 2 free).
+    g = lot.available_spots_global()
+    assert sum(g.values()) == 5 - 3, g
+
+    # Removal frees the spot and returns the hourly fee.
+    _, fee = lot.remove_vehicle("C-1")
+    assert abs(fee - 3.0) < 1e-6, fee
+    assert lot.available_spots_per_floor()[1].get("MEDIUM", 0) == 1
+
+    # HighestFloorFirst strategy prefers the top floor.
+    MultiLevelParkingLot._instance = None
+    top_lot = MultiLevelParkingLot("Top", spot_strategy=HighestFloorFirstStrategy())
+    top_lot.add_floor(1, small=1)
+    top_lot.add_floor(2, small=1)
+    t = top_lot.park_vehicle(Vehicle("M-9", VehicleSize.MOTORCYCLE))
+    assert t.floor.floor_number == 2, t.floor.floor_number
+
+    MultiLevelParkingLot._instance = None
+
+
 if __name__ == "__main__":
     MultiLevelParkingLot._instance = None
     lot = MultiLevelParkingLot(
@@ -317,3 +370,6 @@ if __name__ == "__main__":
     for v in vehicles:
         ticket, fee = lot.remove_vehicle(v.license_plate)
         print(f"Removed {v.license_plate}: ${fee:.2f} (duration: {ticket.duration_hours:.2f}h)")
+
+    _verify()
+    print("[OK] exercise_day_35b_multi_level.py verification passed")

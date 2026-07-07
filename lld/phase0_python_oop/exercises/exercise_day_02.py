@@ -238,6 +238,48 @@ class Counter:
         return f"Counter(count={self._count})"
 
 
+def _verify():
+    # Exercise 1: Money rich comparisons / arithmetic / hashing
+    assert Money(50, "USD") + Money(30, "USD") == Money(80, "USD")
+    assert Money(50, "USD") - Money(30, "USD") == Money(20, "USD")
+    assert Money(50, "USD") > Money(30, "USD")
+    assert Money(30, "USD") <= Money(30, "USD")
+    assert Money(50, "USD") == Money(50, "USD")
+    assert Money(50, "USD") != Money(50, "EUR")          # same amount, diff currency
+    assert str(Money(50, "USD")) == "$50.00"
+    assert repr(Money(50, "USD")) == "Money(50.0, 'USD')"
+    assert len({Money(50, "USD"), Money(50, "USD"), Money(30, "USD")}) == 2  # hashable dedup
+    for op in ("__lt__", "__add__", "__sub__"):
+        try:
+            getattr(Money(1, "USD"), op)(Money(1, "EUR"))
+            raise AssertionError(f"{op} across currencies should raise ValueError")
+        except ValueError:
+            pass
+    # Exercise 2: Playlist collection dunders
+    pl = Playlist("t", ["a", "b"])
+    pl.add("c")
+    assert len(pl) == 3
+    assert pl[0] == "a"
+    assert "b" in pl and "z" not in pl
+    assert list(pl) == ["a", "b", "c"]
+    # Exercise 3: Timer context manager records elapsed and does NOT suppress exceptions
+    with Timer("v") as t:
+        pass
+    assert t.elapsed >= 0.0
+    raised = False
+    try:
+        with Timer("v"):
+            raise RuntimeError("boom")
+    except RuntimeError:
+        raised = True
+    assert raised, "Timer must not suppress exceptions"
+    # Exercise 4: Counter callable
+    counter = Counter()
+    assert counter() == 1 and counter() == 2
+    counter.reset()
+    assert counter() == 1
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Money ===")
     m1 = Money(50, "USD")
@@ -269,3 +311,6 @@ if __name__ == "__main__":
     print(counter())
     counter.reset()
     print(f"After reset: {counter()}")
+
+    _verify()
+    print("[OK] exercise_day_02.py verification passed")

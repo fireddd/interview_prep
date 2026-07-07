@@ -90,6 +90,10 @@ class MovingState(ElevatorState):
             elevator.destinations.discard(elevator.current_floor)
             elevator.state = DoorOpenState()
             elevator.notify_arrival()
+            # Arrival opens the doors; DoorOpenState decides Idle-vs-Move
+            # next. Don't fall through to the idle check below or we'd
+            # clobber DoorOpen when this was the last destination.
+            return
 
         if not elevator.destinations:
             elevator.direction = Direction.IDLE
@@ -196,6 +200,57 @@ class ElevatorSystem:
             print(f"    {e}")
 
 
+def _verify():
+    """Self-verifying asserts of elevator state machine and dispatch vs spec."""
+    # Single elevator, deterministic: request floor 5 from floor 0.
+    e = Elevator(0, total_floors=10)
+    logger = ArrivalLogger()
+    e.add_observer(logger)
+
+    assert isinstance(e.state, IdleState)
+    e.request_floor(5)
+    assert e.direction == Direction.UP
+    assert isinstance(e.state, MovingState)
+    assert 5 in e.destinations
+
+    # Step upward; after 5 ticks it reaches floor 5 and opens doors.
+    for _ in range(5):
+        e.step()
+    assert e.current_floor == 5, e.current_floor
+    assert isinstance(e.state, DoorOpenState)
+    # Observer fired exactly once on arrival.
+    assert logger.log == [(0, 5)], logger.log
+    assert 5 not in e.destinations
+
+    # Doors close after 2 ticks; with no pending destinations -> Idle.
+    e.step()
+    e.step()
+    assert isinstance(e.state, IdleState)
+    assert e.direction == Direction.IDLE
+
+    # Serves multiple requests in travel order (both above current floor).
+    e2 = Elevator(1, total_floors=10)
+    log2 = ArrivalLogger()
+    e2.add_observer(log2)
+    e2.request_floor(3)   # sets direction UP
+    e2.request_floor(6)
+    # Run enough ticks to serve both, accounting for door-open pauses.
+    for _ in range(20):
+        e2.step()
+    served = [floor for _id, floor in log2.log]
+    assert served == [3, 6], served  # arrives at 3 before 6
+
+    # Dispatch Strategy: nearest elevator wins.
+    a = Elevator("A"); a.current_floor = 2
+    b = Elevator("B"); b.current_floor = 9
+    chosen = NearestElevatorStrategy().select_elevator([a, b], target_floor=3)
+    assert chosen is a
+    # Least-busy strategy picks the elevator with fewer destinations.
+    a.destinations = {1, 2, 3}
+    b.destinations = {8}
+    assert LeastBusyStrategy().select_elevator([a, b], 5) is b
+
+
 if __name__ == "__main__":
     print("=== Elevator System ===\n")
     system = ElevatorSystem(num_elevators=3, total_floors=10)
@@ -214,3 +269,6 @@ if __name__ == "__main__":
         if step % 3 == 0:
             print(f"\n  Step {step}:")
             system.status()
+
+    _verify()
+    print("[OK] exercise_day_37.py verification passed")

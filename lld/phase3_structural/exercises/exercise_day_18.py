@@ -180,6 +180,28 @@ class RegularMessage(Message):
         return text
 
 
+def _verify():
+    # Exercise 1: same shape renders differently per renderer (impl varies independently)
+    assert "vector" in CircleBridge(VectorRenderer(), 5).draw()
+    assert "pixels" in CircleBridge(RasterRenderer(), 5).draw()
+    assert CircleBridge(SVGRenderer(), 5).draw() == '<circle r="5" />'
+    # same renderer draws different shapes (abstraction varies independently)
+    assert SquareBridge(SVGRenderer(), 4).draw() == '<rect width="4" height="4" />'
+    # resize on the abstraction changes what the implementor renders
+    c = CircleBridge(VectorRenderer(), 5)
+    c.resize(2)
+    assert "r=10" in c.draw()
+
+    # Exercise 2: message type controls formatting, channel controls delivery
+    assert (
+        UrgentMessage(EmailChannel()).send("server is down")
+        == "[Email] 🚨 URGENT: SERVER IS DOWN 🚨"
+    )
+    assert RegularMessage(SMSChannel()).send("hi") == "[SMS] hi"
+    # same message type across channels only changes the delivery prefix
+    assert RegularMessage(PushChannel()).send("x") == "[Push] x"
+
+
 if __name__ == "__main__":
     print("=== Exercise 1: Shape × Renderer Bridge ===")
     renderers = [VectorRenderer(), RasterRenderer(), SVGRenderer()]
@@ -197,3 +219,6 @@ if __name__ == "__main__":
         regular = RegularMessage(ch)
         print(f"  {urgent.send('Server is down')}")
         print(f"  {regular.send('Weekly report ready')}")
+
+    _verify()
+    print("\n[OK] exercise_day_18.py verification passed")
