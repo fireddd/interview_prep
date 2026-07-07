@@ -13,6 +13,10 @@ _AI/ML Systems Design, Phase 2: Retrieval & RAG (the Glean core). Firm-attribute
 - "Nothing relevant is retrieved. What should the system do?" — Databricks (Day 3) *(answer: refuse, don't hallucinate)*
 - "Design retrieval for a chat assistant that must ground its answers in a user's uploaded documents. Cover chunking, retrieval, and how you prevent hallucination." — Anthropic (Day 3)
 - "Design an AI agent with tool use, planning, and memory. How do you handle tool errors, multi-step planning, context/memory, and guardrails?" — Anthropic (Day 3)
+- "Your RAG retrieves the right chunk but the LLM still answers wrong. Walk the three most likely failure points and how you'd instrument each." — OpenAI (Day 3)
+- "Fixed-size chunking works fine on prose. Give me a document type where it silently destroys answer quality, and what you'd do instead." — Notion (Day 3) *(answer: tables/code/spec lists — split by structure, not token count)*
+- "A user asks a follow-up: 'what about the second one?' Your retriever embeds it verbatim and gets garbage. Fix it by design." — Perplexity (Day 3) *(answer: query rewriting / conversational query expansion before retrieval)*
+- "Context windows are 200k tokens now. Why not stuff every document into the prompt and delete the retriever? Give the cost, latency, and quality reasons." — Anthropic (Day 3) *(answer: cost/latency scale with tokens; 'lost in the middle'; no attribution)*
 
 ## Hybrid retrieval & reranking (Day 4)
 
@@ -22,6 +26,8 @@ _AI/ML Systems Design, Phase 2: Retrieval & RAG (the Glean core). Firm-attribute
 - "What is a cross-encoder reranker, why is it more accurate, and why can't you run it over the whole corpus?" — Glean (Day 4)
 - "Your top-5 results are five paraphrases of the same doc. Fix it." — Databricks (Day 4) *(answer: MMR)*
 - "Give me the full retrieval stack in order." — Glean (Day 4)
+- "Write the RRF formula and defend the constant K≈60 — what does K→0 do to the fusion, and what does K→∞ do?" — Databricks (Day 4) *(answer: small K over-weights rank-1; large K flattens toward equal votes)*
+- "Your cross-encoder reranker adds 40 ms and 2 NDCG points. When is that trade not worth it, and what's your cheaper stand-in?" — Pinterest (Day 4) *(answer: latency-critical paths; distill to a bi-encoder or a lighter late-interaction reranker)*
 
 ## Permissions, freshness & incremental indexing (Day 5)
 
@@ -31,6 +37,7 @@ _AI/ML Systems Design, Phase 2: Retrieval & RAG (the Glean core). Firm-attribute
 - "Why can't you rebuild the whole index nightly at enterprise scale? What do you do instead?" — Stripe (Day 5)
 - "Deleting from an ANN index is expensive. How do you make a delete take effect immediately anyway?" — Glean (Day 5) *(answer: tombstones + async compaction)*
 - "Can you just tell the LLM in the prompt not to reveal secret docs?" — Glean (Day 5) *(answer: no — the model is not an access boundary; filter at retrieval)*
+- "You pre-filter by ACL and recall collapses — most of the user's permitted docs sit in IVF clusters your query never probes. Fix it without falling back to post-filter." — Glean (Day 5) *(answer: over-fetch, ACL-partitioned indexes, or filtered ANN)*
 
 ## Drill notes
 
