@@ -12,8 +12,9 @@
 > Siblings: [`DREAM_PLAN_INFRA.md`](DREAM_PLAN_INFRA.md) (deeper C++ systems),
 > [`DREAM_PLAN_QR.md`](DREAM_PLAN_QR.md) (the PhD-skewed research door).
 >
-> **To execute this plan week-by-week, use [`HRT_ROADMAP.md`](HRT_ROADMAP.md)** —
-> the 26-weekend tickable tracker that turns these gates into weekly action.
+> **To execute this plan, use [`HRT_ROADMAP.md`](HRT_ROADMAP.md)** — the
+> milestone-gated, no-timeline tickable tracker that turns these gates into
+> ordered phases you advance through at your own pace.
 
 ## Verified: the role exists and is Python-first
 

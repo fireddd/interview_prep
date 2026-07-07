@@ -2,86 +2,99 @@
 
 > **This is not another strategy doc.** The strategy lives in
 > [`DREAM_PLAN_SWE.md`](DREAM_PLAN_SWE.md) (highest-probability door) and the hub
-> [`DREAM_PLAN.md`](DREAM_PLAN.md). **This file is the thing you tick every
-> weekend.** Its only job is to convert the plan into weekly action and to attack
-> the one variable that decides everything: **you have studied ~0% of this repo.**
+> [`DREAM_PLAN.md`](DREAM_PLAN.md). **This file is the thing you tick as you go.**
+> Its only job is to convert the plan into ordered action and to attack the one
+> variable that decides everything: **you have studied ~0% of this repo.**
 >
-> Horizon: ~26 productive weekends (Jul 2026 → Mar 2027). Goal for the window:
-> **clear SWE-door Gates A + C, become accelerant-ready (DE Shaw-tier), and get the
-> artifact public.** Direct-HRT is the ~1–2 yr arc this window launches.
+> **No timeline. No week cap.** You advance a phase when its gate is green and you
+> can *demonstrate* the skill — not when a calendar says. Take as long as the best
+> shot requires; depth over speed. Extra time is not waste here — it's what turns
+> "clears the SWE bar" into "comfortable in an HRT loop, with the Infra and QR
+> doors still open."
 
 ## The one rule that makes this work
 
 **Stop authoring. Start consuming.** Every study session ends by ticking a row in
 that track's `PROGRESS.md` (⬜ → ✅). No commit to this repo should be new *content*
-unless it's your artifact. If a weekend produced no PROGRESS tick, it didn't count.
+unless it's your artifact. A session with no PROGRESS tick didn't count.
 
-## The weekly spine — un-crammable, runs EVERY week regardless of the block
+## The weekly spine — un-crammable, runs EVERY week, forever
 
-These four cannot be crammed later; they are the long poles. Protect them first.
+These are the long poles. They cannot be crammed later, so they run continuously
+from now through the day you apply — regardless of which phase you're in.
 
 | Cadence | Item | Why |
 |---|---|---|
 | **~4 hrs/wk** | **Hard DSA at HRT / Jane-Street tags**, timed, *explained out loud* | Gate A — the #1 filter, above FAANG bar |
-| **1 session/wk** | **`cpp/fundamentals`** (reader-level) | Gate D — C++ *literacy* (core is C++) |
+| **1+ session/wk** | **`cpp/fundamentals`** → later `cpp/concurrency` | Gate D (literacy) → deeper C++ for the best shot |
 | **~15 min/day** | **Mental math + weekly `quant/` EV** | your edge; DE-Shaw quant-flavored SWE + "why trading" |
-| **~90 min/wk** | **The artifact** (Python backtester / matching-engine-in-Python), in public | closes the zero-public-artifact gap — your biggest HRT miss |
+| **~90 min/wk** | **The artifact** (Python backtester / matching engine), in public | closes the zero-public-artifact gap — your biggest HRT miss |
 
-## The 26-weekend schedule (tick the box when the block's PROGRESS rows are ✅)
+## The phases (advance when the gate is green — not on a clock)
 
-Blocks are **caps, not targets** — if one overruns, fast-track (skip flagged
-low-yield days) rather than borrow from the design/behavioral weeks. Spine runs on
-top of every row.
+Ordered, not timed. Finish a phase when its PROGRESS rows are ✅ **and** you can
+demonstrate the skill cold. The spine runs on top of every phase.
 
-| # | Wknd focus (study → tick PROGRESS) | Tracks / where | Gate |
-|:-:|---|---|:-:|
-| 1 | Finish the Python course (table-stakes; **do not deep-dive**) | the course | D |
-| 2 | Kick off artifact repo (public) + skeleton + build-in-public README | your artifact | — |
-| 3–4 | System-design framework | `system_design/` ph.1–2 | B |
-| 5–6 | Core design cases (out loud, timed) | `system_design/` ph.3–4 | B |
-| 7 | Concurrency fundamentals (threads/locks/GIL/async) | `concurrency/` (skip lock-free depth) | C |
-| 8–9 | DBMS design slice (indexing, txns/MVCC, sharding) | `dbms/` targeted | B |
-| 10 | Auth (home turf; fast) | `auth/` | — |
-| 11–12 | Infra / streaming (Kafka, data pipelines) | `infra/` | B |
-| 13 | **Mid-point gate — see below.** Behavioral: fill the ~21 `[FILL]`/`[VERIFY]` | `behavioral/shubhransh/` | E |
-| 14–15 | OS fundamentals + **DE-Shaw OS-internals slice** (VM/paging/semaphores) | `os/` (fundamentals only) | C |
-| 16 | Networks fundamentals (TCP/UDP, sockets, multicast) | `networks/` (fundamentals) | C |
-| 17–19 | **Staff system design (phase 6, driving)** — 6–8 drills out loud, graded | `system_design/` ph.6 + `cross_curriculum/verbal_rehearsal/` | B |
-| 20 | LLD machine-coding + thread-safe build (timed) | `lld/` ph.8 + concurrent | A/B |
-| 21 | AI-systems (accelerant differentiator; DE Shaw/Databricks/Glean) | `ai_systems/` | — |
-| 22 | Behavioral out-loud reps (DR-drill/SDK/Epoch) + "why trading" | `behavioral/` + `firm_specific/hft.md` | E |
-| 23–24 | **Mocks** — coding + design under a real clock; patch weak areas | `cross_curriculum/mock_interview.py` | A/B |
-| 25 | Company-specific (DE Shaw OS rider, HRT SWE prep) + artifact polish | — | — |
-| 26 | Buffer / verbal rehearsal to bar / **apply when board opens** | — | all |
+### Phase 0 — Ignition (do first, fast)
+- Finish the Python course — **table-stakes, do not deep-dive.**
+- Create the **public artifact repo** + skeleton + build-in-public README.
+- Turn on the **weekly spine** (DSA + C++ + daily math + artifact). It never stops.
+- _Exit when:_ course done, artifact repo live, spine running for 2+ weeks.
 
-**De-scoped for this window** (revisit post-accelerant or if you commit to a door):
-deep `cpp/concurrency` lock-free + `cpp/lowlatency_systems` (infra door),
-`quant/` QR layer 11–13 (QR door), `os/`+`networks/` deep phases, `devtools/`.
+### Phase 1 — SWE-door core (the bulk of Gates B/C/E)
+- `system_design/` phases 1–5 (framework + core cases, **out loud, timed**).
+- `dbms/` targeted (indexing, txns/MVCC, sharding) · `infra/` (Kafka, pipelines) · `auth/` (home turf, fast).
+- `concurrency/` fundamentals · `os/` fundamentals + **DE-Shaw OS-internals slice** (VM/paging/semaphores) · `networks/` fundamentals.
+- `lld/` machine-coding + thread-safe build (timed).
+- **Behavioral: fill the ~21 `[FILL]`/`[VERIFY]` markers** in `behavioral/shubhransh/`.
+- _Exit when:_ Gate C green (fundamentals fluent), design cases solid, markers filled.
 
-## Mid-point gate (≈ weekend 13 — check honestly)
+### Phase 2 — Accelerant-ready (clear Gates A + B to the interview bar)
+- `system_design/` **phase 6 (staff driving)** — 6–8 drills out loud, graded via `cross_curriculum/verbal_rehearsal/`.
+- `ai_systems/` (the DE Shaw/Databricks/Glean accelerant differentiator).
+- Behavioral out-loud reps (DR-drill/SDK/Epoch) + land the **"why trading"** through-line (`firm_specific/hft.md`).
+- **Mocks** under a real clock (`cross_curriculum/mock_interview.py`) — coding + design; patch weak areas.
+- _Exit when:_ Gates A + B green → **you are accelerant-ready (DE Shaw-tier). Apply to accelerants now, in parallel with Phase 3.**
 
-By here you must have: system-design framework + core cases done, DSA visibly
-harder, the artifact *running* (not perfect), behavioral markers filled. Behind?
-Cut design/DBMS *depth* — never cut DSA, staff-design (17–19), or the artifact.
+### Phase 3 — Go deep for the best shot (uncapped — this is what the extra time buys)
+The SWE bar is cleared; now build the depth that makes an HRT loop *comfortable*
+and reopens the other two doors. Pick the strand(s) that match where you're
+landing offers:
+- **Systems depth (widens → Infra door):** `cpp/concurrency` (lock-free: Treiber, MS-queue, hazard pointers, MPMC, seqlock) → `cpp/lowlatency_systems` (SIMD/NUMA/kernel-bypass) → deep `os/` + `networks/` ⭐ phases. Pair with real Linux hardware.
+- **Quant depth (widens → QR door):** `quant/` phases 9–13 (options/Greeks → Itô/BS → GM/Kyle → Avellaneda-Stoikov → stat-arb/GARCH/PCA) **+ external math** (measure-theoretic probability, linear algebra, ML-for-signals, real-data research). See [`DREAM_PLAN_QR.md`](DREAM_PLAN_QR.md).
+- **Artifact v2:** upgrade it — latency writeup (C++), or a real-data backtest with honest overfit/capacity caveats (QR). This is the piece that most separates you.
+- _Exit when:_ you can hold a deep systems **or** research conversation at HRT bar, and the artifact shows real depth. There is no rush here — this phase is the moat.
+
+### Phase 4 — Mastery & apply (ongoing)
+- Continuous mocks to bar · keep the spine warm · verbal rehearsal to STAFF grade.
+- Join the **HRT Experienced Talent Community**; watch the board (it cycles).
+- **Apply to HRT SWE-Python (Chicago/London/NYC) the moment Gates A+B+C are green** — don't wait for Phase 3 to be "finished"; it never fully is. Re-apply as you deepen.
+
+## Readiness checkpoints (be honest at each)
+
+- **After Phase 1:** fundamentals fluent, design cases solid, behavioral usable. Behind? Cut `dbms`/`infra` *depth* — never DSA, staff design, or the artifact.
+- **After Phase 2:** could you pass a DE-Shaw-tier loop *today*? If yes → apply to accelerants. If no → name the failing gate and stay in Phase 2.
+- **During Phase 3:** is the depth real, or are you collecting ⬜→✅ ticks without being able to explain it cold? The tick is not the skill.
 
 ## Gate tracker (the real scorecard — tick as you clear)
 
 - [ ] **A — Algorithms at HRT bar** — hard sets consistent under time, explained cold
 - [ ] **B — Staff-grade system design** — drive a distributed/data-pipeline design out loud
 - [ ] **C — CS fundamentals fluent** — OS/networks/concurrency internals explained cold
-- [ ] **D — C++ literacy** — read/reason about core C++ (not hot-path mastery)
+- [ ] **D — C++ literacy** — read/reason about core C++ (→ deeper in Phase 3)
 - [ ] **E — Story + fit** — production-SWE STAR bank filled + "why trading" landed
 - [ ] **Artifact public** — Python backtester/sim (or C++ matching engine) on your GitHub
+- [ ] **Depth (Phase 3, best-shot)** — systems OR research depth at HRT-loop comfort
 - [ ] **Talent community** — joined HRT Experienced Talent Community; watching the board
-- [ ] **→ APPLY** to HRT SWE-Python (Chicago/London/NYC) when A + B + C are green
+- [ ] **→ APPLY** to HRT SWE-Python when A + B + C are green (don't wait on Phase 3 or an accelerant)
 
 ## This week
 
-1. Weekend block **#1** (finish the Python course — fast, table-stakes only).
+1. **Phase 0:** finish the Python course fast (table-stakes only).
 2. Start the **weekly spine today**: one DSA hard-tag set + one `cpp/fundamentals`
    session + daily mental math. These never stop.
-3. Create the **public artifact repo** (block #2 can start in parallel).
+3. Create the **public artifact repo**.
 
-## Weekly log (append one line per weekend — this is your consumption proof)
+## Weekly log (append one line per session block — this is your consumption proof)
 
 - _(none yet — first tick goes here. If this list is empty, the plan hasn't started.)_
