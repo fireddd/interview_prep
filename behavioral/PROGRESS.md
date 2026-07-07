@@ -63,19 +63,10 @@ Story pipeline: **Drafted** (own-voice STAR) → **Facts ✓** (every number ver
 | why_leave_why_us | ⬜ | |
 
 ## Firm targeting
-_Firm-fit notes drafted in `firm_specific/` (loop shape + axes + positioning); ⬜ = not yet rehearsed against._
 | Firm | Loop-shape reviewed | Stories mapped to axes | Notes |
 |------|---------------------|------------------------|-------|
-| Amazon | ⬜ | ⬜ | `firm_specific/amazon.md` |
-| Databricks | ⬜ | ⬜ | `firm_specific/databricks.md` |
-| Stripe | ⬜ | ⬜ | `firm_specific/stripe.md` — payments home-turf |
-| Google | ⬜ | ⬜ | `firm_specific/google.md` — GHA gate + Googleyness |
-| DE Shaw | ⬜ | ⬜ | `firm_specific/deshaw.md` — quant lineage fit |
-| Glean | ⬜ | ⬜ | `firm_specific/glean.md` — AI/RBAC fit |
-| Confluent | ⬜ | ⬜ | `firm_specific/confluent.md` |
-| Rippling | ⬜ | ⬜ | `firm_specific/rippling.md` |
-| Uber | ⬜ | ⬜ | `firm_specific/uber.md` |
-| HFT | ⬜ | ⬜ | `firm_specific/hft.md` (stretch) |
+| Amazon | ⬜ | ⬜ | |
+| (your target) | ⬜ | ⬜ | |
 
 ## Mocks
 | Item | Status | Notes |

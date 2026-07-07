@@ -11,6 +11,11 @@ _AI/ML Systems Design, Phase 4: Evaluation & Case Studies. Firm-attributed quest
 - "LLM-as-judge — what's the catch, and how do you make it trustworthy?" — Databricks (Day 8) *(answer: bias/noise; calibrate to human labels)*
 - "How do you catch a silent quality regression after a model or prompt change?" — Glean (Day 8) *(answer: golden set + regression gate in CI)*
 - "What guardrails do you put in front of an enterprise AI assistant, and how do you measure them?" — Stripe (Day 8)
+- "Design an evaluation harness for an LLM: offline benchmarks, LLM-as-judge, and human eval. How do you calibrate the judge and catch regressions before shipping?" — Anthropic (Day 8)
+- "How do you measure and reduce hallucination / improve faithfulness in a RAG assistant?" — OpenAI (Day 8)
+- "Design red-teaming and safety evaluation for a model release: jailbreak resistance, harmful-content refusal, and how you gate a launch on the results." — Anthropic (Day 8)
+- "You changed the prompt/model and offline metrics improved, but users complain. Design the online eval (A/B, guardrail-block rate, thumbs) that would have caught it." — OpenAI (Day 8)
+- "Design an eval + monitoring system to detect model/behavior drift in production over time." — Databricks (Day 8)
 
 ## Capstone — Design Glean (Day 9)
 

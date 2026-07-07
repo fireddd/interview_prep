@@ -50,3 +50,7 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Implement a seqlock for protecting a market data snapshot (bid, ask, last_trade, timestamp) where one writer updates atomically and many readers read without blocking. What memory ordering (acquire/release) is required on x86 vs ARM?" — QRT (Day 38, 40)
 - "How would you use eBPF to trace lock contention in a production trading application? Design a probe that attaches to futex() and measures wait time distribution without modifying the application." — QRT (Day 37)
 - "Compare lock-free vs wait-free data structures for a low-latency trading hot path. Give an example where a lock-free structure has unbounded worst-case latency and explain how a wait-free alternative fixes it." — QRT (Day 41)
+- "Implement a counting semaphore from scratch and use it to solve the producer-consumer problem." — DE Shaw (Day 37)
+- "Compare semaphores, mutexes, and condition variables — when does each apply, and what goes wrong if you misuse one?" — DE Shaw (Day 37)
+- "The single-bathroom / two-groups resource-allocation problem: explain the OS allocation-policy tradeoffs, then implement a FIFO-fair solution." — Rubrik (Day 37)
+- "Two queues share one fixed-size memory buffer — coordinate concurrent producers and consumers without corruption or deadlock." — Rubrik (Day 35, 37)
