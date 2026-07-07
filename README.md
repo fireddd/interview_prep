@@ -38,7 +38,8 @@ Three sprint plans (indexed by **[`PLANS.md`](PLANS.md)**) and a long-horizon ar
 - **[`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md)** — same primary core, keeps the HFT stretch alive.
 - **[`LEARN_EVERYTHING_PLAN.md`](LEARN_EVERYTHING_PLAN.md)** — full-corpus mastery, no deadline.
 - **[`DREAM_PLAN.md`](DREAM_PLAN.md)** — the no-timeline arc toward HRT (hub → the
-  [infra](DREAM_PLAN_INFRA.md) and [QR](DREAM_PLAN_QR.md) door-specific plans).
+  [SWE-Python](DREAM_PLAN_SWE.md), [infra](DREAM_PLAN_INFRA.md), and
+  [QR](DREAM_PLAN_QR.md) door-specific plans).
 
 Companion docs: [`STUDY_PLAN.md`](STUDY_PLAN.md) (live focus pointer),
 [`COACH_REVIEW.md`](COACH_REVIEW.md) (firm-readiness grades),

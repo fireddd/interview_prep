@@ -7,13 +7,17 @@
 > exact skills, buy the time, and open the relocation door HRT itself requires.
 >
 > **This file is the hub.** It holds the shared thesis and the fork. The actual
-> execution lives in two focused, door-specific plans:
+> execution lives in three focused, door-specific plans:
 >
+> - **[`DREAM_PLAN_SWE.md`](DREAM_PLAN_SWE.md)** — HRT **Software Engineer
+>   (Python-primary / Core)**. *Your highest-probability door* — verified live
+>   roles; stacks native Python + your production-SWE record; needs neither C++
+>   hot-path mastery nor a PhD. **Start here.**
 > - **[`DREAM_PLAN_INFRA.md`](DREAM_PLAN_INFRA.md)** — HRT **Core / Infrastructure
->   / Performance** engineering. *Your most reachable door* (it deepens your real
->   production-infra strength).
+>   / Performance** engineering. Deeper C++/systems variant of the SWE door.
 > - **[`DREAM_PLAN_QR.md`](DREAM_PLAN_QR.md)** — HRT **Quantitative Researcher**.
->   *Your most background-aligned door* (it leans on your genuine quant lineage).
+>   *Your most background-aligned door* (leans on your quant lineage), but
+>   PhD-skewed and math-heavy — the stretch.
 >
 > The other roadmaps ([`PLANS.md`](PLANS.md)) are ~10-month sprints to a 2027 SWE
 > offer; the Dream plans are milestone-gated, not calendar-gated. They don't
@@ -21,17 +25,22 @@
 > plans are the arc that job serves.
 
 **Your inputs that shaped these plans:**
-- **Doors:** two of them — **Infra** and **QR** — pursued in parallel ("whichever
-  opens first"), since they share most of a trunk and diverge only at the tip. The
+- **Doors:** three, pursued in parallel ("whichever opens first"), since they share
+  most of a trunk and diverge only at the tip — **SWE-Python** (highest
+  probability), **Infra** (its deeper-C++ variant), and **QR** (the stretch). The
   pure hot-path **Algo-Developer** (nanosecond C++) door is *out of scope* — hardest
   bar, least aligned to your background.
-- **Geography:** *willing to relocate abroad* — both plans target HRT's real seats
+- **Python roles are real (verified July 2026):** HRT lists an experienced
+  *Software Engineer – Python* (Chicago/London/NYC) and a *Software Engineer (C++
+  **or** Python)* grad role — the language is interchangeable; the gate is
+  algorithms + system design + CS fundamentals, not the language.
+- **Geography:** *willing to relocate abroad* — all three plans target HRT's real seats
   (NYC / London / Singapore / Austin) and bias the accelerant toward firms with a
   genuine path abroad.
 
 ---
 
-## 1. The honest thesis (shared by both plans — read once)
+## 1. The honest thesis (shared by all three plans — read once)
 
 **Myth 1: "Any Google/Uber job opens HRT's door."** Half-false, and the half that
 matters is *which org*. HRT hires on ability demonstrated in its own (brutal) loop,
@@ -47,33 +56,36 @@ accelerant job is *parallel insurance and a skill amplifier*, not a required run
 
 **Myth 3: "The three named firms are equal accelerants."** False. For *this* goal:
 **DE Shaw** is a genuine accelerant (systematic-trading, low-latency, markets-
-adjacent work HRT recognizes — and it serves *both* doors: infra *and* research).
-**Google/Uber** count only in a systems/perf/infra org (Infra door only), for
-relocation + algo-sharpening. Ranked: **DE Shaw ≫ Two Sigma / Squarepoint /
+adjacent, Python-heavy work HRT recognizes — and it serves *all three* doors).
+**Google/Uber** count only in a systems/infra/data-platform org (SWE/Infra doors),
+for relocation + algo-sharpening. Ranked: **DE Shaw ≫ Two Sigma / Squarepoint /
 Citadel / Jane-Street ≫ Google/Uber-systems-org ≫ generic product.**
 
 **Your structural edge** (rare among HRT applicants): a **real quant lineage** —
 AlphaGrep (Sharpe 4+ pre-cost), WorldQuant (live alphas, 2nd in India Alphathon),
 Morgan Stanley FID strat, MSc Economics, UNSW dark-pool research, Citadel
 Terminal-One runner-up for MIT. Almost no applicant has *traded real money*. This
-powers the "why trading" through-line in **both** plans and is the *core
+powers the "why trading" through-line in **all three** plans and is the *core
 qualification* for QR.
 
 **Your structural liabilities, per door:**
-- **Infra door:** C++ needs to reach production strength (you're learning it from a
-  Java/Python base) — but **not** the nanosecond hot-path bar, and your production-
-  infra record offsets a lot. *This is the softer, more reachable door.*
+- **SWE-Python door:** essentially none structural — you have native Python + a
+  real production-SWE record. The only gap is the *bar*: HRT-level algorithms +
+  staff system design + C++ *literacy*. *Highest probability, shortest path.*
+- **Infra door:** C++ needs to reach production strength (from a Java/Python base)
+  — but **not** the nanosecond hot-path bar; your production-infra record offsets
+  a lot. *The deeper-C++ variant of the SWE door.*
 - **QR door:** your quant lineage is 2017–2022 vintage and you've been an SWE
   since; QR wants *current* deep math the repo grades weakest (stochastic calc,
   stat-arb, time-series, linear algebra, ML) and is often PhD-skewed. *Most
-  aligned by history, hardest by credential.*
+  aligned by history, hardest by credential — the stretch.*
 
 "No timeline" is the foundation, not a weakness: the longest-pole skills are the
 ones you start today and never stop.
 
 ---
 
-## 2. The shared trunk (both plans build this — don't duplicate the effort)
+## 2. The shared trunk (all three plans build this — don't duplicate the effort)
 
 Whichever door opens first, these are the same and must run continuously:
 
@@ -116,9 +128,10 @@ they cannot be crammed.
 
 ---
 
-_Pick your primary door and open its plan —
-[`DREAM_PLAN_INFRA.md`](DREAM_PLAN_INFRA.md) or
-[`DREAM_PLAN_QR.md`](DREAM_PLAN_QR.md) — or run both trunks in parallel and decide
-by evidence. Companion docs: [`PLANS.md`](PLANS.md) (sprint roadmaps),
+_Pick your primary door and open its plan — start with
+[`DREAM_PLAN_SWE.md`](DREAM_PLAN_SWE.md) (highest probability), or
+[`DREAM_PLAN_INFRA.md`](DREAM_PLAN_INFRA.md) /
+[`DREAM_PLAN_QR.md`](DREAM_PLAN_QR.md) — or run the shared trunk in parallel and
+decide by evidence. Companion docs: [`PLANS.md`](PLANS.md) (sprint roadmaps),
 [`SWE_HFT_PLAN.md`](SWE_HFT_PLAN.md) (near-term engine for the accelerant),
 [`COACH_REVIEW.md`](COACH_REVIEW.md) (HFT-firm readiness per track)._
