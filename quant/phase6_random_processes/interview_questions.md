@@ -17,5 +17,14 @@ _Firm-attributed random-process questions. Almost every "bet until you go broke"
 - "Use the optional stopping theorem to derive the gambler's ruin probability i/N for a fair game." — SIG (Day 11)
 - "How do you compute the probability of moving from state i to state j in exactly n steps of a Markov chain?" — DE Shaw (Day 11)
 - "A frog hops among 3 lily pads with a given transition matrix. Long-run fraction of time on each pad?" — Optiver (Day 11)
+- "For a biased walk (p = 0.6 up, q = 0.4 down) starting at $50 with barriers 0 and 100, what's the expected number of steps to absorption?" — DRW (Day 10) (drift walk: E[T] = (i − N·P_success)/(p − q))
+- "A gambler starts at i between barriers 0 and N in a fair game. Use the martingale Xₙ² − n and optional stopping to derive the expected duration." — Jane Street (Day 11) (E[T] = i(N − i))
+- "Does the 'double your bet after every loss' martingale system beat a fair game? What actually breaks it?" — HRT (Day 11) (EV stays 0; a finite bankroll makes ruin certain before the win)
+- "An ant sits on one vertex of a triangle and each step hops to a random adjacent vertex. Expected number of steps to reach a specific target vertex?" — Optiver (Day 11) (first-step analysis: 2 steps)
+- "A token does a symmetric walk on the 4 vertices of a square (a 4-cycle). What's its stationary distribution, and its expected return time to the start?" — Jump (Day 11) (uniform ¼ each; mean recurrence time = 1/πᵢ = 4)
+- "What does it mean for a Markov chain to be reversible, and how does detailed balance hand you the stationary distribution?" — Citadel Securities (Day 11) (πᵢ Pᵢⱼ = πⱼ Pⱼᵢ solves πP = π directly)
+- "A 1-D symmetric walk returns to the origin with probability 1. What's the expected time until that return?" — Five Rings (Day 10) (infinite — the walk is null recurrent)
+- "Expected number of fair coin flips to first see the pattern HTH?" — SIG (Day 11) (gambler/martingale on overlapping patterns: 10)
+- "What's the long-run mean recurrence time to a state in an ergodic chain, in terms of its stationary probability?" — Two Sigma (Day 11) (1/πᵢ)
 
 **Habit to build:** classify the process first — "does the next step depend only on where I am now?" (Markov) and "is this game fair?" (martingale). Then reach for the standard formula: i/N or (1−r^i)/(1−r^N) for ruin, πP=π for long-run behavior, and E[X_τ]=E[X_0] to shortcut a hitting probability.
