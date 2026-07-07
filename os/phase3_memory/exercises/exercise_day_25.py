@@ -173,19 +173,6 @@ def solution_1():
     buf_addr = ctypes.addressof(ctypes.c_char.from_buffer(buf))
     print(f"Buffer address: 0x{buf_addr:x}")
 
-    # Set up SIGSEGV handler
-    segv_caught = [False]
-    original_handler = [None]
-
-    def sigsegv_handler(signum, frame):
-        segv_caught[0] = True
-        print(f"Caught signal {signum} (SIGSEGV) - write to read-only memory blocked!")
-        # Restore write permission so we can continue
-        libc.mprotect(ctypes.c_void_p(buf_addr), PAGE_SIZE,
-                       mmap.PROT_READ | mmap.PROT_WRITE)
-
-    original_handler[0] = signal.signal(signal.SIGSEGV, sigsegv_handler)
-
     # Make the region read-only
     result = libc.mprotect(ctypes.c_void_p(buf_addr), PAGE_SIZE, mmap.PROT_READ)
     if result == 0:
@@ -197,17 +184,35 @@ def solution_1():
     data = buf[0:5]
     print(f"Read from read-only region: {data}")
 
-    # Attempt to write (this should trigger SIGSEGV)
-    print("Attempting write to read-only region...")
-    try:
-        buf[0:5] = b"World"
-        if segv_caught[0]:
-            print("Write proceeded after SIGSEGV handler restored permissions")
-    except Exception as e:
-        print(f"Exception caught: {type(e).__name__}: {e}")
+    # Attempt to write -- this violates the read-only protection.
+    #
+    # A protection fault on a memory access is SYNCHRONOUS: the kernel delivers
+    # the signal (SIGSEGV on Linux, SIGBUS on macOS for a write to a PROT_READ
+    # mmap region) and, when the handler returns, the CPU re-executes the same
+    # faulting instruction. A *Python* signal handler cannot fix this up: Python
+    # only runs it at the next bytecode boundary, so restoring permissions from
+    # it comes too late and the store just re-faults forever (infinite loop).
+    #
+    # To demonstrate the enforcement portably we do the offending write in a
+    # forked child. The child is killed by the fault signal (proving the write
+    # was blocked), while the parent survives to report it.
+    print("Attempting write to read-only region (in a child process)...")
+    pid = os.fork()
+    if pid == 0:  # child
+        buf[0:5] = b"World"   # blocked -> child dies here
+        os._exit(0)           # only reached if the write was NOT blocked
+    _, status = os.waitpid(pid, 0)
+    if os.WIFSIGNALED(status):
+        sig = os.WTERMSIG(status)
+        name = signal.Signals(sig).name
+        print(f"Child killed by signal {sig} ({name}) "
+              f"- write to read-only memory blocked!")
+    else:
+        print("Child exited normally - write was NOT blocked (unexpected)")
 
-    # Restore original handler
-    signal.signal(signal.SIGSEGV, original_handler[0] or signal.SIG_DFL)
+    # Restore write permission and clean up
+    libc.mprotect(ctypes.c_void_p(buf_addr), PAGE_SIZE,
+                   mmap.PROT_READ | mmap.PROT_WRITE)
     buf.close()
     print("Done - demonstrated mprotect read-only enforcement")
 
@@ -285,6 +290,8 @@ print(f"pid:       {os.getpid()}")
 def solution_3():
     """Implement guard pages around a memory region."""
     PAGE_SIZE = mmap.PAGESIZE
+    # The mmap module does not expose PROT_NONE; its value is 0 on Linux/macOS.
+    PROT_NONE = getattr(mmap, "PROT_NONE", 0)
 
     # Allocate 3 pages: [GUARD][USABLE][GUARD]
     total_size = PAGE_SIZE * 3
@@ -300,11 +307,11 @@ def solution_3():
 
     # Mark first page (guard) as PROT_NONE
     guard1_addr = region_addr
-    result1 = libc.mprotect(ctypes.c_void_p(guard1_addr), PAGE_SIZE, mmap.PROT_NONE)
+    result1 = libc.mprotect(ctypes.c_void_p(guard1_addr), PAGE_SIZE, PROT_NONE)
 
     # Mark last page (guard) as PROT_NONE
     guard2_addr = region_addr + 2 * PAGE_SIZE
-    result2 = libc.mprotect(ctypes.c_void_p(guard2_addr), PAGE_SIZE, mmap.PROT_NONE)
+    result2 = libc.mprotect(ctypes.c_void_p(guard2_addr), PAGE_SIZE, PROT_NONE)
 
     print(f"Memory layout (page size = {PAGE_SIZE} bytes):")
     print(f"  [0x{guard1_addr:x}] GUARD PAGE (PROT_NONE) - {PAGE_SIZE} bytes")
@@ -318,28 +325,22 @@ def solution_3():
     data = region[usable_offset:usable_offset + 11]
     print(f"\nWrite to usable region: SUCCESS -> {data}")
 
-    # Set up signal handler for guard page test
-    guard_hit = [False]
-
-    def guard_handler(signum, frame):
-        guard_hit[0] = True
-        print(f"  GUARD PAGE HIT! Signal {signum} received.")
-        # Temporarily restore access so program can continue
-        libc.mprotect(ctypes.c_void_p(guard1_addr), PAGE_SIZE,
-                       mmap.PROT_READ | mmap.PROT_WRITE)
-
-    old_handler = signal.signal(signal.SIGSEGV, guard_handler)
-
-    # Attempt to access guard page
-    print("\nAttempting to write to guard page 1...")
-    try:
-        region[0] = 0xFF
-        if guard_hit[0]:
-            print("  Access proceeded after handler restored permissions")
-    except Exception as e:
-        print(f"  Exception: {type(e).__name__}: {e}")
-
-    signal.signal(signal.SIGSEGV, old_handler or signal.SIG_DFL)
+    # Attempt to access guard page. Like a read-only violation, a PROT_NONE
+    # access is a synchronous fault that cannot be resumed from a Python signal
+    # handler (see the note in solution_1), so we trigger it in a forked child.
+    # The child dies from the fault signal; the parent survives to report it.
+    print("\nAttempting to write to guard page 1 (in a child process)...")
+    pid = os.fork()
+    if pid == 0:  # child
+        region[0] = 0xFF   # touches the PROT_NONE guard page -> child dies
+        os._exit(0)        # only reached if access was NOT blocked
+    _, status = os.waitpid(pid, 0)
+    if os.WIFSIGNALED(status):
+        sig = os.WTERMSIG(status)
+        name = signal.Signals(sig).name
+        print(f"  GUARD PAGE HIT! Child killed by signal {sig} ({name}).")
+    else:
+        print("  Child exited normally - guard page was NOT hit (unexpected)")
 
     # Restore all permissions for cleanup
     libc.mprotect(ctypes.c_void_p(guard1_addr), PAGE_SIZE,

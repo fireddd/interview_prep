@@ -292,7 +292,12 @@ def solution_1(num_iterations=10000):
     p2c_r, p2c_w = os.pipe()
     c2p_r, c2p_w = os.pipe()
 
-    child = multiprocessing.Process(
+    # Use a 'fork' context so the child inherits the pipe file descriptors.
+    # The default start method on macOS is 'spawn', which fork+execs a fresh
+    # interpreter; the os.pipe() fds are non-inheritable (O_CLOEXEC) and would
+    # be closed across the exec, causing both processes to block on reads.
+    ctx = multiprocessing.get_context("fork")
+    child = ctx.Process(
         target=_child_ping_pong,
         args=(p2c_r, c2p_w, num_iterations),
     )

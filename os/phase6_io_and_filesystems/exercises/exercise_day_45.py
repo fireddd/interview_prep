@@ -421,7 +421,8 @@ def solution_2():
             # First line has page size
             page_size = 4096  # default
             if "page size of" in lines[0]:
-                page_size = int(lines[0].split("page size of")[1].strip().rstrip("."))
+                # e.g. "...(page size of 16384 bytes)" -> take the number token
+                page_size = int(lines[0].split("page size of")[1].strip().split()[0])
 
             stats["page_size"] = page_size
             vm = {}
