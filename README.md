@@ -39,7 +39,8 @@ Three sprint plans (indexed by **[`PLANS.md`](PLANS.md)**) and a long-horizon ar
 - **[`LEARN_EVERYTHING_PLAN.md`](LEARN_EVERYTHING_PLAN.md)** — full-corpus mastery, no deadline.
 - **[`DREAM_PLAN.md`](DREAM_PLAN.md)** — the no-timeline arc toward HRT (hub → the
   [SWE-Python](DREAM_PLAN_SWE.md), [infra](DREAM_PLAN_INFRA.md), and
-  [QR](DREAM_PLAN_QR.md) door-specific plans).
+  [QR](DREAM_PLAN_QR.md) door-specific plans). Execute it via
+  **[`HRT_ROADMAP.md`](HRT_ROADMAP.md)** — the milestone-gated, tickable tracker.
 
 Companion docs: [`STUDY_PLAN.md`](STUDY_PLAN.md) (live focus pointer),
 [`COACH_REVIEW.md`](COACH_REVIEW.md) (firm-readiness grades),
