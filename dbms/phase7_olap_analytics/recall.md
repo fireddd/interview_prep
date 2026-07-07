@@ -1,0 +1,175 @@
+# Recall — Phase 7: OLAP & Analytics
+
+> Active-recall deck. Cover the answer, retrieve OUT LOUD, then reveal and grade.
+> Drive with `cross_curriculum/verbal_rehearsal/recall_runner.py --track dbms/phase7_olap_analytics`.
+
+## Day 30 — OLAP vs OLTP
+- Q: Contrast the OLTP and OLAP query SHAPES and why they need different engines.
+  A: OLTP = many tiny point read/writes by key, touching 1..hundreds of rows and
+     whole rows, single-digit ms, online (row store: Postgres). OLAP = few huge
+     scan+GROUP BY queries over millions..billions of rows but only 3-5 of 200
+     columns, seconds..minutes, offline (column store: warehouse). It's a
+     STORAGE-LAYOUT difference, so it needs a different CLASS of engine — not a
+     bigger OLTP box.
+- Q: Why is a row store the wrong shape for a `SUM(amount)` over a billion rows?
+  A: A row store keeps each row's columns physically together, so scanning
+     `amount` drags along the other 195 columns you didn't ask for. A column store
+     reads ONLY `amount`: far less I/O, and homogeneous column values compress
+     (dictionary/RLE) and vectorize (SIMD over a run of ints).
+- Q: What is a star schema and why does analytics deliberately denormalize?
+  A: A big central FACT table (one row per event/measure: a sale, a click)
+     surrounded by small flat DIMENSION tables (customer, product, date) you slice
+     by. You denormalize on purpose — the opposite of OLTP's 3NF — because the read
+     pattern is "slice the facts by dimension attributes and aggregate a measure,"
+     so flat dimensions mean fewer joins.
+- Q: Answer "why not just Postgres?" by naming the deciding attribute for each
+     engine class.
+  A: Point access + live writes -> stay OLTP; big batch scans -> cloud warehouse;
+     federate across existing stores without copying -> query engine (Trino); sub-
+     second on fresh user-facing data -> real-time OLAP. Say the reason, not the
+     logo. (ELT — load raw, transform in-warehouse — largely replaced ETL because
+     cheap columnar compute made a separate transform tier unnecessary.)
+
+## Day 31 — Columnar Storage & File Formats
+- Q: What is a column store's headline win, and roughly how big is it?
+  A: I/O from PROJECTION: a scan reads only the referenced columns. For a
+     200-column table and a 3-column query that's ~3/200 of the bytes — a storage-
+     layout win, not a code win.
+- Q: Why does a column compress when a row doesn't, and name the encodings.
+  A: A row mixes types (int, string, float) — heterogeneous, hard to compress. A
+     column is one type with repetition/low cardinality: DICTIONARY (few distinct
+     values -> codes), RLE (sorted/streaky runs), DELTA/frame-of-reference (near-
+     sorted ids/timestamps). Commonly 3-10x smaller -> proportionally less I/O
+     again.
+- Q: What is a zone map / data skipping, and what makes it effective?
+  A: Parquet/ORC store row groups (horizontal slices) whose footer holds per-
+     column min/max/count stats. A reader uses those min/max ZONE MAPS to SKIP a
+     whole row group a WHERE predicate can't match (predicate pushdown). Sorting/
+     clustering on the filter column is what keeps ranges tight — unsorted data
+     gives overlapping [min,max] and little skipping.
+- Q: How do the columnar wins compound?
+  A: Projection × compression × data-skipping stack: read only the needed columns,
+     each compressed, and only in the row groups that survive pruning — compounding
+     into the order-of-magnitude speedup a warehouse shows over a row store.
+     Vectorized execution adds SIMD batch kernels over the contiguous column array.
+
+## Day 32 — Hive & the Metastore
+- Q: Hive is legacy for execution — what is its lasting contribution and why?
+  A: The HIVE METASTORE: a relational catalog (usually MySQL/Postgres) of table
+     schema, storage location, file format, and PARTITIONS. It DECOUPLES the
+     catalog from the engine, so Trino, Spark, Presto, and Hive can all point at
+     the same metastore and see the same tables — "what tables exist and where"
+     became a shared service.
+- Q: What is partition pruning and how does over-partitioning backfire?
+  A: Partitioning lays data out in key=value directories by a low-cardinality
+     column (date, region); a query filtering that column PRUNES to only the
+     matching dirs — the biggest lever in a lake query. Over-partitioning on a
+     high-cardinality column (user_id) creates millions of tiny dirs and cripples
+     the metastore.
+- Q: Contrast schema-on-read vs schema-on-write and the consequence.
+  A: An RDBMS is schema-on-WRITE: data must match the schema to be inserted. Hive/
+     lake is schema-on-READ: files are just bytes and the metastore schema is
+     applied at read time — cheap to ingest anything, but a schema/data mismatch
+     surfaces at SELECT, not as a write-time rejection.
+- Q: What's the difference between a MANAGED and an EXTERNAL table on DROP?
+  A: Dropping a MANAGED table deletes the data files too; dropping an EXTERNAL
+     table removes only the catalog metadata (files survive). Shared lakes default
+     to EXTERNAL so one team's DROP can't nuke another team's data.
+
+## Day 33 — Trino / Presto
+- Q: What is Trino and what does it NOT have?
+  A: A distributed SQL QUERY ENGINE with NO storage of its own — pure compute
+     pointed at data living elsewhere (S3/HDFS via the Hive metastore, Postgres,
+     Cassandra, Kafka, Elasticsearch) through a CONNECTOR per source. You bring the
+     data; Trino brings the SQL and the parallelism.
+- Q: Describe how a GROUP BY runs across the architecture (coordinator, workers,
+     exchange).
+  A: The COORDINATOR plans SQL into STAGES and schedules TASKS over SPLITS onto
+     WORKERS. Workers PARTIAL-aggregate their splits independently; an EXCHANGE
+     repartitions by the group key; a FINAL stage MERGES the partials. Same partial/
+     final pattern as a MapReduce combiner, but streamed.
+- Q: Why is Trino interactive where Hive is batch, and what's the price?
+  A: Trino's execution is PIPELINED and IN-MEMORY — stages stream data to the next
+     as produced, nothing hits disk between stages (unlike Hive writing
+     intermediate results to disk). The price: a query exceeding cluster memory
+     FAILS fast ("exceeded per-node memory limit") unless spill-to-disk is enabled.
+- Q: What is pushdown and why does it decide whether a federated query is fast?
+  A: Trino asks a connector to apply filters/projections (sometimes aggregates) AT
+     THE SOURCE so fewer rows/columns cross the wire (push `WHERE region='US'` into
+     Postgres -> it returns 1% of rows). Pushdown support VARIES by connector — that
+     variance is often the difference between a 2s and a 2min federated query.
+
+## Day 34 — Cloud Warehouses
+- Q: What is the one idea behind the cloud-warehouse revolution, and what falls
+     out of it?
+  A: SEPARATE storage from compute: data sits in cheap object storage; compute is a
+     stateless elastic tier that resizes and auto-suspends in seconds. Both scale
+     and BILL independently — and it gives CONCURRENCY ISOLATION: the ETL job, BI
+     dashboard, and data scientist each get their own compute cluster over the
+     SAME data with no contention.
+- Q: Give the one-liner + pricing model for Snowflake vs BigQuery vs Redshift.
+  A: SNOWFLAKE = storage + independent VIRTUAL WAREHOUSES, priced by CREDITS
+     (size × time). BIGQUERY = SERVERLESS (no clusters to size), priced by BYTES
+     SCANNED (or reserved slots). REDSHIFT = AWS MPP; RA3 adds separation, Spectrum
+     federates to S3.
+- Q: How does the pricing model change your optimization instinct?
+  A: On Snowflake you pay for the box being ON, so right-size the warehouse and let
+     it AUTO-SUSPEND (idle time is the leak). On BigQuery you pay per byte read, so
+     PROJECT only needed columns and PARTITION/CLUSTER to prune — `SELECT *` is
+     money on fire and a WHERE on a partition column can cut the bill 100x.
+- Q: What is micro-partition pruning and how does it differ from Day 31's zone
+     maps?
+  A: Same zone-map idea — each micro-partition carries min/max on a clustering
+     column, and a range predicate skips the ones that can't overlap. The
+     difference: the warehouse maintains the min/max AUTOMATICALLY (no manual
+     index); clustering/sorting on the filter column keeps pruning effective.
+
+## Day 35 — Real-Time OLAP & HTAP
+- Q: How is real-time OLAP a different job from a cloud warehouse?
+  A: A warehouse answers the ANALYST'S query in seconds-to-minutes on data
+     minutes-to-hours old (throughput on big batch). Real-time OLAP answers a
+     USER-FACING query in MILLISECONDS on data SECONDS old — 10,000 dashboard
+     queries/sec at p99 < 100ms (Uber/LinkedIn use Pinot for exactly this).
+- Q: How does ClickHouse's MergeTree make range scans on fresh data fast?
+  A: Data is stored SORTED by a sorting key with a SPARSE primary index — one mark
+     per ~8192-row GRANULE, not one entry per row. A range query binary-searches
+     the marks and reads only the tiny band of granules that can overlap, then
+     vectorizes hard. Inserts should be batched; updates are weak.
+- Q: What does pre-aggregation / rollup at ingest trade?
+  A: Aggregate events AT INGEST into per-bucket/per-dimension summed rows, so a
+     dashboard query is a tiny lookup instead of scanning millions of raw events
+     (Druid/Pinot). You trade flexibility for latency: you can only answer questions
+     the rollup anticipated, lose raw-event drill-down, and must pick granularity
+     up front.
+- Q: What is HTAP (SingleStore) and its honest catch?
+  A: One system with an in-memory ROWSTORE (fast point ops/OLTP) AND a disk
+     COLUMNSTORE (fast scans/OLAP) under one SQL surface — serve transactions AND
+     analytics on fresh data with no ETL lag or second copy. The catch: one system
+     tuned for two opposite workloads rarely beats a specialized OLTP or warehouse
+     at that workload's extreme.
+
+## Day 36 — Lakehouse & Table Formats
+- Q: What does a lakehouse add to a data lake, and via what mechanism?
+  A: Warehouse guarantees (ACID, snapshot isolation, time travel, safe schema
+     evolution) on top of cheap object storage, via a METADATA LAYER over the
+     Parquet files. The table = a LOG OF SNAPSHOTS, each explicitly listing its
+     data files (+ stats); a commit creates new files then ATOMICALLY swaps a
+     metadata pointer to a new snapshot.
+- Q: How do atomicity, isolation, and time travel all fall out of one design?
+  A: Because a commit is a single atomic pointer swap to an immutable snapshot: a
+     failed write leaves the OLD snapshot intact (atomicity), readers pinned to the
+     old snapshot never see in-flight files (isolation), and you can point at any
+     past snapshot (time travel / rollback). Data files are never mutated.
+- Q: How do you get ACID with no locks on object storage?
+  A: OPTIMISTIC CONCURRENCY: a writer commits against the base snapshot it read;
+     if a concurrent writer committed first, the base moved and the commit is
+     REJECTED — the loser re-reads and retries. The atomic pointer swap + retry
+     gives serializable commits without any lock on S3.
+- Q: Why is schema evolution by column ID, and contrast copy-on-write vs
+     merge-on-read.
+  A: Old data files reference stable COLUMN IDs, not names, so rename/drop/reorder
+     can't silently mismatch data (the Hive name-based failure mode). COPY-ON-WRITE
+     rewrites the affected file on update (read-fast, write-heavy); MERGE-ON-READ
+     writes a small delta and merges base+deltas at read (write-fast, reads pay a
+     merge until compaction). Iceberg=Netflix/engine-agnostic, Delta=Databricks,
+     Hudi=Uber/upserts.
