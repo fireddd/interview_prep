@@ -13,6 +13,8 @@ _AI/ML Systems Design, Phase 1: Foundations. Firm-attributed questions are repre
 - "You retrieve 5000 candidates and want to rerank. Where's the trap?" — Databricks (Day 1)
 - "Design the end-to-end system behind a production LLM assistant: the offline vs online components, and where the latency budget goes." — OpenAI (Day 1)
 - "How do you know your AI assistant is actually good? Define the metrics and the eval loop before designing anything." — Anthropic (Day 1)
+- "Walk the offline vs online split for an AI feature, then name the one thing that MUST be logged on the online path or you can never improve the model." — Databricks (Day 1) *(answer: log the served features/context/outputs — training data + skew defense)*
+- "After a launch your offline NDCG is up but the product's deflection rate is down. Which metric lied, and how do you debug the gap without shipping again?" — Netflix (Day 1)
 
 ## Embeddings & vector search / ANN (Day 2)
 
@@ -24,6 +26,11 @@ _AI/ML Systems Design, Phase 1: Foundations. Firm-attributed questions are repre
 - "What does quantization buy you and what does it cost?" — Glean (Day 2)
 - "You quote '15 ms ANN latency'. What's the missing number that makes that claim meaningless without it?" — Uber (Day 2) *(answer: recall@k)*
 - "You're embedding a billion documents for semantic search. How do you pick the embedding model, dimension, and ANN index, and what's the recall/latency/cost tradeoff?" — OpenAI (Day 2)
+- "You cut the embedding dimension from 1536 to 384 to save index RAM. What degrades, what's unaffected, and how do you find the floor without guessing?" — Cohere (Day 2)
+- "Product Quantization buys you 20x memory. Walk the exact encode/search mechanic and point to the two places recall leaks out." — Databricks (Day 2)
+- "Recall@10 measured 0.96 offline, but users say search got worse right after the corpus 10x'd. What changed geometrically, and which knob do you re-tune?" — Glean (Day 2) *(answer: denser space → same nprobe/efSearch now under-probes; re-tune the recall knob)*
+- "You want to upgrade the encoder from v1 to v2. Can you re-embed only the new documents and leave the old vectors? Prove why not." — Pinecone-style infra (Day 2) *(answer: no — mixed embedding spaces aren't comparable; full re-index or dual-serve)*
+- "Your query encoder and document encoder started identical, but you fine-tuned only on documents. What silently breaks, and how would recall@k reveal it?" — OpenAI (Day 2)
 
 ## ML-implementation coding (ML-eng / research tracks)
 
@@ -31,6 +38,7 @@ _From-scratch coding rounds, not systems design — these appear on ML-engineer 
 
 - "Implement multi-head self-attention from scratch in PyTorch. Explain the O(n²·d) complexity and why you scale the scores by √dₖ." — Anthropic
 - "Implement a BPE tokenizer, or a temperature + top-k sampler, from scratch." — Anthropic
+- "Implement top-p (nucleus) sampling, and explain the failure mode of fixed top-k that nucleus fixes." — Anthropic
 - "Here's a broken model-training loop — debug it." — Anthropic
 
 ## Drill notes

@@ -12,6 +12,10 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 - "What is training-serving skew and how do you avoid it?" — Databricks (Day 6) *(answer: log features at serving time)*
 - "Your offline NDCG went up but the online metric didn't move. What happened?" — Uber (Day 6)
 - "Design a multi-tenant feature store serving 50K QPS at sub-50ms for online inference." — Databricks (Day 6)
+- "Design the feature-store read path: point-in-time correctness for training vs sub-10 ms lookups for serving. Why is one store serving both a trap?" — Uber (Day 6) *(answer: offline needs as-of joins to avoid label leakage; online needs a low-latency KV cache — different access patterns)*
+- "A brand-new item has zero interactions, so your two-tower model can't retrieve it. How do you give it a fair shot without hurting everyone's feed?" — Pinterest (Day 6) *(answer: content-tower / metadata embedding + exploration bucket)*
+- "Your ranker's strongest feature is click-through rate, computed from logs the ranker itself biased. Name the loop and how you break it." — Netflix (Day 6) *(answer: feedback/position-bias loop → propensity weighting, randomized exploration, position feature)*
+- "Offline NDCG and online CTR disagree constantly. Beyond the generic 'metric gap', name two DATA reasons your offline eval is systematically optimistic." — LinkedIn (Day 6) *(answer: selection bias in logged labels; feature/label leakage)*
 
 ## LLM inference & serving (Day 7)
 
@@ -29,6 +33,8 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 - "Add speculative decoding to a serving stack — where does the speedup come from, and what breaks if the draft model is poorly matched?" — OpenAI (Day 7)
 - "Design an inference batching system: a GPU processes up to 100 inputs per batch and users submit synchronously and wait — how do you map async batch results back to the right waiting caller, and handle the case where no GPU has capacity?" — Anthropic (Day 7)
 - "Design distributed search over ~1B documents at ~1M QPS combined with LLM inference: sharding, caching, avoiding hotspots, and optimizing GPU memory." — Anthropic (Day 7)
+- "You cache LLM responses to cut cost. What's the cache key, what's the real hit rate for open-ended chat, and where does prefix/KV caching help when exact-match caching can't?" — Anthropic (Day 7)
+- "Estimate KV-cache bytes per token for a 70B model, show how that caps concurrency at fixed HBM, then give the one config change that roughly doubles concurrency." — Databricks (Day 7) *(answer: GQA/MQA or quantized KV shrinks bytes-per-token)*
 
 ## Drill notes
 

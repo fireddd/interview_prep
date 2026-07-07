@@ -10,12 +10,18 @@ _System Design (HLD) curriculum, Phase 6: Staff-level design — driving the con
 - "Pick the hardest part of this problem yourself and tell me why it's the hard part before we go deep." — Uber (Day 26)
 - "You don't remember an exact number you need for the estimate. What do you do?" — DE Shaw (Day 26)
 - "Scope this problem for me out loud — what's in, what's out, and why — and get my agreement before designing." — Amazon (Day 26)
+- "Product wants real-time analytics on the same data your transactional system owns. Do you serve it off the OLTP store or split out a separate OLAP path — and what's the cost of each, including the sync you now own?" — LinkedIn (Day 26)
+- "This design spans four teams that don't talk to each other. How does the architecture change to fit the org, and where do you deliberately draw service boundaries along team lines?" — Slack (Day 26)
 
 ## Scaling curveballs (Day 27)
 
 - "Your design works at today's load. Now it's 10x. Walk me through what breaks first and why — don't redesign." — Uber (Day 27)
 - "What's the single component in your design that CAN'T just scale out by adding boxes, and what do you do about it?" — Databricks (Day 27)
 - "Now make it multi-region. What's actually hard, and what does it cost?" — Stripe (Day 27)
+- "Design so it survives a full region outage with under 1 minute RPO. Walk me through the replication choice and name exactly what you lose in the failover window." — Stripe (Day 27)
+- "You went active-active. Two regions accept a write to the same key in the same second. Walk me through your conflict-resolution choice — last-writer-wins, CRDTs, or per-region partition ownership — and what each one silently loses." — Cloudflare (Day 27)
+- "A single bad config took down every region at once — your regions weren't independent failure domains. How would you have isolated the blast radius, and what does that isolation cost you in consistency and ops?" — Amazon (Day 27)
+- "One component scales out fine but will hit a hard ceiling in 18 months. Name it, tell me the ceiling, and walk me through buying time versus re-architecting — and how you'd decide." — Databricks (Day 27)
 - "Scale it until it breaks, fix that, and tell me the NEW bottleneck. Keep going three times." — Google (Day 27)
 - "A hot partition is taking 80% of your write traffic. How do you find it and fix it live?" — DE Shaw (Day 27)
 - "A senior engineer on the reviewing team thinks your approach is over-engineered and wants the simpler version. Convince me — or don't." — Databricks (Day 27, influence)
@@ -29,6 +35,9 @@ _System Design (HLD) curriculum, Phase 6: Staff-level design — driving the con
 - "Where in this design did you take a one-way-door decision, and how did that change your caution level?" — DE Shaw (Day 28)
 - "Someone demands exactly-once delivery. Respond." — Databricks (Day 28)
 - "Give me one decision in this design you'd reverse if the read/write ratio flipped." — Amazon (Day 28)
+- "You need to migrate the primary datastore under live traffic with zero downtime. Walk me through the dual-write / backfill / cutover plan, name where it becomes a one-way door, and tell me how you'd roll back mid-migration." — Uber (Day 28)
+- "You can build this queue/search/stream layer yourself or buy the managed version. Make the staff call out loud in choice-cost-condition form — name the hidden cost of each side and the condition that would flip your decision." — Netflix (Day 28)
+- "You inherit this design two years in and it's straining. As the staff engineer, how do you decide what tech debt to pay down versus work around, and how do you sequence a rewrite without freezing feature delivery?" — Meta (Day 28)
 
 ## Drill notes
 

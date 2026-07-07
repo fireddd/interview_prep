@@ -18,5 +18,13 @@ _Firm-attributed counting questions. Count cleanly and most probability puzzles 
 - "Prove that among any 13 people, at least two share a birth month." (pigeonhole) — Five Rings (Day 3)
 - "How many ways to make $1 using pennies, nickels, dimes, and quarters?" — DE Shaw (Day 3)
 - "How many diagonals does a convex n-gon have?" — Flow Traders (Day 3)
+- "Five letters go into five addressed envelopes at random. How many ways leave NO letter in its correct envelope?" — Two Sigma (Day 3) (derangements: D₅ = 44)
+- "Roll three dice. How many of the 216 outcomes show at least one 6?" — HRT (Day 3) (complement: 216 − 5³ = 91)
+- "How many integers from 1 to 100 are divisible by 2, 3, or 5?" — QRT (Day 3) (inclusion-exclusion over three sets: 74)
+- "Give a committee argument that C(n,k) = C(n−1,k−1) + C(n−1,k)." — Old Mission (Day 3) (condition on whether a fixed person is on the committee)
+- "Seat 8 people around a round table if two specific people must sit together. How many ways?" — DRW (Day 3) (glue the pair: 2 · 6! = 1440)
+- "Split 12 distinct players into three labeled teams of 4. How many ways? What if the teams are unlabeled?" — Akuna (Day 3) (12!/(4!4!4!) = 34650; unlabeled ÷ 3! = 5775)
+- "What's C(8,0) + C(8,1) + … + C(8,8), and why?" — Jane Street (Day 3) (every subset of 8 elements: 2⁸ = 256)
+- "On a 4×4 grid, how many up/right lattice paths never cross above the diagonal?" — Jump (Day 3) (Catalan number C₄ = 14)
 
 **Habit to build:** always ask "does order matter?" (perm vs comb) and "is 'at least one' easier as its complement?" before computing.
