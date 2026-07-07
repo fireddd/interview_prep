@@ -167,9 +167,18 @@ That's covered in depth in [story 10](10_mentorship_sdks.md).
    commitment, not backbone alone."
 3. *"A merchant reports your retry logic double-charged them. How does the SDK
    prevent that?"*
-   → Know the idempotency story cold: idempotency keys on payment creation,
-   at-least-once vs at-most-once semantics. [FILL: the SDK's exact idempotency
-   mechanism — not in source; verify before quoting.]
+   → Be precise about the boundary: **the SDK doesn't own idempotency — it's a
+   thin wrapper library that's just the entry point into the ecosystem down to
+   the service.** The state and the dedup guarantee live in **Hermes**, the
+   service that maintains transaction state. Hermes keys idempotency on
+   **`merchant + merchant-transaction-id`**, held in a **Caffeine in-memory
+   cache**; a repeat of the same key resolves against existing state rather than
+   creating a second charge. In front of that, the **API gateway enforces
+   required headers** (e.g. `x-merchant-id`) and verifies them on every request.
+   → Honest scope note if pushed on retry-response semantics or at-least-once vs
+   at-most-once guarantees: *that's Hermes's contract, not the SDK's — I'd point
+   you to the service team for the exact cache-hit behavior and delivery
+   semantics.* Don't invent a mechanism the wrapper never owned.
 
 **Thread B — the launch incident (Customer Obsession):**
 1. *"Walk me through the FRA block at launch."*

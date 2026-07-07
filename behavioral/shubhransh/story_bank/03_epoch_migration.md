@@ -125,8 +125,12 @@ the people operating it every day aren't specialists.
   whether epoch-cli could support **primary→secondary DC backup of recons**, I
   had them write a **one-page requirement doc**, we worked through feasibility,
   and now there's a supported way to back up recons.
-- Incident record during the migration: `[FILL: incident count — STILL NEEDED;
-  I believe it was clean, confirm before claiming zero]`.
+- Incident record during the migration: **honest answer — I can't give a clean
+  number, and that's the point.** We had no visibility into how many jobs failed
+  or when; we only knew when someone raised an incident and folks verified it
+  after the fact — **reactive, not proactive.** Do NOT claim "zero incidents" —
+  the truthful framing is "we lacked the observability to even know," which is
+  exactly the invisible-failures problem the migration was meant to fix. ✓ RESOLVED.
 
 ---
 
@@ -136,7 +140,9 @@ the people operating it every day aren't specialists.
       owner**; also helped other teams stand up their own Epoch instances. ✓ RESOLVED.
 - [x] Duration: Epoch instance/infra stood up in **~1 week**; job migration took
       **3–4 weeks** (mostly per-owner coordination, not the port). ✓ RESOLVED.
-- [ ] `[FILL]` Incident count during migration (don't claim "zero" until confirmed).
+- [x] Incident count during migration: **no reliable number — we had no proactive
+      visibility, only incident-driven detection.** Answer with the honesty, not a
+      figure; ties back to the invisible-failures theme. ✓ RESOLVED.
 - [x] Old system = **Apache Mesos** (Olympus-era orchestration). ✓ verified.
 - [x] **~80%** operational-overhead reduction. ✓ owner's figure.
 - [x] epoch-cli public, my authorship: github.com/PhonePe/epoch-cli. ✓ verified.
@@ -194,9 +200,20 @@ the people operating it every day aren't specialists.
    promise is empty if the logs evaporate. Owning the outcome meant owning the
    dependency.
 3. *"Knowing everything now, what would you change about the migration?"*
-   → `[FILL: honest reflection once migration duration/incident facts are
-   confirmed — e.g., sequencing, or getting the logging fix in before cutover
-   rather than during. STILL NEEDED.]`
+   → "Three things, in order of how much they'd have mattered:
+   **One — put the quality gate in from the start.** The painful one-time
+   migration only existed because the bar (protected branch, restricted merge,
+   visible failures) was added late. If that gate had been there from day one,
+   there's no big-bang cleanup to do.
+   **Two — make it self-service instead of absorbing it myself.** I migrated the
+   20+ jobs largely by hand because that was *faster in the moment*, but the
+   scalable move is the paved road: ship epoch-cli + a migration template + a hard
+   per-owner deadline and have each owner migrate their own job. That's exactly
+   what epoch-cli became afterward — I'd have led with it, not arrived at it.
+   **Three — I mis-categorized the work up front.** The technical port was ~1
+   week; the real cost was **3–4 weeks of per-owner coordination.** I scoped it as
+   an engineering task when it was mostly a socialization/coordination task —
+   naming that early would have set the right expectations and the right plan."
 
 ## Amazon LP mapping
 

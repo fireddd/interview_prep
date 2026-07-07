@@ -11,6 +11,9 @@ _Devtools curriculum, Phase 2 (Infrastructure as Code). Firm-attributed question
 - "A plan proposes to destroy a production database. What do you do, and how do you prevent this in CI?" — generic SRE (Day 03)
 - "Terraform vs Ansible — which layer does each own?" — generic platform (Day 03)
 - "When is Terraform the WRONG tool for a change you need to make?" — Uber (Day 03)
+- "Two engineers run `apply` at the same time. What stops them from corrupting state, and what does the second one experience?" — HashiCorp (Day 03)
+- "An apply fails halfway — three of five resources created. What's in state now, and is re-running safe?" — Stripe (Day 03)
+- "You renamed a resource in code and the plan wants to destroy-and-recreate it. Why, and how do you rename it without an outage?" — Datadog (Day 03)
 
 ## Pulumi / CDK (Day 04)
 
@@ -21,3 +24,6 @@ _Devtools curriculum, Phase 2 (Infrastructure as Code). Firm-attributed question
 - "Does CDK have its own engine? What actually applies the change?" — AWS (Day 04)
 - "Your IaC program plans phantom changes on a re-run with no edits. What's wrong?" — generic platform (Day 04)
 - "When is HCL's declarative flatness actually the better choice?" — Pulumi (Day 04)
+- "A Pulumi resource's `arn` is a promise, not a string. Why can't you branch on it with a plain `if`, and how do you actually consume it?" — Pulumi (Day 04)
+- "How do you unit-test that a Pulumi/CDK program produces the right resource graph WITHOUT deploying anything?" — Snowflake (Day 04)
+- "Give me one concrete line of Python in a Pulumi program that makes two runs of the same code plan different infrastructure." — Airbnb (Day 04)
