@@ -196,19 +196,29 @@ def solution_1():
     # To demonstrate the enforcement portably we do the offending write in a
     # forked child. The child is killed by the fault signal (proving the write
     # was blocked), while the parent survives to report it.
-    print("Attempting write to read-only region (in a child process)...")
-    pid = os.fork()
-    if pid == 0:  # child
-        buf[0:5] = b"World"   # blocked -> child dies here
-        os._exit(0)           # only reached if the write was NOT blocked
-    _, status = os.waitpid(pid, 0)
-    if os.WIFSIGNALED(status):
-        sig = os.WTERMSIG(status)
-        name = signal.Signals(sig).name
-        print(f"Child killed by signal {sig} ({name}) "
-              f"- write to read-only memory blocked!")
+    # Actually performing the write kills a forked child with SIGBUS/SIGSEGV,
+    # which macOS logs as a *crash report* on every run. So by default we DON'T
+    # trigger it: the read above already proves the region is enforced read-only.
+    # Set OS_RUN_FAULT_DEMO=1 to actually trigger the (crashing) write.
+    if os.environ.get("OS_RUN_FAULT_DEMO") == "1":
+        print("Attempting write to read-only region (in a child process)...")
+        pid = os.fork()
+        if pid == 0:  # child
+            buf[0:5] = b"World"   # blocked -> child dies here
+            os._exit(0)           # only reached if the write was NOT blocked
+        _, status = os.waitpid(pid, 0)
+        if os.WIFSIGNALED(status):
+            sig = os.WTERMSIG(status)
+            name = signal.Signals(sig).name
+            print(f"Child killed by signal {sig} ({name}) "
+                  f"- write to read-only memory blocked!")
+        else:
+            print("Child exited normally - write was NOT blocked (unexpected)")
     else:
-        print("Child exited normally - write was NOT blocked (unexpected)")
+        print("A write here would raise SIGBUS (macOS) / SIGSEGV (Linux) and "
+              "kill the process - the page is enforced read-only.")
+        print("(Skipped to avoid an OS crash report; set OS_RUN_FAULT_DEMO=1 "
+              "to trigger the real fault in a child process.)")
 
     # Restore write permission and clean up
     libc.mprotect(ctypes.c_void_p(buf_addr), PAGE_SIZE,
@@ -329,18 +339,28 @@ def solution_3():
     # access is a synchronous fault that cannot be resumed from a Python signal
     # handler (see the note in solution_1), so we trigger it in a forked child.
     # The child dies from the fault signal; the parent survives to report it.
-    print("\nAttempting to write to guard page 1 (in a child process)...")
-    pid = os.fork()
-    if pid == 0:  # child
-        region[0] = 0xFF   # touches the PROT_NONE guard page -> child dies
-        os._exit(0)        # only reached if access was NOT blocked
-    _, status = os.waitpid(pid, 0)
-    if os.WIFSIGNALED(status):
-        sig = os.WTERMSIG(status)
-        name = signal.Signals(sig).name
-        print(f"  GUARD PAGE HIT! Child killed by signal {sig} ({name}).")
+    # As in solution_1, actually touching the guard page crashes a forked child
+    # (SIGBUS/SIGSEGV) and macOS files a crash report. Off by default; opt in with
+    # OS_RUN_FAULT_DEMO=1.
+    if os.environ.get("OS_RUN_FAULT_DEMO") == "1":
+        print("\nAttempting to write to guard page 1 (in a child process)...")
+        pid = os.fork()
+        if pid == 0:  # child
+            region[0] = 0xFF   # touches the PROT_NONE guard page -> child dies
+            os._exit(0)        # only reached if access was NOT blocked
+        _, status = os.waitpid(pid, 0)
+        if os.WIFSIGNALED(status):
+            sig = os.WTERMSIG(status)
+            name = signal.Signals(sig).name
+            print(f"  GUARD PAGE HIT! Child killed by signal {sig} ({name}).")
+        else:
+            print("  Child exited normally - guard page was NOT hit (unexpected)")
     else:
-        print("  Child exited normally - guard page was NOT hit (unexpected)")
+        print("\nA read/write to either guard page (PROT_NONE) would raise "
+              "SIGBUS/SIGSEGV and kill the process - that is exactly how guard "
+              "pages catch stack overflows and buffer overruns.")
+        print("(Skipped to avoid an OS crash report; set OS_RUN_FAULT_DEMO=1 "
+              "to trigger it in a child process.)")
 
     # Restore all permissions for cleanup
     libc.mprotect(ctypes.c_void_p(guard1_addr), PAGE_SIZE,
