@@ -271,3 +271,16 @@ int main() {
         "     points into a real-time-consistent total order.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable — separate not-empty and
+//   not-full waits that make a bounded queue block correctly
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.6 —
+//   designing lock-based concurrent data structures (a thread-safe queue)
+// - Rainer Grimm (Modernes C++): "Condition Variables" — the push/pop
+//   wait-notify handshake behind a blocking queue
+//   https://www.modernescpp.com/index.php/condition-variables/
+// =============================================================================

@@ -427,3 +427,14 @@ if __name__ == "__main__":
 #   deadlock. Test by asserting FINAL INVARIANTS (last value, no torn reads,
 #   mutual exclusion never violated by a live monitor) after joining threads.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Readers-writers problem — the classic problem your
+#   ReadWriteLock solves, incl. starvation trade-offs —
+#   https://en.wikipedia.org/wiki/Readers%E2%80%93writers_problem
+# - Python docs: Condition objects — the wait/notify primitive used to
+#   coordinate readers and writers —
+#   https://docs.python.org/3/library/threading.html#condition-objects
+# =============================================================================

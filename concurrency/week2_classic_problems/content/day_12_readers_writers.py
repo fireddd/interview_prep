@@ -585,3 +585,14 @@ if __name__ == "__main__":
 
     Tomorrow: The Sleeping Barber problem.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Courtois, Heymans & Parnas (1971) — 'Concurrent Control with Readers and
+#   Writers' — the original paper (ACM may block bots) —
+#   https://dl.acm.org/doi/10.1145/362759.362813
+# - Allen Downey — 'The Little Book of Semaphores' — readers-writers with
+#   reader- and writer-preference variants —
+#   https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+# =============================================================================

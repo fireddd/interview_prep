@@ -378,3 +378,14 @@ all of these seams into one 90-minute build.
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru: What's a design pattern? — the vocabulary of reusable
+#   design solutions interviewers expect —
+#   https://refactoring.guru/design-patterns/what-is-pattern
+# - Refactoring.Guru: Design pattern catalog — the full pattern menu to pick
+#   the RIGHT seam under time pressure —
+#   https://refactoring.guru/design-patterns/catalog
+# =============================================================================

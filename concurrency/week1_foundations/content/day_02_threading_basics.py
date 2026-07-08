@@ -366,3 +366,14 @@ if __name__ == "__main__":
 
     Tomorrow: Locks — protecting shared state.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Thread objects — start/join, daemon flag, naming, and the
+#   thread lifecycle —
+#   https://docs.python.org/3/library/threading.html#thread-objects
+# - Python docs — threading.excepthook — how uncaught exceptions in a thread
+#   are handled —
+#   https://docs.python.org/3/library/threading.html#threading.excepthook
+# =============================================================================

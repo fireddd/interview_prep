@@ -195,3 +195,16 @@ if __name__ == "__main__":
   4. LOTUS: E[g(X)]=Σg(x)p(x) — that's how you get E[X²].
   5. Tower law E[X]=E[E[X|Y]] prices 'reroll/retry' games by conditioning.
      Reroll-once die = 4.25; expected rolls to a 6 = 1/p = 6.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Law of total expectation" — the tower law E[X]=E[E[X|Y]] that
+#   prices reroll/retry games —
+#   https://en.wikipedia.org/wiki/Law_of_total_expectation
+# - Wikipedia, "Law of the unconscious statistician" — E[g(X)]=sum g(x)p(x),
+#   how you get E[X^2] for variance —
+#   https://en.wikipedia.org/wiki/Law_of_the_unconscious_statistician
+# - Wikipedia, "Variance" — Var(X)=E[X^2]-E[X]^2, the a^2 scaling rule, and
+#   independent-sum additivity — https://en.wikipedia.org/wiki/Variance
+# =============================================================================

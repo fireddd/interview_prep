@@ -167,3 +167,17 @@ int main() {
     std::cout << "     never a struct* reinterpret over a raw buffer.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::bit_cast (C++20): the constexpr, same-size,
+//   trivially-copyable reinterpret and its exact preconditions.
+//   https://en.cppreference.com/w/cpp/numeric/bit_cast
+// - cppreference — reinterpret_cast: the "Type aliasing" section spelling out
+//   which pointer reinterpretations are legal vs strict-aliasing UB.
+//   https://en.cppreference.com/w/cpp/language/reinterpret_cast
+// - cppreference — std::memcpy: the always-legal, zero-cost byte reinterpret
+//   (bytes may alias anything) to fall back on when bit_cast doesn't fit.
+//   https://en.cppreference.com/w/cpp/string/byte/memcpy
+// =============================================================================

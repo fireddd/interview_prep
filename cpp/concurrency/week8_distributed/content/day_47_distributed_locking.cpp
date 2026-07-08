@@ -262,3 +262,13 @@ int main() {
         "     ZooKeeper's zxid / etcd's revision are real-world fencing tokens.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Martin Kleppmann — "How to do distributed locking" — the fencing-token
+//   argument and the critique of TTL-only locks (Redlock) —
+//   https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+// - "Designing Data-Intensive Applications" (Kleppmann), Ch. 8 — "The Truth
+//   Is Defined by the Majority" and fencing tokens — book, no URL.
+// =============================================================================

@@ -172,3 +172,16 @@ int main() {
     std::cout << "     outlive its frame -- store owning (by-value) closures instead.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — Lambda expressions: captures as member initializers,
+//   mutable, generic/template lambdas, and function-pointer conversion.
+//   https://en.cppreference.com/w/cpp/language/lambda
+// - C++ Core Guidelines F.53 — avoid capturing by reference in lambdas that
+//   outlive the frame (returned, stored, or passed to another thread).
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rf-value-capture
+// - Scott Meyers, "Effective Modern C++" — Items 31-32: avoid default capture
+//   modes ([=]/[&]) and use init-capture to move objects into a closure.
+// =============================================================================

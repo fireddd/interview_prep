@@ -276,3 +276,21 @@ int main() {
         "     not 'I used -O3 and hoped'.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Matt Godbolt, "What Has My Compiler Done for Me Lately?" (CppCon 2017)
+//   — watch a compiler turn C++ into vectorized asm and learn to read the
+//   fmla/vfmadd vs scalar output this file relies on —
+//   https://www.youtube.com/watch?v=bSkpMdDe4g4
+// - LLVM Auto-Vectorization docs — how the loop/SLP vectorizers prove
+//   independence and what -Rpass=loop-vectorize actually reports —
+//   https://llvm.org/docs/Vectorizers.html
+// - GCC Auto-vectorization — the -ftree-vectorize pipeline behind
+//   -fopt-info-vec and why loop-carried deps block it —
+//   https://gcc.gnu.org/projects/tree-ssa/vectorization.html
+// - Agner Fog, "Optimizing software in C++" — restrict/aliasing, FP
+//   reassociation, and multiple-accumulator latency hiding, in depth —
+//   https://www.agner.org/optimize/optimizing_cpp.pdf
+// =============================================================================

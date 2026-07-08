@@ -400,3 +400,17 @@ int main() {
         "     idiom and the reduce, not the loop structure.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Intel Intrinsics Guide — searchable reference for every AVX2 intrinsic
+//   in this file, with latency/throughput and the movemask idiom —
+//   https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html
+// - Arm NEON Intrinsics Reference — vceqq_u8, vshrn, vminvq and the rest of
+//   the arm64 lane-parallel toolkit used here —
+//   https://developer.arm.com/architectures/instruction-sets/intrinsics/
+// - Daniel Lemire, "Pruning spaces faster on ARM ... vector table lookups"
+//   — the arm64 vshrn nibble-mask trick that replaces x86 MOVEMASK —
+//   https://lemire.me/blog/2017/07/10/pruning-spaces-faster-on-arm-processors-with-vector-table-lookups/
+// =============================================================================

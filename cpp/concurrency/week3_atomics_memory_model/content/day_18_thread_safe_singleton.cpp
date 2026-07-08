@@ -306,3 +306,17 @@ int main() {
         "     with an atomic) and every thread gets the identical address.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::call_once / std::once_flag -- the standard primitive for
+//   running an initializer EXACTLY once across all threads, race-free
+//   https://en.cppreference.com/w/cpp/thread/call_once
+// - cppreference: static block-scope variables -- the "Meyers singleton": the
+//   standard guarantees thread-safe first-use initialization of a local static
+//   https://en.cppreference.com/w/cpp/language/storage_duration#Static_block_variables
+// - Preshing on Programming, "Double-Checked Locking is Fixed In C++11" -- why
+//   the classic DCLP was broken pre-C++11 and how acquire/release repairs it
+//   https://preshing.com/20130930/double-checked-locking-is-fixed-in-cpp11/
+// =============================================================================

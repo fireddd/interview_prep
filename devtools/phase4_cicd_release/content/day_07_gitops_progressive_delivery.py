@@ -254,3 +254,21 @@ if __name__ == "__main__":
 # - Rollback isn't a special code path: it's pointing desired at the previous commit
 #   and letting the reconcile loop converge — auditable and idempotent.
 # =============================================================================
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Flux Docs — Core Concepts: the pull-based reconcile loop that drives a
+#   cluster toward the desired state declared in git —
+#   https://fluxcd.io/flux/concepts/
+# - Argo Rollouts Docs — Canary: how traffic is stepped up with analysis
+#   gates that promote or auto-roll-back at each step —
+#   https://argoproj.github.io/argo-rollouts/features/canary/
+# - Martin Fowler — "Canary Release": exposing a new version to a slice of
+#   traffic to limit blast radius —
+#   https://martinfowler.com/bliki/CanaryRelease.html
+# - Martin Fowler — "Blue Green Deployment": full parallel stacks with an
+#   instant router cutover (and instant switch-back) —
+#   https://martinfowler.com/bliki/BlueGreenDeployment.html
+# =============================================================================

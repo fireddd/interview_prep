@@ -201,3 +201,19 @@ int main() {
         "     differ from deadlock (0% CPU, total hang) -- diagnose by symptom.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::lock — locks several mutexes at once using a
+//   deadlock-avoidance algorithm (all-or-nothing)
+//   https://en.cppreference.com/w/cpp/thread/lock
+// - cppreference: std::scoped_lock — C++17 RAII wrapper that locks
+//   multiple mutexes deadlock-free in a single declaration
+//   https://en.cppreference.com/w/cpp/thread/scoped_lock
+// - C++ Core Guidelines CP.21 — use std::lock() or std::scoped_lock to
+//   acquire multiple mutexes, never lock them one at a time
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp21-use-stdlock-or-stdscoped_lock-to-acquire-multiple-mutexes
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.3 —
+//   avoiding deadlock with lock ordering and std::lock
+// =============================================================================

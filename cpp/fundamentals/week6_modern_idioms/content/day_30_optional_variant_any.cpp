@@ -171,3 +171,20 @@ int main() {
     std::cout << "     with a visitor -- no virtual tables, cache-friendly value semantics.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::optional: presence-or-absence without sentinels;
+//   has_value, operator*, value_or (evaluated eagerly), and nullopt.
+//   https://en.cppreference.com/w/cpp/utility/optional
+// - cppreference — std::variant: a type-safe tagged union; index(),
+//   holds_alternative, get_if, and the valueless-by-exception state.
+//   https://en.cppreference.com/w/cpp/utility/variant
+// - cppreference — std::visit: dispatch on the active alternative with no
+//   virtual call — the basis of the "overloaded" visitor idiom.
+//   https://en.cppreference.com/w/cpp/utility/variant/visit
+// - cppreference — std::any: a type-erased single value with a checked
+//   any_cast (throws bad_any_cast); the open-set escape hatch.
+//   https://en.cppreference.com/w/cpp/utility/any
+// =============================================================================

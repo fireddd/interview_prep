@@ -500,3 +500,14 @@ if __name__ == "__main__":
 # - Time is integer minutes from an injected epoch — deterministic, no wall
 #   clock, no sleep. Time zones/DST are a deliberate live extension, not core.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Interval scheduling — the interval overlap / conflict-
+#   detection reasoning at the core —
+#   https://en.wikipedia.org/wiki/Interval_scheduling
+# - Wikipedia: Interval tree — the structure for fast 'what conflicts with
+#   this range' queries —
+#   https://en.wikipedia.org/wiki/Interval_tree
+# =============================================================================

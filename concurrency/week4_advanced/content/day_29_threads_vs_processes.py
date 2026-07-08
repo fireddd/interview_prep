@@ -667,3 +667,15 @@ if __name__ == "__main__":
        Process pools are 10-100x slower to create than thread pools.
        Create pools once, reuse them.  Batch small tasks.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python Wiki: GlobalInterpreterLock — why CPU-bound threads do not scale
+#   across cores
+#   https://wiki.python.org/moin/GlobalInterpreterLock
+# - David Beazley — "Python Concurrency From the Ground Up" (PyCon 2015)
+#   https://www.youtube.com/watch?v=MCs5OvhV9S4
+# - Raymond Hettinger — "Thinking about Concurrency" -- picking a model
+#   https://www.youtube.com/watch?v=Bv25Dwe84g0
+# =============================================================================

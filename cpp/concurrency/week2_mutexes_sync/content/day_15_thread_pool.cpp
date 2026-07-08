@@ -332,3 +332,16 @@ int main() {
         "     capacity.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::jthread — the auto-joining worker type ideal for
+//   pool threads that stop cooperatively on a stop_token
+//   https://en.cppreference.com/w/cpp/thread/jthread
+// - cppreference: std::condition_variable — how idle workers block on an
+//   empty task queue and wake when work is enqueued
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.9 —
+//   advanced thread management: building and tuning a thread pool
+// =============================================================================

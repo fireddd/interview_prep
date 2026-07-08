@@ -689,3 +689,15 @@ if __name__ == "__main__":
     print("*" * 60)
     print("  All demos complete.")
     print("*" * 60)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Carl Hewitt — "Actor Model of Computation" -- the original formalism
+#   https://arxiv.org/abs/1008.1459
+# - Akka docs: Introduction to Actors — mailboxes and message passing at
+#   production scale
+#   https://doc.akka.io/libraries/akka-core/current/typed/actors.html
+# - Python docs: queue — the mailbox primitive for a thread-based Python actor
+#   https://docs.python.org/3/library/queue.html
+# =============================================================================

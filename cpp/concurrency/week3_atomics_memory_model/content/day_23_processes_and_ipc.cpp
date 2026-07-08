@@ -290,3 +290,17 @@ int main() {
         "     right call across a process boundary).\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - man7.org: fork(2) -- exactly what a child inherits (memory copy-on-write,
+//   fds, etc.) and the "returns twice" semantics this lesson demonstrates
+//   https://man7.org/linux/man-pages/man2/fork.2.html
+// - man7.org: pipe(2) -- the anonymous unidirectional byte channel used here
+//   for parent<->child IPC, including its read/write and EOF behavior
+//   https://man7.org/linux/man-pages/man2/pipe.2.html
+// - Beej's Guide to Unix IPC -- a friendly tour of pipes, FIFOs, shared memory,
+//   message queues, and semaphores with runnable examples
+//   https://beej.us/guide/bgipc/
+// =============================================================================

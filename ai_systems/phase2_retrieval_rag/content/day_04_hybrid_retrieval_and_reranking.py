@@ -284,3 +284,20 @@ if __name__ == "__main__":
 # - The concept-tag "encoder" here is a deterministic stdlib stand-in for a real
 #   dense model; the FUSION/RERANK/MMR logic is exactly the production pattern.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Robertson & Zaragoza 2009 — "The Probabilistic Relevance Framework: BM25
+#   and Beyond" — the definitive derivation of the lexical scorer —
+#   https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf
+# - Cormack, Clarke & Buettcher 2009 — "Reciprocal Rank Fusion outperforms
+#   Condorcet..." — the RRF formula and why rank-based fusion beats scores —
+#   https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf
+# - Khattab & Zaharia 2020 — "ColBERT: Efficient and Effective Passage Search
+#   via Contextualized Late Interaction over BERT" (the reranking frontier) —
+#   https://arxiv.org/abs/2004.12832
+# - Pinecone — "Getting Started with Hybrid Search" — first-party guide to
+#   fusing dense + sparse retrieval —
+#   https://www.pinecone.io/learn/hybrid-search-intro/
+# =============================================================================

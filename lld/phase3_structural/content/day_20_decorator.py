@@ -318,3 +318,15 @@ if __name__ == "__main__":
     logged = LoggingWrapper(base)
     logged.write("test data")
     print(f"  Read: {logged.read()}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Decorator: attaching behavior by wrapping rather
+#   than subclassing
+#   https://refactoring.guru/design-patterns/decorator
+# - Refactoring.Guru -- Decorator in Python (and how it differs from the
+#   @decorator function syntax)
+#   https://refactoring.guru/design-patterns/decorator/python/example
+# - GoF, "Design Patterns" -- Decorator (Structural)
+# =============================================================================

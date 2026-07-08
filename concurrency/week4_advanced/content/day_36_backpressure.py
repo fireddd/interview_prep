@@ -489,3 +489,17 @@ if __name__ == "__main__":
    If you do not design for backpressure, the system will
    invent its own -- usually by crashing.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: asyncio.Queue — maxsize as async backpressure between
+#   producer and consumer
+#   https://docs.python.org/3/library/asyncio-queue.html
+# - Python docs: queue.Queue — bounded queues (maxsize) block a fast producer
+#   on put()
+#   https://docs.python.org/3/library/queue.html
+# - Python docs: StreamWriter.drain — TCP write flow control -- backpressure
+#   at the socket
+#   https://docs.python.org/3/library/asyncio-stream.html#asyncio.StreamWriter.drain
+# =============================================================================

@@ -178,3 +178,14 @@ if __name__ == "__main__":
     winner = game.play_game()
     if winner:
         print(f"\n🎉 {winner.name} wins!")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: make the die pluggable (fair vs
+#   loaded/weighted) without changing the game loop
+#   https://refactoring.guru/design-patterns/strategy
+# - Refactoring.Guru -- State: model player/game state (playing, won)
+#   https://refactoring.guru/design-patterns/state
+# =============================================================================

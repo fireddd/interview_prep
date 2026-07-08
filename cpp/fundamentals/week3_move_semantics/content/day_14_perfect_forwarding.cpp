@@ -163,3 +163,16 @@ int main() {
     curriculum::print_takeaways();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::forward — conditionally casts a forwarding reference
+//   back to its original value category
+//   https://en.cppreference.com/w/cpp/utility/forward
+// - cppreference: Template argument deduction — how forwarding references
+//   (T&&) deduce and reference-collapse
+//   https://en.cppreference.com/w/cpp/language/template_argument_deduction
+// - Scott Meyers, Effective Modern C++, Items 24-25 — distinguish universal
+//   references from rvalue references, and use std::forward on them
+// =============================================================================

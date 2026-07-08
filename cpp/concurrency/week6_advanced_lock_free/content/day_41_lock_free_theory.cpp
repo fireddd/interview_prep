@@ -181,3 +181,17 @@ int main() {
         "     guarantee about progress, not about avoiding the word 'lock'.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Wikipedia: Non-blocking algorithm — the precise ladder of progress
+//   guarantees (obstruction-, lock-, wait-free) —
+//   https://en.wikipedia.org/wiki/Non-blocking_algorithm
+// - cppreference std::atomic::compare_exchange — CAS semantics and the weak
+//   vs strong forms, including spurious failure —
+//   https://en.cppreference.com/w/cpp/atomic/atomic/compare_exchange
+// - Fedor Pikus, CppCon 2015 — "Live Lock-Free or Deadlock" Part 1 —
+//   practical lock-free programming from first principles —
+//   https://www.youtube.com/watch?v=lVBvHbJsg5Y
+// =============================================================================

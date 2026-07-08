@@ -172,3 +172,16 @@ int main() {
                  "     pointed-to object still needs your own synchronization.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::shared_ptr — reference-counted ownership, the control
+//   block, and thread-safety of the count
+//   https://en.cppreference.com/w/cpp/memory/shared_ptr
+// - cppreference: std::weak_ptr — a non-owning observer that breaks
+//   shared_ptr reference cycles
+//   https://en.cppreference.com/w/cpp/memory/weak_ptr
+// - Scott Meyers, Effective Modern C++, Items 19-20 — shared_ptr for shared
+//   ownership and weak_ptr for shared_ptr-like pointers that can dangle
+// =============================================================================

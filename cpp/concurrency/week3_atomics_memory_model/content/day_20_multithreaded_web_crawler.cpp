@@ -423,3 +423,16 @@ int main() {
         "     equals a single-threaded BFS no matter the thread count.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable -- the wait/notify at the heart of
+//   the work queue, and the predicate that guards against spurious wakeups
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - cppreference: std::atomic -- the shared "active workers" / visited counter
+//   used to detect global termination without a lock
+//   https://en.cppreference.com/w/cpp/atomic/atomic
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.9 -- advanced
+//   thread management: thread pools and interruptible worker loops.
+// =============================================================================

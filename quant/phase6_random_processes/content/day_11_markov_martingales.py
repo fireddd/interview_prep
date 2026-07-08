@@ -167,3 +167,15 @@ if __name__ == "__main__":
      time fractions.
   4. Martingale: E[X_{n+1}|past]=X_n — a fair game with no drift.
   5. Optional stopping (E[X_tau]=E[X_0]) derives gambler's ruin i/N in one line.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Grinstead & Snell, "Introduction to Probability" — Ch. 11 "Markov
+#   Chains": transition matrices, P^n, and stationary distributions piP=pi.
+#   https://math.dartmouth.edu/~prob/prob/prob.pdf
+# - Norris, "Markov Chains" — the standard rigorous treatment of chain
+#   classification, stationarity, and long-run convergence (book).
+# - Williams, "Probability with Martingales" — martingales and the
+#   optional-stopping theorem that yields gambler's ruin in one line (book).
+# =============================================================================

@@ -203,3 +203,14 @@ int main() {
     curriculum::demo_domain_concept();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Constraints and concepts — requires-clauses, concept
+//   definitions, and constrained templates
+//   https://en.cppreference.com/w/cpp/language/constraints
+// - CppCon Back to Basics: Concepts in C++ (Nicolai Josuttis, 2024) — writing
+//   and using concepts to replace SFINAE
+//   https://www.youtube.com/watch?v=jzwqTi7n-rg
+// =============================================================================

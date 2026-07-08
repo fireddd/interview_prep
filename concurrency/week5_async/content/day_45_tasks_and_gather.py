@@ -346,3 +346,16 @@ async def _main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(_main())
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: asyncio.gather — run awaitables concurrently, results in
+#   input order
+#   https://docs.python.org/3/library/asyncio-task.html#asyncio.gather
+# - Python docs: asyncio.create_task — schedule a coroutine to run in the
+#   background
+#   https://docs.python.org/3/library/asyncio-task.html#asyncio.create_task
+# - Python docs: asyncio.as_completed — iterate results as each task finishes
+#   https://docs.python.org/3/library/asyncio-task.html#asyncio.as_completed
+# =============================================================================

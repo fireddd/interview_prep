@@ -159,3 +159,17 @@ int main() {
     std::cout << "     the hot path only reads precomputed constants.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — constexpr specifier: "usable at compile time if the inputs
+//   allow, else at run time"; how the rules relaxed across C++14/17/20.
+//   https://en.cppreference.com/w/cpp/language/constexpr
+// - cppreference — consteval specifier: immediate functions that MUST fold at
+//   compile time; every call is evaluated away.
+//   https://en.cppreference.com/w/cpp/language/consteval
+// - cppreference — constinit specifier: guarantee constant initialization of a
+//   static/thread-local, killing the static-init-order fiasco without const.
+//   https://en.cppreference.com/w/cpp/language/constinit
+// =============================================================================

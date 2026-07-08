@@ -371,3 +371,17 @@ async def _main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(_main())
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: asyncio streams — the high-level StreamReader/StreamWriter
+#   API
+#   https://docs.python.org/3/library/asyncio-stream.html
+# - Python docs: asyncio.open_connection — TCP client returning a (reader,
+#   writer) pair
+#   https://docs.python.org/3/library/asyncio-stream.html#asyncio.open_connection
+# - Python docs: asyncio.start_server — TCP server that invokes a callback per
+#   connection
+#   https://docs.python.org/3/library/asyncio-stream.html#asyncio.start_server
+# =============================================================================

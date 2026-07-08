@@ -328,3 +328,13 @@ int main() {
         "     instead of retrying them forever.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - AWS SQS — "Visibility timeout" — the lease-and-hide mechanism behind
+//   at-least-once delivery and redelivery after a crash —
+//   https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html
+// - "Designing Data-Intensive Applications" (Kleppmann), Ch. 11 (Stream
+//   Processing) — at-least-once, idempotence, exactly-once — book, no URL.
+// =============================================================================

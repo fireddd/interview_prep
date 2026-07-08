@@ -90,3 +90,14 @@ int main() {
         "  5. 'undefined reference' is a LINK error: declared+called, never defined.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Phases of translation — the nine phases a translation unit
+//   goes through, from preprocessing through compilation to linking
+//   https://en.cppreference.com/w/cpp/language/translation_phases
+// - CppCon Back to Basics: Compiling and Linking (Ben Saks, 2021) — how
+//   object files, symbols, and the linker assemble TUs into one program
+//   https://www.youtube.com/watch?v=cpkDQaYttR4
+// =============================================================================

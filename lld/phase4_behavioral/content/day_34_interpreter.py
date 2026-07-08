@@ -445,3 +445,16 @@ if __name__ == "__main__":
             parse(bad).interpret({})
         except (ZeroDivisionError, NameError, SyntaxError) as e:
             print(f"  {bad!r:<10} -> {type(e).__name__}: {e}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - SourceMaking -- Interpreter: represent a grammar and evaluate
+#   sentences via a class per rule
+#   https://sourcemaking.com/design_patterns/interpreter
+# - Wikipedia -- Interpreter pattern: AST evaluation and when to reach
+#   for a real parser instead
+#   https://en.wikipedia.org/wiki/Interpreter_pattern
+# - GoF, "Design Patterns" -- Interpreter chapter (no stable URL)
+# =============================================================================

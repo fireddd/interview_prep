@@ -338,3 +338,15 @@ if __name__ == "__main__":
      Async is for I/O-bound concurrency, not CPU-bound parallelism.
      For CPU-bound work, use multiprocessing (Week 6).
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Coroutines and Tasks — async def, await, and asyncio.run from
+#   the top
+#   https://docs.python.org/3/library/asyncio-task.html
+# - PEP 3156 — the event-loop model that underpins asyncio
+#   https://peps.python.org/pep-3156/
+# - David Beazley — "Python Concurrency From the Ground Up" -- build a loop
+#   https://www.youtube.com/watch?v=MCs5OvhV9S4
+# =============================================================================

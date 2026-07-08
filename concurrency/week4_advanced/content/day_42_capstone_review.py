@@ -377,3 +377,15 @@ if __name__ == "__main__":
     Next step: build your capstone project applying these concepts
     to a real-world problem. Good luck!
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - David Beazley — "Python Concurrency From the Ground Up" (PyCon 2015)
+#   https://www.youtube.com/watch?v=MCs5OvhV9S4
+# - Raymond Hettinger — "Thinking about Concurrency" -- model selection
+#   https://www.youtube.com/watch?v=Bv25Dwe84g0
+# - Python docs: concurrent.futures — the unified high-level API tying the
+#   models together
+#   https://docs.python.org/3/library/concurrent.futures.html
+# =============================================================================

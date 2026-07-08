@@ -206,3 +206,17 @@ int main() {
         "     sequentially -- don't rely on it; hand-roll the parallel reduce.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference std::reduce — the parallel, order-independent fold; why the
+//   combiner must be associative and commutative —
+//   https://en.cppreference.com/w/cpp/algorithm/reduce
+// - cppreference std::transform_reduce — fused map-then-reduce in one pass,
+//   the direct STL expression of map-reduce —
+//   https://en.cppreference.com/w/cpp/algorithm/transform_reduce
+// - cppreference execution_policy_tag_t — the seq/par/par_unseq tags that opt
+//   an algorithm into parallel or vectorized execution —
+//   https://en.cppreference.com/w/cpp/algorithm/execution_policy_tag_t
+// =============================================================================

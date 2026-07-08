@@ -276,3 +276,16 @@ if __name__ == "__main__":
     ]
     for t in tickets:
         print(l1.handle_ticket(t))
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Chain of Responsibility: pass a request along a
+#   chain until a handler processes it
+#   https://refactoring.guru/design-patterns/chain-of-responsibility
+# - SourceMaking -- Chain of Responsibility: handler decoupling
+#   https://sourcemaking.com/design_patterns/chain_of_responsibility
+# - GoF, "Design Patterns" -- Chain of Responsibility chapter
+#   (no stable URL)
+# =============================================================================

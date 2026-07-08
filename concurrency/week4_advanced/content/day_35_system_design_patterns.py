@@ -363,3 +363,15 @@ These patterns compose: a pipeline stage might fan-out internally,
 a scatter-gather call might be wrapped in a circuit breaker, and
 every queue boundary is an opportunity for back-pressure.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: queue — thread-safe queues for pipelines and fan-in
+#   https://docs.python.org/3/library/queue.html
+# - David Beazley — "Python Concurrency From the Ground Up" -- pipelines live
+#   https://www.youtube.com/watch?v=MCs5OvhV9S4
+# - Python docs: concurrent.futures — fan-out / fan-in with executor.map and
+#   submit
+#   https://docs.python.org/3/library/concurrent.futures.html
+# =============================================================================

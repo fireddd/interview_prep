@@ -272,3 +272,15 @@ if __name__ == "__main__":
   5. Reflection principle: P(max_{s<=t} W_s >= a) = 2*(1-Phi(a/sqrt t)); the
      running max has the distribution of |W_t|. Discrete monitoring biases
      hit-probabilities low — a real barrier-pricing correction.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Shreve, "Stochastic Calculus for Finance II: Continuous-Time Models" —
+#   Ch. 3 constructs Brownian motion, quadratic variation ([W]_t = t), and
+#   the reflection principle (book).
+# - Mörters & Peres, "Brownian Motion" — the modern graduate text on
+#   sample-path properties (nowhere differentiability, the running max);
+#   free book.
+#   https://www.yuval-peres-books.com/brownian-motion/
+# =============================================================================

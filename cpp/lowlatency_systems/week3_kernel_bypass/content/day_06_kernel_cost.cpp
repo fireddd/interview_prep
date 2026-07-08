@@ -297,3 +297,17 @@ int main() {
         "     counter-case: low rates, fat budgets, or needing kernel TCP.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Carl Cook, "When a Microsecond Is an Eternity" (CppCon 2017) — the HFT
+//   case for keeping the hot path off the kernel and always warm —
+//   https://www.youtube.com/watch?v=NH1Tta7purM
+// - Linux NAPI documentation — interrupt -> poll delivery and SO_BUSY_POLL,
+//   the IRQ/NAPI path demo 3 races against busy-polling —
+//   https://docs.kernel.org/networking/napi.html
+// - Ulrich Drepper, "What Every Programmer Should Know About Memory" — the
+//   real cost of the kernel<->user copies measured in demo 2 —
+//   https://www.akkadia.org/drepper/cpumemory.pdf
+// =============================================================================

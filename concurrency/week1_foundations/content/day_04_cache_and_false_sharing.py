@@ -530,3 +530,14 @@ if __name__ == "__main__":
        Cache line: 64 bytes.  False sharing: 10-100x slowdown.
        Branch misprediction: ~15 cycles.  Cache line bounce: ~40-80 ns.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ulrich Drepper — 'What Every Programmer Should Know About Memory' — the
+#   cache hierarchy and coherency in depth —
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# - Martin Thompson — 'False Sharing' — why independent variables on one cache
+#   line silently serialize threads —
+#   https://mechanical-sympathy.blogspot.com/2011/07/false-sharing.html
+# =============================================================================

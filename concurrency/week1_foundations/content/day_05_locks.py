@@ -429,3 +429,12 @@ if __name__ == "__main__":
 
     Tomorrow: RLock, Condition Variables, and Events.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Lock objects — acquire/release semantics and context-manager
+#   usage — https://docs.python.org/3/library/threading.html#lock-objects
+# - David Beazley — 'Understanding the Python GIL' — why the GIL does NOT
+#   remove the need for locks — https://www.dabeaz.com/GIL/
+# =============================================================================

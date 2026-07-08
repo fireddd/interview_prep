@@ -347,3 +347,20 @@ int main() {
     std::puts("     pairwise edge, not a global total order.");
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::memory_order -- the precise definitions of relaxed,
+//   acquire, release, acq_rel, and seq_cst and the guarantees each provides
+//   https://en.cppreference.com/w/cpp/atomic/memory_order
+// - Preshing on Programming, "Acquire and Release Semantics" -- the clearest
+//   intuition for the one-way barriers that pair to make a happens-before edge
+//   https://preshing.com/20120913/acquire-and-release-semantics/
+// - Preshing on Programming, "Weak vs. Strong Memory Models" -- why the same
+//   code needs fewer fences on x86 than on ARM/Power (this file's last point)
+//   https://preshing.com/20120930/weak-vs-strong-memory-models/
+// - Herb Sutter, "atomic<> Weapons: The C++ Memory Model and Modern Hardware"
+//   -- the definitive talk on ordering, races, and how atomics map to hardware
+//   https://herbsutter.com/2013/02/11/atomic-weapons-the-c-memory-model-and-modern-hardware/
+// =============================================================================

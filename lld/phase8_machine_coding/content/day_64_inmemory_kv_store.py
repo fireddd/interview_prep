@@ -499,3 +499,14 @@ if __name__ == "__main__":
 # - Lazy expiry keeps the hot path simple; _purge_expired reclaims space before
 #   evicting a live key so stale entries don't cause premature eviction.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Redis docs: EXPIRE command — how a real KV store models per-key TTL and
+#   lazy-expiry semantics —
+#   https://redis.io/docs/latest/commands/expire/
+# - Redis docs: Key eviction — LRU/LFU eviction policies once the store hits
+#   its memory bound —
+#   https://redis.io/docs/latest/develop/reference/eviction/
+# =============================================================================

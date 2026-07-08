@@ -242,3 +242,17 @@ if __name__ == "__main__":
 #   training data and your defense against training-serving skew.
 # - Product metric ≠ model metric. Name both and the gap between them.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Google (Zinkevich) — "Rules of Machine Learning" — 43 field-tested rules for
+#   engineering an ML system: metrics first, pipelines, launch/iterate —
+#   https://developers.google.com/machine-learning/guides/rules-of-ml
+# - Eugene Yan — "System Design for Discovery" — the candidate-generation →
+#   ranking funnel drawn end-to-end (the online-architecture layer) —
+#   https://eugeneyan.com/writing/system-design-for-discovery/
+# - Chip Huyen — "Building LLM Applications for Production" — eval loops,
+#   latency budgets, and the failure modes an AI-systems answer must name —
+#   https://huyenchip.com/2023/04/11/llm-engineering.html
+# =============================================================================

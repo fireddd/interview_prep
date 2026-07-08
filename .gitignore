@@ -13,3 +13,4 @@ build/
 
 # spaced-repetition local progress (per-user, not shared)
 cross_curriculum/verbal_rehearsal/recall_state.json
+cross_curriculum/verbal_rehearsal/pop_quiz_state.json

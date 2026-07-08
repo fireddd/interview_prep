@@ -293,3 +293,17 @@ if __name__ == "__main__":
      inventory and wealth variance — better mean/sd than symmetric quoting.
   6. Comparative statics cold: q up => shade down; gamma/sigma up => wider
      and more skew; k up (deeper book) => tighter; T-t down => tighter.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Avellaneda & Stoikov (2008), "High-frequency trading in a limit order
+#   book," Quantitative Finance 8 — the reservation price and optimal
+#   bid/ask spread this lesson implements.
+#   https://www.math.nyu.edu/~avellane/HighFrequencyTrading.pdf
+# - Ho & Stoll (1981), "Optimal Dealer Pricing Under Transactions and
+#   Return Uncertainty," Journal of Financial Economics 9 — the inventory-
+#   risk model behind the reservation-price skew (paper).
+# - Cartea, Jaimungal & Penalva, "Algorithmic and High-Frequency Trading"
+#   — Ch. 10 works the Avellaneda-Stoikov market-making problem (book).
+# =============================================================================

@@ -269,3 +269,16 @@ if __name__ == "__main__":
      Kelly maximizes it, as the Monte-Carlo confirms.
   6. ZERO-SUM GAMES: value = maximin = minimax; Matching Pennies = 0 at 50/50.
      Deviating from the optimal mix is punished, just like over-betting.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kelly (1956), "A New Interpretation of Information Rate," Bell System
+#   Technical Journal — the original f* = p - q/b log-growth argument.
+#   https://www.princeton.edu/~wbialek/rome/refs/kelly_56.pdf
+# - Thorp, "The Kelly Criterion in Blackjack, Sports Betting, and the Stock
+#   Market" — over-betting, fractional Kelly, and log-growth in practice.
+#   https://www.gwern.net/docs/statistics/decision/2006-thorp.pdf
+# - Thorp, "Beat the Dealer" — where Kelly sizing first met a real edge
+#   (book).
+# =============================================================================

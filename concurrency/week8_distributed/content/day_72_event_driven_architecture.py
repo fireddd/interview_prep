@@ -747,3 +747,18 @@ if __name__ == "__main__":
        RabbitMQ for routing, Redis Streams for simplicity, SQS
        for managed infrastructure.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Fowler, "What do you mean by Event-Driven?" — untangles event
+#   notification, event-carried state transfer, event sourcing, and CQRS —
+#   https://martinfowler.com/articles/201701-event-driven.html
+# - Apache Kafka, "Design" documentation — the partitioned commit log,
+#   consumer groups, and the ordering vs parallelism trade-off —
+#   https://kafka.apache.org/documentation/#design
+# - Jay Kreps (Confluent), "It's Okay to Store Data in Apache Kafka" — why
+#   the log is a first-class source of truth and how event streams replace
+#   request-response coupling —
+#   https://www.confluent.io/blog/okay-store-data-apache-kafka/
+# =============================================================================

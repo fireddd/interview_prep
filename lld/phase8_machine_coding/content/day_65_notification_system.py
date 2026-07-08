@@ -506,3 +506,14 @@ if __name__ == "__main__":
 # - RetryPolicy caps total attempts; only a successful attempt actually emits a
 #   payload, and the terminal failure is recorded as FAILED (vs interim RETRY).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru: Observer pattern — fanning one event out to many
+#   subscribers — the system's spine —
+#   https://refactoring.guru/design-patterns/observer
+# - Refactoring.Guru: Strategy pattern — one send() interface with per-
+#   channel (email/SMS/push) strategies —
+#   https://refactoring.guru/design-patterns/strategy
+# =============================================================================

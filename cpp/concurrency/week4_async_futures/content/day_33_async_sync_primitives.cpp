@@ -271,3 +271,17 @@ int main() {
         "     the same group syncs repeatedly. Pick the lightest that fits.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::latch -- the single-use countdown gate: N threads
+//   arrive, everyone waiting is released once the count hits zero
+//   https://en.cppreference.com/w/cpp/thread/latch
+// - cppreference: std::barrier -- the REUSABLE rendezvous for a fixed group of
+//   threads that must sync at the end of each phase, with a completion function
+//   https://en.cppreference.com/w/cpp/thread/barrier
+// - cppreference: std::counting_semaphore -- a permit counter for bounding how
+//   many threads enter a resource; acquire() blocks, release() returns a permit
+//   https://en.cppreference.com/w/cpp/thread/counting_semaphore
+// =============================================================================

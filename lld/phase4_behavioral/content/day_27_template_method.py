@@ -245,3 +245,15 @@ if __name__ == "__main__":
     print("\n=== Game Loop Template ===")
     game = DiceGame(["Alice", "Bob"])
     game.play(rounds=2)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Template Method: fixed algorithm skeleton with
+#   overridable steps and hooks
+#   https://refactoring.guru/design-patterns/template-method
+# - SourceMaking -- Template Method: the Hollywood Principle in action
+#   https://sourcemaking.com/design_patterns/template_method
+# - GoF, "Design Patterns" -- Template Method chapter (no stable URL)
+# =============================================================================

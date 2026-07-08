@@ -100,3 +100,17 @@ int main() {
         "  4. Prefer std::unique_ptr / make_unique over raw new/delete. (Week 2.)\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Storage duration — automatic vs dynamic vs static/thread
+//   lifetimes and when each is destroyed
+//   https://en.cppreference.com/w/cpp/language/storage_duration
+// - C++ Core Guidelines R.3 — a raw pointer (T*) is non-owning; make
+//   ownership explicit
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-ptr
+// - C++ Core Guidelines R.20 — use unique_ptr or shared_ptr to represent
+//   ownership
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-owner
+// =============================================================================

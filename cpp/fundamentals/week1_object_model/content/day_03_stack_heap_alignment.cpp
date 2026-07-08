@@ -161,3 +161,14 @@ int main() {
     std::cout << "  6. HFT: size hot structs to cache lines; pad cross-thread counters.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Object — object representation, size, and alignment
+//   requirements
+//   https://en.cppreference.com/w/cpp/language/object
+// - cppreference: alignas specifier — how to over-align objects and query
+//   their alignment
+//   https://en.cppreference.com/w/cpp/language/alignas
+// =============================================================================

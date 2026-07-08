@@ -358,3 +358,14 @@ if __name__ == "__main__":
 
     Tomorrow: Building Bounded Buffer (Producer-Consumer) patterns.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Event objects — a set/wait flag for one thread to signal
+#   another that a stage is done —
+#   https://docs.python.org/3/library/threading.html#event-objects
+# - Python docs — Barrier objects — releasing a fixed number of threads only
+#   once all have arrived —
+#   https://docs.python.org/3/library/threading.html#barrier-objects
+# =============================================================================

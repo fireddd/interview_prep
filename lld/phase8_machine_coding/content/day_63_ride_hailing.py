@@ -491,3 +491,14 @@ if __name__ == "__main__":
 # 5. The design already accommodates the common live extensions: scheduled
 #    rides reuse the same matcher later; pooling adds a PooledRide + pool
 #    pricing because Ride is composed with a PricingStrategy, not welded to one.
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru: State pattern — ride lifecycle
+#   (requested->matched->ongoing->done) as a state machine —
+#   https://refactoring.guru/design-patterns/state
+# - Refactoring.Guru: Observer pattern — pushing status changes to rider and
+#   driver as events —
+#   https://refactoring.guru/design-patterns/observer
+# =============================================================================

@@ -528,3 +528,17 @@ if __name__ == "__main__":
 #   so the suite is green every run — no sleeps-for-correctness, no asserting a
 #   race occurred.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: graphlib.TopologicalSorter — stdlib topological ordering
+#   with ready-set semantics for a DAG scheduler —
+#   https://docs.python.org/3/library/graphlib.html
+# - Python docs: concurrent.futures — running ready tasks across a worker
+#   pool and awaiting completions —
+#   https://docs.python.org/3/library/concurrent.futures.html#threadpoolexecutor
+# - Wikipedia: Topological sorting — the dependency-ordering algorithm
+#   underneath the scheduler —
+#   https://en.wikipedia.org/wiki/Topological_sorting
+# =============================================================================

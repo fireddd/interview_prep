@@ -313,3 +313,14 @@ int main() {
         "     crash mid-rollback and re-run them, so applying once == applying N.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Garcia-Molina & Salem, SIGMOD 1987 (PDF) — the original "Sagas" paper:
+//   long-lived transactions and compensating actions —
+//   https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf
+// - microservices.io — "Saga pattern" — orchestration vs choreography and the
+//   failure/compensation model —
+//   https://microservices.io/patterns/data/saga.html
+// =============================================================================

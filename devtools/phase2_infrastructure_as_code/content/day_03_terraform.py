@@ -325,3 +325,18 @@ if __name__ == "__main__":
 # - Terraform PROVISIONS infra; it doesn't CONFIGURE inside instances (Ansible) or
 #   deploy apps many-times-a-day (a CD tool). Match the tool to the layer.
 # =============================================================================
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Terraform Docs — State: why Terraform keeps a state file, what it maps,
+#   and why it must be remote, locked, and encrypted —
+#   https://developer.hashicorp.com/terraform/language/state
+# - Terraform Docs — Resource Behavior: exactly when a change is create /
+#   update-in-place / replace (destroy+create) / destroy —
+#   https://developer.hashicorp.com/terraform/language/resources/behavior
+# - Terraform Docs — the `plan` command: how the desired-vs-state-vs-world
+#   diff is computed and presented for review —
+#   https://developer.hashicorp.com/terraform/cli/commands/plan
+# =============================================================================

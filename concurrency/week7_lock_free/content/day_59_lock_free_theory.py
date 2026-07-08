@@ -448,3 +448,22 @@ if __name__ == "__main__":
     print("     Used in Haskell (GHC STM), Clojure (refs), and research.")
     print("     Not used in HFT (overhead too high) but an interview topic.")
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Herlihy, "Wait-Free Synchronization" (1991, PDF) — the consensus
+#   hierarchy proving CAS is universal and why weaker primitives cannot build
+#   wait-free objects —
+#   https://cs.brown.edu/~mph/Herlihy91/p124-herlihy.pdf
+# - Herlihy & Wing, "Linearizability" (1990, PDF) — the formal definition of
+#   the correctness condition every lock-free structure must meet —
+#   https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf
+# - Shavit & Touitou, "Software Transactional Memory" (1995, PDF) — the
+#   original STM paper: memory ops as composable transactions with
+#   commit/abort —
+#   https://groups.csail.mit.edu/tds/papers/Shavit/ShavitTouitou-podc95.pdf
+# - Wikipedia, "ABA problem" — how A->B->A fools a naive CAS and the tagged-
+#   pointer and hazard-pointer defenses —
+#   https://en.wikipedia.org/wiki/ABA_problem
+# =============================================================================

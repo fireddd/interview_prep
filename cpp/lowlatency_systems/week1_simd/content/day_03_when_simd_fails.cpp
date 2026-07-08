@@ -367,3 +367,20 @@ int main() {
         "     straight-line -- then verify with day 01's remarks flags.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - "Roofline model" (Wikipedia) — arithmetic intensity, the ridge point,
+//   and why a memory-bound kernel gets ~0 from SIMD —
+//   https://en.wikipedia.org/wiki/Roofline_model
+// - Agner Fog, "The microarchitecture of Intel/AMD/VIA CPUs" — gather cost,
+//   port throughput, and the blend-vs-branch tradeoff by core —
+//   https://www.agner.org/optimize/microarchitecture.pdf
+// - cppreference: std::experimental::simd — portable vector types to express
+//   the compute-bound kernels and skip the rest —
+//   https://en.cppreference.com/w/cpp/experimental/simd
+// - Daniel Lemire, "Microbenchmarking calls for idealized conditions" — how
+//   to measure a SIMD win honestly before you claim one —
+//   https://lemire.me/blog/2018/01/16/microbenchmarking-calls-for-idealized-conditions/
+// =============================================================================

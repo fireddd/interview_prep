@@ -412,3 +412,14 @@ int main() {
         "     for when a consumer genuinely can't keep up).\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Seastar — "Shared-nothing design" — one pinned thread per core, no shared
+//   writable state, and cores that communicate only by messages —
+//   https://seastar.io/shared-nothing/
+// - LMAX Disruptor technical paper — a staged, per-thread ring-buffer pipeline
+//   engineered for mechanical sympathy —
+//   https://lmax-exchange.github.io/disruptor/disruptor.html
+// =============================================================================

@@ -288,3 +288,17 @@ if __name__ == "__main__":
     print("\n=== LSP-Compliant Senders ===")
     for sender in [EmailSender(), SMSSender()]:
         notify(sender, "Hello!")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Robert C. Martin -- "The Liskov Substitution Principle" (original
+#   article, PDF): subtypes must honor their base type's contract
+#   https://web.archive.org/web/20151128004108/http://www.objectmentor.com/resources/articles/lsp.pdf
+# - Wikipedia -- Liskov substitution principle: pre/postconditions and
+#   parameter/return variance rules
+#   https://en.wikipedia.org/wiki/Liskov_substitution_principle
+# - Robert C. Martin -- "Design Principles and Design Patterns" (PDF):
+#   the paper that framed the full SOLID set
+#   https://web.archive.org/web/20150906155800/http://www.objectmentor.com/resources/articles/Principles_and_Patterns.pdf
+# =============================================================================

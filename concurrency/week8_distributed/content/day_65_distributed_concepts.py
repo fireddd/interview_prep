@@ -491,3 +491,19 @@ if __name__ == "__main__":
        decide which side may continue writing, preventing split-brain
        scenarios where both sides diverge independently.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Gilbert & Lynch, "Brewer's Conjecture and the Feasibility of Consistent,
+#   Available, Partition-Tolerant Web Services" (2002, PDF) — the formal proof
+#   of the CAP theorem you sketched today —
+#   https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf
+# - Lamport, "Time, Clocks, and the Ordering of Events in a Distributed
+#   System" (1978, PDF) — happens-before, logical clocks, and why there is no
+#   global 'now' across machines —
+#   https://lamport.azurewebsites.net/pubs/time-clocks.pdf
+# - Stripe API, "Idempotent requests" — how a real payments API uses
+#   idempotency keys to make retries safe under at-least-once delivery —
+#   https://docs.stripe.com/api/idempotent_requests
+# =============================================================================

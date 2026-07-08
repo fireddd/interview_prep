@@ -419,3 +419,18 @@ if __name__ == "__main__":
      runs tasks in separate OS processes, bypassing the GIL. Use it
      for CPU-bound work. Arguments and results must be picklable.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: concurrent.futures — executors, futures, submit, and map
+#   https://docs.python.org/3/library/concurrent.futures.html
+# - Python docs: Future.add_done_callback — completion callbacks and which
+#   thread runs them
+#   https://docs.python.org/3/library/concurrent.futures.html#concurrent.futures.Future.add_done_callback
+# - Python docs: as_completed — consume results in finish order, not submit
+#   order
+#   https://docs.python.org/3/library/concurrent.futures.html#concurrent.futures.as_completed
+# - PEP 3148 — the design of the futures/executor abstraction
+#   https://peps.python.org/pep-3148/
+# =============================================================================

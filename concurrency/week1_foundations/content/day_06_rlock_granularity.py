@@ -360,3 +360,10 @@ if __name__ == "__main__":
 
     Tomorrow: Condition variables and producer-consumer patterns.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — RLock objects — reentrant locking and its owner/recursion
+#   counter — https://docs.python.org/3/library/threading.html#rlock-objects
+# =============================================================================

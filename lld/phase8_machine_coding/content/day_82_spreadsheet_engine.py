@@ -756,3 +756,14 @@ if __name__ == "__main__":
 # - SRP throughout: Tokenizer (lex), Parser (syntax), Expr nodes (evaluate),
 #   FunctionRegistry (functions), SpreadsheetEngine (graph + orchestration).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Topological sorting — computing a valid recalculation order
+#   over the cell dependency DAG —
+#   https://en.wikipedia.org/wiki/Topological_sorting
+# - Refactoring.Guru: Observer pattern — propagating a changed cell's new
+#   value to its dependents —
+#   https://refactoring.guru/design-patterns/observer
+# =============================================================================

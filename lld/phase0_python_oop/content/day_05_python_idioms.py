@@ -401,3 +401,15 @@ if __name__ == "__main__":
     print("\n=== Memory: slots vs regular ===")
     print(f"  Regular: {sys.getsizeof(r)} bytes + dict")
     print(f"  Slotted: {sys.getsizeof(s)} bytes (no dict)")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: contextlib -- context managers that replace manual
+#   setup/teardown boilerplate
+#   https://docs.python.org/3/library/contextlib.html
+# - Fluent Python (Ramalho), Ch. 10 "Design Patterns with First-Class
+#   Functions" -- using functions to collapse classic GoF patterns
+# - PEP 8 -- the idiomatic style conventions this module leans on
+#   https://peps.python.org/pep-0008/
+# =============================================================================

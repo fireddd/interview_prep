@@ -286,3 +286,13 @@ if __name__ == "__main__":
      OU) carry none. Know which error you're holding.
   6. OU: dX = kappa(mu - X)dt + sigma dW; stationary N(mu, sigma^2/(2 kappa));
      half-life ln2/kappa; autocorr e^(-kappa lag). THE mean-reversion SDE.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Øksendal, "Stochastic Differential Equations: An Introduction with
+#   Applications" — Ch. 4 builds the Itô integral and Itô's lemma; later
+#   chapters cover the OU process (book).
+# - Shreve, "Stochastic Calculus for Finance II" — Ch. 4 "Stochastic
+#   Calculus": the Itô-Doeblin formula, dW^2 = dt, and GBM (book).
+# =============================================================================

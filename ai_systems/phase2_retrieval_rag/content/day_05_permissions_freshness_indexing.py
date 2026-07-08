@@ -257,3 +257,18 @@ if __name__ == "__main__":
 # - Interview tell: raise the permission-leak question yourself. It's the #1 thing
 #   that separates a real enterprise-search design from a toy demo.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Glean — "Secure Generative AI for the Enterprise Requires the Right
+#   Permissions Structure" — first-party take on ACL-aware retrieval as a
+#   foundational layer, enforced BEFORE content reaches the LLM —
+#   https://www.glean.com/blog/secure-generative-ai-for-the-enterprise-requires-the-right-permissions-structure
+# - Pinecone — "Filtering with Metadata" — how vector search restricts the
+#   candidate set (pre-filter / over-fetch) without wrecking recall —
+#   https://www.pinecone.io/learn/vector-search-filtering/
+# - Weaviate — "Filtering" — first-party docs on combining ACL/metadata
+#   predicates with ANN search —
+#   https://weaviate.io/developers/weaviate/concepts/filtering
+# =============================================================================

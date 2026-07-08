@@ -534,3 +534,17 @@ if __name__ == "__main__":
 #   identical re-register. "*_TRANSITIVE checks all versions, the plain modes
 #   check only the latest" is the exact Confluent distinction worth naming aloud.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Confluent docs: Schema Registry — the subject/version registry model
+#   you're rebuilding —
+#   https://docs.confluent.io/platform/current/schema-registry/index.html
+# - Confluent docs: Schema evolution & compatibility — BACKWARD/FORWARD/FULL
+#   compatibility rules that gate registration —
+#   https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html
+# - Avro spec: Schema resolution — the exact reader/writer resolution rules
+#   compatibility depends on —
+#   https://avro.apache.org/docs/1.11.1/specification/
+# =============================================================================

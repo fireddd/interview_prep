@@ -151,3 +151,20 @@ int main() {
     curriculum::demo_custom_hash();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::unordered_map: buckets, hashing, and average O(1)
+//   lookup with worst-case O(n) collision chains.
+//   https://en.cppreference.com/w/cpp/container/unordered_map
+// - cppreference — unordered_map::load_factor / max_load_factor: when a
+//   rehash happens and how reserve() pins the table to avoid it.
+//   https://en.cppreference.com/w/cpp/container/unordered_map/load_factor
+// - cppreference — std::hash: specialize it (plus operator==) for your own key
+//   types; a poor hash degrades the table to O(n).
+//   https://en.cppreference.com/w/cpp/utility/hash
+// - cppreference — std::map: the ordered red-black-tree container; use it when
+//   you need lower_bound / ordered iteration over a price ladder.
+//   https://en.cppreference.com/w/cpp/container/map
+// =============================================================================

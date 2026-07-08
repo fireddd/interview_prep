@@ -387,3 +387,15 @@ if __name__ == "__main__":
     print(f"\nSHOW-1 now has {remaining} seats free (15 - 4 booked).")
     assert remaining == 11
     print("\nAll assertions passed.")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: swap the payment gateway (card,
+#   wallet, mock) behind one seam
+#   https://refactoring.guru/design-patterns/strategy
+# - Refactoring.Guru -- State: seat status transitions gate what is
+#   allowed (available -> held -> booked)
+#   https://refactoring.guru/design-patterns/state
+# =============================================================================

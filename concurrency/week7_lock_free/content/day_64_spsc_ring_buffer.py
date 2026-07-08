@@ -902,3 +902,14 @@ if __name__ == "__main__":
        Know when to use each and WHY it's faster.
     """)
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - LMAX, "The Disruptor" technical paper — the sequence-number ring buffer,
+#   cache-line padding, and wait strategies behind millions of ops/sec —
+#   https://lmax-exchange.github.io/disruptor/disruptor.html
+# - Dmitry Vyukov, 1024cores "Bounded MPMC queue" — a fast bounded ring-
+#   buffer queue using per-slot sequence numbers and CAS on head/tail —
+#   https://www.1024cores.net/home/lock-free-algorithms/queues/bounded-mpmc-queue
+# =============================================================================

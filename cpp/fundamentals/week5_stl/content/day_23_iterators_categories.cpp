@@ -141,3 +141,20 @@ int main() {
     curriculum::demo_contiguous();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — iterator category tags: the input/forward/bidirectional/
+//   random-access/contiguous hierarchy and what each category adds.
+//   https://en.cppreference.com/w/cpp/iterator/iterator_tags
+// - cppreference — std::iterator_traits: how a template asks "what kind of
+//   iterator is this?" to select an algorithm overload.
+//   https://en.cppreference.com/w/cpp/iterator/iterator_traits
+// - cppreference — std::contiguous_iterator (C++20): the concept that unlocks
+//   .data() pointers, SIMD, and single-memcpy fast paths.
+//   https://en.cppreference.com/w/cpp/iterator/contiguous_iterator
+// - cppreference — std::advance / std::distance: category-based dispatch, O(1)
+//   for random-access vs O(n) for node-based iterators.
+//   https://en.cppreference.com/w/cpp/iterator/advance
+// =============================================================================

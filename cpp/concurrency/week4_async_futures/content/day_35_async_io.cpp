@@ -220,3 +220,17 @@ int main() {
         "     queue so the same dispatch logic runs portably with no sockets.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - man7.org: epoll(7) -- the Linux readiness interface a real reactor is built
+//   on: register many fds, block once, wake only for the ones that are ready
+//   https://man7.org/linux/man-pages/man7/epoll.7.html
+// - Beej's Guide to Network Programming -- select()/poll() and single-thread,
+//   many-connection event loops with runnable socket examples
+//   https://beej.us/guide/bgnet/
+// - Dan Kegel, "The C10K problem" -- the classic argument for readiness-based
+//   I/O over thread-per-connection, the reason the reactor pattern exists
+//   http://www.kegel.com/c10k.html
+// =============================================================================

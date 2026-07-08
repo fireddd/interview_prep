@@ -307,3 +307,17 @@ if __name__ == "__main__":
     test_svc = create_order_service("test")
     test_svc.process({"amount": 99.99, "email": "test@example.com"})
     print("  (no output = fakes working)")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Robert C. Martin -- "The Dependency Inversion Principle" (original
+#   article, PDF): depend on abstractions, not concretions
+#   https://web.archive.org/web/20110714224327/http://www.objectmentor.com/resources/articles/dip.pdf
+# - Wikipedia -- Dependency inversion principle: inverting source-code
+#   dependencies vs dependency injection
+#   https://en.wikipedia.org/wiki/Dependency_inversion_principle
+# - Robert C. Martin -- "Design Principles and Design Patterns" (PDF):
+#   DIP as the keystone that ties SOLID together
+#   https://web.archive.org/web/20150906155800/http://www.objectmentor.com/resources/articles/Principles_and_Patterns.pdf
+# =============================================================================

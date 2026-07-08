@@ -277,3 +277,19 @@ int main() {
         "     for tiny critical sections. Next stop: hazard pointers in week 6.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Preshing on Programming, "An Introduction to Lock-Free Programming" -- the
+//   map of the territory: what "lock-free" really means and the ABA/CAS traps
+//   https://preshing.com/20120612/an-introduction-to-lock-free-programming/
+// - cppreference: std::atomic::compare_exchange_weak/strong -- the CAS on which
+//   every lock-free algorithm is built, and weak-vs-strong / spurious failure
+//   https://en.cppreference.com/w/cpp/atomic/atomic/compare_exchange
+// - C++ Core Guidelines, CP.100-CP.201 -- "Don't use lock-free programming
+//   unless you absolutely have to" and the rules for when you must
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp100-dont-use-lock-free-programming-unless-you-absolutely-have-to
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.7 -- writing
+//   lock-free data structures and reasoning about progress guarantees.
+// =============================================================================

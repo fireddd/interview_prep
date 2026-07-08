@@ -705,3 +705,15 @@ if __name__ == "__main__":
         IRQ steering + memory pre-allocation + cache warming +
         C-state disable + kernel bypass = lowest possible latency.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux Kernel docs: HugeTLB Pages — huge pages and how they multiply TLB
+#   coverage
+#   https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+# - Python docs: os.sched_setaffinity — pin a process to specific CPU cores
+#   https://docs.python.org/3/library/os.html#os.sched_setaffinity
+# - LMAX Disruptor — cache-friendly ring buffer for ultra-low-latency handoff
+#   https://lmax-exchange.github.io/disruptor/disruptor.html
+# =============================================================================

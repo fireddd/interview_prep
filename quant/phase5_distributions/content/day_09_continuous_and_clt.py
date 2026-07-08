@@ -175,3 +175,16 @@ if __name__ == "__main__":
      measure "how many sigmas out."
   4. CLT: the mean of n iid draws → Normal(μ, σ²/n) whatever the shape; the
      sample-mean std shrinks like σ/√n (4× data to halve the error).""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Central limit theorem" — mean/sum of many iid draws -> normal,
+#   with the sigma/sqrt(n) rate —
+#   https://en.wikipedia.org/wiki/Central_limit_theorem
+# - Wikipedia, "Exponential distribution" — waiting time for a Poisson process
+#   and the memorylessness property —
+#   https://en.wikipedia.org/wiki/Exponential_distribution
+# - Wikipedia, "68-95-99.7 rule" — normal mass within +/-1, 2, 3 sigma —
+#   https://en.wikipedia.org/wiki/68%E2%80%9395%E2%80%9399.7_rule
+# =============================================================================

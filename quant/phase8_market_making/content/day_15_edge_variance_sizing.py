@@ -184,3 +184,15 @@ if __name__ == "__main__":
      volatility (σ~√N vs edge~N). Correlation is the enemy.
   6. Kelly (Phase 7): size to edge/variance. Many small diversified bets beat one
      big bet — growth-optimal without ruin. Edge first, then size.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Thorp, "The Kelly Criterion in Blackjack, Sports Betting, and the Stock
+#   Market" — edge/variance sizing and the growth-vs-volatility trade-off.
+#   https://www.gwern.net/docs/statistics/decision/2006-thorp.pdf
+# - MacLean, Thorp & Ziemba, "The Kelly Capital Growth Investment
+#   Criterion: Theory and Practice" — the definitive edited volume (book).
+# - Poundstone, "Fortune's Formula" — narrative history of edge, variance,
+#   and bet sizing from Kelly and Shannon to Wall Street (book).
+# =============================================================================

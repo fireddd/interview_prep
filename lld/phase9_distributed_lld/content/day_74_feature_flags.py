@@ -486,3 +486,11 @@ if __name__ == "__main__":
 # - Mutual exclusion is stable bucketing applied to a SHARED layer: one bucket
 #   per user, disjoint slices per experiment => guaranteed no overlap.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Fowler: Feature Toggles — the definitive taxonomy of flags,
+#   rollouts and toggle hygiene —
+#   https://martinfowler.com/articles/feature-toggles.html
+# =============================================================================

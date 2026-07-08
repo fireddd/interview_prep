@@ -164,3 +164,15 @@ int main() {
                  "     a double free. Own once, then copy the shared_ptr.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::make_unique — exception-safe unique_ptr construction
+//   https://en.cppreference.com/w/cpp/memory/unique_ptr/make_unique
+// - cppreference: std::make_shared — single-allocation shared_ptr creation
+//   and its control-block trade-offs
+//   https://en.cppreference.com/w/cpp/memory/shared_ptr/make_shared
+// - Scott Meyers, Effective Modern C++, Item 21 — prefer make_unique and
+//   make_shared to direct use of new
+// =============================================================================

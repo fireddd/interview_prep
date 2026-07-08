@@ -409,3 +409,15 @@ if __name__ == "__main__":
     print(f"  b1: {b1}")
     print(f"  b2: {b2}")
     print(f"  b1.cache_size: {b1.cache_size}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Singleton: single instance, global access, and
+#   why it is often an anti-pattern
+#   https://refactoring.guru/design-patterns/singleton
+# - Refactoring.Guru -- Singleton in Python, including a thread-safe
+#   variant
+#   https://refactoring.guru/design-patterns/singleton/python/example
+# - GoF, "Design Patterns" -- Singleton (Creational)
+# =============================================================================

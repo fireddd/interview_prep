@@ -299,3 +299,15 @@ int main() {
         "     and therefore capping memory and tail latency.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable -- the wait/notify behind a BOUNDED
+//   queue, the mechanism that turns a full buffer into backpressure
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.8 -- designing
+//   concurrent code: pipelines, dividing work, and data-flow between threads.
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.9 -- thread
+//   pools that back the fan-out/fan-in stages built in this lesson.
+// =============================================================================

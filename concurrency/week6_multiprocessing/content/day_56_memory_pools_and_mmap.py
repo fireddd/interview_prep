@@ -551,3 +551,16 @@ if __name__ == "__main__":
        everything, use pools, avoid any call that might trigger
        mmap/munmap.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: mmap — memory-mapped files and anonymous mappings
+#   https://docs.python.org/3/library/mmap.html
+# - Python docs: Memory Management (C API) — pymalloc arenas, pools, and the
+#   small-object allocator
+#   https://docs.python.org/3/c-api/memory.html
+# - Linux Kernel docs: HugeTLB Pages — huge pages for large, low-overhead
+#   allocations
+#   https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+# =============================================================================

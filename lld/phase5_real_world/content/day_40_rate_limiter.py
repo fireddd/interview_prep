@@ -247,3 +247,17 @@ if __name__ == "__main__":
     for i in range(5):
         result = limiter3.check("user-3")
         print(f"  Request {i+1}: {'✅' if result.allowed else '❌'} (remaining: {result.remaining})")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: swap limiting algorithms (token
+#   bucket, fixed/sliding window) behind one interface
+#   https://refactoring.guru/design-patterns/strategy
+# - Wikipedia -- Token bucket: burst-tolerant rate-limiting algorithm
+#   https://en.wikipedia.org/wiki/Token_bucket
+# - Wikipedia -- Leaky bucket: the smoothing counterpart to token
+#   bucket
+#   https://en.wikipedia.org/wiki/Leaky_bucket
+# =============================================================================

@@ -214,3 +214,16 @@ if __name__ == "__main__":
     customer = {"name": "Alice", "email": "alice@example.com"}
     order = service.create_order(items, customer)
     print(f"\nOrder total: ${order['total']:.2f}, tax: ${order['tax']:.2f}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Robert C. Martin -- "The Single Responsibility Principle" (original
+#   article, PDF): a class should have one reason to change
+#   https://web.archive.org/web/20260622102345/http://objectmentor.com/resources/articles/srp.pdf
+# - Uncle Bob (Clean Coder blog) -- SRP restated: responsibility as an
+#   axis of change tied to actors/stakeholders
+#   https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html
+# - Wikipedia -- Single-responsibility principle: summary and critiques
+#   https://en.wikipedia.org/wiki/Single-responsibility_principle
+# =============================================================================

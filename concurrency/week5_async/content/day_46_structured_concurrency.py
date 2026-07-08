@@ -564,3 +564,15 @@ async def _main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(_main())
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Task Groups — structured concurrency with TaskGroup (Python
+#   3.11+)
+#   https://docs.python.org/3/library/asyncio-task.html#task-groups
+# - PEP 654 — ExceptionGroup and except* for aggregated failures
+#   https://peps.python.org/pep-0654/
+# - Nathaniel Smith — "Notes on structured concurrency" -- the nursery idea
+#   https://vorpus.org/blog/notes-on-structured-concurrency-or-go-statement-considered-harmful/
+# =============================================================================

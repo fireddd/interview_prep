@@ -230,3 +230,17 @@ if __name__ == "__main__":
   5. Inventory is risk. Long -> skew DOWN; short -> skew UP, to revert to flat.
   6. Width/edge tradeoff: wide = more edge & protection, fewer fills; tight =
      more volume, thinner edge, more adverse selection. Pick w to balance them.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Harris, "Trading and Exchanges: Market Microstructure for
+#   Practitioners" — dealers, spreads, and adverse selection in plain
+#   language (book).
+# - O'Hara, "Market Microstructure Theory" — Ch. 3 formalises the bid-ask
+#   spread as an adverse-selection premium (book).
+# - Glosten & Milgrom (1985), "Bid, Ask and Transaction Prices in a
+#   Specialist Market with Heterogeneously Informed Traders," Journal of
+#   Financial Economics 14 — why a spread exists even with zero costs
+#   (paper).
+# =============================================================================

@@ -317,3 +317,17 @@ if __name__ == "__main__":
      price moves on signed flow. Informed profit = sigma_v sigma_u / 2.
   6. Phase 8's widen-when-picked-off instinct is these two theorems run in
      reverse. Say the names: Glosten-Milgrom (spread), Kyle (impact).""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Glosten & Milgrom (1985), "Bid, Ask and Transaction Prices in a
+#   Specialist Market with Heterogeneously Informed Traders," Journal of
+#   Financial Economics 14 — the spread as a pure adverse-selection
+#   premium (paper).
+# - Kyle (1985), "Continuous Auctions and Insider Trading," Econometrica 53
+#   — linear price impact lambda and the informed trader's optimal strategy.
+#   https://www.jstor.org/stable/1913210
+# - O'Hara, "Market Microstructure Theory" — Ch. 3-4 unify the Glosten-
+#   Milgrom and Kyle models of informed trading (book).
+# =============================================================================

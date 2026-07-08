@@ -227,3 +227,17 @@ int main() {
         "     Prefer the cv when the wake condition is complex or shared.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable — the wait/notify turn-based
+//   coordination used to interleave the printers
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - cppreference: std::counting_semaphore — an alternative signalling
+//   primitive: one semaphore per turn instead of a shared CV
+//   https://en.cppreference.com/w/cpp/thread/counting_semaphore
+// - Rainer Grimm (Modernes C++): "Semaphores in C++20" — using binary
+//   semaphores as directed thread-to-thread signals
+//   https://www.modernescpp.com/index.php/semaphores-in-c-20/
+// =============================================================================

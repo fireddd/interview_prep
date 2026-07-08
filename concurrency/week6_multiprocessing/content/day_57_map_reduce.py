@@ -350,3 +350,15 @@ if __name__ == "__main__":
     demo_generic_map_reduce()
 
     print("All demos completed successfully.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Dean & Ghemawat — "MapReduce" -- the original OSDI'04 paper
+#   https://research.google.com/archive/mapreduce-osdi04.pdf
+# - Python docs: Pool.map — the map phase distributed across worker processes
+#   https://docs.python.org/3/library/multiprocessing.html#multiprocessing.pool.Pool.map
+# - Python docs: functools.reduce — the reduce/aggregate phase over
+#   intermediate results
+#   https://docs.python.org/3/library/functools.html#functools.reduce
+# =============================================================================

@@ -335,3 +335,14 @@ int main() {
         "     push. Day 45h turns that into a policy choice (block/drop/conflate).\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Wikipedia: Actor model — actors, mailboxes, and message passing as an
+//   alternative to shared-state concurrency —
+//   https://en.wikipedia.org/wiki/Actor_model
+// - Sean Parent — "Better Code: Concurrency" — why to prefer message passing
+//   and futures over locks, with C++ examples —
+//   https://www.youtube.com/watch?v=QIHy8pXbneI
+// =============================================================================

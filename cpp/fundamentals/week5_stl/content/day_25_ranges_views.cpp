@@ -137,3 +137,20 @@ int main() {
     curriculum::demo_dangling_warning();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — Ranges library (C++20): range algorithms that take a whole
+//   range, plus lazy, non-owning view adaptors.
+//   https://en.cppreference.com/w/cpp/ranges
+// - cppreference — std::ranges::filter_view: a lazy view yielding only the
+//   elements matching a predicate, computed on demand.
+//   https://en.cppreference.com/w/cpp/ranges/filter_view
+// - cppreference — std::ranges::transform_view: lazy element-wise mapping that
+//   composes with | into a pipeline allocating no intermediates.
+//   https://en.cppreference.com/w/cpp/ranges/transform_view
+// - cppreference — std::ranges::iota_view: an (optionally infinite) sequence
+//   made finite with views::take.
+//   https://en.cppreference.com/w/cpp/ranges/iota_view
+// =============================================================================

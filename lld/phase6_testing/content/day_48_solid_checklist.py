@@ -311,3 +311,18 @@ if __name__ == "__main__":
     print(f"\n{'=' * 60}")
     print("  Use these checks when reviewing your LLD designs!")
     print(f"{'=' * 60}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia -- SOLID: concise definitions of all five principles for
+#   quick design review
+#   https://en.wikipedia.org/wiki/SOLID
+# - Robert C. Martin -- "Design Principles and Design Patterns" (PDF):
+#   the original SOLID essay
+#   https://web.archive.org/web/20150906155800/http://www.objectmentor.com/resources/articles/Principles_and_Patterns.pdf
+# - Martin Fowler -- "Inversion of Control Containers and the
+#   Dependency Injection pattern": DIP in practice
+#   https://martinfowler.com/articles/injection.html
+# =============================================================================

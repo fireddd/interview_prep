@@ -152,3 +152,16 @@ if __name__ == "__main__":
   4. Tick value = tick size x multiplier; PnL = ticks x tick value x qty.
   5. Fermi = product of one-sig-fig factors; defend the order of magnitude,
      not the last digit.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Fermi problem" — the decompose-into-factors estimation method,
+#   worked on the canonical piano-tuners-in-Chicago problem —
+#   https://en.wikipedia.org/wiki/Fermi_problem
+# - Wikipedia, "Basis point" — bps definition and the price/yield conventions
+#   a trader quotes moves in — https://en.wikipedia.org/wiki/Basis_point
+# - Timothy Crack, "Heard on the Street: Quantitative Questions from Wall
+#   Street Job Interviews" — the estimation/brainteaser chapter mirrors these
+#   Fermi and percentage drills; no stable URL.
+# =============================================================================

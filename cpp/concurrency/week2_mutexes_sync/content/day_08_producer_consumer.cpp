@@ -226,3 +226,16 @@ int main() {
         "     busy-wait bug.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable — the wait-with-predicate
+//   pattern at the heart of every producer/consumer buffer
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Rainer Grimm (Modernes C++): "Condition Variables" — a worked
+//   producer/consumer using wait and notify
+//   https://www.modernescpp.com/index.php/condition-variables/
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.4 —
+//   building a thread-safe queue with condition variables
+// =============================================================================

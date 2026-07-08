@@ -195,3 +195,17 @@ int main() {
     std::cout << "  6. HFT: predictable common-case flow; branchless hot kernels.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — [[likely]] / [[unlikely]] attributes: they bias block
+//   layout and code motion, NOT the hardware branch predictor.
+//   https://en.cppreference.com/w/cpp/language/attributes/likely
+// - Agner Fog — "The microarchitecture of Intel, AMD and VIA CPUs" (PDF): how
+//   branch predictors work and the misprediction penalty.
+//   https://www.agner.org/optimize/microarchitecture.pdf
+// - Stack Overflow — "Why is processing a sorted array faster than processing
+//   an unsorted array?": the canonical branch-prediction demonstration.
+//   https://stackoverflow.com/questions/11227809/why-is-processing-a-sorted-array-faster-than-processing-an-unsorted-array
+// =============================================================================

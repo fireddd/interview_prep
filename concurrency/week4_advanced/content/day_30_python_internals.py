@@ -494,3 +494,17 @@ if __name__ == "__main__":
     7. FREE-THREADED PYTHON (3.13+): biased refcounting, deferred
        refcounting, per-object locks, mimalloc replaces pymalloc.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Memory Management (C API) — pymalloc, arenas, pools, and the
+#   raw/object allocators
+#   https://docs.python.org/3/c-api/memory.html
+# - Python docs: gc module — the cyclic garbage collector and stop-the-world
+#   pauses
+#   https://docs.python.org/3/library/gc.html
+# - Python Wiki: TimeComplexity — list/dict/set operation costs and amortized
+#   growth
+#   https://wiki.python.org/moin/TimeComplexity
+# =============================================================================

@@ -251,3 +251,14 @@ if __name__ == "__main__":
         print(f"  {urgent.notify('Server is down!')}")
         print(f"  {regular.notify('Deploy completed')}")
         print()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Bridge: splitting an abstraction from its
+#   implementation into separate hierarchies
+#   https://refactoring.guru/design-patterns/bridge
+# - SourceMaking -- Bridge: avoiding a combinatorial class explosion
+#   https://sourcemaking.com/design_patterns/bridge
+# - GoF, "Design Patterns" -- Bridge (Structural)
+# =============================================================================

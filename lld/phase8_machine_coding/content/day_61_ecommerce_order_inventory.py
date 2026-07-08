@@ -625,3 +625,14 @@ KEY TAKEAWAYS
    mutation — SRP throughout, no dead code, every method exercised by main().
 =============================================================================
 """
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru: State pattern — modeling the order lifecycle
+#   (created->paid->shipped) as explicit states —
+#   https://refactoring.guru/design-patterns/state
+# - Martin Fowler: Money pattern — representing prices and totals safely as
+#   integer minor units —
+#   https://martinfowler.com/eaaCatalog/money.html
+# =============================================================================

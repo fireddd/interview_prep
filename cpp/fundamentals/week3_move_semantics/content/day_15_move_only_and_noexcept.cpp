@@ -173,3 +173,16 @@ int main() {
     curriculum::print_takeaways();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: noexcept specifier — declaring non-throwing functions and
+//   why move operations should be noexcept
+//   https://en.cppreference.com/w/cpp/language/noexcept_spec
+// - C++ Core Guidelines ES.56 — write std::move only when you need to move an
+//   object to another scope
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#res-move
+// - Scott Meyers, Effective Modern C++, Item 14 — declare functions noexcept
+//   if they won't emit exceptions (move ops, swap, container growth)
+// =============================================================================

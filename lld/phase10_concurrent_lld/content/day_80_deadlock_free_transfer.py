@@ -413,3 +413,14 @@ if __name__ == "__main__":
 # - The same ordering rule scales: multi_transfer locks N accounts in sorted id
 #   order and composes with transfer() without new deadlock risk.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Dining philosophers problem — the canonical lock-ordering
+#   deadlock this transfer problem mirrors —
+#   https://en.wikipedia.org/wiki/Dining_philosophers_problem
+# - Python docs: Lock objects — acquiring two locks in a consistent global
+#   order to avoid deadlock —
+#   https://docs.python.org/3/library/threading.html#lock-objects
+# =============================================================================

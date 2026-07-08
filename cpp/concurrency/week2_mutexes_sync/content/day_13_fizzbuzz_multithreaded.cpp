@@ -227,3 +227,16 @@ int main() {
         "     a 'done' branch so all four threads exit and can be joined.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable — coordinating four workers
+//   on a shared counter with predicate-guarded waits
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Rainer Grimm (Modernes C++): "Condition Variables" — turn-taking
+//   between threads via a shared state and notify_all
+//   https://www.modernescpp.com/index.php/condition-variables/
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.4 —
+//   synchronizing operations and communicating turns between threads
+// =============================================================================

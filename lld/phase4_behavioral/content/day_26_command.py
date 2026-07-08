@@ -310,3 +310,15 @@ if __name__ == "__main__":
     off_cmd = make_command(light, "turn_off")
     print(f"  {on_cmd()}")
     print(f"  {off_cmd()}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Command: encapsulate a request as an object
+#   for undo/redo, queues, and logging
+#   https://refactoring.guru/design-patterns/command
+# - SourceMaking -- Command: invoker/receiver decoupling and macros
+#   https://sourcemaking.com/design_patterns/command
+# - GoF, "Design Patterns" -- Command chapter (no stable URL)
+# =============================================================================

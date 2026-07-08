@@ -590,3 +590,15 @@ if __name__ == "__main__":
      stop receiving heartbeats, they assume the leader has crashed
      and initiate a new election.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ongaro & Ousterhout, "In Search of an Understandable Consensus Algorithm
+#   (Raft)" (PDF) — how Raft's randomized election timeouts and terms elect a
+#   single leader safely —
+#   https://raft.github.io/raft.pdf
+# - raft.github.io, interactive Raft visualization — watch elections, split
+#   votes, and heartbeats play out step by step in the browser —
+#   https://raft.github.io/
+# =============================================================================

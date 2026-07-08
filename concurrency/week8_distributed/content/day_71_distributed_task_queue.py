@@ -486,3 +486,17 @@ if __name__ == "__main__":
     6. PRIORITY QUEUES ensure urgent tasks are processed before
        less important ones, even if they arrive later.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RabbitMQ, "Work Queues" tutorial — the competing-consumers pattern with
+#   acknowledgements and fair dispatch, exactly what today simulates —
+#   https://www.rabbitmq.com/tutorials/tutorial-two-python
+# - RabbitMQ, "Dead Letter Exchanges" — how failed or expired messages are
+#   routed to a DLX for retry or inspection —
+#   https://www.rabbitmq.com/docs/dlx
+# - AWS, "Amazon SQS dead-letter queues" — how a managed broker isolates
+#   poison messages after a maxReceiveCount, and how to redrive them —
+#   https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+# =============================================================================

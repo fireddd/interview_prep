@@ -327,3 +327,16 @@ int main() {
         "     ordering; big databases lean on detection.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::lock -- lock several mutexes at once with a deadlock-
+//   avoidance algorithm, the runtime counterpart to a static lock ordering
+//   https://en.cppreference.com/w/cpp/thread/lock
+// - cppreference: std::scoped_lock -- the RAII wrapper that acquires multiple
+//   mutexes deadlock-free; the "prevent" answer to this lesson's "detect"
+//   https://en.cppreference.com/w/cpp/thread/scoped_lock
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.3 (3.2.4-3.2.6)
+//   -- deadlock, consistent lock ordering, and the hierarchical_mutex idiom.
+// =============================================================================

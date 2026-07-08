@@ -189,3 +189,14 @@ int main() {
     curriculum::demo_enable_if_param();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: SFINAE — substitution failure is not an error, the basis of
+//   template overload filtering
+//   https://en.cppreference.com/w/cpp/language/sfinae
+// - cppreference: std::enable_if — conditionally remove a function from
+//   overload resolution
+//   https://en.cppreference.com/w/cpp/types/enable_if
+// =============================================================================

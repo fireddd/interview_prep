@@ -166,3 +166,14 @@ int main() {
     curriculum::print_takeaways();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Value categories — the taxonomy of lvalue, xvalue, and
+//   prvalue that drives overload resolution and moves
+//   https://en.cppreference.com/w/cpp/language/value_category
+// - CppCon Back to Basics: Move Semantics part 1 (Klaus Iglberger, 2019) —
+//   value categories, rvalue references, and std::move from the ground up
+//   https://www.youtube.com/watch?v=St0MNEU5b0o
+// =============================================================================

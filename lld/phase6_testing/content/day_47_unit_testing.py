@@ -342,3 +342,18 @@ if __name__ == "__main__":
     print("  ✅ Observer spy works")
 
     print("\n  All manual checks passed!")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs -- unittest.mock: Mock, patch, autospec, and asserting
+#   calls on test doubles
+#   https://docs.python.org/3/library/unittest.mock.html
+# - Python docs -- unittest: TestCase, assertions, setUp/tearDown
+#   fixtures
+#   https://docs.python.org/3/library/unittest.html
+# - Martin Fowler -- "Mocks Aren't Stubs": the test-double taxonomy
+#   (mock/stub/fake/spy) and state-vs-behavior verification
+#   https://martinfowler.com/articles/mocksArentStubs.html
+# =============================================================================
