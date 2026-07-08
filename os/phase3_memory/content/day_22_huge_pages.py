@@ -794,3 +794,17 @@ if __name__ == "__main__":
        - /proc/<pid>/smaps: AnonHugePages per VMA
     """)
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "Transparent Hugepage Support" -- THP modes, khugepaged,
+#   and madvise(MADV_HUGEPAGE).
+#   https://docs.kernel.org/admin-guide/mm/transhuge.html
+# - Kernel docs, "HugeTLB Pages" -- reserving explicit 2MB/1GB pages via
+#   hugetlbfs and boot-time pools.
+#   https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+# - LWN, "Transparent huge pages in 2.6.38" -- the design and trade-offs of
+#   automatic hugepage promotion.
+#   https://lwn.net/Articles/423584/
+# =============================================================================

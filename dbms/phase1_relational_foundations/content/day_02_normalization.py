@@ -275,3 +275,14 @@ if __name__ == "__main__":
 #   denormalize for read latency — and only when you own the code that keeps the
 #   duplicated copy consistent (triggers/CDC/rebuild).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - William Kent, "A Simple Guide to Five Normal Forms in Relational Database
+#   Theory" (1983) — 1NF-5NF each explained with one worked example —
+#   http://www.mathe2.uni-bayreuth.de/axel/papers/kent:a_simple_guide_to_five_normal_forms_in_relational_database_theory.pdf
+# - Berkeley CS186 — "DB Design" notes — functional dependencies and the BCNF
+#   decomposition algorithm worked step by step —
+#   https://cs186berkeley.net/notes/note13/
+# =============================================================================

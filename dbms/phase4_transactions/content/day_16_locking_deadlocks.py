@@ -240,3 +240,17 @@ if __name__ == "__main__":
 # - PREVENT deadlocks with global LOCK ORDERING (lock A before B everywhere so no
 #   cycle can form — the most reliable fix), timeouts, or wait-die/wound-wait.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CMU 15-445 — "Two-Phase Locking" lecture notes — S/X lock compatibility,
+#   2PL vs strict 2PL, and deadlock detection/prevention —
+#   https://15445.courses.cs.cmu.edu/fall2024/notes/17-twophaselocking.pdf
+# - PostgreSQL — Explicit Locking — the lock modes, row vs table locking, and
+#   the Deadlocks section (detection + victim abort) —
+#   https://www.postgresql.org/docs/current/explicit-locking.html
+# - MySQL — InnoDB Locking — shared/exclusive, gap and next-key locks, and how
+#   InnoDB reports a deadlock —
+#   https://dev.mysql.com/doc/refman/8.0/en/innodb-locking.html
+# =============================================================================

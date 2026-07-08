@@ -21,17 +21,20 @@ This file MIXES two things on purpose:
 -----------------------------------------------------------------------------
 OLTP vs OLAP — the one table to memorize
 -----------------------------------------------------------------------------
-                    OLTP (the app database)          OLAP (the warehouse/lake)
-  Workload          many tiny txns/sec               few huge scans/queries
-  Query shape       point read/write by key          scan+GROUP BY over columns
-  Rows touched      1..hundreds                       millions..billions
-  Columns touched   the whole row                     3-5 of 200 columns
-  Latency target    single-digit ms, online           seconds..minutes, offline
-  Storage layout    ROW-oriented (row = unit)         COLUMN-oriented (col = unit)
-  Concurrency       thousands of writers              a few analysts / jobs
-  Data freshness    live, authoritative              minutes..hours behind (ELT)
-  Examples          Postgres, MySQL, DynamoDB         Snowflake, BigQuery, Trino,
-                                                       Redshift, ClickHouse, Druid
+  Dimension       | OLTP (app database)     | OLAP (warehouse/lake)
+  ----------------+-------------------------+------------------------
+  Workload        | many tiny txns/sec      | few huge scans/queries
+  Query shape     | point read/write by key | scan + GROUP BY on cols
+  Storage layout  | ROW-oriented            | COLUMN-oriented
+  Latency target  | single-digit ms, online | seconds..minutes, batch
+  Data touched    | 1..hundreds of rows     | millions..billions rows
+  Example systems | Postgres, MySQL,        | Snowflake, BigQuery,
+                  | DynamoDB                | Trino, ClickHouse
+
+  (Also: OLTP touches the WHOLE row for a few rows; OLAP touches 3-5 of 200
+  columns for billions of rows. OLTP is live/authoritative; OLAP lags
+  minutes-to-hours behind via ELT, and serves a few jobs, not thousands of
+  concurrent writers.)
 
   The single sentence: OLTP answers "what is the state of ORDER #123 right now";
   OLAP answers "what was revenue by region by day for the last 2 years".
@@ -355,4 +358,19 @@ if __name__ == "__main__":
 #   fresh data -> real-time OLAP. Say the reason, not just the product.
 # - ELT (load raw, transform in-warehouse with SQL) has largely replaced ETL
 #   because cheap columnar compute made a separate transform tier unnecessary.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kimball Group — "Star Schema OLAP Cube" — the canonical fact-vs-dimension
+#   model and why you denormalize for analytics —
+#   https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/star-schema-olap-cube/
+# - Abadi, Boncz, Harizopoulos, Idreos & Madden — "The Design and
+#   Implementation of Modern Column-Oriented Database Systems" — §1 lays out
+#   exactly why the OLAP read pattern needs a different engine than OLTP —
+#   http://www.cs.umd.edu/~abadi/papers/abadi-column-stores.pdf
+# - CMU 15-721 Advanced Database Systems — "Storage Models & Data Layout"
+#   lecture — row vs column layout (NSM vs DSM) from first principles —
+#   https://15721.courses.cs.cmu.edu/spring2024/slides/02-data1.pdf
 # =============================================================================

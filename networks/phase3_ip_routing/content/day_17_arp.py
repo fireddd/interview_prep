@@ -932,3 +932,14 @@ if __name__ == "__main__":
      paths, minimize broadcast domain size in co-lo, and consider kernel
      bypass with hardcoded ARP tables for the ultimate latency reduction.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 826 — An Ethernet Address Resolution Protocol — the original
+#   ARP request/reply mechanism and cache behavior —
+#   https://www.rfc-editor.org/rfc/rfc826
+# - RFC 5227 — IPv4 Address Conflict Detection — gratuitous ARP and how
+#   hosts probe/defend addresses to detect duplicates —
+#   https://www.rfc-editor.org/rfc/rfc5227
+# =============================================================================

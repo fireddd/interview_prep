@@ -512,3 +512,17 @@ if __name__ == "__main__":
 #   pool saturation. Use Temporal (Day 11) for long-running event-driven
 #   workflows, not Airflow.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Apache Airflow — Dags (Core Concepts) — declaring tasks and
+#   dependencies, schedule intervals, and logical_date / data intervals —
+#   https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/dags.html
+# - Apache Airflow — Scheduler — how it re-parses DAG files, creates a DAG
+#   run per due interval, and triggers ready tasks (parse-time cost) —
+#   https://airflow.apache.org/docs/apache-airflow/stable/administration-and-deployment/scheduler.html
+# - Apache Airflow — Executor — Local vs Celery vs Kubernetes executors
+#   and how tasks actually get run —
+#   https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/executor/index.html
+# =============================================================================

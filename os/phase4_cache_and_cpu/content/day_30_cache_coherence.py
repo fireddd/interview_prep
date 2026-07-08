@@ -917,3 +917,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Paul McKenney, "Memory Barriers: a Hardware View for Software
+#   Hackers" -- MESI states/messages and why coherence needs store buffers.
+#   http://www.rdrop.com/users/paulmck/scalability/paper/whymb.2010.07.23a.pdf
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory",
+#   Part 3.3.4 -- multi-processor cache coherence and RFO traffic.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# - Hennessy & Patterson, "Computer Architecture: A Quantitative
+#   Approach" (6th ed., 2017) -- MESI/MOESI coherence protocols.
+#   (no stable free URL)
+# =============================================================================

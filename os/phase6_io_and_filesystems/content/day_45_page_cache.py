@@ -853,5 +853,20 @@ def main():
         print()
 
 
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - LWN, "A discussion on readahead" — how the kernel detects sequential
+#   access and prefetches pages into the page cache.
+#   https://lwn.net/Articles/897786/
+# - LWN, "Toward less-annoying background writeback" — how dirty pages are
+#   flushed back to disk and how writeback throttling works.
+#   https://lwn.net/Articles/682582/
+# - Kernel docs, "Documentation for /proc/sys/vm" — dirty_ratio,
+#   dirty_background_ratio, and drop_caches that tune the page cache.
+#   https://docs.kernel.org/admin-guide/sysctl/vm.html
+# =============================================================================
+
+
 if __name__ == "__main__":
     main()

@@ -222,3 +222,14 @@ if __name__ == "__main__":
 # - Anti-pattern to reject out loud: a comma-separated "course_ids" column or an
 #   array. It breaks 1NF, can't be indexed, and turns membership into a scan.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Peter Chen, "The Entity-Relationship Model — Toward a Unified View of Data"
+#   (1976) — the paper that introduced ER diagrams and cardinalities —
+#   https://comp.nus.edu.sg/~lingtw/papers/tods76.chen.pdf
+# - Berkeley CS186 — "DB Design" notes — entities/relationships and the
+#   mechanical translation of an ER diagram into relations —
+#   https://cs186berkeley.net/notes/note13/
+# =============================================================================

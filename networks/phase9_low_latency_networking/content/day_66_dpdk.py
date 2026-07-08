@@ -1158,3 +1158,20 @@ if __name__ == "__main__":
     print("  Next: Day 67 -- Kernel Bypass Alternatives (AF_XDP, io_uring)")
     print("=" * 72)
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - DPDK Programmer's Guide — Poll Mode Driver: PMD design and the
+#   rte_eth_rx_burst/tx_burst packet APIs —
+#   https://doc.dpdk.org/guides/prog_guide/ethdev/ethdev.html
+# - DPDK Programmer's Guide — Environment Abstraction Layer (EAL):
+#   init, hugepages, PCI/VFIO binding, lcores and CPU pinning —
+#   https://doc.dpdk.org/guides/prog_guide/env_abstraction_layer.html
+# - DPDK Programmer's Guide — Mempool Library: pre-allocated buffer
+#   pools with per-core caches (backing store for mbufs) —
+#   https://doc.dpdk.org/guides/prog_guide/mempool_lib.html
+# - DPDK Programmer's Guide — Mbuf Library: packet buffer structure,
+#   headroom, and zero-copy scatter/gather —
+#   https://doc.dpdk.org/guides/prog_guide/mbuf_lib.html
+# =============================================================================

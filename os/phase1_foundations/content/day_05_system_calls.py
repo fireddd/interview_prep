@@ -852,3 +852,19 @@ if __name__ == "__main__":
      to profile syscall usage. If a function makes unexpected syscalls,
      you have a latency bug.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - syscall(2) — the user/kernel entry mechanism and calling convention.
+#   https://man7.org/linux/man-pages/man2/syscall.2.html
+# - LWN, "Anatomy of a system call, part 1" — how read() actually crosses
+#   into the kernel on x86-64 (syscall instruction, entry path).
+#   https://lwn.net/Articles/604287/
+# - LWN, "Anatomy of a system call, part 2" — vsyscall and the vDSO
+#   fast paths that skip the ring transition.
+#   https://lwn.net/Articles/604515/
+# - vdso(7) — the vDSO used for clock_gettime/gettimeofday without a real
+#   syscall.
+#   https://man7.org/linux/man-pages/man7/vdso.7.html
+# =============================================================================

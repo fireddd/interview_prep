@@ -873,3 +873,16 @@ if __name__ == "__main__":
     8. For HFT: persistent connections + session caching + AES-NI +
        TCP_NODELAY + small TLS records = minimal TLS overhead.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - High Performance Browser Networking, "Transport Layer Security
+#   (TLS)" — resumption, record sizing, and TLS tuning —
+#   https://hpbn.co/transport-layer-security-tls/
+# - Cloudflare, "TLS Session Resumption: Full-speed and Secure" —
+#   session IDs vs tickets and 0-RTT tradeoffs —
+#   https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/
+# - RFC 8446 — TLS 1.3: 1-RTT handshake and 0-RTT early data (§2.3)
+#   — https://www.rfc-editor.org/rfc/rfc8446
+# =============================================================================

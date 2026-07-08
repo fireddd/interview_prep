@@ -669,3 +669,16 @@ if __name__ == "__main__":
   7. You need CAP_SYS_NICE or root to set RT scheduling policies.
      In production, use capabilities rather than running as root.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Liu & Layland, "Scheduling Algorithms for Multiprogramming in a
+#   Hard-Real-Time Environment" (JACM 1973) — the paper that proves the
+#   Rate-Monotonic and EDF optimality results.
+#   https://www.cs.ru.nl/~hooman/DES/liu-layland.pdf
+# - Kernel docs, "Deadline Task Scheduling" — SCHED_DEADLINE, CBS/GEDF.
+#   https://docs.kernel.org/scheduler/sched-deadline.html
+# - sched(7) — real-time policies SCHED_FIFO and SCHED_RR.
+#   https://man7.org/linux/man-pages/man7/sched.7.html
+# =============================================================================

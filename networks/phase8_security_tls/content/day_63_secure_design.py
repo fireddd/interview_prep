@@ -1245,3 +1245,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - NIST SP 800-207 — Zero Trust Architecture, the authoritative
+#   reference model —
+#   https://csrc.nist.gov/pubs/sp/800/207/final
+# - RFC 4301 — Security Architecture for the Internet Protocol
+#   (IPsec VPN tunnels) —
+#   https://www.rfc-editor.org/rfc/rfc4301
+# - RFC 4364 — BGP/MPLS IP Virtual Private Networks (VPNs) —
+#   https://www.rfc-editor.org/rfc/rfc4364
+# =============================================================================

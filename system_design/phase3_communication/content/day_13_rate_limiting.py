@@ -343,3 +343,17 @@ if __name__ == "__main__":
 # - Always INJECT the clock in a limiter so allow/deny is deterministic and
 #   unit-testable without real sleeps.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Stripe — "Scaling your API with rate limiters": token bucket in
+#   production, plus concurrency limiters and load shedding at the edge —
+#   https://stripe.com/blog/rate-limiters
+# - Cloudflare — "How we built rate limiting capable of scaling...":
+#   the sliding-window-counter approximation that smooths the boundary —
+#   https://blog.cloudflare.com/counting-things-a-lot-of-different-things/
+# - Figma Engineering — "An alternative approach to rate limiting": a
+#   distributed Redis + Lua token bucket and the accuracy/cost tradeoff —
+#   https://www.figma.com/blog/an-alternative-approach-to-rate-limiting/
+# =============================================================================

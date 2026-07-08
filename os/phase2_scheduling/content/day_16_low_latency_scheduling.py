@@ -804,3 +804,17 @@ if __name__ == "__main__":
      /proc/cmdline, ftrace, and custom jitter tests to confirm that
      isolated cores truly have zero kernel interference.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "NAPI" (see the "Busy polling" section) — spinning to
+#   check for packets before the IRQ fires, trading CPU for latency.
+#   https://docs.kernel.org/networking/napi.html
+# - Kernel docs, "NO_HZ: Reducing Scheduling-Clock Ticks" — tickless /
+#   adaptive ticks for jitter elimination on isolated cores.
+#   https://docs.kernel.org/timers/no_hz.html
+# - Kernel docs, "The kernel's command-line parameters" — isolcpus,
+#   nohz_full, rcu_nocbs, irqaffinity (the full core-isolation stack).
+#   https://docs.kernel.org/admin-guide/kernel-parameters.html
+# =============================================================================

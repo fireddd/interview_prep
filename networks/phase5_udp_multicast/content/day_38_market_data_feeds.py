@@ -928,3 +928,14 @@ if __name__ == "__main__":
        allocation-free hot path. In production HFT systems, the
        entire pipeline completes in under 1 microsecond per message.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CME Group — MDP 3.0 Message Specification: a real exchange feed's
+#   snapshot vs incremental messages, sequence numbers, and A/B feeds —
+#   https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457323107/MDP+3.0+-+Message+Specification
+# - Nasdaq TotalView-ITCH 5.0 spec (PDF): the message set and
+#   sequencing behind order-book reconstruction from an incremental feed —
+#   https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHSpecification.pdf
+# =============================================================================

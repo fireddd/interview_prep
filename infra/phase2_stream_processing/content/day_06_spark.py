@@ -448,3 +448,18 @@ if __name__ == "__main__":
 #   sub-second, event-time, large-keyed-state streaming. Watch shuffle bytes,
 #   spill, and DATA SKEW (straggler tasks) — skew is the classic Spark bug.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Zaharia et al., "Resilient Distributed Datasets: A Fault-Tolerant
+#   Abstraction for In-Memory Cluster Computing" (2012, NSDI) — the RDD
+#   paper: lineage-based recovery and lazy evaluation —
+#   https://www.usenix.org/system/files/conference/nsdi12/nsdi12-final138.pdf
+# - Spark docs, "RDD Operations" — why transformations are lazy and only
+#   run on an action, plus narrow vs wide dependencies —
+#   https://spark.apache.org/docs/latest/rdd-programming-guide.html#rdd-operations
+# - Spark docs, "Shuffle Operations" — what the shuffle costs (disk +
+#   network + sort) and map-side combine (reduceByKey vs groupByKey) —
+#   https://spark.apache.org/docs/latest/rdd-programming-guide.html#shuffle-operations
+# =============================================================================

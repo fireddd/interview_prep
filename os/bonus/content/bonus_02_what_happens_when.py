@@ -1191,3 +1191,24 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - sploitfun, "Understanding glibc malloc" — the tcache/fastbin/arena/top-
+#   chunk path a malloc(16) request actually walks inside ptmalloc2.
+#   https://sploitfun.wordpress.com/2015/02/10/understanding-glibc-malloc/
+# - packagecloud, "Monitoring and Tuning the Linux Networking Stack:
+#   Sending Data" — send() traced from the socket layer through qdisc to
+#   the NIC TX ring, function by function.
+#   https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-sending-data/
+# - Coding Confessions, "Linux Context Switches: The Truth About TLB
+#   Flushes" — when a switch flushes the TLB, when PCID/ASID avoids it, and
+#   why the measured cost varies so much.
+#   https://blog.codingconfessions.com/p/linux-context-switches-the-truth
+# - packagecloud, "Monitoring and Tuning the Linux Networking Stack:
+#   Receiving Data" — packet arrival from NIC DMA and IRQ through NAPI,
+#   softirq, and the protocol stack up to the socket.
+#   https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/
+# =============================================================================

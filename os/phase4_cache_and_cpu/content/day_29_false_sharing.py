@@ -733,3 +733,14 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory",
+#   Part 6 (What Programmers Can Do) -- false sharing and RFO traffic.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# - cppreference, std::hardware_destructive_interference_size -- the
+#   portable padding size for keeping hot fields on separate lines.
+#   https://en.cppreference.com/w/cpp/thread/hardware_destructive_interference_size
+# =============================================================================

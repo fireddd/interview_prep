@@ -355,3 +355,17 @@ if __name__ == "__main__":
 # - Storage is sorted by time, so a range query is a contiguous slice — the same
 #   locality trick that makes append + time-scan the fast path.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Prometheus docs — Data model — metric name + label-set identifies a
+#   series, and every sample is a (timestamp, float64) pair —
+#   https://prometheus.io/docs/concepts/data_model/
+# - InfluxDB docs — Data elements — measurement, tag set (indexed) vs
+#   field set (not indexed), and how they form a series —
+#   https://docs.influxdata.com/influxdb/v2/reference/key-concepts/data-elements/
+# - TimescaleDB docs — Continuous aggregates — incrementally refreshed
+#   materialized views, the mechanism behind downsampling/retention —
+#   https://www.tigerdata.com/docs/use-timescale/latest/continuous-aggregates/about-continuous-aggregates
+# =============================================================================

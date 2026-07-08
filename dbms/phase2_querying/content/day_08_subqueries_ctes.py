@@ -242,3 +242,14 @@ if __name__ == "__main__":
 # - Guard recursion against infinite loops: use a depth/termination predicate,
 #   or UNION (dedup) instead of UNION ALL when the graph may contain cycles.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Markus Winand, "The WITH Clause" (modern-sql.com) — CTEs as named,
+#   query-scoped subqueries and where they aid readability —
+#   https://modern-sql.com/feature/with
+# - PostgreSQL — "WITH Queries (Common Table Expressions)" — non-recursive and
+#   WITH RECURSIVE for hierarchies and generated series —
+#   https://www.postgresql.org/docs/current/queries-with.html
+# =============================================================================

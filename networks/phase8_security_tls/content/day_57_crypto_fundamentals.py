@@ -722,3 +722,17 @@ if __name__ == "__main__":
     7. In HFT: hash operations take ~100-500ns, acceptable for most paths
     8. Hardware acceleration (AES-NI, SHA-NI) provides 5-10x speedup
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Cloudflare, "A (relatively easy to understand) primer on
+#   elliptic curve cryptography" — ECDH/ECDSA intuition —
+#   https://blog.cloudflare.com/a-relatively-easy-to-understand-primer-on-elliptic-curve-cryptography/
+# - RFC 2104 — HMAC: Keyed-Hashing for Message Authentication —
+#   https://www.rfc-editor.org/rfc/rfc2104
+# - RFC 5869 — HKDF, the HMAC-based extract-and-expand KDF —
+#   https://www.rfc-editor.org/rfc/rfc5869
+# - RFC 8018 — PKCS #5: PBKDF2 password-based key derivation —
+#   https://www.rfc-editor.org/rfc/rfc8018
+# =============================================================================

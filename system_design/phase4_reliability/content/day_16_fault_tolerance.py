@@ -407,3 +407,18 @@ if __name__ == "__main__":
 # - Retries are only safe on IDEMPOTENT/retryable failures — never a 400/409.
 #   That ties straight into Day 17's idempotency keys.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Marc Brooker, AWS Builders' Library — "Timeouts, retries and backoff
+#   with jitter": deadlines, bounded retries, and why full jitter beats a
+#   thundering herd —
+#   https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+# - Marc Brooker, AWS Architecture Blog — "Exponential Backoff And
+#   Jitter": the measured spread of "full jitter" vs plain backoff —
+#   https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/
+# - Martin Fowler — "CircuitBreaker": the CLOSED/OPEN/HALF-OPEN state
+#   machine and every transition —
+#   https://martinfowler.com/bliki/CircuitBreaker.html
+# =============================================================================

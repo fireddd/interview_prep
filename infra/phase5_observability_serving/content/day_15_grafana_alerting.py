@@ -378,3 +378,20 @@ if __name__ == "__main__":
 # - Grafana visualizes and alerts; it STORES nothing — the data lives in
 #   Prometheus/Mimir/Loki/Tempo and on-call scheduling lives in PagerDuty.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Google SRE Workbook, "Alerting on SLOs" — the multi-window,
+#   multi-burn-rate recipe modeled in this file (the 14.4/1h+5m page,
+#   3/6h+30m ticket) — https://sre.google/workbook/alerting-on-slos/
+# - Google SRE Book, "Service Level Objectives" — SLI vs SLO vs error
+#   budget, and how much you get to spend —
+#   https://sre.google/sre-book/service-level-objectives/
+# - Google SRE Book, "Practical Alerting" — why you page on symptoms
+#   (burn rate) not causes —
+#   https://sre.google/sre-book/practical-alerting/
+# - Grafana docs, "Introduction to alerting" — how a Grafana alert
+#   rule, contact point, and notification policy fit together —
+#   https://grafana.com/docs/grafana/latest/alerting/fundamentals/
+# =============================================================================

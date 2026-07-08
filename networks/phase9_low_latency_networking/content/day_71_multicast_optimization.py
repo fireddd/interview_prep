@@ -979,3 +979,15 @@ if __name__ == "__main__":
        NIC hardware filters + kernel bypass + per-group queues +
        dedicated cores + careful multicast address selection.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 1112 — Host Extensions for IP Multicasting: the 23-bit
+#   IP-to-Ethernet multicast MAC mapping (01:00:5E prefix) —
+#   https://www.rfc-editor.org/rfc/rfc1112
+# - RFC 3208 — PGM Reliable Transport Protocol: NAK-based reliable
+#   multicast — https://www.rfc-editor.org/rfc/rfc3208
+# - RFC 3376 — IGMPv3: source-filtered group membership powering SSM
+#   (S,G) joins — https://www.rfc-editor.org/rfc/rfc3376
+# =============================================================================

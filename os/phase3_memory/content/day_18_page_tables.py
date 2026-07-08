@@ -732,3 +732,17 @@ if __name__ == "__main__":
             print()
 
     print("Day 18 complete. Next: Day 19 - TLB (Translation Lookaside Buffer).")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, "Paging: Introduction" -- the page-table data structure and the
+#   basic linear virtual-to-physical translation.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf
+# - OSTEP, "Paging: Smaller Tables" -- why single-level tables waste memory
+#   and how multi-level (tree) page tables fix it.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-smalltables.pdf
+# - LWN, "Five-level page tables" -- the real x86-64 multi-level walk and
+#   why an extra level was added.
+#   https://lwn.net/Articles/717293/
+# =============================================================================

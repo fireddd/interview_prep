@@ -1051,3 +1051,15 @@ if __name__ == "__main__":
      and DISABLE load balancing on those cores (isolcpus). This ensures
      zero migration and warm caches at all times.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, Ch. 10 "Multiprocessor Scheduling" — per-CPU queues, cache
+#   affinity, and load balancing across cores.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-multi.pdf
+# - Kernel docs, "Scheduler Domains" — how Linux models SMT/MC/NUMA
+#   topology to bound load-balancing cost.
+#   https://docs.kernel.org/scheduler/sched-domains.html
+# =============================================================================

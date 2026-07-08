@@ -742,3 +742,17 @@ if __name__ == "__main__":
        minimum RTO = 200ms, fast retransmit = 3 duplicate ACKs,
        fast recovery sets cwnd = cwnd/2 (not 1 MSS).
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 5681 — TCP Congestion Control — the standard definitions of slow
+#   start, congestion avoidance, fast retransmit, and fast recovery —
+#   https://www.rfc-editor.org/rfc/rfc5681
+# - Van Jacobson — "Congestion Avoidance and Control" (SIGCOMM 1988) —
+#   the founding paper introducing AIMD and the RTT/RTO estimator —
+#   https://ee.lbl.gov/papers/congavoid.pdf
+# - High Performance Browser Networking — "Congestion Avoidance and
+#   Control" — cwnd, ssthresh, and AIMD explained with diagrams —
+#   https://hpbn.co/building-blocks-of-tcp/#congestion-avoidance-and-control
+# =============================================================================

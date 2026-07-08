@@ -803,3 +803,18 @@ if __name__ == "__main__":
     print("  - kqueue (macOS) and epoll (Linux) are conceptually equivalent")
     print("  - Real HFT event loops use edge-triggered + busy polling")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - epoll(7) — level- vs edge-triggered readiness notification, EPOLLONESHOT
+#   / EPOLLEXCLUSIVE, and the C10K workhorse.
+#   https://man7.org/linux/man-pages/man7/epoll.7.html
+# - Marek Majkowski, "Epoll Is Fundamentally Broken 1/2" (2017) — why a
+#   closed fd can keep firing events and the fd-vs-file-description trap.
+#   https://idea.popcount.org/2017-02-20-epoll-is-fundamentally-broken-12/
+# - Marek Majkowski, "Epoll Is Fundamentally Broken 2/2" (2017) — level-
+#   triggered thundering herd and load balancing across worker threads.
+#   https://idea.popcount.org/2017-03-20-epoll-is-fundamentally-broken-22/
+# =============================================================================

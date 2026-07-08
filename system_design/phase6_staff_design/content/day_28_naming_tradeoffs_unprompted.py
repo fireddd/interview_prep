@@ -183,3 +183,15 @@ if __name__ == "__main__":
 # - Pair with Day 26 (driving) and Day 27 (curveballs): scoping, tradeoffs, and
 #   curveball playbooks are the three staff-design muscles.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Kleppmann, "Please stop calling databases CP or AP" — the discipline
+#   of naming the specific consistency / latency tradeoff instead of defaulting
+#   to a label; Day 28's exact thesis, from the DDIA author —
+#   https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html
+# - Michael Nygard, "Documenting Architecture Decisions" (ADRs) — the
+#   Context -> Decision -> Consequences shape: state each decision AND what it
+#   costs — https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+# =============================================================================

@@ -364,3 +364,15 @@ if __name__ == "__main__":
 #   to completion with no duplicate fetches. Same idea protects a job DAG from
 #   re-running completed nodes.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Heydon & Najork, "Mercator: A Scalable, Extensible Web Crawler" (1999) —
+#   the canonical crawler design: URL frontier, dedup (seen set), and
+#   per-host politeness —
+#   https://courses.cs.washington.edu/courses/cse454/15wi/papers/mercator.pdf
+# - Cadence (Uber) — "Periodic Execution / Distributed Cron": how a durable
+#   workflow engine guarantees a scheduled job runs, with retries and history —
+#   https://cadenceworkflow.io/docs/use-cases/periodic-execution
+# =============================================================================

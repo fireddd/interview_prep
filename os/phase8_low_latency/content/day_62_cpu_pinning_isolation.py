@@ -1266,3 +1266,18 @@ if __name__ == "__main__":
        The P99.9 and max latency matter more than the mean -- a single
        outlier during a market event can be catastrophically expensive.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel boot parameters: isolcpus, nohz_full, rcu_nocbs, irqaffinity —
+#   the CPU-isolation stack for jitter-free cores.
+#   https://docs.kernel.org/admin-guide/kernel-parameters.html
+# - Kernel docs, "NO_HZ: Reducing Scheduling-Clock Ticks" — adaptive-tick /
+#   tickless operation on isolated cores.
+#   https://docs.kernel.org/timers/no_hz.html
+# - cpuset(7) — hierarchical CPU/memory-node cgroup isolation and how it
+#   composes with sched_setaffinity() and isolcpus.
+#   https://man7.org/linux/man-pages/man7/cpuset.7.html
+# =============================================================================

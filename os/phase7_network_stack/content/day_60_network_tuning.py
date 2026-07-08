@@ -632,3 +632,18 @@ if __name__ == "__main__":
     print("  - tcp_timestamps=0: save 12 bytes per segment on LAN connections")
     print("  - Know the HFT sysctl checklist by heart for infrastructure interviews")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "Scaling in the Linux Networking Stack" — RSS, RPS, RFS,
+#   XPS and steering flows onto the core running your trading thread.
+#   https://docs.kernel.org/networking/scaling.html
+# - Erik Rigtorp, "Tips for Using the Sockets API" — TCP_NODELAY,
+#   SO_BUSY_POLL, busy-polling, and buffer sizing for low latency.
+#   https://rigtorp.se/sockets/
+# - Marek Majkowski (Cloudflare), "How to Achieve Low Latency with 10Gbps
+#   Ethernet" — interrupt coalescing, IRQ affinity, and NIC-level tuning.
+#   https://blog.cloudflare.com/how-to-achieve-low-latency/
+# =============================================================================

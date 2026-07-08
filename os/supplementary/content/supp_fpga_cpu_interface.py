@@ -698,3 +698,24 @@ if __name__ == "__main__":
     print("=" * 70)
     print("All demos complete.")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Xilinx/AMD "DMA/Bridge Subsystem for PCI Express" (PG195) — the exact
+#   scatter-gather descriptor ring, BAR register map, and doorbell model an
+#   FPGA DMA engine exposes to host software.
+#   https://docs.amd.com/r/en-US/pg195-pcie-dma
+# - Forencich et al., "Corundum: An Open-Source 100-Gbps NIC" (FCCM 2020) —
+#   a complete open FPGA NIC showing the DMA/PCIe host interface end-to-end.
+#   https://github.com/corundum/corundum
+# - Linux "Dynamic DMA mapping Guide" (DMA-API-HOWTO) — consistent vs
+#   streaming mappings, physical addresses, and the cache-coherency rules
+#   the FPGA descriptor ring depends on.
+#   https://www.kernel.org/doc/html/latest/core-api/dma-api-howto.html
+# - Putnam et al., "A Reconfigurable Fabric for Accelerating Large-Scale
+#   Datacenter Services" (Catapult, ISCA 2014) — FPGAs attached over PCIe
+#   as first-class datacenter accelerators, the architecture HFT mirrors.
+#   https://people.ece.uw.edu/hauck/publications/CatapultTopPicks.pdf
+# =============================================================================

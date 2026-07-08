@@ -143,3 +143,15 @@ if __name__ == "__main__":
 # - SQLite quirks worth naming: flexible TYPE AFFINITY (vs strict typing in
 #   Postgres/MySQL) and FK enforcement off by default.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PostgreSQL — "Constraints" (DDL) — PRIMARY KEY, UNIQUE, NOT NULL, CHECK,
+#   and FOREIGN KEY with ON DELETE actions —
+#   https://www.postgresql.org/docs/current/ddl-constraints.html
+# - SQLite — "UPSERT" — exact ON CONFLICT ... DO UPDATE syntax and the
+#   `excluded.` pseudo-table — https://www.sqlite.org/lang_upsert.html
+# - PostgreSQL — "INSERT" reference — the ON CONFLICT clause for UPSERT —
+#   https://www.postgresql.org/docs/current/sql-insert.html
+# =============================================================================

@@ -369,3 +369,20 @@ if __name__ == "__main__":
 # - Feeds are eventually consistent — a few seconds of lag is fine, which is
 #   exactly what makes async fan-out and read-time merge acceptable.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Silberstein et al., "Feeding Frenzy: Selectively Materializing Users'
+#   Event Feeds" (SIGMOD 2010) — the fan-out-on-write vs fan-out-on-read
+#   tradeoff formalized (materialize per producer-rate / consumer-rate ratio) —
+#   https://jeffterrace.com/docs/feeding-frenzy-sigmod10-web.pdf
+# - HighScalability — "The Architecture Twitter Uses to Deal with 150M Active
+#   Users": the hybrid push/pull home timeline (fan-out on write for normal
+#   users + celebrity pull, merged at read) —
+#   https://highscalability.com/blog/2013/7/8/the-architecture-twitter-uses-to-deal-with-150m-active-users.html
+# - Meta Engineering — "Journey to 1000 models: Scaling Instagram's
+#   recommendation system": the sourcing -> early-stage -> late-stage ranking
+#   funnel applied over the feed —
+#   https://engineering.fb.com/2025/05/21/production-engineering/journey-to-1000-models-scaling-instagrams-recommendation-system/
+# =============================================================================

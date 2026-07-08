@@ -968,3 +968,17 @@ if __name__ == "__main__":
      - Response time = first_run - arrival
      Know which algorithm optimizes which metric.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, Ch. 7 "Scheduling: Introduction" — FCFS/SJF/STCF/RR worked
+#   through with turnaround and response-time metrics.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf
+# - OSTEP, Ch. 8 "The Multi-Level Feedback Queue" — the classic
+#   priority-with-feedback scheduler.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf
+# - OSTEP, Ch. 9 "Proportional-Share Scheduling" — lottery and
+#   stride scheduling.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-lottery.pdf
+# =============================================================================

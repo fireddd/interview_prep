@@ -927,3 +927,18 @@ if __name__ == "__main__":
     demo_rdma_vs_tcp_latency()
     demo_rdma_hft_architecture()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kalia, Kaminsky & Andersen, "Design Guidelines for High Performance
+#   RDMA Systems" (USENIX ATC 2016) — one-sided vs two-sided verbs and
+#   queue-pair/HCA tuning for lowest latency —
+#   https://www.usenix.org/conference/atc16/technical-sessions/presentation/kalia
+# - NVIDIA RDMA Aware Networks Programming User Manual — protection
+#   domains, memory regions, queue pairs, and the ibverbs API —
+#   https://docs.nvidia.com/networking/display/rdmaawareprogrammingv17
+# - linux-rdma/rdma-core — libibverbs source for ibv_reg_mr,
+#   ibv_post_send, ibv_poll_cq on RoCE/InfiniBand —
+#   https://github.com/linux-rdma/rdma-core
+# =============================================================================

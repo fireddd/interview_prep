@@ -348,3 +348,17 @@ if __name__ == "__main__":
 #   keeping the routing/registry + conversation log in shared, partitioned
 #   stores (conv log partitioned by conv_id, clustered by seq).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Discord — "How Discord Stores Trillions of Messages": the message store
+#   evolution (Cassandra -> ScyllaDB) and bucketed partitioning by channel —
+#   https://discord.com/blog/how-discord-stores-trillions-of-messages
+# - HighScalability — "How WhatsApp Grew to Nearly 500M Users, 11,000 Cores":
+#   Erlang/BEAM lightweight processes holding millions of live connections —
+#   https://highscalability.com/how-whatsapp-grew-to-nearly-500-million-users-11000-cores-an/
+# - Slack Engineering — "Flannel: an Application-Level Edge Cache to Make Slack
+#   Scale": edge-caching workspace state to survive reconnect (thundering-herd)
+#   storms — https://slack.engineering/flannel-an-application-level-edge-cache-to-make-slack-scale/
+# =============================================================================

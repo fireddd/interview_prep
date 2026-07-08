@@ -875,3 +875,16 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "ext4 Data Structures and Algorithms" — superblock, block
+#   groups, inodes, extents, and the jbd2 journal on disk.
+#   https://docs.kernel.org/filesystems/ext4/
+# - McKusick, Joy, Leffler & Fabry, "A Fast File System for UNIX" (1984,
+#   ACM TOCS 2(3)) — cylinder groups and block/fragment layout; the
+#   ancestor of ext/UFS.
+#   https://dsf.berkeley.edu/cs262/FFS.pdf
+# =============================================================================

@@ -486,3 +486,21 @@ if __name__ == "__main__":
 # - When NOT: on plain Kubernetes (Service+CoreDNS+etcd already do it), as a real
 #   database, or when you only need locks/election (etcd or ZooKeeper are lighter).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Das, Gupta, Motivala, "SWIM: Scalable Weakly-consistent Infection-
+#   style Process Group Membership Protocol" (2002, IEEE DSN) — the
+#   direct+indirect ping failure detector behind Consul's Serf gossip —
+#   https://www.cs.cornell.edu/projects/Quicksilver/public_pdfs/SWIM.pdf
+# - Consul — Gossip Protocol — how Serf/SWIM does LAN+WAN membership and
+#   failure detection, separate from the servers' Raft health —
+#   https://developer.hashicorp.com/consul/docs/concept/gossip
+# - Consul — Consensus Protocol — the Raft layer on the servers holding
+#   the catalog + KV (leader, quorum, commit) for linearizable coordination
+#   — https://developer.hashicorp.com/consul/docs/concept/consensus
+# - Jepsen: etcd and Consul — the analysis showing Consul "consistent"
+#   reads could return stale leader state under partition —
+#   https://aphyr.com/posts/316-jepsen-etcd-and-consul
+# =============================================================================

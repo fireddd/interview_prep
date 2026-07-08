@@ -750,3 +750,14 @@ if __name__ == "__main__":
             print()
 
     print("Day 19 complete. TLB mastery is essential for HFT latency optimization.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, "Paging: Faster Translations (TLBs)" -- TLB structure, hit/miss
+#   handling, coverage, and context-switch flushing (ASIDs).
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-tlbs.pdf
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory",
+#   Part 4 (Virtual Memory) -- page-walk cost and translation caching.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# =============================================================================

@@ -856,3 +856,21 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux kernel — IP sysctl reference — tcp_rmem/tcp_wmem autotuning,
+#   tcp_moderate_rcvbuf, and the socket-buffer sysctls —
+#   https://docs.kernel.org/networking/ip-sysctl.html
+# - man tcp(7) — TCP_NODELAY, TCP_CORK, and TCP_QUICKACK — exact
+#   semantics of the socket options this lesson tunes —
+#   https://man7.org/linux/man-pages/man7/tcp.7.html
+# - Cloudflare — "Optimizing TCP for high throughput and low latency" —
+#   how SO_SNDBUF/SO_RCVBUF sizing and autotuning trade off in practice —
+#   https://blog.cloudflare.com/optimizing-tcp-for-high-throughput-and-low-latency/
+# - High Performance Browser Networking — "Optimizing for TCP" — buffer
+#   sizing, window scaling, and a slow-start tuning checklist —
+#   https://hpbn.co/building-blocks-of-tcp/#optimizing-for-tcp
+# =============================================================================

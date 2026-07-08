@@ -455,3 +455,18 @@ if __name__ == "__main__":
 # - The secure default is fail-closed: unknown caller, forged/expired token, or
 #   missing role all DENY. That is what stops lateral movement and impersonation.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ward & Beyer, "BeyondCorp: A New Approach to Enterprise Security" (;login:,
+#   2014) — Google's zero-trust paper: no trusted internal network, verify every
+#   request — https://research.google/pubs/pub43231/
+# - RFC 7662 — OAuth 2.0 Token Introspection: the "is this token still active?"
+#   endpoint behind instant revocation vs local JWT validation —
+#   https://www.rfc-editor.org/rfc/rfc7662
+# - NIST SP 800-207 — Zero Trust Architecture: the definitive tenets (per-request
+#   authZ, least privilege, no implicit trust) — https://csrc.nist.gov/pubs/sp/800/207/final
+# - RFC 8693 — OAuth 2.0 Token Exchange: the on-behalf-of flow for propagating a
+#   user's identity across service hops — https://www.rfc-editor.org/rfc/rfc8693
+# =============================================================================

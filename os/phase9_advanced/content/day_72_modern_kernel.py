@@ -1402,3 +1402,22 @@ if __name__ == "__main__":
        protected against CPU starvation, memory pressure, I/O contention,
        and runaway process counts simultaneously.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux kernel docs: Control Group v2 — authoritative reference for the
+#   unified hierarchy, cpu.max/cpu.weight, io.max/io.latency/io.cost,
+#   memory.max, and the per-cgroup *.pressure (PSI) files (Sections 1 & 4)
+#   — https://docs.kernel.org/admin-guide/cgroup-v2.html
+# - LWN: "psi: introduce psi monitor" — poll()-able PSI triggers that fire
+#   when stall time crosses a threshold, the mechanism in Section 2 —
+#   https://lwn.net/Articles/779106/
+# - LWN: "The block I/O latency controller" — how io.latency throttles
+#   peer cgroups with looser targets to protect a tight one (Section 4) —
+#   https://lwn.net/Articles/758963/
+# - LWN: "mm/demotion: Memory tiers and demotion" — the kernel memory-
+#   tiering framework that demotes cold pages to CXL/PMEM instead of
+#   swapping to disk (Section 3) — https://lwn.net/Articles/901205/
+# =============================================================================

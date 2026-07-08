@@ -338,3 +338,14 @@ if __name__ == "__main__":
 #   ingestion, cross-region replication, event-driven microservices. It's the
 #   generalization of Day 17's outbox — same guarantee, zero application change.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Debezium docs — "Debezium Architecture": connectors as replication
+#   clients tailing the WAL/binlog and emitting ordered change events —
+#   https://debezium.io/documentation/reference/stable/architecture.html
+# - Netflix Tech Blog — "DBLog: A Generic Change-Data-Capture Framework":
+#   log tailing plus watermark-based snapshots, in-order at-least-once —
+#   https://netflixtechblog.com/dblog-a-generic-change-data-capture-framework-69351fb9099b
+# =============================================================================

@@ -836,3 +836,15 @@ if __name__ == "__main__":
         cleanup_tmp_files()
 
     print("All demos completed successfully.")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "Overview of the Linux Virtual File System" — inodes,
+#   dentries, superblocks, files, and the VFS object model behind fds.
+#   https://docs.kernel.org/filesystems/vfs.html
+# - Ritchie & Thompson, "The UNIX Time-Sharing System" (1974, CACM 17(7))
+#   — origin of the "everything is a file" / file-descriptor model.
+#   https://www.nokia.com/bell-labs/about/dennis-m-ritchie/cacm.pdf
+# =============================================================================

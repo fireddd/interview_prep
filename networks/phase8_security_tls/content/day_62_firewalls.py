@@ -1088,3 +1088,18 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - iptables(8) — Linux man page: netfilter stateless/stateful
+#   packet-filter rule syntax and chains —
+#   https://man7.org/linux/man-pages/man8/iptables.8.html
+# - RFC 2663 — IP Network Address Translator (NAT) Terminology and
+#   Considerations —
+#   https://www.rfc-editor.org/rfc/rfc2663
+# - RFC 3022 — Traditional IP NAT (NAPT) — how the NAT table maps
+#   ports —
+#   https://www.rfc-editor.org/rfc/rfc3022
+# =============================================================================

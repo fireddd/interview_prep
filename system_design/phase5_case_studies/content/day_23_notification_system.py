@@ -384,3 +384,17 @@ if __name__ == "__main__":
 # - Add jitter to backoff in production to avoid synchronized retry storms; the
 #   demo omits it only to stay deterministic.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Uber Engineering — "Uber's Real-Time Push Platform": server-initiated
+#   delivery to millions of devices (the RAMEN fan-out pipeline) —
+#   https://www.uber.com/blog/real-time-push-platform/
+# - Uber Engineering — "Uber's Next-Gen Push Platform on gRPC": the move to
+#   gRPC bidirectional streaming for reliable push at scale —
+#   https://www.uber.com/blog/ubers-next-gen-push-platform-on-grpc/
+# - Stripe — "Designing robust and predictable APIs with idempotency":
+#   idempotency keys, the mechanism behind notification DEDUP and safe retries —
+#   https://stripe.com/blog/idempotency
+# =============================================================================

@@ -857,3 +857,18 @@ if __name__ == "__main__":
     print("=" * 70)
     print("End of Bonus 3: TSC and Hardware Timestamps")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Intel (G. Paoloni), "How to Benchmark Code Execution Times on IA-32 and
+#   IA-64" — RDTSC vs RDTSCP, CPUID serialization, out-of-order pitfalls —
+#   https://cis.temple.edu/~qzeng/cis3207-spring18/files/ia-32-ia-64-benchmark-code-execution-paper.pdf
+# - LWN, "Counting on the time stamp counter" — using the TSC as a kernel
+#   clocksource and the stability tests it must pass —
+#   https://lwn.net/Articles/209101/
+# - Andrey Akinshin, "Time Stamp Counter (TSC)" — invariant TSC, calibration,
+#   and cross-core/NUMA synchronization caveats —
+#   https://aakinshin.net/vignettes/tsc/
+# =============================================================================

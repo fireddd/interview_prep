@@ -1040,3 +1040,20 @@ if __name__ == "__main__":
      will silently disable these features. Always verify negotiation
      in packet captures when debugging performance issues.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 7413 — TCP Fast Open — the cookie mechanism that carries data in
+#   the SYN to save a round trip on reconnection —
+#   https://www.rfc-editor.org/rfc/rfc7413
+# - RFC 7323 — TCP Extensions for High Performance — the Timestamps
+#   option for RTTM and PAWS, plus window scaling —
+#   https://www.rfc-editor.org/rfc/rfc7323
+# - RFC 2018 — TCP Selective Acknowledgment Options — how SACK blocks
+#   report non-contiguous received data to avoid needless retransmits —
+#   https://www.rfc-editor.org/rfc/rfc2018
+# - RFC 3168 — The Addition of Explicit Congestion Notification (ECN) —
+#   the ECT/CE codepoints and ECE/CWR flags that signal congestion —
+#   https://www.rfc-editor.org/rfc/rfc3168
+# =============================================================================

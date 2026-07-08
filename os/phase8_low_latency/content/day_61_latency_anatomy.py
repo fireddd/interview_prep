@@ -1049,3 +1049,18 @@ if __name__ == "__main__":
        reports jitter metrics. Instrument every component of your
        trading system. You cannot optimize what you do not measure.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Gil Tene, "How NOT to Measure Latency" (InfoQ talk) — coordinated
+#   omission explained and why the mean/p50 lie about tail latency.
+#   https://www.infoq.com/presentations/latency-response-time/
+# - Tyler Treat, "Everything You Know About Latency Is Wrong" — a written
+#   walk-through of coordinated omission with worked examples.
+#   https://bravenewgeek.com/everything-you-know-about-latency-is-wrong/
+# - HdrHistogram — the constant-cost, high-dynamic-range recorder you use
+#   instead of storing the mean.
+#   https://github.com/HdrHistogram/HdrHistogram
+# =============================================================================

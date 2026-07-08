@@ -413,3 +413,19 @@ if __name__ == "__main__":
 #   heartbeat, Step Functions ExecutionsFailed, cron+queue queue depth / missed
 #   runs, Saga compensation failures.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Garcia-Molina, Salem, "Sagas" (1987, ACM SIGMOD) — the original long-
+#   lived-transaction model: a sequence of local transactions plus
+#   compensations that undo a partial execution —
+#   http://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf
+# - microservices.io — Saga pattern — orchestration vs choreography and
+#   how compensating transactions roll back a partial distributed txn —
+#   https://microservices.io/patterns/data/saga.html
+# - AWS Step Functions — State machines (Amazon States Language) — the
+#   Task/Choice/Parallel/Map/Wait states of a managed, JSON-defined
+#   state machine —
+#   https://docs.aws.amazon.com/step-functions/latest/dg/concepts-statemachines.html
+# =============================================================================

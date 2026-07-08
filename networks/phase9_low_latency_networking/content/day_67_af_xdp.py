@@ -973,3 +973,17 @@ if __name__ == "__main__":
     demo_ebpf_xdp_program_structure()
     print(KEY_TAKEAWAYS)
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux kernel docs — AF_XDP: UMEM, the FILL/RX/TX/COMPLETION rings,
+#   bind flags, and zero-copy vs copy mode —
+#   https://docs.kernel.org/networking/af_xdp.html
+# - xdp-project — hands-on XDP tutorial: writing/loading eBPF XDP
+#   programs and redirecting to AF_XDP sockets via XSKMAP —
+#   https://github.com/xdp-project/xdp-tutorial
+# - Cilium — BPF and XDP reference guide: the XDP driver hook, program
+#   types, maps, and the verifier —
+#   https://docs.cilium.io/en/stable/bpf/
+# =============================================================================

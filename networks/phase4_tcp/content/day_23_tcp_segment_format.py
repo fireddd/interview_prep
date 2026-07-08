@@ -831,3 +831,14 @@ if __name__ == "__main__":
        captures, debugging latency at the protocol level, and tuning
        connection parameters for minimum latency.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9293 — Transmission Control Protocol — the current TCP spec:
+#   header layout, flag semantics, and the checksum pseudo-header —
+#   https://www.rfc-editor.org/rfc/rfc9293
+# - High Performance Browser Networking — "Building Blocks of TCP" —
+#   Ilya Grigorik's practical tour of the header and options in context —
+#   https://hpbn.co/building-blocks-of-tcp/
+# =============================================================================

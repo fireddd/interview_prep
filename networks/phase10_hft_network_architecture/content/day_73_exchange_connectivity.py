@@ -899,3 +899,16 @@ if __name__ == "__main__":
     demo_hop_latency_calculator()
     demo_cross_connect_propagation()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CME Group — Co-Location & Data Center Services: Aurora matching-engine
+#   hall, equidistant GLink cross-connects, cabinet power tiers —
+#   https://www.cmegroup.com/solutions/co-location.html
+# - Nasdaq — Carteret co-location & connectivity (order/market-data ports,
+#   cross-connects to the matching engine) —
+#   https://www.nasdaqtrader.com/Trader.aspx?id=colo
+# - AMD/Xilinx (Solarflare) OpenOnload — kernel-bypass stack for the
+#   order/feed NIC path — https://github.com/Xilinx-CNS/onload
+# =============================================================================

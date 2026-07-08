@@ -557,3 +557,14 @@ if __name__ == "__main__":
     demo_madvise_hints()
     demo_map_populate()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - mmap(2) -- anonymous vs file-backed maps, MAP_SHARED/PRIVATE,
+#   MAP_POPULATE, and page-cache-backed access.
+#   https://man7.org/linux/man-pages/man2/mmap.2.html
+# - madvise(2) -- MADV_SEQUENTIAL/WILLNEED/DONTNEED access hints that steer
+#   readahead and reclaim for a mapping.
+#   https://man7.org/linux/man-pages/man2/madvise.2.html
+# =============================================================================

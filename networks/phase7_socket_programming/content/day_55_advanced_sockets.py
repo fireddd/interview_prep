@@ -1094,3 +1094,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - unix(7) — Linux man page: AF_UNIX domain sockets, pathname vs
+#   abstract namespace, and permissions —
+#   https://man7.org/linux/man-pages/man7/unix.7.html
+# - recvmsg(2) — Linux man page: scatter-gather I/O via msghdr/iovec
+#   and ancillary control data —
+#   https://man7.org/linux/man-pages/man2/recvmsg.2.html
+# - cmsg(3) — Linux man page: SCM_RIGHTS fd passing through control
+#   messages —
+#   https://man7.org/linux/man-pages/man3/cmsg.3.html
+# =============================================================================

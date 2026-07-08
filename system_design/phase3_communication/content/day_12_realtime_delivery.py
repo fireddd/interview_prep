@@ -310,3 +310,17 @@ if __name__ == "__main__":
 # - Fan-out delivery = a per-topic subscriber registry + each subscriber's
 #   cursor; that single structure gives ordering, resume, and history replay.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 6455 — The WebSocket Protocol: the HTTP Upgrade handshake and the
+#   full-duplex framing that backs bidirectional transport —
+#   https://www.rfc-editor.org/rfc/rfc6455
+# - WHATWG HTML — Server-Sent Events / EventSource: the streaming format,
+#   auto-reconnect, and Last-Event-ID resume that Day 12's cursor mirrors —
+#   https://html.spec.whatwg.org/multipage/server-sent-events.html
+# - Slack Engineering — "Real-time Messaging": persistent WebSockets,
+#   channel/gateway servers, and consistent-hash fan-out at scale —
+#   https://slack.engineering/real-time-messaging/
+# =============================================================================

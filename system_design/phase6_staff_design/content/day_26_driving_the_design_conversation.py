@@ -195,3 +195,19 @@ if __name__ == "__main__":
 #   and self-grade with grade_session() until STAFF is consistent. See Day 27 for
 #   the curveball playbook and Day 28 for surfacing tradeoffs unprompted.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Hello Interview, "5 Keys to Staff-Level System Design Interviews" — the
+#   signals staff+ interviewers actually score: proactiveness, self-selecting
+#   the deep dive, cutting complexity, peer-level communication —
+#   https://www.hellointerview.com/blog/staff-level-system-design
+# - Hello Interview, "Delivery Framework" — the timed sequence for driving a
+#   design round (requirements -> high-level -> deep dive) so you narrate and
+#   hold a plan instead of being led —
+#   https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery
+# - Will Larson, StaffEng "Staff Archetypes" — how the Tech Lead / Architect
+#   roles create and drive technical direction (the leadership this phase
+#   rehearses) — https://staffeng.com/guides/staff-archetypes/
+# =============================================================================

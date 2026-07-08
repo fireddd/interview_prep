@@ -1142,3 +1142,15 @@ if __name__ == "__main__":
             demos[key][1]()
             print()
         print_takeaways()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - perf_event_open(2) man page — the raw PMU syscall: perf_event_attr,
+#   counter groups, sampling, and ioctl enable/disable/reset control —
+#   https://man7.org/linux/man-pages/man2/perf_event_open.2.html
+# - Brendan Gregg, "Linux perf Examples" — perf one-liners, event selection,
+#   CPU/off-CPU profiling, and flame graphs —
+#   https://www.brendangregg.com/perf.html
+# =============================================================================

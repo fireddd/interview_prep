@@ -292,3 +292,15 @@ if __name__ == "__main__":
 # - Extensions to name: typo tolerance (edit-distance / fuzzy trie), personalized
 #   and recency-weighted ranking, and sampling the write stream to cut cost.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Elasticsearch Reference — "Completion field type": the FST-backed
+#   completion suggester that serves prefix autocomplete from memory (the
+#   production analog of our top-k trie) —
+#   https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/completion
+# - Mike McCandless — "Using Finite State Transducers in Lucene": how a minimal
+#   FST compresses a sorted prefix dictionary for fast as-you-type lookup —
+#   https://blog.mikemccandless.com/2010/12/using-finite-state-transducers-in.html
+# =============================================================================

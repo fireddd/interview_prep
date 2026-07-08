@@ -484,3 +484,17 @@ if __name__ == "__main__":
 # - Single Logout is hard (offline SPs, blocked third-party requests); many
 #   deployments rely on short SP session TTLs instead of perfect SLO.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP SAML Security Cheat Sheet — validate signature/audience/expiry,
+#   enforce replay protection, and avoid XML Signature Wrapping —
+#   https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html
+# - PortSwigger Research — The Fragile Lock: Novel Bypasses for SAML
+#   Authentication — real XSW-class assertion-injection attacks —
+#   https://portswigger.net/research/the-fragile-lock
+# - IBM — What is XML Signature Wrapping? — clean explainer of the
+#   verify-one-element / consume-another flaw —
+#   https://www.ibm.com/think/topics/xml-signature-wrapping
+# =============================================================================

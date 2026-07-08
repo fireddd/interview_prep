@@ -451,3 +451,20 @@ if __name__ == "__main__":
 #   everything is in Kafka; reach for Flink (large/complex state, many
 #   connectors) or Spark (big batch) when it isn't.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kafka Streams docs, "Core Concepts" — the stream-table duality,
+#   KStream vs KTable, and time semantics —
+#   https://kafka.apache.org/documentation/streams/core-concepts
+# - Kafka Streams docs, "Architecture" — tasks per partition, state stores,
+#   changelog-backed fault tolerance, and rebalancing —
+#   https://kafka.apache.org/documentation/streams/architecture
+# - Confluent, "Introducing Kafka Streams: Stream Processing Made Simple"
+#   (Jay Kreps) — the library model and stream/table duality argued —
+#   https://www.confluent.io/blog/introducing-kafka-streams-stream-processing-made-simple/
+# - ksqlDB docs, "Stream Processing" — SQL over the same engine: streams,
+#   tables, and materialized views —
+#   https://docs.ksqldb.io/en/latest/concepts/stream-processing/
+# =============================================================================

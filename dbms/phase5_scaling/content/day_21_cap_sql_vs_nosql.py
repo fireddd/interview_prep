@@ -294,3 +294,21 @@ if __name__ == "__main__":
 #   can then name the specific attribute (consistency need, access pattern,
 #   relationships, scale) that decides it — not whether you memorized CAP.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Gilbert, S. & Lynch, N., "Brewer's Conjecture..." (2002, SIGACT News) —
+#   the formal proof that C, A, and P cannot all hold under an async
+#   partition —
+#   https://www.cs.cornell.edu/courses/cs6464/2009sp/papers/brewer.pdf
+# - Brewer, E., "CAP Twelve Years Later: How the 'Rules' Have Changed" (2012)
+#   — why the tradeoff only bites DURING a partition, plus PACELC —
+#   https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed/
+# - Jepsen — "Consistency Models" — the full strong->weak ladder mapped, with
+#   which models stay available under a partition —
+#   https://jepsen.io/consistency
+# - Corbett, J. C. et al., "Spanner: Google's Globally-Distributed Database"
+#   (2012, OSDI) — TrueTime buying externally-consistent txns across a WAN —
+#   https://research.google.com/archive/spanner-osdi2012.pdf
+# =============================================================================

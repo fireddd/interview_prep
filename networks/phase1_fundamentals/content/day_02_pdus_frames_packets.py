@@ -818,3 +818,14 @@ if __name__ == "__main__":
        bypass programming, where your application is the network stack
        and must parse/construct frames directly.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 791 — Internet Protocol: the IPv4 header field-by-field, plus the
+#   fragmentation / reassembly algorithm — https://www.rfc-editor.org/rfc/rfc791
+# - RFC 9293 — Transmission Control Protocol: the TCP segment header,
+#   ports, sequence numbers, and flags — https://www.rfc-editor.org/rfc/rfc9293
+# - RFC 894 — IP Datagrams over Ethernet: the Ethernet II frame that wraps
+#   the packet, and the EtherType field — https://www.rfc-editor.org/rfc/rfc894
+# =============================================================================

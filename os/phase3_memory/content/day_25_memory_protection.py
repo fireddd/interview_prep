@@ -757,6 +757,20 @@ KEY TAKEAWAYS - Memory Protection
    crashes (SIGSEGV analysis) quickly during production incidents.
 """
 
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - mprotect(2) -- change PROT_READ/WRITE/EXEC per page region; the
+#   syscall behind guard pages and W^X JIT lifecycles.
+#   https://man7.org/linux/man-pages/man2/mprotect.2.html
+# - proc(5) sysctl kernel, randomize_va_space -- the ASLR policy knob and
+#   exactly what values 0/1/2 randomize.
+#   https://man7.org/linux/man-pages/man5/proc_sys_kernel.5.html
+# - personality(2) -- ADDR_NO_RANDOMIZE and READ_IMPLIES_EXEC that turn
+#   off ASLR / relax W^X per process.
+#   https://man7.org/linux/man-pages/man2/personality.2.html
+# =============================================================================
+
 if __name__ == "__main__":
     print(__doc__)
     demo_mprotect_permissions()

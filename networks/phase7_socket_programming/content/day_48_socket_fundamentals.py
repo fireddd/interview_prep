@@ -721,3 +721,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Beej's Guide, "System Calls or Bust" — how socket/bind/listen/
+#   accept/connect/send/recv fit together —
+#   https://beej.us/guide/bgnet/html/#system-calls-or-bust
+# - socket(2) — Linux man page: address families, socket types, and
+#   the fd it returns —
+#   https://man7.org/linux/man-pages/man2/socket.2.html
+# - Beej's Guide, "IP Addresses, structs, and Data Munging" —
+#   sockaddr_in/in6/un layout and htons/ntohs byte ordering —
+#   https://beej.us/guide/bgnet/html/#ip-addresses-structs-and-data-munging
+# =============================================================================

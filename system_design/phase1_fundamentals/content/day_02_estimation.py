@@ -301,3 +301,12 @@ if __name__ == "__main__":
 # - Round aggressively and say your assumptions out loud. The interviewer grades
 #   the METHOD and the sanity check, not the third significant figure.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Colin Scott, "Latency Numbers Every Programmer Should Know" (interactive)
+#   — Jeff Dean's latency table rendered and projected across hardware years,
+#   so you can sanity-check the numbers this lesson has you memorize —
+#   https://colin-scott.github.io/personal_website/research/interactive_latency.html
+# =============================================================================

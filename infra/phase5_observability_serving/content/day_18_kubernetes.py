@@ -221,3 +221,20 @@ if __name__ == "__main__":
 # - Don't run K8s for a handful of services — managed PaaS/serverless is simpler;
 #   the cluster is one more distributed system you must operate.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Burns, Grant, Oppenheimer, Brewer, Wilkes, "Borg, Omega, and
+#   Kubernetes" (2016, ACM Queue) — the lineage and design philosophy
+#   behind K8s — https://research.google/pubs/pub44843/
+# - Kubernetes docs, "Controllers" — the reconcile control loop
+#   (desired vs actual) that is the core idea of this file —
+#   https://kubernetes.io/docs/concepts/architecture/controller/
+# - Kubernetes docs, "Kubernetes Scheduler" — how Pending Pods get
+#   bound to nodes by requests and constraints —
+#   https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/
+# - Verma et al., "Large-scale cluster management at Google with
+#   Borg" (2015, EuroSys) — requests/limits and bin-packing at scale —
+#   https://research.google/pubs/pub43438/
+# =============================================================================

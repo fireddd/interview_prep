@@ -234,3 +234,18 @@ if __name__ == "__main__":
 #   true horizontal sharding across servers (Vitess, Citus, DynamoDB, Cassandra)
 #   is app/router-level — this file models that router, not a single engine.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Karger, D. et al., "Consistent Hashing and Random Trees" (1997, STOC) —
+#   the paper that makes adding a shard move only ~1/N of keys, not ~all —
+#   https://www.cs.princeton.edu/courses/archive/fall09/cos518/papers/chash.pdf
+# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value Store"
+#   (2007, SOSP) — consistent hashing + virtual nodes + hot-spot handling in
+#   a production store —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# - PostgreSQL manual — "Table Partitioning" — declarative RANGE / LIST / HASH
+#   partitioning and when each fits —
+#   https://www.postgresql.org/docs/current/ddl-partitioning.html
+# =============================================================================

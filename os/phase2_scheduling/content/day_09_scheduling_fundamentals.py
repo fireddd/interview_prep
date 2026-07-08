@@ -763,3 +763,14 @@ if __name__ == "__main__":
      SCHED_FIFO, nohz_full, and IRQ affinity to achieve deterministic,
      uninterrupted execution on dedicated cores.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, Ch. 7 "Scheduling: Introduction" — FIFO/SJF/STCF/RR and the
+#   turnaround-vs-response-time trade-off.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf
+# - OSTEP, Ch. 8 "The Multi-Level Feedback Queue" — how real schedulers
+#   approximate SJF without knowing burst lengths.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf
+# =============================================================================

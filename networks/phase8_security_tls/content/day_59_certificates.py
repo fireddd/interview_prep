@@ -835,3 +835,17 @@ if __name__ == "__main__":
 8. Prefer ECDSA over RSA: smaller certs (fewer wire bytes), faster
    verification, and equivalent security at lower key sizes.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 5280 — Internet X.509 PKI Certificate and CRL Profile —
+#   https://www.rfc-editor.org/rfc/rfc5280
+# - RFC 6125 — Verification of server identity in X.509 (hostname) —
+#   https://www.rfc-editor.org/rfc/rfc6125
+# - RFC 6960 — X.509 Online Certificate Status Protocol (OCSP) —
+#   https://www.rfc-editor.org/rfc/rfc6960
+# - Cloudflare, "Introducing Certificate Transparency and Nimbus" —
+#   how CT logs catch mis-issued certs —
+#   https://blog.cloudflare.com/introducing-certificate-transparency-and-nimbus/
+# =============================================================================

@@ -229,3 +229,19 @@ if __name__ == "__main__":
 # - Red flags in a plan: "SCAN <big table>", "USE TEMP B-TREE FOR ORDER BY/GROUP
 #   BY" (a sort an index could have provided), per-row lookups in a hot loop.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PostgreSQL — Using EXPLAIN — reading a plan, seq scan vs index scan, and
+#   the row/cost estimates the planner prints —
+#   https://www.postgresql.org/docs/current/using-explain.html
+# - SQLite — EXPLAIN QUERY PLAN — how to read SEARCH vs SCAN and the USING
+#   INDEX / COVERING INDEX output — https://www.sqlite.org/eqp.html
+# - Use The Index, Luke — "Execution Plans" — how selectivity and statistics
+#   drive the planner's index-vs-scan decision across engines —
+#   https://use-the-index-luke.com/sql/explain-plan
+# - SQLite — The Query Optimizer Overview — the concrete rules SQLite uses to
+#   pick an index or fall back to a scan —
+#   https://www.sqlite.org/optoverview.html
+# =============================================================================

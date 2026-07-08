@@ -221,3 +221,18 @@ if __name__ == "__main__":
 # - Read plans with EXPLAIN QUERY PLAN and assert on substrings ('SEARCH',
 #   'SCAN', 'USING INDEX') because exact wording varies by SQLite version.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Use The Index, Luke — "Anatomy of an Index: The B-Tree" — how branch vs
+#   leaf nodes and the doubly-linked leaf list give O(log n) descent, drawn out
+#   visually — https://use-the-index-luke.com/sql/anatomy/the-tree
+# - Use The Index, Luke — "The Leaf Nodes" — an index entry is (key + row
+#   pointer), and why order is maintained on two levels —
+#   https://use-the-index-luke.com/sql/anatomy/the-leaf-nodes
+# - UC Berkeley CS186 — B+ Trees notes — search / insert / node split & merge
+#   worked step by step — https://cs186berkeley.net/notes/note4/
+# - Comer, D., "The Ubiquitous B-Tree" (1979, ACM Computing Surveys) — the
+#   classic survey if you want the theory — https://doi.org/10.1145/356770.356776
+# =============================================================================

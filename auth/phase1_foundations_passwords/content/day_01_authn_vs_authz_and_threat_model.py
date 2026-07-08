@@ -272,3 +272,17 @@ if __name__ == "__main__":
 # - Keep authZ a pure function of (principal, action, resource, policy): central,
 #   testable, and auditable — every allow/deny is one code path you can log.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP Authorization Cheat Sheet — deny-by-default, enforce authZ on
+#   every request, and the RBAC/ABAC patterns behind this policy engine —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+# - OWASP Top 10 A01:2021 Broken Access Control — the #1 web risk that
+#   missing or forgotten authZ checks cause —
+#   https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+# - OWASP Threat Modeling Cheat Sheet — how to name actors/adversaries
+#   and map each defense to a threat, exactly as this lesson does —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html
+# =============================================================================

@@ -721,3 +721,14 @@ if __name__ == "__main__":
        L3 switch with SVIs). This adds 1-3us latency -- a critical
        consideration for HFT network design.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 802.1Q-2014 — VLAN bridging: the 802.1Q tag, trunking, and the
+#   native VLAN; PDF free via the IEEE GET program —
+#   https://www.ieee802.org/1/pages/802.1Q-2014.html
+# - NetworkLessons — VLAN Hopping: the switch-spoofing and double-tagging
+#   attacks and the native-VLAN defense —
+#   https://networklessons.com/cisco/ccnp-switch/vlan-hopping
+# =============================================================================

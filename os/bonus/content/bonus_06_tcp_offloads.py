@@ -935,3 +935,18 @@ if __name__ == "__main__":
     print("  - Checksum offload is acceptable: fixed-time HW operation")
     print("  - Always verify settings with ethtool -k after boot")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux kernel docs, "Segmentation Offloads" — how TSO/GSO/GRO/LRO,
+#   GSO_PARTIAL and checksum offload work at the skb/gso_size level —
+#   https://docs.kernel.org/networking/segmentation-offloads.html
+# - Cloudflare, "The tale of a single register value" — GSO/GRO internals
+#   traced through a real kernel crash: super-packets and gro_complete —
+#   https://blog.cloudflare.com/the-tale-of-a-single-register-value/
+# - netdev 1.2, "LCO, GSO_PARTIAL, TSO_MANGLEID" — encapsulation/tunnel
+#   offloads and why doing less in hardware is faster —
+#   https://netdevconf.info/1.2/papers/LCO-GSO-Partial-TSO-MangleID.pdf
+# =============================================================================

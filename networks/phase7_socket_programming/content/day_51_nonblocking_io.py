@@ -757,3 +757,14 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - fcntl(2) — Linux man page: setting O_NONBLOCK on a socket fd —
+#   https://man7.org/linux/man-pages/man2/fcntl.2.html
+# - Beej's Guide, "Blocking" — EAGAIN/EWOULDBLOCK and why calls
+#   return immediately in non-blocking mode —
+#   https://beej.us/guide/bgnet/html/#blocking
+# =============================================================================

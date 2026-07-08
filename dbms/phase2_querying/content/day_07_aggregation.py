@@ -241,3 +241,13 @@ if __name__ == "__main__":
 #   MySQL return an arbitrary row's value instead of erroring — Postgres rejects
 #   it. Don't depend on the leniency.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PostgreSQL — "Aggregate Functions" (tutorial) — GROUP BY, HAVING, and the
+#   WHERE-vs-HAVING distinction worked by example —
+#   https://www.postgresql.org/docs/current/tutorial-agg.html
+# - SQLite — "Aggregate Functions" — exactly how COUNT(*), COUNT(X), and
+#   COUNT(DISTINCT X) treat NULLs — https://www.sqlite.org/lang_aggfunc.html
+# =============================================================================

@@ -213,3 +213,21 @@ if __name__ == "__main__":
 #   tradeoff + the evidence that settles it, propose a spike, disagree-and-commit
 #   on two-way doors. Judgment about WHICH fights matter is the staff signal.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jeffrey Dean & Luiz André Barroso, "The Tail at Scale" (CACM 2013, PDF) —
+#   the tail-latency framing and hedged / backup-request techniques a staff
+#   answer reaches for under "now 10x" —
+#   https://www.barroso.org/publications/TheTailAtScale.pdf
+# - Google SRE Book, Ch. 22 "Addressing Cascading Failures" — how overload and
+#   thundering herds make one saturated component take down the rest —
+#   https://sre.google/resources/book-update/addressing-cascading-failures/
+# - AWS Builders' Library, "Using load shedding to avoid overload" — shed
+#   excess work to hold predictable latency: the backpressure move under load —
+#   https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/
+# - AWS Builders' Library, "Timeouts, retries, and backoff with jitter"
+#   (Marc Brooker) — jittered backoff to defuse retry storms / thundering herd —
+#   https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+# =============================================================================

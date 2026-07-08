@@ -610,6 +610,19 @@ def demo_5_page_fault_latency():
 #    tick-to-trade latency budget is 1-5 us.
 # =============================================================================
 
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, "Beyond Physical Memory: Mechanisms" -- the present bit, the
+#   page-fault handler, and the demand-paging control flow.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf
+# - mlock(2) -- pin pages in RAM so the hot path never takes a fault.
+#   https://man7.org/linux/man-pages/man2/mlock.2.html
+# - madvise(2) -- MADV_WILLNEED to pre-fault a region; MADV_DONTNEED to
+#   drop pages and force later demand faults.
+#   https://man7.org/linux/man-pages/man2/madvise.2.html
+# =============================================================================
+
 if __name__ == "__main__":
     print("Day 20: Page Faults -- The Hidden Cost of Memory Access")
     print(f"Platform: {platform.system()} {platform.machine()}")

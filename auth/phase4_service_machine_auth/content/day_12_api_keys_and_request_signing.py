@@ -443,3 +443,19 @@ if __name__ == "__main__":
 #   request identically (sorted query, sorted lowercased headers) or every
 #   signature "does not match" — the #1 SigV4 support ticket.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - AWS docs: "Create a signed AWS API request" — the exact SigV4 walkthrough
+#   this file mirrors: build the canonical request, hash it, form the string-
+#   to-sign, derive the key, then HMAC-SHA256 the signature —
+#   https://docs.aws.amazon.com/IAM/latest/UserGuide/create-signed-request.html
+# - Stripe docs: "Verify webhook signatures" — production HMAC request signing
+#   with a timestamped signature (t=, v1=) and a tolerance window to stop
+#   replay — Part 2's pattern shipped for real —
+#   https://docs.stripe.com/webhooks/signature
+# - OWASP REST Security Cheat Sheet — API-key handling, HMAC integrity, and
+#   TLS-for-APIs; the defensive checklist behind Part 1 —
+#   https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html
+# =============================================================================

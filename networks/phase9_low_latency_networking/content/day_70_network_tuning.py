@@ -949,3 +949,18 @@ if __name__ == "__main__":
        errors, and /proc/interrupts for IRQ distribution. Tuning without
        measurement is guesswork.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux kernel "Scaling in the Linux Networking Stack" — RSS, RPS,
+#   RFS, and XPS packet-steering to CPU cores —
+#   https://docs.kernel.org/networking/scaling.html
+# - Linux kernel NAPI doc — busy polling (SO_BUSY_POLL) and softirq
+#   packet processing — https://docs.kernel.org/networking/napi.html
+# - RFC 7323 — TCP Extensions for High Performance (window scaling
+#   for high BDP; obsoletes RFC 1323) —
+#   https://www.rfc-editor.org/rfc/rfc7323
+# - ethtool(8) — NIC ring/offload/coalescing tuning —
+#   https://man7.org/linux/man-pages/man8/ethtool.8.html
+# =============================================================================

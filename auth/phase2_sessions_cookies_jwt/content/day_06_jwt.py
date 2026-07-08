@@ -412,3 +412,17 @@ if __name__ == "__main__":
 #   (stops replay of a token meant for another service). Verify signatures with
 #   hmac.compare_digest, never ==.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP JSON Web Token Cheat Sheet — validation rules: pin the alg,
+#   reject none, check exp/aud — the pitfalls this file demonstrates —
+#   https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html
+# - RFC 7519 (JSON Web Token) — the spec: structure and the registered
+#   claims (iss/sub/aud/exp/nbf/iat/jti) this file validates —
+#   https://www.rfc-editor.org/rfc/rfc7519
+# - PortSwigger Web Security Academy — JWT attacks — alg=none, key
+#   confusion, and weak-secret exploits with labs —
+#   https://portswigger.net/web-security/jwt
+# =============================================================================

@@ -1055,3 +1055,21 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - shm_overview(7) — POSIX shared memory (shm_open + mmap), the ~100 ns
+#   zero-copy IPC path.
+#   https://man7.org/linux/man-pages/man7/shm_overview.7.html
+# - pipe(7) — anonymous and named-pipe (FIFO) semantics, atomic writes,
+#   and the pipe buffer.
+#   https://man7.org/linux/man-pages/man7/pipe.7.html
+# - unix(7) — Unix-domain sockets: bidirectional IPC plus fd passing over
+#   SCM_RIGHTS ancillary messages.
+#   https://man7.org/linux/man-pages/man7/unix.7.html
+# - eventfd(2) — a lightweight kernel counter to signal between threads or
+#   processes, epoll-friendly.
+#   https://man7.org/linux/man-pages/man2/eventfd.2.html
+# =============================================================================

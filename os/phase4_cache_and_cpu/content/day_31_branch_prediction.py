@@ -836,3 +836,14 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Agner Fog, "The Microarchitecture of Intel, AMD and VIA CPUs" --
+#   branch predictor designs and misprediction penalties per uarch.
+#   https://www.agner.org/optimize/microarchitecture.pdf
+# - Dan Luu, "Branch prediction" -- history from static prediction to
+#   TAGE with the intuition behind each scheme.
+#   https://danluu.com/branch-prediction/
+# =============================================================================

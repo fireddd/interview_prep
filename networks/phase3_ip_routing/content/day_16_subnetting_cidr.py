@@ -800,3 +800,14 @@ if __name__ == "__main__":
      to quickly find subnet boundaries. Practice until you can solve
      any subnetting problem in under 30 seconds.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 4632 — Classless Inter-Domain Routing (CIDR) — prefix-based
+#   address allocation and route aggregation (supernetting) —
+#   https://www.rfc-editor.org/rfc/rfc4632
+# - RFC 1878 — Variable Length Subnet Table for IPv4 — the reference
+#   table of prefix lengths, masks, and host counts for VLSM —
+#   https://www.rfc-editor.org/rfc/rfc1878
+# =============================================================================

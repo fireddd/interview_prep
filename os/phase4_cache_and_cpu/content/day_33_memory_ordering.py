@@ -1044,3 +1044,18 @@ if __name__ == "__main__":
     print("=" * 72)
     print("End of Day 33 -- Memory Ordering and Barriers")
     print("=" * 72)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Paul McKenney, "Is Parallel Programming Hard, And, If So, What Can
+#   You Do About It?" (perfbook) -- hardware memory ordering, store
+#   buffers.
+#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
+# - Intel 64 and IA-32 SDM, Vol. 3A section 8 -- x86-TSO memory ordering,
+#   mfence/lfence/sfence.
+#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# - Linux Documentation/memory-barriers.txt (McKenney & Howells) -- the
+#   definitive treatment of barriers and ordering.
+#   https://www.kernel.org/doc/Documentation/memory-barriers.txt
+# =============================================================================
