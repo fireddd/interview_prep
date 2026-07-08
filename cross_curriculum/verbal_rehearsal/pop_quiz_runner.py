@@ -26,14 +26,21 @@ scoreboard tells you what's interview-ready and what still needs a look.
 
 Quiz format (pop_quiz.md)
 -------------------------
-    ## <Technology> — `day_NN_file.py`
-    _one-line description_
-    ### <subgroup>
-    - Q: <question, wraps on indented lines>
-      A: <answer, indented lines; blank line ends the item>
+Questions live at the top (so you can read them without seeing answers); all
+answers live under a `# ANSWERS` banner at the bottom, keyed by technology name
++ number:
 
-`##` = a technology (a quiz unit); `###` = a subgroup label; `- Q:`/`A:` = one
-item. Stdlib only. Read-only over the quiz files; writes only pop_quiz_state.json.
+    ## <Technology> — `day_NN_file.py`
+    1. <question>
+    2. <question>
+
+    # ANSWERS
+    ## <Technology>
+    1. <answer>
+    2. <answer>
+
+`##` = a technology (a quiz unit); numbered items pair Q↔A by number. Stdlib
+only. Read-only over the quiz files; writes only pop_quiz_state.json.
 """
 
 import argparse
@@ -88,63 +95,78 @@ def _track_of(path):
     return os.sep.join(parts[:-1])
 
 
+def _norm(name):
+    return re.sub(r"\s+", " ", name).strip().lower()
+
+
+def _numbered_sections(lines):
+    """Parse `## Tech — file` blocks of `N. text` items (answers or questions).
+
+    Returns a list of (name, lesson, {num: text}) in file order. Continuation
+    lines (indented, non-empty) append to the current numbered item.
+    """
+    out, name, lesson, items = [], None, "", {}
+    num, buf = None, []
+
+    def flush_item():
+        nonlocal num, buf
+        if num is not None and buf:
+            items[num] = " ".join(x.strip() for x in buf).strip()
+        num, buf = None, []
+
+    def flush_sec():
+        nonlocal name, lesson, items
+        flush_item()
+        if name is not None and items:
+            out.append((name, lesson, items))
+        name, lesson, items = None, "", {}
+
+    for line in lines:
+        m_tech = re.match(r"^##\s+(.*)", line)
+        if m_tech and not line.startswith("###"):
+            flush_sec()
+            title = m_tech.group(1).strip()
+            name, lesson = title, ""
+            for sep in (" — ", " -- ", " - "):
+                if sep in title:
+                    name, rest = title.split(sep, 1)
+                    lesson = rest.strip().strip("`")
+                    break
+            name = name.strip()
+            continue
+        m_num = re.match(r"^\s*(\d+)\.\s+(.*)", line)
+        if m_num and name is not None:
+            flush_item()
+            num, buf = int(m_num.group(1)), [m_num.group(2)]
+            continue
+        if num is not None and line.strip() and line.startswith(" "):
+            buf.append(line)
+            continue
+        if not line.strip():
+            flush_item()
+    flush_sec()
+    return out
+
+
 def parse_quiz_file(path):
-    """Parse a pop_quiz.md into a list of Technology."""
+    """Parse a pop_quiz.md (questions at top, answers under `# ANSWERS`) into
+    Technology objects, pairing each question with its answer by number."""
     track = _track_of(path)
-    techs, tech = [], None
-    subgroup = ""
-    q_lines, a_lines, in_answer = [], [], False
+    lines = open(path, encoding="utf-8").read().splitlines()
+    ans_idx = next((i for i, l in enumerate(lines)
+                    if re.match(r"^#\s+ANSWERS\b", l.strip(), re.I)), len(lines))
+    q_secs = _numbered_sections(lines[:ans_idx])
+    a_by_name = {_norm(n): items for n, _l, items in _numbered_sections(lines[ans_idx:])}
 
-    def flush():
-        nonlocal q_lines, a_lines, in_answer
-        if tech is not None and q_lines and a_lines:
-            tech.items.append(Item(
-                " ".join(x.strip() for x in q_lines).strip(),
-                " ".join(x.strip() for x in a_lines).strip(),
-                subgroup))
-        q_lines, a_lines, in_answer = [], [], False
-
-    with open(path, encoding="utf-8") as fh:
-        for raw in fh:
-            line = raw.rstrip("\n")
-            m_tech = re.match(r"^##\s+(.*)", line)
-            if m_tech and not line.startswith("###"):
-                flush()
-                title = m_tech.group(1).strip()
-                # split "Name — `file`" on the em dash (or hyphen) if present
-                name, lesson = title, ""
-                for sep in (" — ", " -- ", " - "):
-                    if sep in title:
-                        name, rest = title.split(sep, 1)
-                        lesson = rest.strip().strip("`")
-                        break
-                tech = Technology(name.strip(), lesson, track, path)
-                techs.append(tech)
-                subgroup = ""
-                continue
-            m_sub = re.match(r"^###\s+(.*)", line)
-            if m_sub:
-                flush()
-                subgroup = m_sub.group(1).strip()
-                continue
-            m_q = re.match(r"^\s*-\s*Q:\s*(.*)", line)
-            if m_q:
-                flush()
-                q_lines = [m_q.group(1)]
-                continue
-            m_a = re.match(r"^\s*A:\s*(.*)", line)
-            if m_a and q_lines:
-                a_lines = [m_a.group(1)]
-                in_answer = True
-                continue
-            # continuation of the current question or answer (indented, non-empty)
-            if line.strip() and line.startswith(" ") and (q_lines or a_lines):
-                (a_lines if in_answer else q_lines).append(line)
-                continue
-            if not line.strip():
-                flush()
-    flush()
-    return [t for t in techs if t.items]
+    techs = []
+    for name, lesson, qitems in q_secs:
+        tech = Technology(name, lesson, track, path)
+        answers = a_by_name.get(_norm(name), {})
+        for n in sorted(qitems):
+            tech.items.append(Item(qitems[n], answers.get(n, ""), ""))
+        if tech.items:
+            techs.append(tech)
+    return techs
 
 
 def discover(track_filter=None):
