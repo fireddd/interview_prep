@@ -287,3 +287,15 @@ if __name__ == "__main__":
     assert result3.status == GameStatus.WIN and result3.winner.name == "BotX"
 
     print("\nAll assertions passed.")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: make the move policy pluggable
+#   (scripted list vs rule-based bot)
+#   https://refactoring.guru/design-patterns/strategy
+# - Wikipedia -- Minimax: the optimal game-tree bot, the next step up
+#   from a first-available strategy
+#   https://en.wikipedia.org/wiki/Minimax
+# =============================================================================

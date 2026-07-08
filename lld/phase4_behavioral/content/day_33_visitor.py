@@ -321,3 +321,15 @@ if __name__ == "__main__":
                                 ("PlainText", PlainTextExporter())]:
         print(f"\n  --- {exp_name} ---")
         print(export_document(doc_nodes, exporter))
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Visitor: add operations to an object structure
+#   without changing its element classes (double dispatch)
+#   https://refactoring.guru/design-patterns/visitor
+# - SourceMaking -- Visitor: separating algorithms from the structure
+#   https://sourcemaking.com/design_patterns/visitor
+# - GoF, "Design Patterns" -- Visitor chapter (no stable URL)
+# =============================================================================

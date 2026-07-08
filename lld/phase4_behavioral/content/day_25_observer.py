@@ -266,3 +266,15 @@ if __name__ == "__main__":
     settings.on_change(lambda p, o, n: print(f"  ⚙️ {p}: {o} → {n}"))
     settings.theme = "dark"
     settings.language = "fr"
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Observer: subject/observer subscription and
+#   push notification of state changes
+#   https://refactoring.guru/design-patterns/observer
+# - SourceMaking -- Observer: structure and pull-vs-push updates
+#   https://sourcemaking.com/design_patterns/observer
+# - GoF, "Design Patterns" -- Observer chapter (no stable URL)
+# =============================================================================

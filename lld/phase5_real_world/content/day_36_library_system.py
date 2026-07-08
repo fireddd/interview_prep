@@ -271,3 +271,14 @@ if __name__ == "__main__":
     fine = lib.return_book(alice.member_id, "978-1")
     print(f"  {alice.name} returned, fine: ${fine:.2f}")
     print(f"  Remaining copies: {book.available_copies}/{book.total_copies}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: pluggable fine-calculation policies
+#   https://refactoring.guru/design-patterns/strategy
+# - Refactoring.Guru -- Observer: notify members when a held title
+#   becomes available
+#   https://refactoring.guru/design-patterns/observer
+# =============================================================================

@@ -216,3 +216,17 @@ if __name__ == "__main__":
         print(f"\n  Step {step + 1}:")
         system.step_all()
     system.display()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: swap elevator dispatch/scheduling
+#   policies (nearest, direction-aware)
+#   https://refactoring.guru/design-patterns/strategy
+# - Refactoring.Guru -- State: model door and car lifecycle as states
+#   https://refactoring.guru/design-patterns/state
+# - Wikipedia -- Elevator algorithm (SCAN): the disk/elevator
+#   scheduling idea behind direction-based dispatch
+#   https://en.wikipedia.org/wiki/Elevator_algorithm
+# =============================================================================

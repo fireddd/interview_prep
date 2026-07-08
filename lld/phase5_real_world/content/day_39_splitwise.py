@@ -244,3 +244,14 @@ if __name__ == "__main__":
         d = app._users[debtor].name
         c = app._users[creditor].name
         print(f"    {d} pays {c}: ${amount:.2f}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: equal / exact / percent split as
+#   interchangeable algorithms
+#   https://refactoring.guru/design-patterns/strategy
+# - SourceMaking -- Strategy: choosing a split algorithm at runtime
+#   https://sourcemaking.com/design_patterns/strategy
+# =============================================================================

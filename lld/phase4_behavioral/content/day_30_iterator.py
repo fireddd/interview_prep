@@ -259,3 +259,17 @@ if __name__ == "__main__":
     print(f"  Total items: {len(all_items)}")
     print(f"  First 5: {all_items[:5]}")
     print(f"  Last 5: {all_items[-5:]}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Iterator: traverse a collection without
+#   exposing its underlying representation
+#   https://refactoring.guru/design-patterns/iterator
+# - Python docs -- Iterators: the __iter__/__next__ protocol and how
+#   for-loops consume it
+#   https://docs.python.org/3/tutorial/classes.html#iterators
+# - Python docs -- Iterator Types: the standard iterator interface
+#   https://docs.python.org/3/library/stdtypes.html#iterator-types
+# =============================================================================

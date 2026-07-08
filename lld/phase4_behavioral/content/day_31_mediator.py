@@ -259,3 +259,15 @@ if __name__ == "__main__":
 
     alice.send("Hello everyone!")
     bob.send("Hey Alice!", to="Alice")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Mediator: centralize many-to-many talk so
+#   components stop referencing each other directly
+#   https://refactoring.guru/design-patterns/mediator
+# - SourceMaking -- Mediator: reducing coupling into a hub
+#   https://sourcemaking.com/design_patterns/mediator
+# - GoF, "Design Patterns" -- Mediator chapter (no stable URL)
+# =============================================================================

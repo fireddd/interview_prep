@@ -306,3 +306,17 @@ if __name__ == "__main__":
     logger.log(LogLevel.ERROR, "app.db", "Connection timeout")
 
     print("\n  (File sink wrote to demo_app_info.log in this directory)")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Singleton: one logger per process, and the
+#   testability caveats of global state
+#   https://refactoring.guru/design-patterns/singleton
+# - Refactoring.Guru -- Strategy: pluggable sinks (file, console)
+#   https://refactoring.guru/design-patterns/strategy
+# - Python docs -- logging: levels, handlers, and formatters as the
+#   real-world reference design
+#   https://docs.python.org/3/library/logging.html
+# =============================================================================

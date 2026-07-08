@@ -285,3 +285,18 @@ if __name__ == "__main__":
 
     fee = lot.unpark_vehicle(t1.ticket_id)
     print(f"\nUnparked {car.license_plate}: fee = ${fee:.2f}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: swap pricing policies (hourly, flat,
+#   weekend) without touching the lot
+#   https://refactoring.guru/design-patterns/strategy
+# - Refactoring.Guru -- Factory Method: create spot/vehicle objects
+#   behind a factory seam
+#   https://refactoring.guru/design-patterns/factory-method
+# - Refactoring.Guru -- Singleton: one lot instance, and why DI is
+#   often the better choice
+#   https://refactoring.guru/design-patterns/singleton
+# =============================================================================

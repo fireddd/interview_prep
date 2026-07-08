@@ -232,3 +232,15 @@ if __name__ == "__main__":
     for name in broker.list_topics():
         t = broker.get_topic(name)
         print(f"    {name}: {t.subscriber_count} subscribers")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Observer: the core subscribe/notify mechanic
+#   underneath pub-sub
+#   https://refactoring.guru/design-patterns/observer
+# - Wikipedia -- Publish-subscribe pattern: topic-based decoupling and
+#   how it differs from plain Observer
+#   https://en.wikipedia.org/wiki/Publish%E2%80%93subscribe_pattern
+# =============================================================================

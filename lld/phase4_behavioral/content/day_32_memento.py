@@ -278,3 +278,15 @@ if __name__ == "__main__":
     print(f"  Current: {doc.content}")
     doc.restore_version("v1")
     print(f"  Restored v1: {doc.content}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Memento: capture and restore an object's state
+#   without violating encapsulation
+#   https://refactoring.guru/design-patterns/memento
+# - SourceMaking -- Memento: originator, caretaker, and memento roles
+#   https://sourcemaking.com/design_patterns/memento
+# - GoF, "Design Patterns" -- Memento chapter (no stable URL)
+# =============================================================================

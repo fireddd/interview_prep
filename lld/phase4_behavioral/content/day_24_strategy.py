@@ -236,3 +236,17 @@ if __name__ == "__main__":
     for disc in [PercentageDiscount(20), FixedDiscount(15), BuyNGetFree(2, 1)]:
         pc = PriceCalculator(disc)
         print(f"  {disc.__class__.__name__}: $100 → ${pc.final_price(100):.2f}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Strategy: interchangeable algorithm objects
+#   behind one interface, chosen at runtime
+#   https://refactoring.guru/design-patterns/strategy
+# - SourceMaking -- Strategy: intent, structure, and Strategy-vs-
+#   inheritance trade-offs
+#   https://sourcemaking.com/design_patterns/strategy
+# - Gamma, Helm, Johnson, Vlissides -- "Design Patterns" (GoF),
+#   Strategy chapter (no stable URL)
+# =============================================================================
