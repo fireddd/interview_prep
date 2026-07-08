@@ -345,6 +345,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kung, H. T. & Robinson, J. T., "On Optimistic Methods for Concurrency
-#   Control" (1981, ACM TODS 6(2):213–226) — cited without URL
+# - Kung & Robinson — "On Optimistic Methods for Concurrency Control" (ACM
+#   TODS 1981) — the read-validate-write optimistic scheme the version-column
+#   pattern descends from —
+#   https://www.eecs.harvard.edu/~htk/publication/1981-tods-kung-robinson.pdf
+# - PostgreSQL — SELECT / The Locking Clause (FOR UPDATE) — the pessimistic
+#   row lock that serializes a read-modify-write —
+#   https://www.postgresql.org/docs/current/sql-select.html
+# - CMU 15-445 — "Two-Phase Locking" lecture notes — the pessimistic locking
+#   machinery that FOR UPDATE sits on —
+#   https://15445.courses.cs.cmu.edu/fall2024/notes/17-twophaselocking.pdf
 # =============================================================================

@@ -592,5 +592,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Redis — data types & documentation — https://redis.io/docs/latest/
+# - Redis docs — Data types — strings, hashes, lists, sets, sorted sets,
+#   streams and their per-operation Big-O, the heart of this lesson —
+#   https://redis.io/docs/latest/develop/data-types/
+# - Redis docs — Key eviction — how maxmemory plus the LRU/LFU/TTL
+#   maxmemory-policy modes decide what gets dropped when memory fills —
+#   https://redis.io/docs/latest/develop/reference/eviction/
+# - Redis docs — Persistence — RDB snapshots vs the AOF write log, their
+#   durability/restart trade-offs, and why production runs both —
+#   https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/
+# - Redis docs — Pub/sub — the fire-and-forget messaging model, SUBSCRIBE/
+#   PUBLISH, and why undelivered messages are simply lost —
+#   https://redis.io/docs/latest/develop/pubsub/
 # =============================================================================

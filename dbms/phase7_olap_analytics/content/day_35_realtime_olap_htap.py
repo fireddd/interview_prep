@@ -296,6 +296,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - ClickHouse — documentation (MergeTree, sparse primary index) —
-#   https://clickhouse.com/docs
+# - ClickHouse docs — "MergeTree" engine — sorted storage, granules, parts,
+#   background merges, and skip indexes — the core real-time OLAP engine —
+#   https://clickhouse.com/docs/engines/table-engines/mergetree-family/mergetree
+# - ClickHouse docs — "A Practical Introduction to Sparse Primary Indexes" —
+#   how the 8192-row granule index skips reads instead of pointing at rows —
+#   https://clickhouse.com/docs/guides/best-practices/sparse-primary-indexes
+# - Im et al. — "Pinot: Realtime OLAP for 530 Million Users" (SIGMOD 2018) —
+#   segment storage, star-tree pre-aggregation, and lambda ingest for
+#   user-facing sub-second analytics —
+#   https://cwiki.apache.org/confluence/download/attachments/103092375/Pinot.pdf
 # =============================================================================

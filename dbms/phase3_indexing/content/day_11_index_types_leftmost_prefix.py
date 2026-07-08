@@ -227,8 +227,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - PostgreSQL — Indexes (types, multicolumn/leftmost-prefix, index-only
-#   scans) — https://www.postgresql.org/docs/current/indexes.html
-# - Markus Winand, "Use The Index, Luke!" — B-tree indexing, leftmost-
-#   prefix, covering indexes — https://use-the-index-luke.com/
+# - Use The Index, Luke — "The Right Column Order in Multi-Column Indexes" —
+#   why a concatenated index serves only a leftmost prefix and column order
+#   is everything —
+#   https://use-the-index-luke.com/sql/where-clause/the-equals-operator/concatenated-keys
+# - Use The Index, Luke — "Index-Only Scan: Avoiding Table Access" — how a
+#   covering index answers a query without the bookmark lookup —
+#   https://use-the-index-luke.com/sql/clustering/index-only-scan-covering-index
+# - PostgreSQL — Multicolumn Indexes — the leftmost-prefix rule and which
+#   index types (B-tree/GiST/GIN/BRIN) support multiple columns —
+#   https://www.postgresql.org/docs/current/indexes-multicolumn.html
 # =============================================================================

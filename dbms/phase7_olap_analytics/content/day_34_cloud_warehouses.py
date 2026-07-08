@@ -273,8 +273,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Dageville, B. et al., "The Snowflake Elastic Data Warehouse"
-#   (2016, ACM SIGMOD) — cited without URL
-# - Melnik, S. et al., "Dremel: Interactive Analysis of Web-Scale
-#   Datasets" (2010, VLDB) — cited without URL
+# - Dageville et al. — "The Snowflake Elastic Data Warehouse" (SIGMOD 2016)
+#   — storage/compute separation, virtual warehouses, micro-partition
+#   pruning, time travel — the definitive architecture paper —
+#   https://www.cs.cmu.edu/~15721-f24/papers/Snowflake.pdf
+# - Melnik et al. — "Dremel: Interactive Analysis of Web-Scale Datasets"
+#   (VLDB 2010) — the engine underneath BigQuery: multi-level serving tree
+#   + columnar nested storage —
+#   https://research.google.com/pubs/archive/36632.pdf
+# - Google Cloud — "BigQuery under the hood" — how Dremel/Colossus/Jupiter
+#   deliver serverless scan and the bytes-scanned pricing model —
+#   https://cloud.google.com/blog/products/bigquery/bigquery-under-the-hood
 # =============================================================================

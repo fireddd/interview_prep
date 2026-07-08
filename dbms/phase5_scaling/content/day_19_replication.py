@@ -301,7 +301,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kleppmann, M., "Designing Data-Intensive Applications" (Ch. 5
-#   Replication, Ch. 6 Partitioning, Ch. 9 Consistency & Consensus)
-#   — book, no URL
+# - MySQL manual — "Semisynchronous Replication" — why waiting for ONE
+#   replica's ack bounds data loss without the slowest-follower tax —
+#   https://dev.mysql.com/doc/refman/8.0/en/replication-semisync.html
+# - PostgreSQL manual — "Synchronous Replication" — synchronous_commit plus
+#   quorum standbys ('ANY 2 (s1, s2, s3)') turning async streaming into sync —
+#   https://www.postgresql.org/docs/current/warm-standby.html#SYNCHRONOUS-REPLICATION
+# - Jepsen — "Read Your Writes" — the exact consistency model behind the
+#   reload-shows-old-data gotcha, and why it is only "sticky available" —
+#   https://jepsen.io/consistency/models/read-your-writes
 # =============================================================================

@@ -369,9 +369,17 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
+# - Elasticsearch Guide — Text analysis concepts — the analyzer pipeline
+#   (char filters, tokenizer, token filters) that builds the inverted
+#   index taught here —
+#   https://www.elastic.co/guide/en/elasticsearch/reference/current/analysis-concepts.html
+# - Elasticsearch docs — Similarity (BM25) — the k1/b saturation and
+#   length-normalization knobs on the default BM25 scorer —
+#   https://www.elastic.co/docs/reference/elasticsearch/index-settings/similarity
+# - Elastic blog — "Practical BM25, Part 2" — a from-scratch derivation of
+#   the BM25 formula and what each variable does —
+#   https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables
 # - Robertson, S. & Zaragoza, H., "The Probabilistic Relevance Framework:
-#   BM25 and Beyond" (2009, Foundations and Trends in Information
-#   Retrieval 3(4):333–389)
-# - Elasticsearch — Guide (analyzers, inverted index, relevance,
-#   aggregations) — https://www.elastic.co/guide/
+#   BM25 and Beyond" (2009) — the formal derivation of BM25 from
+#   probabilistic IR — https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf
 # =============================================================================

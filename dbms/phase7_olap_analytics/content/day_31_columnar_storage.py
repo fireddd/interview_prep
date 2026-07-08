@@ -346,12 +346,18 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Stonebraker, M. et al., "C-Store: A Column-oriented DBMS"
-#   (2005, VLDB) — cited without URL
-# - Abadi, D., Boncz, P., Harizopoulos, S., Idreos, S. & Madden, S.,
-#   "The Design and Implementation of Modern Column-Oriented Database
-#   Systems" (2013, Foundations and Trends in Databases 5(3):197–280)
-#   — cited without URL
-# - Apache Parquet — documentation & file-format spec —
-#   https://parquet.apache.org/docs/
+# - Stonebraker et al. — "C-Store: A Column-oriented DBMS" (VLDB 2005) —
+#   the foundational read-optimized column store: projections, compression,
+#   the read/write store split —
+#   http://www.vldb.org/archives/website/2005/program/paper/thu/p553-stonebraker.pdf
+# - Abadi, Boncz, Harizopoulos, Idreos & Madden — "The Design and
+#   Implementation of Modern Column-Oriented Database Systems" — the survey
+#   on dictionary/RLE/bit-packing, late materialization, vectorization —
+#   http://www.cs.umd.edu/~abadi/papers/abadi-column-stores.pdf
+# - Apache Parquet — "File Format" spec — row groups, column chunks, pages,
+#   and the min/max page statistics that power zone-map skipping —
+#   https://parquet.apache.org/docs/file-format/
+# - CMU 15-721 — "Database Compression" lecture — dictionary, RLE, bit-packing
+#   and frame-of-reference encodings with the tradeoffs —
+#   https://15721.courses.cs.cmu.edu/spring2024/slides/03-data2.pdf
 # =============================================================================

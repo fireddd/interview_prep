@@ -246,9 +246,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - ISO/IEC 9075 (the SQL standard); window functions added in SQL:2003,
-#   recursive CTEs (WITH RECURSIVE) in SQL:1999 — cited without URL (ISO
-#   standard is paywalled)
-# - PostgreSQL — Queries: WITH (CTEs), subqueries, joins —
-#   https://www.postgresql.org/docs/current/queries.html
+# - Markus Winand, "The WITH Clause" (modern-sql.com) — CTEs as named,
+#   query-scoped subqueries and where they aid readability —
+#   https://modern-sql.com/feature/with
+# - PostgreSQL — "WITH Queries (Common Table Expressions)" — non-recursive and
+#   WITH RECURSIVE for hierarchies and generated series —
+#   https://www.postgresql.org/docs/current/queries-with.html
 # =============================================================================

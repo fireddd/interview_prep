@@ -300,11 +300,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - ISO/IEC 9075 (the SQL standard); window functions added in SQL:2003,
-#   recursive CTEs (WITH RECURSIVE) in SQL:1999 — cited without URL (ISO
-#   standard is paywalled)
-# - PostgreSQL — Window Functions (tutorial + function reference) —
+# - PostgreSQL — "Window Functions" (tutorial) — OVER, PARTITION BY, and how a
+#   window keeps every row —
 #   https://www.postgresql.org/docs/current/tutorial-window.html
-# - Markus Winand, modern-sql.com — window functions, GROUP BY, NULL
-#   handling — https://modern-sql.com/
+# - PostgreSQL — "Window Function Reference" — ROW_NUMBER/RANK/DENSE_RANK,
+#   LAG/LEAD, NTILE with exact tie semantics —
+#   https://www.postgresql.org/docs/current/functions-window.html
+# - Markus Winand, "PostgreSQL 11 Window Functions" (modern-sql.com) — frames
+#   (ROWS/RANGE/GROUPS) and running-total patterns —
+#   https://modern-sql.com/blog/2019-02/postgresql-11
 # =============================================================================

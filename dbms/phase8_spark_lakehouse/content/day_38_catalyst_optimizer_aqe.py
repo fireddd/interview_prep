@@ -747,8 +747,18 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Armbrust, M. et al., "Spark SQL: Relational Data Processing in Spark"
-#   (2015, ACM SIGMOD)
-# - Apache Spark — SQL Performance Tuning, incl. Adaptive Query Execution
-#   (AQE) — https://spark.apache.org/docs/latest/sql-performance-tuning.html
+# - Armbrust et al., "Spark SQL: Relational Data Processing in Spark" (2015,
+#   SIGMOD) — the Catalyst paper: immutable plan trees, rule batches to fixed
+#   point, the four phases (analysis/optimization/physical/codegen) —
+#   https://people.csail.mit.edu/matei/papers/2015/sigmod_spark_sql.pdf
+# - Databricks — "Deep Dive into Spark SQL's Catalyst Optimizer" — pattern-
+#   matching tree transforms in Scala; predicate pushdown/pruning worked out —
+#   https://www.databricks.com/blog/2015/04/13/deep-dive-into-spark-sqls-catalyst-optimizer.html
+# - Databricks — "Adaptive Query Execution: Speeding Up Spark SQL at Runtime"
+#   — coalesce partitions, sort-merge->broadcast, skew-split, all at the
+#   shuffle barrier —
+#   https://www.databricks.com/blog/2020/05/29/adaptive-query-execution-speeding-up-spark-sql-at-runtime.html
+# - Spark — SQL Performance Tuning, "Adaptive Query Execution" — the exact
+#   config knobs for AQE (coalesce, skew join, join-strategy switching) —
+#   https://spark.apache.org/docs/latest/sql-performance-tuning.html#adaptive-query-execution
 # =============================================================================

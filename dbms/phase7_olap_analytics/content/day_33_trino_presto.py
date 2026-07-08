@@ -305,8 +305,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Sethi, R. et al., "Presto: SQL on Everything" (2019, IEEE ICDE)
-#   — cited without URL
-# - Trino — documentation (connectors, pushdown, MPP execution) —
-#   https://trino.io/docs/current/
+# - Sethi et al. — "Presto: SQL on Everything" (IEEE ICDE 2019) — the
+#   architecture paper: coordinator/worker MPP, the Connector API, stages
+#   and splits, in-place federation —
+#   https://trino.io/Presto_SQL_on_Everything.pdf
+# - Trino docs — "Pushdown" — predicate / projection / aggregation / limit
+#   pushdown pushed INTO the connector to cut data movement —
+#   https://trino.io/docs/current/optimizer/pushdown.html
+# - Trino docs — "Trino concepts" — coordinator, workers, stages, tasks,
+#   splits: the vocabulary of how one query fans out across the cluster —
+#   https://trino.io/docs/current/overview/concepts.html
 # =============================================================================

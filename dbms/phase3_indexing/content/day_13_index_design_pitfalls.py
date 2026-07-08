@@ -234,8 +234,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Markus Winand, "Use The Index, Luke!" — non-sargable predicates,
-#   SARGability, index misuse — https://use-the-index-luke.com/
-# - MySQL — InnoDB indexes (official reference; index design, write
-#   amplification) — https://dev.mysql.com/doc/
+# - Use The Index, Luke — "Functions" — why wrapping a column in a function
+#   (lower(), strftime()) makes a predicate non-sargable, and how an
+#   expression index restores the seek —
+#   https://use-the-index-luke.com/sql/where-clause/functions
+# - Use The Index, Luke — "Indexing LIKE Filters" — why 'prefix%' can seek
+#   but a leading-wildcard '%suffix' cannot —
+#   https://use-the-index-luke.com/sql/where-clause/searching-for-ranges/like-performance-tuning
+# - Use The Index, Luke — "The Right Column Order" — ordering composite
+#   columns (equality/most-selective first, the range column last) —
+#   https://use-the-index-luke.com/sql/where-clause/the-equals-operator/concatenated-keys
 # =============================================================================

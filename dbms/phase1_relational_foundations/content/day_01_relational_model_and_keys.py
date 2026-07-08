@@ -197,7 +197,9 @@ if __name__ == "__main__":
 # FURTHER READING
 # =============================================================================
 # - Codd, E. F., "A Relational Model of Data for Large Shared Data Banks"
-#   (1970, CACM 13(6):377–387) — https://doi.org/10.1145/362384.362685
-# - C. J. Date, "An Introduction to Database Systems" (8th ed.) — book
-# - Silberschatz, Korth, Sudarshan, "Database System Concepts" — book
+#   (1970) — the founding paper: relations, tuples, keys, integrity —
+#   https://www.seas.upenn.edu/~zives/03f/cis550/codd.pdf
+# - CMU 15-445 — "Relational Model" lecture notes — relations and primary vs
+#   foreign keys, and why the model is declarative —
+#   https://15445.courses.cs.cmu.edu/spring2025/notes/01-relationalmodel.pdf
 # =============================================================================

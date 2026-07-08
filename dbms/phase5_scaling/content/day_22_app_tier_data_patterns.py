@@ -368,3 +368,17 @@ if __name__ == "__main__":
 # - These are application concerns, not engine features: the same patterns apply
 #   whether the store behind them is Postgres, MySQL, or (mostly) DynamoDB.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - microservices.io — "Transactional outbox" — write the business row and an
+#   outbox row in ONE local txn, then a relay publishes (solves dual-write) —
+#   https://microservices.io/patterns/data/transactional-outbox.html
+# - microservices.io — "Idempotent Consumer" — dedupe at-least-once delivery
+#   by recording processed message IDs so replays are no-ops —
+#   https://microservices.io/patterns/communication-style/idempotent-consumer.html
+# - Azure Architecture Center — "Cache-Aside pattern" — load-on-miss and the
+#   invalidate-AFTER-DB-write ordering that avoids caching stale data —
+#   https://learn.microsoft.com/en-us/azure/architecture/patterns/cache-aside
+# =============================================================================

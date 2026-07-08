@@ -393,6 +393,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Selinger, P. G. et al., "Access Path Selection in a Relational
-#   Database Management System" (1979, ACM SIGMOD)
+# - Selinger et al. — "Access Path Selection in a Relational Database
+#   Management System" (SIGMOD 1979) — the System R optimizer: selectivity,
+#   cost, and left-deep join enumeration (this lesson's source) —
+#   https://courses.cs.duke.edu/compsci516/cps216/spring03/papers/selinger-etal-1979.pdf
+# - CMU 15-445 — "Query Planning & Optimization" lecture notes — cost-based
+#   optimization, cardinality estimation, and join ordering —
+#   https://15445.courses.cs.cmu.edu/fall2024/notes/15-optimization.pdf
+# - PostgreSQL — Genetic Query Optimizer (GEQO) — how Postgres orders joins
+#   once subset DP becomes too expensive (~12+ tables) —
+#   https://www.postgresql.org/docs/current/geqo.html
 # =============================================================================

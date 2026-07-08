@@ -288,6 +288,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - PostgreSQL — Queries: WITH (CTEs), subqueries, joins —
-#   https://www.postgresql.org/docs/current/queries.html
+# - Use-The-Index-Luke — "The Join Operation" — nested-loop/hash/merge joins
+#   and how join type drives performance —
+#   https://use-the-index-luke.com/sql/join
+# - PostgreSQL — "Joins Between Tables" (tutorial) — INNER/LEFT/RIGHT/FULL and
+#   self joins worked by example —
+#   https://www.postgresql.org/docs/current/tutorial-join.html
+# - boringSQL, "The NULL in your NOT IN" — why NOT IN silently returns nothing
+#   on a NULL and NOT EXISTS is the safe anti-join —
+#   https://boringsql.com/posts/not-in-null/
 # =============================================================================

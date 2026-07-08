@@ -438,10 +438,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Graefe, G., "Volcano — An Extensible and Parallel Query Evaluation
-#   System" (1994, IEEE TKDE 6(1):120–135)
-# - Boncz, P., Zukowski, M. & Nes, N., "MonetDB/X100: Hyper-Pipelining Query
-#   Execution" (2005, CIDR)
-# - Behm, A. et al., "Photon: A Fast Query Engine for Lakehouse Systems"
-#   (2022, ACM SIGMOD)
+# - Graefe, "Volcano — An Extensible and Parallel Query Evaluation System"
+#   (1994, IEEE TKDE) — the iterator/next() model this file's slow engine
+#   implements; where the per-tuple interpretation tax comes from —
+#   https://cs-people.bu.edu/mathan/reading-groups/papers-classics/volcano.pdf
+# - Boncz, Zukowski & Nes, "MonetDB/X100: Hyper-Pipelining Query Execution"
+#   (2005, CIDR) — the vectorized-execution paper: column batches, selection
+#   vectors, why cache-resident kernels beat tuple-at-a-time —
+#   https://www.cidrdb.org/cidr2005/papers/P19.pdf
+# - Behm et al., "Photon: A Fast Query Engine for Lakehouse Systems" (2022,
+#   SIGMOD) — Databricks' native C++ vectorized engine under Catalyst, and its
+#   argument for vectorization over codegen (adaptivity/observability) —
+#   https://www.databricks.com/wp-content/uploads/2022/07/Photon-A-Fast-Query-Engine-for-Lakehouse-Systems.pdf
 # =============================================================================

@@ -660,9 +660,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Armbrust, M. et al., "Delta Lake: High-Performance ACID Table Storage
-#   over Cloud Object Stores" (2020, VLDB)
-# - Delta Lake — documentation — https://docs.delta.io/latest/
-# - Delta Lake — the transaction-log protocol (PROTOCOL.md) —
+# - Armbrust et al., "Delta Lake: High-Performance ACID Table Storage over
+#   Cloud Object Stores" (2020, VLDB) — the paper: log-structured commits,
+#   optimistic concurrency on object stores, checkpoints, data skipping —
+#   https://www.vldb.org/pvldb/vol13/p3411-armbrust.pdf
+# - Delta Lake PROTOCOL.md — the on-disk spec: the exact JSON actions
+#   (protocol/metaData/add/remove/commitInfo), checkpoint & _last_checkpoint —
 #   https://github.com/delta-io/delta/blob/master/PROTOCOL.md
+# - Databricks — "Diving Into Delta Lake: Unpacking The Transaction Log" — the
+#   fold-the-log mental model, put-if-absent commits, time travel, walked slow
+#   https://www.databricks.com/blog/2019/08/21/diving-into-delta-lake-unpacking-the-transaction-log.html
 # =============================================================================

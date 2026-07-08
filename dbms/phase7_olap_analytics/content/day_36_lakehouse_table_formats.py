@@ -346,9 +346,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Armbrust, M. et al., "Lakehouse: A New Generation of Open Platforms
-#   that Unify Data Warehousing and Advanced Analytics" (2021, CIDR)
-#   — cited without URL
-# - Apache Iceberg — table spec — https://iceberg.apache.org/spec/
-# - Delta Lake — documentation — https://docs.delta.io/latest/
+# - Armbrust et al. — "Lakehouse: A New Generation of Open Platforms that
+#   Unify Data Warehousing and Advanced Analytics" (CIDR 2021) — the
+#   manifesto: metadata layer over open Parquet files —
+#   https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf
+# - Armbrust et al. — "Delta Lake: High-Performance ACID Table Storage over
+#   Cloud Object Stores" (VLDB 2020) — the transaction log, optimistic
+#   concurrency, and time travel over object storage —
+#   https://people.eecs.berkeley.edu/~matei/papers/2020/vldb_delta_lake.pdf
+# - Apache Iceberg — "Table Spec" — snapshots, manifests, and schema
+#   evolution by column ID that give you ACID + time travel —
+#   https://iceberg.apache.org/spec/
 # =============================================================================

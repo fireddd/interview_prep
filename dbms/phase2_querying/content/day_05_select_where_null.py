@@ -263,10 +263,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Codd, E. F., "A Relational Model of Data for Large Shared Data Banks"
-#   (1970, CACM 13(6):377–387) — https://doi.org/10.1145/362384.362685
-# - SQLite — SQL language: SELECT, WITH, window functions, aggregates —
-#   https://www.sqlite.org/lang.html
-# - C. J. Date, "SQL and Relational Theory: How to Write Accurate SQL Code"
-#   — book, no URL
+# - Markus Winand, "Three-Valued Logic" (modern-sql.com) — how TRUE/FALSE/
+#   UNKNOWN propagate and why WHERE keeps only TRUE rows —
+#   https://modern-sql.com/concept/three-valued-logic
+# - SQLite — "NULL Handling" — engine-by-engine quirks of NULL in comparisons,
+#   DISTINCT, and aggregates — https://www.sqlite.org/nulls.html
+# - Use-The-Index-Luke — "NULL in the WHERE Clause" — IS NULL and why NULLs
+#   are (usually) missing from indexes —
+#   https://use-the-index-luke.com/sql/where-clause/null
 # =============================================================================

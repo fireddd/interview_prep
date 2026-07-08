@@ -279,10 +279,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Codd, E. F., "Further Normalization of the Data Base Relational Model"
-#   (1972, Courant Computer Science Symposia 6, Prentice-Hall)
-# - Kent, W., "A Simple Guide to Five Normal Forms in Relational
-#   Database Theory" (1983, CACM 26(2):120–125) —
-#   https://doi.org/10.1145/358024.358054
-# - C. J. Date, "An Introduction to Database Systems" (8th ed.) — book
+# - William Kent, "A Simple Guide to Five Normal Forms in Relational Database
+#   Theory" (1983) — 1NF-5NF each explained with one worked example —
+#   http://www.mathe2.uni-bayreuth.de/axel/papers/kent:a_simple_guide_to_five_normal_forms_in_relational_database_theory.pdf
+# - Berkeley CS186 — "DB Design" notes — functional dependencies and the BCNF
+#   decomposition algorithm worked step by step —
+#   https://cs186berkeley.net/notes/note13/
 # =============================================================================

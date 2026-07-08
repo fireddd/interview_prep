@@ -328,6 +328,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Thusoo, A. et al., "Hive — A Warehousing Solution Over a Map-Reduce
-#   Framework" (2009, VLDB) — cited without URL
+# - Thusoo et al. — "Hive: A Warehousing Solution Over a Map-Reduce
+#   Framework" (VLDB 2009) — the original design: HiveQL compilation, the
+#   metastore catalog, and directory-based partitioning —
+#   https://www.vldb.org/pvldb/vol2/vldb09-938.pdf
+# - Trino docs — "Hive connector" — how a modern engine reads the Hive
+#   Metastore (HMS/Glue) and does partition pruning + dynamic filtering —
+#   https://trino.io/docs/current/connector/hive.html
 # =============================================================================

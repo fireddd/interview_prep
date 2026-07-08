@@ -419,7 +419,17 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
+# - Pritchett, D., "BASE: An Acid Alternative" (ACM Queue 2008) — the
+#   canonical argument for trading strong consistency for availability, and
+#   where the BASE (Basically Available, Soft-state, Eventual consistency)
+#   acronym in this lesson comes from —
+#   https://queue.acm.org/detail.cfm?id=1394128
 # - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value
-#   Store" (2007, SOSP)
-#   — https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+#   Store" (2007, SOSP) — the founding paper of the key-value family:
+#   consistent hashing, quorums, and eventual consistency —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# - Chang, F. et al., "Bigtable: A Distributed Storage System for
+#   Structured Data" (2006, OSDI) — the wide-column family's origin: a
+#   sparse, sorted, column-family map over SSTables —
+#   https://research.google.com/archive/bigtable-osdi06.pdf
 # =============================================================================

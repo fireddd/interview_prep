@@ -359,3 +359,18 @@ if __name__ == "__main__":
 # - ELT (load raw, transform in-warehouse with SQL) has largely replaced ETL
 #   because cheap columnar compute made a separate transform tier unnecessary.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kimball Group — "Star Schema OLAP Cube" — the canonical fact-vs-dimension
+#   model and why you denormalize for analytics —
+#   https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/star-schema-olap-cube/
+# - Abadi, Boncz, Harizopoulos, Idreos & Madden — "The Design and
+#   Implementation of Modern Column-Oriented Database Systems" — §1 lays out
+#   exactly why the OLAP read pattern needs a different engine than OLTP —
+#   http://www.cs.umd.edu/~abadi/papers/abadi-column-stores.pdf
+# - CMU 15-721 Advanced Database Systems — "Storage Models & Data Layout"
+#   lecture — row vs column layout (NSM vs DSM) from first principles —
+#   https://15721.courses.cs.cmu.edu/spring2024/slides/02-data1.pdf
+# =============================================================================

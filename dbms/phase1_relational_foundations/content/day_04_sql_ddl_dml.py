@@ -147,9 +147,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - SQLite — full documentation — https://www.sqlite.org/docs.html
-# - SQLite — SQL language & CREATE TABLE / constraints reference —
-#   https://www.sqlite.org/lang.html
-# - PostgreSQL — Data Definition (DDL, keys, constraints) —
-#   https://www.postgresql.org/docs/current/ddl.html
+# - PostgreSQL — "Constraints" (DDL) — PRIMARY KEY, UNIQUE, NOT NULL, CHECK,
+#   and FOREIGN KEY with ON DELETE actions —
+#   https://www.postgresql.org/docs/current/ddl-constraints.html
+# - SQLite — "UPSERT" — exact ON CONFLICT ... DO UPDATE syntax and the
+#   `excluded.` pseudo-table — https://www.sqlite.org/lang_upsert.html
+# - PostgreSQL — "INSERT" reference — the ON CONFLICT clause for UPSERT —
+#   https://www.postgresql.org/docs/current/sql-insert.html
 # =============================================================================

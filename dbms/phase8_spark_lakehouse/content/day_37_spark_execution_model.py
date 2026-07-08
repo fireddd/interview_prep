@@ -582,9 +582,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Zaharia, M. et al., "Resilient Distributed Datasets: A Fault-Tolerant
-#   Abstraction for In-Memory Cluster Computing" (2012, USENIX NSDI) —
-#   https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia
-# - Apache Spark — documentation (RDDs, cluster mode, SQL, tuning) —
-#   https://spark.apache.org/docs/latest/
+# - Zaharia et al., "Resilient Distributed Datasets" (2012, NSDI) — the RDD
+#   paper: lineage as fault tolerance, narrow vs wide deps, stages, why
+#   recompute-the-partition beats replication —
+#   https://www.usenix.org/system/files/conference/nsdi12/nsdi12-final138.pdf
+# - Spark RDD Programming Guide — "Shuffle operations" — the exact section on
+#   what a shuffle does, its disk/network/serialization cost and spilling —
+#   https://spark.apache.org/docs/latest/rdd-programming-guide.html#shuffle-operations
 # =============================================================================

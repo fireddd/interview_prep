@@ -464,5 +464,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - MongoDB — Manual — https://www.mongodb.com/docs/manual/
+# - MongoDB Manual — Embedded data vs references — the core modeling
+#   decision in this lesson: when to nest and when to normalize —
+#   https://www.mongodb.com/docs/manual/data-modeling/concepts/embedding-vs-references/
+# - MongoDB Manual — Aggregation pipeline — the staged $match/$group/
+#   $lookup transformation model for analytics queries —
+#   https://www.mongodb.com/docs/manual/core/aggregation-pipeline/
+# - MongoDB Manual — Shard keys — how the shard key determines data
+#   distribution, and why a bad key creates hot shards —
+#   https://www.mongodb.com/docs/manual/core/sharding-shard-key/
 # =============================================================================

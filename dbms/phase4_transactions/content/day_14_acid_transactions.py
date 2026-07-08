@@ -223,8 +223,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Gray, J., "The Transaction Concept: Virtues and Limitations"
-#   (1981, VLDB) — cited without URL
-# - Bernstein, Hadzilacos & Goodman, "Concurrency Control and Recovery
-#   in Database Systems" (1987) — book, no URL
+# - Jim Gray — "The Transaction Concept: Virtues and Limitations" (VLDB 1981)
+#   — the paper that framed atomicity / consistency / durability —
+#   https://jimgray.azurewebsites.net/papers/theTransactionConcept.pdf
+# - PostgreSQL — Write-Ahead Logging (WAL) — how logging the change before the
+#   data pages delivers durability and crash recovery —
+#   https://www.postgresql.org/docs/current/wal-intro.html
+# - PostgreSQL — SAVEPOINT — defining a nested marker and ROLLBACK TO it for a
+#   partial rollback inside a transaction —
+#   https://www.postgresql.org/docs/current/sql-savepoint.html
 # =============================================================================

@@ -238,10 +238,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value
-#   Store" (2007, SOSP) —
+# - Karger, D. et al., "Consistent Hashing and Random Trees" (1997, STOC) —
+#   the paper that makes adding a shard move only ~1/N of keys, not ~all —
+#   https://www.cs.princeton.edu/courses/archive/fall09/cos518/papers/chash.pdf
+# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value Store"
+#   (2007, SOSP) — consistent hashing + virtual nodes + hot-spot handling in
+#   a production store —
 #   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
-# - Kleppmann, M., "Designing Data-Intensive Applications" (Ch. 5
-#   Replication, Ch. 6 Partitioning, Ch. 9 Consistency & Consensus)
-#   — book, no URL
+# - PostgreSQL manual — "Table Partitioning" — declarative RANGE / LIST / HASH
+#   partitioning and when each fits —
+#   https://www.postgresql.org/docs/current/ddl-partitioning.html
 # =============================================================================

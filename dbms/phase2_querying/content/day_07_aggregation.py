@@ -245,6 +245,9 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Markus Winand, modern-sql.com — window functions, GROUP BY, NULL
-#   handling — https://modern-sql.com/
+# - PostgreSQL — "Aggregate Functions" (tutorial) — GROUP BY, HAVING, and the
+#   WHERE-vs-HAVING distinction worked by example —
+#   https://www.postgresql.org/docs/current/tutorial-agg.html
+# - SQLite — "Aggregate Functions" — exactly how COUNT(*), COUNT(X), and
+#   COUNT(DISTINCT X) treat NULLs — https://www.sqlite.org/lang_aggfunc.html
 # =============================================================================
