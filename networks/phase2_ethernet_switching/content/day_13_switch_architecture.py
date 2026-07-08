@@ -709,3 +709,17 @@ if __name__ == "__main__":
        average but 50 us p99 is worse than one with 400 ns average and
        500 ns p99 for trading workloads.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - NetworkAcademy.IO — Store-and-Forward vs Cut-Through Switching:
+#   the three forwarding modes and their latency trade-offs —
+#   https://www.networkacademy.io/ccna/ethernet/store-and-forward-vs-cut-through-switching
+# - ipSpace.net — Drawbacks and Pitfalls of Cut-Through Switching:
+#   why store-and-forward often wins despite higher per-frame latency —
+#   https://blog.ipspace.net/2020/12/repost-cut-through-switching/
+# - TechTarget — Cut-through vs store-and-forward in Ethernet switch
+#   architecture: buffering behaviour and concrete per-frame latency —
+#   https://www.techtarget.com/searchdatacenter/tip/Cut-through-versus-store-and-forward-in-Ethernet-switch-architecture
+# =============================================================================

@@ -110,7 +110,30 @@ The 3am pager, roughly in priority order:
   makes progress). Also heap usage & GC pause time on TaskManagers.
 
 -----------------------------------------------------------------------------
-5. INTERVIEW FRAMING
+5. ENGINE COMPARISON MATRIX  (Flink vs Spark Structured Streaming vs
+   Kafka Streams)  — the "which stream processor?" grid
+-----------------------------------------------------------------------------
+Legend: WM = watermark; chlog = changelog topic; JM/TM = JobManager/TaskManager.
+
+  AXIS          FLINK            SPARK STRUCT.SS  KAFKA STREAMS
+  ------------  ---------------  ---------------  --------------
+  MODEL         true per-record  micro-batch      per-record lib
+  STATE         keyed, RocksDB   HDFS/S3 store    RocksDB+chlog
+  LATENCY       ms (sub-sec)     ~100ms-secs      ms (sub-sec)
+  WINDOW/WM     rich event-time  event-time WM    event-time WM
+  EXACTLY-1     yes (barriers)   yes (WAL+ckpt)   yes (Kafka tx)
+  OPS           cluster (JM/TM)  Spark cluster    just a JVM app
+  BEST-FIT      real-time state  batch+stream     Kafka-native app
+
+Read it as: FLINK when you need the lowest latency, large keyed state, and
+rich event-time correctness (a real cluster is the price). SPARK STRUCTURED
+STREAMING when you already run Spark and want one engine for batch + stream
+with sub-second-to-seconds latency (micro-batch, not true streaming). KAFKA
+STREAMS when the data lives in Kafka and you want a LIBRARY inside your own
+service (no cluster to operate) — see Day 07.
+
+-----------------------------------------------------------------------------
+6. INTERVIEW FRAMING
 -----------------------------------------------------------------------------
 Q: "Event time vs processing time — why do I care?"
    Processing time is wall-clock at the operator: simple, but results depend on
@@ -527,4 +550,22 @@ if __name__ == "__main__":
 # - Monitor checkpoint duration/failures, backpressure, watermark lag/skew, state
 #   size, consumer lag, and restarts. Don't reach for Flink for bounded batch
 #   (Spark) or stateless transforms (Kafka Streams) — it's heavy for those.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Akidau et al., "The Dataflow Model" (2015, PVLDB 8(12)) — the paper
+#   behind event time, watermarks, and windowing (what/where/when/how) —
+#   https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf
+# - Carbone, Fóra, Ewen, Haridi, Tzoumas, "Lightweight Asynchronous
+#   Snapshots for Distributed Dataflows" (2015) — the Chandy-Lamport-style
+#   barrier checkpoint that gives Flink exactly-once —
+#   https://arxiv.org/pdf/1506.08603
+# - Flink docs, "Timely Stream Processing" — event vs processing time,
+#   watermarks, and out-of-order/late-event handling —
+#   https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/
+# - Flink docs, "Stateful Stream Processing" — keyed state and how
+#   checkpoints/barriers restore it exactly-once after failure —
+#   https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/
 # =============================================================================

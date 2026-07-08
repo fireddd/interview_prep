@@ -1026,6 +1026,22 @@ struct SeqLock {
 """
 
 
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux kernel docs, "Sequence counters and sequential locks" -- seqlocks:
+#   lockless retry-on-odd readers that never block the writer.
+#   https://docs.kernel.org/locking/seqlock.html
+# - Mellor-Crummey & Scott, "Scalable Reader-Writer Synchronization for
+#   Shared-Memory Multiprocessors" (1991, PPoPP) -- scalable rwlocks that
+#   avoid the reader-count cache-line bounce.
+#   https://www.cs.rochester.edu/u/scott/papers/1991_PPoPP_read_write.pdf
+# - pthread_rwlock_rdlock(3p) -- the POSIX read-write lock API (shared vs
+#   exclusive acquisition) that Python's RWLock mirrors.
+#   https://man7.org/linux/man-pages/man3/pthread_rwlock_rdlock.3p.html
+# =============================================================================
+
+
 if __name__ == "__main__":
     print()
     print("*" * 70)

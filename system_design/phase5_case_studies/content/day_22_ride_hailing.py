@@ -425,3 +425,17 @@ if __name__ == "__main__":
 # - SURGE is a local supply/demand signal: multiplier rises when open requests
 #   outstrip available drivers in a cell, capped to a max.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Uber Engineering — "H3: Uber's Hexagonal Hierarchical Spatial Index": why
+#   hexagons, and how H3 indexes moving drivers/riders for dispatch —
+#   https://www.uber.com/blog/h3/
+# - Google S2 Geometry — "Overview": the Hilbert space-filling-curve cell
+#   hierarchy for spherical spatial indexing (the geohash/H3 alternative) —
+#   https://s2geometry.io/about/overview.html
+# - HighScalability — "How Uber Scales Their Real-Time Market Platform": the
+#   DISCO dispatch/matching engine running over the geospatial supply index —
+#   https://highscalability.com/blog/2015/9/14/how-uber-scales-their-real-time-market-platform.html
+# =============================================================================

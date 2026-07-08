@@ -263,3 +263,18 @@ if __name__ == "__main__":
 # - Choose by complexity: real logic / heavy reuse / testing -> Pulumi/CDK; simple,
 #   mostly-static infra -> HCL's readable flatness usually wins.
 # =============================================================================
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Pulumi Docs — How Pulumi Works: the program -> resource-graph -> engine
+#   pipeline and how it reuses the desired-state model —
+#   https://www.pulumi.com/docs/concepts/how-pulumi-works/
+# - Pulumi Docs — Inputs & Outputs: how passing a resource's Output into
+#   another's input records a dependency edge (no explicit depends_on) —
+#   https://www.pulumi.com/docs/concepts/inputs-outputs/
+# - AWS CDK Docs — Apps and the construct tree: how a CDK program
+#   synthesizes CloudFormation for that engine to apply —
+#   https://docs.aws.amazon.com/cdk/v2/guide/apps.html
+# =============================================================================

@@ -347,3 +347,15 @@ if __name__ == "__main__":
   5. The "snapshot and replace" pattern combines immutable data
      with atomic reference swaps for lock-free read-heavy state.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python FAQ, "What kinds of global value mutation are thread-safe?" —
+#   exactly which CPython operations the GIL makes atomic, and why you must
+#   not rely on it for correctness —
+#   https://docs.python.org/3/faq/library.html#what-kinds-of-global-value-mutation-are-thread-safe
+# - Jeff Preshing, "Atomic vs. Non-Atomic Operations" — what 'atomic' really
+#   means at the hardware level and why x += 1 is a read-modify-write race —
+#   https://preshing.com/20130618/atomic-vs-non-atomic-operations/
+# =============================================================================

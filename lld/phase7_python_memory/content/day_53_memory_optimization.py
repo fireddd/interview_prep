@@ -788,3 +788,17 @@ if __name__ == "__main__":
     demo_del_vs_finalize()
     demo_buffer_protocol()
     demo_dataclass_slots()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: __slots__ — eliminating per-instance __dict__ to shrink
+#   object memory —
+#   https://docs.python.org/3/reference/datamodel.html#slots
+# - Python docs: sys.intern — deduplicating strings to cut memory for
+#   repeated keys/labels —
+#   https://docs.python.org/3/library/sys.html#sys.intern
+# - Python docs: array module — compact homogeneous numeric storage vs. a
+#   boxed list of ints —
+#   https://docs.python.org/3/library/array.html
+# =============================================================================

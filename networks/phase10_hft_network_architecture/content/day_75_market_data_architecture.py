@@ -1217,3 +1217,17 @@ if __name__ == "__main__":
     demo_nbbo_consolidator()
     demo_gap_detection()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Nasdaq — TotalView-ITCH 5.0 specification (binary Add/Execute/Cancel
+#   message layouts the feed handler decodes) —
+#   https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHSpecification.pdf
+# - NYSE — Pillar Integrated Feed client spec (depth-of-book build, A/B
+#   redundant lines, sequence/gap handling) —
+#   https://www.nyse.com/publicdocs/nyse/data/Integrated_Feed_Client_Specification_v2.4a.pdf
+# - CME Group — MDP 3.0 market data (SBE decode, Feed A/B incremental
+#   refresh + snapshot recovery) —
+#   https://www.cmegroup.com/market-data/distributor/market-data-platform.html
+# =============================================================================

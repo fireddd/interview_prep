@@ -588,3 +588,18 @@ if __name__ == "__main__":
     print("  - Application must handle ordering (sequence numbers) and gaps")
     print("  - Socket options: TTL, loopback, interface, buffer sizes are critical")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Marek Majkowski (Cloudflare), "How to Receive a Million Packets per
+#   Second" — UDP RX bottlenecks, RSS, SO_REUSEPORT, and SO_BUSY_POLL.
+#   https://blog.cloudflare.com/how-to-receive-a-million-packets/
+# - RFC 1112, "Host Extensions for IP Multicasting" (Deering, 1989) — the
+#   IGMP group model behind exchange market-data feeds.
+#   https://www.rfc-editor.org/rfc/rfc1112
+# - ip(7) — the multicast socket options in practice: IP_ADD_MEMBERSHIP,
+#   IP_MULTICAST_IF, IP_MULTICAST_TTL, IP_MULTICAST_LOOP.
+#   https://man7.org/linux/man-pages/man7/ip.7.html
+# =============================================================================

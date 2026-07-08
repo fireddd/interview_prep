@@ -843,3 +843,21 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 1122 — Requirements for Internet Hosts — the TCP keepalive
+#   specification and its mandated two-hour default (Section 4.2.3.6) —
+#   https://www.rfc-editor.org/rfc/rfc1122
+# - RFC 6298 — Computing TCP's Retransmission Timer — the SRTT/RTTVAR
+#   formulas and exponential RTO backoff behind retransmission —
+#   https://www.rfc-editor.org/rfc/rfc6298
+# - RFC 5482 — TCP User Timeout Option — how TCP_USER_TIMEOUT bounds how
+#   long unacknowledged data may stay in flight before giving up —
+#   https://www.rfc-editor.org/rfc/rfc5482
+# - Linux kernel — IP sysctl reference — tcp_keepalive_*, tcp_retries2,
+#   and the knobs controlling dead-peer detection —
+#   https://docs.kernel.org/networking/ip-sysctl.html
+# =============================================================================

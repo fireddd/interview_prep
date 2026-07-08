@@ -292,3 +292,17 @@ if __name__ == "__main__":
    tests target known ones, faulthandler catches hangs, excepthook
    catches silent thread deaths. Use all four together.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: faulthandler — auto-dump stacks with dump_traceback_later to
+#   catch hangs
+#   https://docs.python.org/3/library/faulthandler.html
+# - Python docs: threading.excepthook — catch exceptions that silently kill
+#   worker threads
+#   https://docs.python.org/3/library/threading.html#threading.excepthook
+# - Python docs: Barrier objects — force a deterministic interleaving to
+#   reproduce a race
+#   https://docs.python.org/3/library/threading.html#barrier-objects
+# =============================================================================

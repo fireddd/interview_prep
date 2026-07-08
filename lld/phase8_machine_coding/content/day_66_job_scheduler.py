@@ -531,3 +531,14 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: sched module — the stdlib event scheduler — the exact
+#   abstraction you're rebuilding —
+#   https://docs.python.org/3/library/sched.html
+# - Python docs: heapq module — the min-heap that yields the next-to-run job
+#   in O(log n) —
+#   https://docs.python.org/3/library/heapq.html
+# =============================================================================

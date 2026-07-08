@@ -1077,3 +1077,18 @@ if __name__ == "__main__":
     print("  - XDP Native is the production choice; Generic is for dev/test")
     print("  - DPDK gives lower raw latency but requires dedicated cores")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Høiland-Jørgensen et al., "The eXpress Data Path" (ACM CoNEXT 2018)
+#   — the XDP fast path, driver hook, and performance vs DPDK, in depth —
+#   https://dl.acm.org/doi/10.1145/3281411.3281443
+# - Cilium, "BPF and XDP Reference Guide" — XDP program types, actions,
+#   native vs generic driver modes, and BPF maps —
+#   https://docs.cilium.io/en/stable/reference-guides/bpf/
+# - Linux kernel docs, "AF_XDP" — zero-copy UMEM rings, XDP_ZEROCOPY vs
+#   XDP_COPY, and fill/completion queue mechanics —
+#   https://docs.kernel.org/networking/af_xdp.html
+# =============================================================================

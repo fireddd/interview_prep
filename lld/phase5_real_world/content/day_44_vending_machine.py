@@ -408,3 +408,15 @@ if __name__ == "__main__":
     print("\nFinal inventory:")
     machine.show_inventory()
     print("\nAll assertions passed.")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- State: the canonical vending-machine example
+#   of state-driven behavior
+#   https://refactoring.guru/design-patterns/state
+# - SourceMaking -- State: NoCoin / HasCoin / Dispensing transitions
+#   https://sourcemaking.com/design_patterns/state
+# - GoF, "Design Patterns" -- State chapter (no stable URL)
+# =============================================================================

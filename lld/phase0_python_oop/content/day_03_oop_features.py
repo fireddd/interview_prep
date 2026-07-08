@@ -395,3 +395,17 @@ if __name__ == "__main__":
 
     print("\nCooperative inheritance:")
     Child()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: abc -- abstract base classes and @abstractmethod for
+#   enforced interfaces
+#   https://docs.python.org/3/library/abc.html
+# - Python docs: typing.Protocol -- structural subtyping (static duck
+#   typing) without inheritance
+#   https://docs.python.org/3/library/typing.html#typing.Protocol
+# - Python HOWTO: Descriptors -- how @property and managed attributes
+#   work under the hood
+#   https://docs.python.org/3/howto/descriptor.html
+# =============================================================================

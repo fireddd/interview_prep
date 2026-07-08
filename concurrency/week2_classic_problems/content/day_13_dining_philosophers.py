@@ -500,3 +500,14 @@ if __name__ == "__main__":
        It is the simplest, most efficient, and most predictable.
        Reserve try-lock for cases where ordering is impractical.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Dijkstra (EWD310) — the paper that introduced the dining philosophers as a
+#   deadlock/starvation illustration —
+#   https://www.cs.utexas.edu/users/EWD/transcriptions/EWD03xx/EWD310.html
+# - Allen Downey — 'The Little Book of Semaphores' — dining philosophers and
+#   the max-N-1 / lock-ordering solutions —
+#   https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+# =============================================================================

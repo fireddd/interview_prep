@@ -1140,3 +1140,19 @@ if __name__ == "__main__":
        adds overhead compared to kernel-bypass TCP. As QUIC matures and
        exchanges explore modern protocols, adoption may grow.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9000 — QUIC transport: connection IDs/migration, streams, flow
+#   control, and packet-number-based loss detection this lesson covers —
+#   https://www.rfc-editor.org/rfc/rfc9000
+# - RFC 9114 — HTTP/3: how HTTP semantics map onto QUIC streams —
+#   https://www.rfc-editor.org/rfc/rfc9114
+# - Langley et al., SIGCOMM 2017 — "The QUIC Transport Protocol: Design
+#   and Internet-Scale Deployment": the original design rationale —
+#   https://research.google/pubs/the-quic-transport-protocol-design-and-internet-scale-deployment/
+# - Cloudflare — HTTP/3: the past, present, and future: 0-RTT, connection
+#   migration, and head-of-line-blocking removal, in plain terms —
+#   https://blog.cloudflare.com/http3-the-past-present-and-future/
+# =============================================================================

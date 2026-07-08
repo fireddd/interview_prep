@@ -1062,3 +1062,17 @@ if __name__ == "__main__":
     demo_lockfree_queue()
     print_takeaways()
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Michael & Scott, "Simple, Fast, and Practical Non-Blocking and Blocking
+#   Concurrent Queue Algorithms" (1996, PODC) -- the classic lock-free
+#   MS-queue built from CAS.
+#   https://www.cs.rochester.edu/~scott/papers/1996_PODC_queues.pdf
+# - Maged Michael, "Hazard Pointers: Safe Memory Reclamation for Lock-Free
+#   Objects" (2004, IEEE TPDS) -- solving the reclamation/ABA problem.
+#   https://www.cs.otago.ac.nz/cosc440/readings/hazard-pointers.pdf
+# - Herlihy & Shavit, "The Art of Multiprocessor Programming" (2012) -- the
+#   reference text for lock-free data structures. (no URL)
+# =============================================================================

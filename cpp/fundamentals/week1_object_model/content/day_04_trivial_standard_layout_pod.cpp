@@ -179,3 +179,14 @@ int main() {
     std::cout << "  6. HFT: static_assert wire formats to stay memcpy-able and fixed-size.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: TrivialType — the named requirement behind trivial
+//   construction/copy and memcpy-safety
+//   https://en.cppreference.com/w/cpp/named_req/TrivialType
+// - cppreference: StandardLayoutType — layout rules that make a type
+//   C-interoperable and safe to reason about byte-wise
+//   https://en.cppreference.com/w/cpp/named_req/StandardLayoutType
+// =============================================================================

@@ -176,3 +176,14 @@ int main() {
         "     yet-waited child is a ZOMBIE; always wait to avoid leaking them.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - man7 fork(2) — how a process clones itself: return value in parent vs
+//   child, copy-on-write address space, and PID semantics —
+//   https://man7.org/linux/man-pages/man2/fork.2.html
+// - man7 exec(3) — replacing a process image with a new program, the other
+//   half of the fork+exec idiom —
+//   https://man7.org/linux/man-pages/man3/exec.3.html
+// =============================================================================

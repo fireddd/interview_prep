@@ -407,3 +407,17 @@ if __name__ == "__main__":
 #   every wake, which is what makes it immune to spurious wakeups and to the
 #   check-then-act race that a bare Lock + flag would suffer.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: ThreadPoolExecutor — the stdlib pool whose worker/task-
+#   queue design you're rebuilding —
+#   https://docs.python.org/3/library/concurrent.futures.html#threadpoolexecutor
+# - Python docs: queue module — the thread-safe task queue workers pull from
+#   —
+#   https://docs.python.org/3/library/queue.html
+# - Python docs: Thread objects — starting, joining and cleanly draining
+#   worker threads —
+#   https://docs.python.org/3/library/threading.html#thread-objects
+# =============================================================================

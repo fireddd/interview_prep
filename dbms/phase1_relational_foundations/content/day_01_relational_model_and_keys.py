@@ -192,3 +192,14 @@ if __name__ == "__main__":
 # - SQLite gotcha to say out loud: FK enforcement is OFF unless you set
 #   `PRAGMA foreign_keys = ON`; Postgres/MySQL enforce by default.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Codd, E. F., "A Relational Model of Data for Large Shared Data Banks"
+#   (1970) — the founding paper: relations, tuples, keys, integrity —
+#   https://www.seas.upenn.edu/~zives/03f/cis550/codd.pdf
+# - CMU 15-445 — "Relational Model" lecture notes — relations and primary vs
+#   foreign keys, and why the model is declarative —
+#   https://15445.courses.cs.cmu.edu/spring2025/notes/01-relationalmodel.pdf
+# =============================================================================

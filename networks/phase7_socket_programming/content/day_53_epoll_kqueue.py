@@ -1525,3 +1525,13 @@ if __name__ == "__main__":
             demos[key][1]()
         print_takeaways()
         print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - epoll(7) — Linux man page —
+#   https://man7.org/linux/man-pages/man7/epoll.7.html
+# - kqueue(2) — FreeBSD man page (BSD/macOS event notification) —
+#   https://man.freebsd.org/cgi/man.cgi?kqueue
+# - Dan Kegel, "The C10K problem" — http://www.kegel.com/c10k.html
+# =============================================================================

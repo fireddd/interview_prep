@@ -167,3 +167,19 @@ int main() {
                  "     allocation-free teardown on the hot path.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::unique_ptr — exclusive-ownership smart pointer, custom
+//   deleters, and move-only semantics
+//   https://en.cppreference.com/w/cpp/memory/unique_ptr
+// - C++ Core Guidelines R.20/R.21 — use smart pointers for ownership; prefer
+//   unique_ptr unless you truly need shared ownership
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-unique
+// - Scott Meyers, Effective Modern C++, Item 18 — use std::unique_ptr for
+//   exclusive-ownership resource management
+// - CppCon Back to Basics: Smart Pointers (Arthur O'Dwyer, 2019) — how
+//   unique_ptr and shared_ptr work under the hood
+//   https://www.youtube.com/watch?v=xGDLkt-jBJ4
+// =============================================================================

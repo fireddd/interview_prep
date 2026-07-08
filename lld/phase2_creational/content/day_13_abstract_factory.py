@@ -301,3 +301,14 @@ if __name__ == "__main__":
         svc = CheckoutService(factory)
         print(f"  {svc.checkout(49.99)}")
         print()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Abstract Factory: families of related products
+#   created through one interface
+#   https://refactoring.guru/design-patterns/abstract-factory
+# - SourceMaking -- Abstract Factory: the kit metaphor and structure
+#   https://sourcemaking.com/design_patterns/abstract_factory
+# - GoF, "Design Patterns" -- Abstract Factory (Creational)
+# =============================================================================

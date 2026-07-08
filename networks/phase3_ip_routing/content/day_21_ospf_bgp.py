@@ -837,3 +837,17 @@ if __name__ == "__main__":
     7. BGP hijacking is a real threat -- attackers announce others' prefixes
        to divert traffic. RPKI and ROV are the primary defenses.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 2328 — OSPF Version 2 — link-state flooding, the LSA types, and
+#   Dijkstra SPF computation within an area —
+#   https://www.rfc-editor.org/rfc/rfc2328
+# - RFC 4271 — A Border Gateway Protocol 4 (BGP-4) — path-vector route
+#   exchange, the decision process, and AS_PATH loop prevention —
+#   https://www.rfc-editor.org/rfc/rfc4271
+# - RFC 6811 — BGP Prefix Origin Validation — RPKI/ROV, the primary
+#   defense against BGP prefix hijacks discussed in this lesson —
+#   https://www.rfc-editor.org/rfc/rfc6811
+# =============================================================================

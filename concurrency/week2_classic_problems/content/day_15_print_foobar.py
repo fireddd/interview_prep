@@ -291,3 +291,14 @@ if __name__ == "__main__":
        Thread i: acquire(sem[i]) → work → release(sem[(i+1)%K]).
        Start with sem[0]=1, all others=0.  Works for any fixed rotation.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Event objects — the primitive behind explicit turn-passing
+#   between two threads —
+#   https://docs.python.org/3/library/threading.html#event-objects
+# - Python docs — Condition objects — turn-based alternation via a shared
+#   predicate plus notify —
+#   https://docs.python.org/3/library/threading.html#condition-objects
+# =============================================================================

@@ -392,3 +392,15 @@ if __name__ == "__main__":
   5. INFORMATION/PARITY: 3 weighings give 3^3 signals; 12 coins with unknown
      heavy/light fit because 2n <= 27. Count outcomes before you weigh.
   6. ALWAYS sanity-check a probabilistic answer with a quick simulation.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Crack, "Heard on the Street: Quantitative Questions from Wall Street
+#   Job Interviews" — the canonical trading-desk brainteaser collection
+#   with worked probability and logic solutions (book).
+# - Mosteller, "Fifty Challenging Problems in Probability with Solutions"
+#   — birthday, matching, and geometric-probability classics (book).
+# - Zhou, "A Practical Guide to Quantitative Finance Interviews" — the
+#   invariant / symmetry / casework toolkit applied to interviews (book).
+# =============================================================================

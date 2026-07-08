@@ -314,3 +314,17 @@ int main() {
         "     with reactor-per-core, not threads-per-connection.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Douglas Schmidt — "Reactor" pattern (PDF) — the original write-up of the
+//   single-thread readiness-dispatch design —
+//   https://www.dre.vanderbilt.edu/~schmidt/PDF/reactor-siemens.pdf
+// - Wikipedia: Reactor pattern — the demultiplexer/handler structure in one
+//   page —
+//   https://en.wikipedia.org/wiki/Reactor_pattern
+// - man7 epoll(7) — the Linux readiness interface a real reactor is built on;
+//   level- vs edge-triggered modes —
+//   https://man7.org/linux/man-pages/man7/epoll.7.html
+// =============================================================================

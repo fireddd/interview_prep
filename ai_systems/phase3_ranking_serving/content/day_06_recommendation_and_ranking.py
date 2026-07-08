@@ -359,3 +359,18 @@ if __name__ == "__main__":
 #   silently diverge and offline-great models flop online. THE FIX: LOG THE
 #   FEATURES YOU SERVED WITH and train on exactly those.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Huang et al. 2013 — "Learning Deep Structured Semantic Models for Web
+#   Search using Clickthrough Data" (DSSM) — the original two-tower encoder —
+#   https://posenhuang.github.io/papers/cikm2013_DSSM_fullversion.pdf
+# - Covington, Adams & Sargin 2016 — "Deep Neural Networks for YouTube
+#   Recommendations" — the canonical candidate-generation → ranking funnel —
+#   https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/45530.pdf
+# - Yi et al. 2019 — "Sampling-Bias-Corrected Neural Modeling for Large Corpus
+#   Item Recommendations" — how the two-tower retrieval model is actually
+#   trained at scale —
+#   https://research.google/pubs/sampling-bias-corrected-neural-modeling-for-large-corpus-item-recommendations/
+# =============================================================================

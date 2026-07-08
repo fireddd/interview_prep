@@ -259,3 +259,16 @@ if __name__ == "__main__":
 #   NULL placement (SQLite: NULLs first in ASC). Postgres lets you say
 #   NULLS FIRST/LAST explicitly.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Markus Winand, "Three-Valued Logic" (modern-sql.com) — how TRUE/FALSE/
+#   UNKNOWN propagate and why WHERE keeps only TRUE rows —
+#   https://modern-sql.com/concept/three-valued-logic
+# - SQLite — "NULL Handling" — engine-by-engine quirks of NULL in comparisons,
+#   DISTINCT, and aggregates — https://www.sqlite.org/nulls.html
+# - Use-The-Index-Luke — "NULL in the WHERE Clause" — IS NULL and why NULLs
+#   are (usually) missing from indexes —
+#   https://use-the-index-luke.com/sql/where-clause/null
+# =============================================================================

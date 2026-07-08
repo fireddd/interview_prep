@@ -726,3 +726,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory",
+#   Part 3 (CPU Caches) -- L1/L2/L3, set associativity, replacement.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# - Igor Ostrovsky, "Gallery of Processor Cache Effects" -- runnable
+#   experiments exposing line size, associativity, and cache levels.
+#   http://igoro.com/archive/gallery-of-processor-cache-effects/
+# - Hennessy & Patterson, "Computer Architecture: A Quantitative
+#   Approach" (6th ed., 2017) -- memory hierarchy and associativity.
+#   (no stable free URL)
+# =============================================================================

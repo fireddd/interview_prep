@@ -94,3 +94,14 @@ int main() {
         "     learning. Turn them on now -- Week 7 goes deep on this.\n");
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Undefined behavior — what UB is and why the optimizer may
+//   assume it never happens
+//   https://en.cppreference.com/w/cpp/language/ub
+// - CppCon Back to Basics: Undefined Behavior (Sermersheim & Geller, 2021) —
+//   categories of UB and how sanitizers surface it at runtime
+//   https://www.youtube.com/watch?v=NpL9YnxnOqM
+// =============================================================================

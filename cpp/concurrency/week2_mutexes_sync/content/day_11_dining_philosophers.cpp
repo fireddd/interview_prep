@@ -326,3 +326,19 @@ int main() {
         "     N-1) both prevents deadlock and bounds waiting for fairness.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::scoped_lock — acquire both forks atomically to
+//   make the classic circular-wait deadlock impossible
+//   https://en.cppreference.com/w/cpp/thread/scoped_lock
+// - cppreference: std::lock — the deadlock-avoidance primitive beneath
+//   scoped_lock's multi-mutex constructor
+//   https://en.cppreference.com/w/cpp/thread/lock
+// - C++ Core Guidelines CP.21 — acquire multiple mutexes with
+//   std::lock/std::scoped_lock, the direct fix for this problem
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp21-use-stdlock-or-stdscoped_lock-to-acquire-multiple-mutexes
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.3 —
+//   deadlock avoidance: lock ordering and lock hierarchies
+// =============================================================================

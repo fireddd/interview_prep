@@ -1038,3 +1038,20 @@ if __name__ == "__main__":
        Understanding these algorithms matters for WAN traffic: risk feeds,
        position replication, disaster recovery, and cloud connectivity.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 5681 — TCP Congestion Control — the Reno AIMD baseline: slow
+#   start, congestion avoidance, and fast retransmit/recovery —
+#   https://www.rfc-editor.org/rfc/rfc5681
+# - RFC 6582 — The NewReno Modification to TCP's Fast Recovery Algorithm —
+#   how NewReno handles multiple losses in one window versus Reno —
+#   https://www.rfc-editor.org/rfc/rfc6582
+# - RFC 9438 — CUBIC for Fast and Long-Distance Networks — the cubic
+#   window growth function that is Linux's default congestion control —
+#   https://www.rfc-editor.org/rfc/rfc9438
+# - ACM Queue — "BBR: Congestion-Based Congestion Control" — the Google
+#   paper modeling bottleneck bandwidth and RTT instead of loss —
+#   https://queue.acm.org/detail.cfm?id=3022184
+# =============================================================================

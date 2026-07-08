@@ -385,3 +385,15 @@ if __name__ == "__main__":
   7. NEVER call time.sleep() inside async code -- it blocks the entire
      event loop. Always use "await asyncio.sleep()" instead.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: asyncio event loop — the loop, callbacks, and OS I/O polling
+#   https://docs.python.org/3/library/asyncio-eventloop.html
+# - Python docs: Coroutines and Tasks — async def, await, run, gather, and
+#   tasks
+#   https://docs.python.org/3/library/asyncio-task.html
+# - PEP 3156 — the asyncio design and event-loop rationale
+#   https://peps.python.org/pep-3156/
+# =============================================================================

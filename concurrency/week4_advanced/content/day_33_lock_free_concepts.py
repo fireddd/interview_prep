@@ -340,3 +340,16 @@ if __name__ == "__main__":
     print("=" * 60)
     print("All demos complete.")
     print("=" * 60)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Maurice Herlihy — "Wait-Free Synchronization" -- the CAS/consensus
+#   foundation
+#   https://cs.brown.edu/~mph/Herlihy91/p124-herlihy.pdf
+# - Python docs: queue.SimpleQueue — an unbounded FIFO with a simpler, C-level
+#   fast path
+#   https://docs.python.org/3/library/queue.html#queue.SimpleQueue
+# - PEP 703 — biased reference counting and atomic ops without the GIL
+#   https://peps.python.org/pep-0703/
+# =============================================================================

@@ -721,3 +721,14 @@ if __name__ == "__main__":
        MAC -> lookup dst MAC -> flood/forward/filter. This maps
        directly to how real switch ASICs process every frame.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - NetworkAcademy.IO — Overview of Switching Logic: the flood-and-learn
+#   process, building the MAC table, and the forward/filter/flood decision —
+#   https://www.networkacademy.io/ccna/ethernet/switching-logic
+# - Wikipedia — MAC flooding: how CAM-table overflow forces unknown-unicast
+#   flooding, and the security implications —
+#   https://en.wikipedia.org/wiki/MAC_flooding
+# =============================================================================

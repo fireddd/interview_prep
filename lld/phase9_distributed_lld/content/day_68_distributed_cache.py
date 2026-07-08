@@ -571,3 +571,14 @@ if __name__ == "__main__":
 #   replication/failover. Read-repair drops in as a method over existing
 #   primitives — the ring never changes, proving the seam holds.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Consistent hashing — the ring that maps keys to nodes with
+#   minimal reshuffle on membership change —
+#   https://en.wikipedia.org/wiki/Consistent_hashing
+# - Redis docs: Scaling with Redis Cluster — how a real cache shards and
+#   replicates keys across nodes —
+#   https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/
+# =============================================================================

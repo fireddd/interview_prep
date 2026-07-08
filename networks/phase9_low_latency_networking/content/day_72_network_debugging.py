@@ -1234,3 +1234,18 @@ if __name__ == "__main__":
        Use ss -ti to monitor rtt variance and investigate jitter
        sources when variance exceeds a few microseconds.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - tcpdump(1) — capture filters, snaplen (-s), and nanosecond/hardware
+#   timestamps for feed debugging —
+#   https://www.tcpdump.org/manpages/tcpdump.1.html
+# - ss(8) — socket statistics: Recv-Q/Send-Q, sk_drops, per-socket TCP
+#   info (rtt, retrans) — https://man7.org/linux/man-pages/man8/ss.8.html
+# - ethtool(8) — NIC counters (rx_missed/fifo_errors), ring buffers,
+#   coalescing — https://man7.org/linux/man-pages/man8/ethtool.8.html
+# - Linux kernel statistics doc — where /proc/net counters (snmp,
+#   softnet_stat, dev) originate —
+#   https://docs.kernel.org/networking/statistics.html
+# =============================================================================

@@ -1066,3 +1066,17 @@ if __name__ == "__main__":
        where each switch port connects to exactly one server, and it
        reduces leave latency from seconds to near-zero.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 3376 — IGMPv3: source filtering (INCLUDE/EXCLUDE lists) that
+#   makes SSM possible, plus the v3 message format and timers —
+#   https://www.rfc-editor.org/rfc/rfc3376
+# - RFC 2236 — IGMPv2: leave-group, group-specific queries, and the
+#   max-response-time field this lesson dissects —
+#   https://www.rfc-editor.org/rfc/rfc2236
+# - RFC 4541 — Considerations for IGMP and MLD Snooping Switches: how
+#   switches learn membership and prune multicast at the last hop —
+#   https://www.rfc-editor.org/rfc/rfc4541
+# =============================================================================

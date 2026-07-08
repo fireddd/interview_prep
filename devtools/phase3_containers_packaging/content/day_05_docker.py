@@ -291,3 +291,21 @@ if __name__ == "__main__":
 # - Containers share the host KERNEL (namespaces+cgroups isolate view/resources,
 #   not the kernel) — for untrusted multi-tenant code use a VM or gVisor/Firecracker.
 # =============================================================================
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OCI Image Spec: the open standard Docker images conform to — layers,
+#   digests, and the manifest a registry stores —
+#   https://github.com/opencontainers/image-spec/blob/main/spec.md
+# - Docker Docs — Storage Drivers: how read-only layers stack into a union/
+#   overlay filesystem with a writable copy-on-write layer on top —
+#   https://docs.docker.com/storage/storagedriver/
+# - Docker Docs — Build Cache: why a changed layer invalidates every layer
+#   above it, and how to order instructions for cache hits —
+#   https://docs.docker.com/build/cache/
+# - man7 — namespaces(7): the kernel primitive (with cgroups) that isolates
+#   a container's process view without a separate kernel —
+#   https://man7.org/linux/man-pages/man7/namespaces.7.html
+# =============================================================================

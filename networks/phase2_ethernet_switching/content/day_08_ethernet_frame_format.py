@@ -600,3 +600,13 @@ if __name__ == "__main__":
        jumbo frame trade-offs, and how FCS errors indicate physical
        layer issues that cause latency spikes.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 894 — IP Datagrams over Ethernet: the Ethernet II frame layout and
+#   the EtherType demultiplexing field — https://www.rfc-editor.org/rfc/rfc894
+# - IEEE 802.1Q-2014 — the 802.1Q VLAN tag format (TPID, PCP, DEI, VID)
+#   inserted into the frame; PDF free via the IEEE GET program —
+#   https://www.ieee802.org/1/pages/802.1Q-2014.html
+# =============================================================================

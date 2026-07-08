@@ -763,3 +763,18 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - LWN, "Ensuring data reaches disk" — the definitive walk-through of
+#   O_SYNC, O_DIRECT, fsync/fdatasync, and the layers data must cross.
+#   https://lwn.net/Articles/457667/
+# - open(2) — buffered vs O_DIRECT (bypassing the page cache), plus O_SYNC
+#   and O_DSYNC flag semantics and alignment.
+#   https://man7.org/linux/man-pages/man2/open.2.html
+# - fsync(2) — forcing file data and metadata to stable storage, and the
+#   fdatasync distinction.
+#   https://man7.org/linux/man-pages/man2/fsync.2.html
+# =============================================================================

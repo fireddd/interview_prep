@@ -457,3 +457,17 @@ if __name__ == "__main__":
 #   sliding-window log (exact, more memory), fixed-window counter (O(1), allows a
 #   boundary burst). Swapping the factory changes policy with zero caller change.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Token bucket — the token-bucket algorithm and its
+#   burst/refill behavior —
+#   https://en.wikipedia.org/wiki/Token_bucket
+# - Stripe: Scaling your API with rate limiters — token-bucket vs. sliding-
+#   window in a real production system —
+#   https://stripe.com/blog/rate-limiters
+# - Python docs: Lock objects — why concurrent callers need a lock around
+#   bucket state —
+#   https://docs.python.org/3/library/threading.html#lock-objects
+# =============================================================================

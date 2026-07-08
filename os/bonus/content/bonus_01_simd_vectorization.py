@@ -913,3 +913,21 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Agner Fog, "Optimizing subroutines in assembly language" — vector
+#   programming with XMM/YMM, instruction scheduling, and CPU dispatch —
+#   https://www.agner.org/optimize/optimizing_assembly.pdf
+# - Easyperf (Denis Bakhvalov), "Vectorization part 1" — how compiler
+#   auto-vectorization works and how to read the opt reports —
+#   https://easyperf.net/blog/2017/10/24/Vectorization_part1
+# - Easyperf, "Tips for writing vectorizable code" — restructuring loops so
+#   the compiler can emit SIMD —
+#   https://easyperf.net/blog/2017/11/10/Tips_for_writing_vectorizable_code
+# - Intel Intrinsics Guide — searchable SSE/AVX/AVX-512 intrinsics reference
+#   with per-instruction latency/throughput —
+#   https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html
+# =============================================================================

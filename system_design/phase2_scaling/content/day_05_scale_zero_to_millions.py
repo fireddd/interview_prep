@@ -276,3 +276,15 @@ if __name__ == "__main__":
 #   single point of failure; horizontal scaling (more boxes) is the endgame and
 #   is only cheap for STATELESS tiers.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - AWS, "Scaling on AWS (Part 4): >One Million Users" — the same
+#   one-bottleneck-at-a-time ladder (multi-AZ, load balancing, read replicas,
+#   cache, CDN) walked in prose —
+#   https://aws.amazon.com/blogs/startups/scaling-on-aws-part-4-one-million-users/
+# - AWS re:Invent 2023, "Scaling on AWS for the first 10 million users"
+#   (slides) — the canonical zero-to-millions scaling deck, stage by stage —
+#   https://d1.awsstatic.com/events/Summits/reinvent2023/ARC206_Scaling-on-AWS-for-the-first-10-million-users.pdf
+# =============================================================================

@@ -316,3 +316,15 @@ if __name__ == "__main__":
     print(f"\n{atm.eject_card()}")
     print(f"State: {atm.state.name()}")
     print(f"Final balance: {atm.get_available_balance()}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- State: model the Idle -> CardInserted ->
+#   PinVerified lifecycle as state objects
+#   https://refactoring.guru/design-patterns/state
+# - SourceMaking -- State: replacing invalid-in-current-state checks
+#   with per-state behavior
+#   https://sourcemaking.com/design_patterns/state
+# =============================================================================

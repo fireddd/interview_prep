@@ -244,3 +244,18 @@ if __name__ == "__main__":
 # - A long-running transaction holds an old snapshot alive and BLOCKS GC — the
 #   classic "an idle-in-transaction connection bloated the table" incident.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Egor Rogov, "MVCC in PostgreSQL — 1. Isolation" — xmin/xmax tuple headers
+#   and how row visibility is decided; the best deep dive on this exists —
+#   https://postgrespro.com/blog/pgsql/5967856
+# - Rogov, "MVCC in PostgreSQL — 4. Snapshots" — how a consistent read snapshot
+#   is assembled from tuple versions — https://postgrespro.com/blog/pgsql/5967899
+# - CMU 15-445 — "Multi-Version Concurrency Control" lecture notes — version
+#   storage, garbage collection, MVCC vs 2PL —
+#   https://15445.courses.cs.cmu.edu/spring2025/notes/19-multiversioning.pdf
+# - PostgreSQL manual — "Concurrency Control / MVCC" (the reference) —
+#   https://www.postgresql.org/docs/current/mvcc.html
+# =============================================================================

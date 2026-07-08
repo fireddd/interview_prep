@@ -233,3 +233,14 @@ int main() {
         "     always completes the pending swing and makes system progress.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Michael & Scott, PODC 1996 (PDF) — the original lock-free MPMC queue with
+//   the dummy node and the tail-help protocol —
+//   https://www.cs.rochester.edu/~scott/papers/1996_PODC_queues.pdf
+// - Fedor Pikus, CppCon 2015 — "Live Lock-Free or Deadlock" Part 2 —
+//   building and stress-testing lock-free queues —
+//   https://www.youtube.com/watch?v=1obZeHnAwz4
+// =============================================================================

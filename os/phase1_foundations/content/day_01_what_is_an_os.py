@@ -922,3 +922,14 @@ if __name__ == "__main__":
     Tomorrow: Day 2 — Processes and Threads (fork, exec, clone,
     scheduling, and why HFT uses CPU pinning)
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, Ch. 2 "Introduction to Operating Systems" — the OS as a
+#   virtualizer of CPU/memory and manager of hardware resources.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/intro.pdf
+# - Ritchie & Thompson, "The UNIX Time-Sharing System" (CACM 1974) —
+#   where the kernel/userspace split and syscall gateway originate.
+#   https://www.nokia.com/bell-labs/about/dennis-m-ritchie/cacm.pdf
+# =============================================================================

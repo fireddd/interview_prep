@@ -558,3 +558,16 @@ if __name__ == "__main__":
 
     Next: Day 24 -- Advanced synchronization patterns.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: multiprocessing — Process, Pool, Queue, Manager, and shared
+#   memory overview
+#   https://docs.python.org/3/library/multiprocessing.html
+# - Python docs: start methods — fork vs spawn vs forkserver and their
+#   tradeoffs
+#   https://docs.python.org/3/library/multiprocessing.html#contexts-and-start-methods
+# - Python docs: multiprocessing.pool — parallel map, starmap, and apply_async
+#   https://docs.python.org/3/library/multiprocessing.html#module-multiprocessing.pool
+# =============================================================================

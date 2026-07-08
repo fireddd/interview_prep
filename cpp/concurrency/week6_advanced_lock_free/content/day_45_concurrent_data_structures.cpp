@@ -215,3 +215,14 @@ int main() {
         "     tuned lock beats a lock-free structure at low-to-moderate contention.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - kernel.org — "What is RCU, Fundamentally?" — read-copy-update: lock-free
+//   reads with deferred reclamation of superseded versions —
+//   https://www.kernel.org/doc/html/latest/RCU/whatisRCU.html
+// - Wikipedia: Read-copy-update — the grace-period model and where striped
+//   locking fits versus RCU —
+//   https://en.wikipedia.org/wiki/Read-copy-update
+// =============================================================================

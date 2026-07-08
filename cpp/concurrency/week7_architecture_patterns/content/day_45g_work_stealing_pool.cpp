@@ -360,3 +360,14 @@ int main() {
         "     is a subtle lock-free deque and termination-detection logic.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Chase & Lev (PDF) — "Dynamic Circular Work-Stealing Deque" — the exact
+//   deque this lesson implements (owner LIFO, thief FIFO) —
+//   https://www.dre.vanderbilt.edu/~schmidt/PDF/work-stealing-dequeue.pdf
+// - Wikipedia: Work stealing — the scheduling idea behind TBB, Go, Tokio, and
+//   Java's ForkJoinPool —
+//   https://en.wikipedia.org/wiki/Work_stealing
+// =============================================================================

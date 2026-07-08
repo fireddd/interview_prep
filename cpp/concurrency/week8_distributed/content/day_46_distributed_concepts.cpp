@@ -383,3 +383,19 @@ int main() {
         "     effect.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Gilbert & Lynch (PDF) — the formal proof of Brewer's CAP conjecture:
+//   consistency, availability, partition-tolerance — you get two —
+//   https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf
+// - Jepsen — "Consistency Models" — a navigable map from linearizable down to
+//   eventual, with the guarantee each level gives —
+//   https://jepsen.io/consistency
+// - Amazon Dynamo, SOSP 2007 (PDF) — quorums (R + W > N), sloppy quorums, and
+//   last-write-wins reconciliation in practice —
+//   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+// - "Designing Data-Intensive Applications" (Kleppmann), Ch. 5 (Replication)
+//   and Ch. 9 (Consistency and Consensus) — book, no URL.
+// =============================================================================

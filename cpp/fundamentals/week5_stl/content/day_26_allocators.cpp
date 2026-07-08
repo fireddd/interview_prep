@@ -176,3 +176,20 @@ int main() {
     curriculum::demo_arena_allocator();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — Allocator named requirement: exactly what allocate(n) /
+//   deallocate must do, including the alignment guarantee.
+//   https://en.cppreference.com/w/cpp/named_req/Allocator
+// - cppreference — std::allocator: the default global new/delete allocator
+//   every container uses unless you supply another.
+//   https://en.cppreference.com/w/cpp/memory/allocator
+// - cppreference — std::pmr::polymorphic_allocator: swap the allocation
+//   strategy at run time via a memory_resource pointer.
+//   https://en.cppreference.com/w/cpp/memory/polymorphic_allocator
+// - cppreference — std::pmr::monotonic_buffer_resource: a bump-pointer arena
+//   where deallocate is a no-op — bounded, predictable hot-path latency.
+//   https://en.cppreference.com/w/cpp/memory/monotonic_buffer_resource
+// =============================================================================

@@ -302,3 +302,14 @@ if __name__ == "__main__":
     total_bundle.add(accessories)
 
     print(total_bundle.description())
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Composite: tree structures where leaves and
+#   composites share one interface
+#   https://refactoring.guru/design-patterns/composite
+# - SourceMaking -- Composite: part-whole hierarchies
+#   https://sourcemaking.com/design_patterns/composite
+# - GoF, "Design Patterns" -- Composite (Structural)
+# =============================================================================

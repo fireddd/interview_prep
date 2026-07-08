@@ -198,3 +198,19 @@ int main() {
         "     only the shared-state update goes inside.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::mutex — lock/unlock/try_lock semantics and the
+//   guarantee that only one thread holds it at a time
+//   https://en.cppreference.com/w/cpp/thread/mutex
+// - cppreference: std::lock_guard — the simplest RAII wrapper: locks on
+//   construction, unlocks on scope exit
+//   https://en.cppreference.com/w/cpp/thread/lock_guard
+// - C++ Core Guidelines CP.20 — use RAII, never plain lock()/unlock(),
+//   so an exception can never leave a mutex locked
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp20-use-raii-never-plain-lockunlock
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.3 —
+//   protecting shared data with mutexes and lock_guard
+// =============================================================================

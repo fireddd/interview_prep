@@ -146,3 +146,20 @@ int main() {
     curriculum::demo_binary_search();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — <algorithm> library: the full catalogue of tuned building
+//   blocks to reach for instead of hand-rolled loops.
+//   https://en.cppreference.com/w/cpp/algorithm
+// - cppreference — std::remove: why it only reorders (returns the new logical
+//   end) and must be paired with erase() — the erase-remove idiom.
+//   https://en.cppreference.com/w/cpp/algorithm/remove
+// - cppreference — std::nth_element: O(n)-average partial selection for a
+//   percentile (e.g. p99 latency) without a full sort.
+//   https://en.cppreference.com/w/cpp/algorithm/nth_element
+// - cppreference — std::reduce: like accumulate but may reorder/parallelize,
+//   so it needs an associative + commutative op (contrast the two).
+//   https://en.cppreference.com/w/cpp/algorithm/reduce
+// =============================================================================

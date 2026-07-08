@@ -271,3 +271,19 @@ if __name__ == "__main__":
 #   by itself — concurrent writes, clock-skew last-write-wins, and read-repair
 #   still need care. Saying that is the senior signal.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ongaro & Ousterhout, "In Search of an Understandable Consensus
+#   Algorithm" (2014, USENIX ATC) — Raft: terms, leader election, log
+#   replication, safety — https://raft.github.io/raft.pdf
+# - raft.github.io — the interactive Raft visualization: watch elections,
+#   heartbeats, and log commit on a majority — https://raft.github.io/
+# - Leslie Lamport, "Paxos Made Simple" (2001) — the single-decree and
+#   multi-Paxos consensus core Raft is an understandable retelling of —
+#   https://lamport.azurewebsites.net/pubs/paxos-simple.pdf
+# - DeCandia et al., "Dynamo: Amazon's Highly Available Key-value Store"
+#   (2007, SOSP) — leaderless replication where R + W > N tunes staleness —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# =============================================================================

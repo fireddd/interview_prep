@@ -271,3 +271,16 @@ int main() {
         "     coroutines = massive I/O-bound concurrency at low per-task cost.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::packaged_task -- wraps a callable so its result lands in
+//   a future; the unit of work a thread pool queues and its workers run
+//   https://en.cppreference.com/w/cpp/thread/packaged_task
+// - cppreference: std::jthread -- the auto-joining, cooperatively-cancellable
+//   worker thread that makes a pool's shutdown clean and exception-safe
+//   https://en.cppreference.com/w/cpp/thread/jthread
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.9 -- building
+//   thread pools, submitting tasks that return futures, and work stealing.
+// =============================================================================

@@ -303,3 +303,18 @@ if __name__ == "__main__":
 #   writer + snapshot readers). We SIMULATED the anomalies in-process to show how
 #   Postgres/MySQL behave; do not claim SQLite reproduces them.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Berenson, Bernstein, Gray, Melton & O'Neil, "A Critique of ANSI SQL
+#   Isolation Levels" (1995, SIGMOD) — the paper that defined snapshot isolation
+#   and the exact anomaly taxonomy this lesson drills —
+#   https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr-95-51.pdf
+# - PostgreSQL manual — "Transaction Isolation" — the precise behaviour of each
+#   level with worked anomaly examples —
+#   https://www.postgresql.org/docs/current/transaction-iso.html
+# - Cahill, Röhm & Fekete, "Serializable Isolation for Snapshot Databases"
+#   (2008) — how Postgres actually implements SERIALIZABLE (SSI) —
+#   https://arxiv.org/pdf/1208.4179
+# =============================================================================

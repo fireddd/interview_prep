@@ -383,3 +383,17 @@ int main() {
         "     that never block the writer; RCU is the other production answer.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::shared_mutex — one writer XOR many readers;
+//   lock() for exclusive, lock_shared() for shared access (C++17)
+//   https://en.cppreference.com/w/cpp/thread/shared_mutex
+// - cppreference: std::shared_lock — the RAII wrapper that takes a
+//   shared_mutex in shared (reader) mode
+//   https://en.cppreference.com/w/cpp/thread/shared_lock
+// - Rainer Grimm (Modernes C++): "Reader-Writer Locks" — when a
+//   shared_mutex actually beats a plain mutex, and writer starvation
+//   https://www.modernescpp.com/index.php/reader-writer-locks/
+// =============================================================================

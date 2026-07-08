@@ -284,3 +284,17 @@ if __name__ == "__main__":
 # - For anti-joins prefer NOT EXISTS or LEFT JOIN...WHERE right IS NULL; avoid
 #   NOT IN, which silently returns nothing when the subquery contains a NULL.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Use-The-Index-Luke — "The Join Operation" — nested-loop/hash/merge joins
+#   and how join type drives performance —
+#   https://use-the-index-luke.com/sql/join
+# - PostgreSQL — "Joins Between Tables" (tutorial) — INNER/LEFT/RIGHT/FULL and
+#   self joins worked by example —
+#   https://www.postgresql.org/docs/current/tutorial-join.html
+# - boringSQL, "The NULL in your NOT IN" — why NOT IN silently returns nothing
+#   on a NULL and NOT EXISTS is the safe anti-join —
+#   https://boringsql.com/posts/not-in-null/
+# =============================================================================

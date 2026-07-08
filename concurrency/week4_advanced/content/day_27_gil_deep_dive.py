@@ -410,3 +410,18 @@ if __name__ == "__main__":
 
     Tomorrow: Thread-local storage and concurrent data structures.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python Wiki: GlobalInterpreterLock — what the GIL actually is and why
+#   refcounting forces it
+#   https://wiki.python.org/moin/GlobalInterpreterLock
+# - PEP 703 — making the GIL optional -- the free-threaded CPython plan
+#   https://peps.python.org/pep-0703/
+# - David Beazley — "Understanding the Python GIL" -- switching and contention
+#   https://www.dabeaz.com/GIL/
+# - Python docs: sys.setswitchinterval — tuning the interpreter thread-switch
+#   interval
+#   https://docs.python.org/3/library/sys.html#sys.setswitchinterval
+# =============================================================================

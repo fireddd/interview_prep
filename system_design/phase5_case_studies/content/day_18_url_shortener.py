@@ -376,3 +376,15 @@ if __name__ == "__main__":
 # - Reads dwarf writes ~100:1; keys are immutable, so CACHE-ASIDE gives a ~99%+
 #   hit rate and shields the DB from the redirect flood (demo asserts it).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Twitter Snowflake (archived repo) — the distributed, coordination-free
+#   time-ordered 64-bit ID scheme (timestamp|machine|sequence) behind the
+#   short-code key generator — https://github.com/twitter-archive/snowflake
+# - "URL Shortening System Design" (systemdesign.one) — a Key Generation
+#   Service + base62 + counter walkthrough, with Snowflake IDs as the
+#   coordination-free alternative —
+#   https://systemdesign.one/url-shortening-system-design/
+# =============================================================================

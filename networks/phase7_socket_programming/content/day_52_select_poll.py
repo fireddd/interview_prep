@@ -962,3 +962,15 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - select(2) — Linux man page: fd_set, nfds, and the timeval
+#   timeout — https://man7.org/linux/man-pages/man2/select.2.html
+# - poll(2) — Linux man page: the pollfd array that escapes the
+#   FD_SETSIZE limit — https://man7.org/linux/man-pages/man2/poll.2.html
+# - Beej's Guide, "poll() — Synchronous I/O Multiplexing" — a
+#   worked multi-client example —
+#   https://beej.us/guide/bgnet/html/#poll
+# =============================================================================

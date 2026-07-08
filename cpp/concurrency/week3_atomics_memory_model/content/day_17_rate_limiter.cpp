@@ -282,3 +282,16 @@ int main() {
         "     the AVERAGE while permitting bursts. Pick by whether bursts are ok.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::mutex -- the lock that must guard the bucket's token
+//   count / the sliding window's timestamp deque against concurrent requests
+//   https://en.cppreference.com/w/cpp/thread/mutex
+// - cppreference: std::chrono::steady_clock -- why a rate limiter must measure
+//   elapsed time with a MONOTONIC clock, never the wall clock (system_clock)
+//   https://en.cppreference.com/w/cpp/chrono/steady_clock
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.3 -- protecting
+//   shared mutable state (the counters/deque here) correctly with mutexes.
+// =============================================================================

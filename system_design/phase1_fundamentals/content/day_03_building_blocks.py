@@ -343,3 +343,16 @@ if __name__ == "__main__":
 # - The LB and API gateway are choke points: make them HA and keep them thin, or
 #   your single front door becomes your single point of failure.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Diego Ongaro & John Ousterhout, "In Search of an Understandable Consensus
+#   Algorithm (Raft)" — go deep on the coordination-service block
+#   (etcd/Consul/ZooKeeper): leader election + a replicated log —
+#   https://raft.github.io/raft.pdf
+# - Jay Kreps, Neha Narkhede & Jun Rao, "Kafka: a Distributed Messaging System
+#   for Log Processing" — the message-queue / durable-log block from its
+#   designers —
+#   https://pages.cs.wisc.edu/~akella/CS744/F17/838-CloudPapers/Kafka.pdf
+# =============================================================================

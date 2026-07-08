@@ -231,3 +231,19 @@ int main() {
     curriculum::demo_hft_hot_types();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — noexcept specifier: it is part of the function type (a
+//   promise); a throw escaping it calls std::terminate, with no unwinding.
+//   https://en.cppreference.com/w/cpp/language/noexcept_spec
+// - cppreference — noexcept operator: the compile-time query of whether an
+//   expression can throw, used to write conditional noexcept.
+//   https://en.cppreference.com/w/cpp/language/noexcept
+// - cppreference — std::move_if_noexcept: how vector picks move vs copy on
+//   reallocation to preserve the strong guarantee.
+//   https://en.cppreference.com/w/cpp/utility/move_if_noexcept
+// - Scott Meyers, "Effective Modern C++" — Item 14: declare functions noexcept
+//   only when you can guarantee it, and why moves in particular should be.
+// =============================================================================

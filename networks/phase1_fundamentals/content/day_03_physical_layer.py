@@ -667,3 +667,14 @@ if __name__ == "__main__":
      - Co-lo cage placement relative to the exchange matching
        engine can mean meters of cable = tens of nanoseconds
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - High Performance Browser Networking (Grigorik) — Primer on Latency and
+#   Bandwidth: speed of light in fiber, propagation delay, and why distance
+#   dominates HFT latency — https://hpbn.co/primer-on-latency-and-bandwidth/
+# - The FOA — Understanding Wavelengths in Fiber Optics: the 850/1310/1550 nm
+#   windows, attenuation per km, and single-mode vs multimode —
+#   https://www.thefoa.org/tech/wavelength.htm
+# =============================================================================

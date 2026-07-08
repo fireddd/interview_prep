@@ -230,3 +230,20 @@ int main() {
     curriculum::demo_tag_alternative();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — dynamic_cast: the pointer form yields nullptr on failure,
+//   the reference form throws std::bad_cast; requires a polymorphic type.
+//   https://en.cppreference.com/w/cpp/language/dynamic_cast
+// - cppreference — typeid operator: static vs dynamic type, and when it
+//   consults the vtable's std::type_info.
+//   https://en.cppreference.com/w/cpp/language/typeid
+// - cppreference — std::type_info: the RTTI record typeid returns
+//   (name(), before(), hash_code()).
+//   https://en.cppreference.com/w/cpp/types/type_info
+// - C++ Core Guidelines C.146 — use dynamic_cast only where class-hierarchy
+//   navigation is unavoidable; prefer virtual dispatch or a variant.
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rh-dynamic_cast
+// =============================================================================

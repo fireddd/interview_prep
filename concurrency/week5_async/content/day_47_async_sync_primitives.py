@@ -318,3 +318,17 @@ async def _main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(_main())
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: asyncio synchronization — Lock, Event, Condition, Semaphore,
+#   and Barrier
+#   https://docs.python.org/3/library/asyncio-sync.html
+# - Python docs: asyncio.Lock — mutual exclusion across await points in one
+#   thread
+#   https://docs.python.org/3/library/asyncio-sync.html#asyncio.Lock
+# - Python docs: asyncio.Semaphore — bound concurrency -- a natural rate
+#   limiter
+#   https://docs.python.org/3/library/asyncio-sync.html#asyncio.Semaphore
+# =============================================================================

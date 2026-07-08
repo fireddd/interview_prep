@@ -446,3 +446,14 @@ if __name__ == "__main__":
     print("   you propagate context to thread pool workers.")
     print("6. Use ContextVar + logging.Filter for automatic request ID")
     print("   propagation -- zero argument passing, works everywhere.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — threading.local — per-thread storage where each thread sees
+#   its own attribute values —
+#   https://docs.python.org/3/library/threading.html#thread-local-data
+# - Python docs — contextvars — context-local state that works correctly
+#   across asyncio tasks, not just threads —
+#   https://docs.python.org/3/library/contextvars.html
+# =============================================================================

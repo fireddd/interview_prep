@@ -1314,3 +1314,21 @@ if __name__ == "__main__":
      different inodes, /.dockerenv, /run/.containerenv, or cgroup
      paths containing "docker" or "containerd".
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - LWN: "Namespaces in operation" (article index) — Kerrisk's 7-part series
+#   walking each namespace type (PID, NET, MNT, UTS, IPC, USER) with the
+#   clone/unshare/setns API from Section 1 — https://lwn.net/Articles/766124/
+# - LWN: "A seccomp overview" — the seccomp modes, BPF filter actions
+#   (ALLOW/KILL/ERRNO/TRAP), and the /proc/PID/status Seccomp field used in
+#   Section 2 — https://lwn.net/Articles/656307/
+# - Linux kernel docs: Seccomp BPF — the sock_filter program structure,
+#   SECCOMP_RET_* actions, and PR_SET_NO_NEW_PRIVS shown in Demo 3's C code
+#   — https://docs.kernel.org/userspace-api/seccomp_filter.html
+# - capabilities(7) — the full per-process capability model (Effective/
+#   Permitted/Inheritable/Bounding/Ambient sets) behind Section 3 —
+#   https://man7.org/linux/man-pages/man7/capabilities.7.html
+# =============================================================================

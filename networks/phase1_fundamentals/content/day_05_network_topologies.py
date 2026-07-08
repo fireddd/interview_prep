@@ -756,3 +756,15 @@ if __name__ == "__main__":
    switch interconnects), not for connecting hundreds of servers.
    Leaf-spine achieves nearly the same properties at scale.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Al-Fares, Loukissas & Vahdat (SIGCOMM 2008) — "A Scalable, Commodity
+#   Data Center Network Architecture": the fat-tree/Clos design that
+#   delivers full bisection bandwidth from commodity switches —
+#   http://ccr.sigcomm.org/online/files/p63-alfares.pdf
+# - CS 168 Textbook (Berkeley) — Datacenter Topology: fat-tree, Clos,
+#   bisection bandwidth, and oversubscription ratios worked through —
+#   https://textbook.cs168.io/datacenter/topology.html
+# =============================================================================

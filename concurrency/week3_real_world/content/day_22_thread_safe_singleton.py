@@ -311,3 +311,14 @@ if __name__ == "__main__":
     5. Prefer the metaclass approach for new code. It is Pythonic,
        clean, and hard to misuse.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Bacon, Pugh et al. — 'The Double-Checked Locking is Broken Declaration' —
+#   why DCL is subtle and when it fails —
+#   https://www.cs.umd.edu/~pugh/java/memoryModel/DoubleCheckedLocking.html
+# - Python docs — Lock objects — the lock that serializes first-time instance
+#   creation in a singleton —
+#   https://docs.python.org/3/library/threading.html#lock-objects
+# =============================================================================

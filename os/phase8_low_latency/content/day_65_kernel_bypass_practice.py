@@ -1259,3 +1259,18 @@ if __name__ == "__main__":
     print("\n" + "=" * 60)
 
     print(KEY_TAKEAWAYS)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Marek Majkowski (Cloudflare), "Kernel Bypass" — the landscape of bypass
+#   techniques (packet_mmap, PF_RING, netmap) and why the kernel is slow.
+#   https://blog.cloudflare.com/kernel-bypass/
+# - DPDK Programmer's Guide, "Poll Mode Driver" — the userspace PMD model:
+#   busy-poll RX/TX, per-lcore queues, no interrupts, no copies.
+#   https://doc.dpdk.org/guides-24.03/prog_guide/poll_mode_drv.html
+# - Erik Rigtorp, "Low Latency Tuning Guide" — its networking section maps
+#   DPDK vs OpenOnload/VMA kernel-bypass stacks used in HFT.
+#   https://rigtorp.se/low-latency-guide/
+# =============================================================================

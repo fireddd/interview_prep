@@ -172,3 +172,16 @@ if __name__ == "__main__":
   4. x5 = x10/2, x9 = x10-n, x11 = x10+n, x25 = x100/4.
   5. Reciprocals 1/2..1/12, powers of two to 2^12, and squares to 20^2 must be
      recall, not calculation. That is the difference between 40/80 and 75/80.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Difference of two squares" — the a*b = avg^2 - halfdiff^2
+#   identity that turns 47x53 into 50^2 - 3^2 —
+#   https://en.wikipedia.org/wiki/Difference_of_two_squares
+# - Arthur Benjamin, "Mathemagic" (TED talk) — live rapid squaring of 2-4
+#   digit numbers; the anchor-and-adjust method performed at speed —
+#   https://www.ted.com/talks/arthur_benjamin_does_mathemagic
+# - Benjamin & Shermer, "Secrets of Mental Math," ch. 2-3 (squaring and
+#   multiplication shortcuts) — the definitive drill book; no stable URL.
+# =============================================================================

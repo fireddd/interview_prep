@@ -467,3 +467,20 @@ if __name__ == "__main__":
 #   (spiky, instant scale, pricier). Reads: eventual (default, half-cost, may miss
 #   a just-written value) vs strong (leader read, 2x cost, not on GSIs).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Elhemali, M. et al., "Amazon DynamoDB: A Scalable, Predictably
+#   Performant, and Fully Managed NoSQL Database Service" (2022, USENIX
+#   ATC) — how partition/sort keys, adaptive capacity, and hot-partition
+#   handling actually work in production —
+#   https://www.usenix.org/system/files/atc22-elhemali.pdf
+# - DeBrie, A., "The What, Why, and When of Single-Table Design with
+#   DynamoDB" — the definitive walkthrough of collapsing many entities
+#   into one table with GSIs — https://www.alexdebrie.com/posts/dynamodb-single-table/
+# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value
+#   Store" (2007, SOSP) — the ancestor paper; consistent hashing and
+#   quorums that DynamoDB's partitioning inherits —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# =============================================================================

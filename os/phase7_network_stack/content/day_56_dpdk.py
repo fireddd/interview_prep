@@ -630,3 +630,15 @@ if __name__ == "__main__":
      Mellanox ConnectX-6, 64 GB hugepages, isolated cores.
 """)
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - DPDK Programmer's Guide, "Poll Mode Driver" — the PMD design: burst
+#   RX/TX, per-lcore queues, and lockless descriptor access.
+#   https://doc.dpdk.org/guides-24.03/prog_guide/poll_mode_drv.html
+# - DPDK Programmer's Guide, "Mempool Library" — hugepage-backed, per-core
+#   cached buffer pools that feed the mbuf allocator on the hot path.
+#   https://doc.dpdk.org/guides/prog_guide/mempool_lib.html
+# =============================================================================

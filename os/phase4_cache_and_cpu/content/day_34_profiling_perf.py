@@ -973,3 +973,16 @@ if __name__ == "__main__":
             demos[key][1]()
             print()
         print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Brendan Gregg, "perf Examples" -- a large cookbook of real perf
+#   invocations for cache/branch/IPC analysis and flame graphs.
+#   https://www.brendangregg.com/perf.html
+# - perf wiki -- tutorial for hardware-counter profiling (cache misses,
+#   branch mispredicts, IPC).
+#   https://perfwiki.github.io/main/
+# - perf_event_open(2) -- the raw PMU syscall interface behind perf.
+#   https://man7.org/linux/man-pages/man2/perf_event_open.2.html
+# =============================================================================

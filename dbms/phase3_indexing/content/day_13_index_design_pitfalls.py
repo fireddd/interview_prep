@@ -230,3 +230,18 @@ if __name__ == "__main__":
 # - Composite index column order is a design decision: equality/most-selective
 #   columns first, the range or ORDER BY column last (Day 11's rule, applied).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Use The Index, Luke — "Functions" — why wrapping a column in a function
+#   (lower(), strftime()) makes a predicate non-sargable, and how an
+#   expression index restores the seek —
+#   https://use-the-index-luke.com/sql/where-clause/functions
+# - Use The Index, Luke — "Indexing LIKE Filters" — why 'prefix%' can seek
+#   but a leading-wildcard '%suffix' cannot —
+#   https://use-the-index-luke.com/sql/where-clause/searching-for-ranges/like-performance-tuning
+# - Use The Index, Luke — "The Right Column Order" — ordering composite
+#   columns (equality/most-selective first, the range column last) —
+#   https://use-the-index-luke.com/sql/where-clause/the-equals-operator/concatenated-keys
+# =============================================================================

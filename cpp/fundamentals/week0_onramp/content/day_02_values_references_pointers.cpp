@@ -103,3 +103,14 @@ int main() {
         "  4. Never return a reference/pointer to a local: it dangles (UB).\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Reference declaration — lvalue/rvalue references, binding
+//   rules, and reference collapsing
+//   https://en.cppreference.com/w/cpp/language/reference
+// - cppreference: Pointer declaration — pointer semantics, null pointers, and
+//   how a pointer differs from a reference
+//   https://en.cppreference.com/w/cpp/language/pointer
+// =============================================================================

@@ -309,3 +309,18 @@ int main() {
         "     thread and its data -> same node (day 04's first-touch).\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - sched_setaffinity(2) — the cpu_set_t API this file wraps and its exact
+//   semantics for pinning threads to cores —
+//   https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html
+// - Linux kernel-parameters — isolcpus, nohz_full, and rcu_nocbs: how you
+//   carve out a core the scheduler leaves alone —
+//   https://docs.kernel.org/admin-guide/kernel-parameters.html
+// - Ulrich Drepper, "What Every Programmer Should Know About Memory" — the
+//   cache-coherence (MESI) cost behind cross-core line handoffs and the
+//   false sharing measured in demo 3 —
+//   https://www.akkadia.org/drepper/cpumemory.pdf
+// =============================================================================

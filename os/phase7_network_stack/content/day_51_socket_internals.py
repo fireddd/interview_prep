@@ -648,3 +648,19 @@ if __name__ == "__main__":
     print("  - Buffer sizes (SO_RCVBUF/SO_SNDBUF) must be tuned for bursts")
     print("  - Socket creation is expensive (~5-20us); never do it in hot path")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - packagecloud, "Monitoring and Tuning the Linux Networking Stack:
+#   Receiving Data" — the full NIC -> IRQ -> NAPI -> sk_buff -> socket ->
+#   recv() journey, annotated against real kernel source.
+#   https://blog.packagecloud.io/monitoring-tuning-linux-networking-stack-receiving-data/
+# - Kernel docs, "struct sk_buff" — the anatomy of the universal packet
+#   buffer: headroom/tailroom, linear vs paged data, and cloning.
+#   https://docs.kernel.org/networking/skbuff.html
+# - socket(7) — the SOL_SOCKET options (SO_RCVBUF, SO_REUSEADDR,
+#   SO_RCVLOWAT) that tune the socket layer described here.
+#   https://man7.org/linux/man-pages/man7/socket.7.html
+# =============================================================================

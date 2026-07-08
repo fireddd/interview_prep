@@ -564,3 +564,14 @@ if __name__ == "__main__":
     print("=" * 70)
     print("End of Day 2: CPU Architecture Primer")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Agner Fog, "The Microarchitecture of Intel, AMD, and VIA CPUs" —
+#   pipelines, superscalar issue, and branch prediction in depth.
+#   https://www.agner.org/optimize/microarchitecture.pdf
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory" —
+#   cache lines, the cache hierarchy, and their performance effects.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# =============================================================================

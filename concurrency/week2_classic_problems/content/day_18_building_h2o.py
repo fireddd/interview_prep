@@ -286,3 +286,14 @@ if __name__ == "__main__":
        Any fixed-ratio grouping (e.g., 3 threads of type A + 1 of type B)
        follows the same Semaphore(ratio) + Barrier(sum) pattern.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Allen Downey — 'The Little Book of Semaphores' — the 'Building H2O'
+#   water-molecule multi-party rendezvous problem —
+#   https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+# - Python docs — Barrier objects — the rendezvous primitive that releases a
+#   group of threads together —
+#   https://docs.python.org/3/library/threading.html#barrier-objects
+# =============================================================================

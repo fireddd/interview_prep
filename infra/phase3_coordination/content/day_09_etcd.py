@@ -529,3 +529,21 @@ if __name__ == "__main__":
 #   commit latency ~ quorum RTT). Monitor has-leader, leader changes, WAL fsync
 #   latency, proposal commit/apply, and DB size vs quota.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ongaro, Ousterhout, "In Search of an Understandable Consensus
+#   Algorithm (Extended Version)" (2014, USENIX ATC) — Raft: leader
+#   election, log replication, and majority-commit safety —
+#   https://raft.github.io/raft.pdf
+# - etcd — Data model — the MVCC revision model: a global revision,
+#   create_rev/mod_rev/version per key, historical reads, and compaction —
+#   https://etcd.io/docs/v3.5/learning/data_model/
+# - etcd — API — the KV, watch (streaming from a revision, resumable), and
+#   lease/keepalive primitives that back service registration and locks —
+#   https://etcd.io/docs/v3.5/learning/api/
+# - Jepsen: etcd 3.4.3 — a fault-injection analysis confirming strict-
+#   serializable KV reads/writes and multi-key transactions —
+#   https://jepsen.io/analyses/etcd-3.4.3
+# =============================================================================

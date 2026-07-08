@@ -1419,3 +1419,16 @@ if __name__ == "__main__":
     print("\n" + "=" * 70)
     print(" ALL DEMOS COMPLETE")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Nasdaq, "TotalView-ITCH 5.0 Specification" — the binary market-data
+#   protocol taught here: message formats, add/execute/cancel order events
+#   and the FPGA-friendly wire layout —
+#   https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHSpecification_5.0.pdf
+# - Linux kernel docs, "PTP hardware clock infrastructure" — NIC hardware
+#   timestamping and IEEE 1588 sync that underpins colo latency budgets —
+#   https://docs.kernel.org/driver-api/ptp.html
+# =============================================================================

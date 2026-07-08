@@ -654,3 +654,14 @@ if __name__ == "__main__":
     print("=" * 70)
     print("Module 7 complete. All demos executed successfully.")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: copy module — shallow vs. deep copy, and the
+#   __copy__/__deepcopy__ hooks —
+#   https://docs.python.org/3/library/copy.html
+# - Python docs: Data model — objects, values and mutability — why a=b
+#   shares one object —
+#   https://docs.python.org/3/reference/datamodel.html
+# =============================================================================

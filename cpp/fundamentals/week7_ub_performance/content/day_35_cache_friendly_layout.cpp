@@ -223,3 +223,20 @@ int main() {
     std::cout << "  6. HFT: SoA hot arrays + per-thread line isolation + tight PODs.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::hardware_destructive_interference_size: the portable
+//   cache-line-size constant to alignas away false sharing.
+//   https://en.cppreference.com/w/cpp/thread/hardware_destructive_interference_size
+// - C++ Core Guidelines Per.19 — access memory predictably so the hardware
+//   prefetcher can stream lines ahead of you (linear layout wins).
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rper-access
+// - Agner Fog — "Optimizing software in C++" (PDF): cache, alignment, and
+//   data-layout guidance from the definitive optimization manuals.
+//   https://www.agner.org/optimize/optimizing_cpp.pdf
+// - Chandler Carruth, CppCon 2014 — "Efficiency with Algorithms, Performance
+//   with Data Structures": why contiguous layout beats pointer-chasing.
+//   https://www.youtube.com/watch?v=fHNmRkzxHWs
+// =============================================================================

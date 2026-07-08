@@ -223,3 +223,14 @@ int main() {
     curriculum::demo_nttp_price();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Templates — function and class templates, instantiation,
+//   and specialization
+//   https://en.cppreference.com/w/cpp/language/templates
+// - CppCon Back to Basics: Templates in C++ (Nicolai Josuttis, 2022) — when
+//   and how to write modern function and class templates
+//   https://www.youtube.com/watch?v=HqsEHG0QJXU
+// =============================================================================

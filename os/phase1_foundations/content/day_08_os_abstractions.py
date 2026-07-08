@@ -658,3 +658,19 @@ if __name__ == "__main__":
   fd exhaustion (EMFILE vs ENFILE), /proc internals (generated on read),
   container latency (veth + bridge + iptables).
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "Overview of the Linux Virtual File System" — the VFS
+#   layer that makes "everything is a file" work uniformly.
+#   https://docs.kernel.org/filesystems/vfs.html
+# - proc(5) — the /proc filesystem: process and kernel state as files.
+#   https://man7.org/linux/man-pages/man5/proc.5.html
+# - namespaces(7) — the isolation primitives (mount, pid, net, ...)
+#   behind containers.
+#   https://man7.org/linux/man-pages/man7/namespaces.7.html
+# - Ritchie & Thompson, "The UNIX Time-Sharing System" (CACM 1974) — the
+#   origin of the "everything is a file" abstraction.
+#   https://www.nokia.com/bell-labs/about/dennis-m-ritchie/cacm.pdf
+# =============================================================================

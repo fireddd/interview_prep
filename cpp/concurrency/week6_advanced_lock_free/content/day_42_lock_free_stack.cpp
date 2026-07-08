@@ -228,3 +228,17 @@ int main() {
         "     pointer, DCAS, or a reclamation scheme that blocks node reuse.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Wikipedia: Treiber stack — the canonical CAS-on-head lock-free stack and
+//   its push/pop retry loop —
+//   https://en.wikipedia.org/wiki/Treiber_stack
+// - Wikipedia: ABA problem — why a CAS can succeed on stale state, and the
+//   tagged-pointer and hazard-pointer fixes —
+//   https://en.wikipedia.org/wiki/ABA_problem
+// - Preshing — "An Introduction to Lock-Free Programming" — the memory-order
+//   and CAS foundations this stack relies on —
+//   https://preshing.com/20120612/an-introduction-to-lock-free-programming/
+// =============================================================================

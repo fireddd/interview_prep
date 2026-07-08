@@ -305,3 +305,16 @@ if __name__ == "__main__":
 #   filters, serve gold, keep time travel for forensics — and name the
 #   warehouse's remaining advantages unprompted.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Armbrust, Ghodsi, Xin & Zaharia, "Lakehouse: A New Generation of Open
+#   Platforms that Unify Data Warehousing and Advanced Analytics" (2021, CIDR)
+#   — the manifesto: kill the two-tier lake+warehouse split, transactional
+#   metadata over open files, engines on top —
+#   https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf
+# - Databricks — "What is the medallion lakehouse architecture?" — bronze/
+#   silver/gold layers, quarantine over silent drops, incremental hops —
+#   https://www.databricks.com/blog/what-is-medallion-architecture
+# =============================================================================

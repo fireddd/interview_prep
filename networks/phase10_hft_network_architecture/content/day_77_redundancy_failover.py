@@ -911,3 +911,17 @@ if __name__ == "__main__":
        NICs, bonded links, redundant switches (MLAG), diverse fiber
        paths, and multi-datacenter active-active where possible.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - ClusterLabs — Pacemaker "Fencing" chapter (STONITH, quorum, split-brain
+#   prevention in two-node clusters) —
+#   https://clusterlabs.org/projects/pacemaker/doc/2.1/Pacemaker_Explained/html/fencing.html
+# - Linux kernel — bonding driver docs (LACP/802.3ad modes, xmit hash
+#   policies, link-failure detection) —
+#   https://docs.kernel.org/networking/bonding.html
+# - RFC 5880 — Bidirectional Forwarding Detection (BFD): sub-second
+#   heartbeat/liveness for fast link failover —
+#   https://www.rfc-editor.org/rfc/rfc5880
+# =============================================================================

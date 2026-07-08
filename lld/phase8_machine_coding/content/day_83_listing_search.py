@@ -437,3 +437,14 @@ if __name__ == "__main__":
 # - The Catalog only stores; the SearchEngine only orchestrates. Clean seams
 #   mean each concern (storage, filtering, sorting, paging) evolves alone.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Inverted index — the term->postings structure that powers
+#   keyword search —
+#   https://en.wikipedia.org/wiki/Inverted_index
+# - Wikipedia: Faceted search — combining filters and facets on top of the
+#   base search —
+#   https://en.wikipedia.org/wiki/Faceted_search
+# =============================================================================

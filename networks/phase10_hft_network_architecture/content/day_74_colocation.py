@@ -883,3 +883,15 @@ if __name__ == "__main__":
     demo_numa_nic_placement()
     demo_thermal_throttling()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CME Group — Co-Location Services overview: cabinet power tiers
+#   (4.25/8.5/17 kW), cooling, equidistant cabling to the meet-me area —
+#   https://www.cmegroup.com/globex/files/CME-Co-Location-Services-Overview.pdf
+# - CME Group — Co-Location & Data Center Services (facility spec, GLink,
+#   remote hands) — https://www.cmegroup.com/solutions/co-location.html
+# - IEEE 1588 — Precision Time Protocol, used for hardware timestamping and
+#   sub-microsecond clock sync in colo racks (cited by name; IEEE standard).
+# =============================================================================

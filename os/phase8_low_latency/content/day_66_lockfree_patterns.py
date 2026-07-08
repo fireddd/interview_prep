@@ -1187,3 +1187,21 @@ if __name__ == "__main__":
      you understand not just the theory, but why it matters in practice.
 """)
     print(CPP_REFERENCE)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Paul McKenney, "Is Parallel Programming Hard, And, If So, What Can You
+#   Do About It?" (perfbook) — memory ordering, RCU, and lock-free patterns.
+#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
+# - Erik Rigtorp, "Optimizing a Ring Buffer for Throughput" (2020) — a
+#   real SPSC queue tuned for false-sharing and cache-line padding.
+#   https://rigtorp.se/ringbuffer/
+# - Thompson, Farley, Barker et al., "LMAX Disruptor" (2011) — the ring-
+#   buffer messaging design at the core of a production exchange (PDF).
+#   https://lmax-exchange.github.io/disruptor/files/Disruptor-1.0.pdf
+# - Dmitry Vyukov, "Bounded MPMC Queue" (1024cores) — the canonical
+#   sequence-numbered lock-free ring buffer, fully annotated.
+#   https://sites.google.com/site/1024cores/home/lock-free-algorithms/queues/bounded-mpmc-queue
+# =============================================================================

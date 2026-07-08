@@ -367,3 +367,17 @@ if __name__ == "__main__":
 # - Never trust client-supplied owner/role fields (mass-assignment => privilege
 #   escalation). Deny by default is the thread through every defense here.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP API Security Top 10 — API1:2023 Broken Object Level Authorization
+#   (BOLA/IDOR): the #1 API risk, its exploit shape, and the ownership fix —
+#   https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
+# - PortSwigger Web Security Academy — "Insecure direct object references
+#   (IDOR)": worked examples of the exact bug get_account_insecure models —
+#   https://portswigger.net/web-security/access-control/idor
+# - OWASP Session Management Cheat Sheet — session-id rotation on login, cookie
+#   flags, and idle timeout; the session-fixation defense here —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+# =============================================================================

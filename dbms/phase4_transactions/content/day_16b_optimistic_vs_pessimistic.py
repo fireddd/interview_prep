@@ -341,3 +341,18 @@ if __name__ == "__main__":
 #   MVCC/SSI (Day 17) is optimistic-flavored (detect at commit, abort the loser).
 #   This day is the same decision expressed by the APPLICATION with a version column.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kung & Robinson — "On Optimistic Methods for Concurrency Control" (ACM
+#   TODS 1981) — the read-validate-write optimistic scheme the version-column
+#   pattern descends from —
+#   https://www.eecs.harvard.edu/~htk/publication/1981-tods-kung-robinson.pdf
+# - PostgreSQL — SELECT / The Locking Clause (FOR UPDATE) — the pessimistic
+#   row lock that serializes a read-modify-write —
+#   https://www.postgresql.org/docs/current/sql-select.html
+# - CMU 15-445 — "Two-Phase Locking" lecture notes — the pessimistic locking
+#   machinery that FOR UPDATE sits on —
+#   https://15445.courses.cs.cmu.edu/fall2024/notes/17-twophaselocking.pdf
+# =============================================================================

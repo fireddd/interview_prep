@@ -448,3 +448,17 @@ if __name__ == "__main__":
 # - TTL drops in as a subclass storing (value, expires_at) with lazy expiry on
 #   an injected clock — reusing the parent's locking and eviction unchanged.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: OrderedDict — O(1) move-to-end recency tracking behind an
+#   LRU cache —
+#   https://docs.python.org/3/library/collections.html#collections.OrderedDict
+# - Python docs: Lock objects — the mutex that keeps get/put and the recency
+#   list consistent —
+#   https://docs.python.org/3/library/threading.html#lock-objects
+# - Python docs: functools.lru_cache — the stdlib LRU decorator — semantics
+#   to compare your design against —
+#   https://docs.python.org/3/library/functools.html#functools.lru_cache
+# =============================================================================

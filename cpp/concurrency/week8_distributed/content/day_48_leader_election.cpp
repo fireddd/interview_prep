@@ -286,3 +286,14 @@ int main() {
         "     can commit writes. This is the idea Raft/Paxos build on.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Wikipedia: Bully algorithm — the highest-id-wins election this lesson
+//   implements, message by message —
+//   https://en.wikipedia.org/wiki/Bully_algorithm
+// - Raft (PDF) — "In Search of an Understandable Consensus Algorithm" —
+//   production leader election via randomized timeouts and terms —
+//   https://raft.github.io/raft.pdf
+// =============================================================================

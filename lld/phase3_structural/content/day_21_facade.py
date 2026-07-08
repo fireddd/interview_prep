@@ -250,3 +250,14 @@ if __name__ == "__main__":
         email="alice@example.com",
     )
     print(f"\n  Result: {result}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Facade: one simple entry point over a complex
+#   subsystem
+#   https://refactoring.guru/design-patterns/facade
+# - SourceMaking -- Facade: structure and real-world analogies
+#   https://sourcemaking.com/design_patterns/facade
+# - GoF, "Design Patterns" -- Facade (Structural)
+# =============================================================================

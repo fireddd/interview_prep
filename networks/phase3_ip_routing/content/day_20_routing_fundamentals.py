@@ -1062,3 +1062,15 @@ if __name__ == "__main__":
        routing table. Understanding these fundamentals is essential for
        building custom network stacks in ultra-low-latency systems.
     """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 1812 — Requirements for IP Version 4 Routers — the canonical spec
+#   for the forwarding table, longest-prefix match, and route selection —
+#   https://www.rfc-editor.org/rfc/rfc1812
+# - RFC 2992 — Analysis of an Equal-Cost Multi-Path Algorithm — how ECMP
+#   hashes the 5-tuple to spread flows without reordering packets —
+#   https://www.rfc-editor.org/rfc/rfc2992
+# =============================================================================

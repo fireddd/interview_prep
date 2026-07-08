@@ -906,3 +906,15 @@ if __name__ == "__main__":
        placement optimization balances fewer hops against longer
        individual links that require more fade margin.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Laughlin, Aguirre & Grundfest — "Information Transmission Between
+#   Financial Markets in Chicago and New York": measures the fiber->microwave
+#   latency drop on the CME-NJ route — https://arxiv.org/abs/1302.5966
+# - ITU-R P.838 — specific rain-attenuation model (the k, alpha coefficients
+#   used in the rain-fade demo) — https://www.itu.int/rec/R-REC-P.838/en
+# - ITU-R P.676 — attenuation by atmospheric gases (the 60 GHz oxygen
+#   absorption peak) — https://www.itu.int/rec/R-REC-P.676/en
+# =============================================================================

@@ -394,3 +394,22 @@ if __name__ == "__main__":
 #   read per get, single-digit-ms predictable latency at massive scale without
 #   holding all data in RAM. "Index in RAM, data on flash, one hop" is the line.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - O'Neil, P. et al., "The Log-Structured Merge-Tree (LSM-Tree)" (1996,
+#   Acta Informatica) — the storage engine underneath both stores:
+#   memtable + immutable SSTables + compaction, why writes are cheap —
+#   https://www.cs.umb.edu/~poneil/lsmtree.pdf
+# - Lakshman, A. & Malik, P., "Cassandra — A Decentralized Structured
+#   Storage System" (2009, LADIS) — partition-by-key ring, gossip, and
+#   tunable consistency straight from the source —
+#   https://www.cs.cornell.edu/projects/ladis2009/papers/lakshman-ladis2009.pdf
+# - Chang, F. et al., "Bigtable: A Distributed Storage System for
+#   Structured Data" (2006, OSDI) — the wide-column data model Cassandra
+#   descends from — https://research.google.com/archive/bigtable-osdi06.pdf
+# - Apache Cassandra docs — Storage engine — how commit log, memtables and
+#   SSTables map the LSM-tree onto the real implementation —
+#   https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html
+# =============================================================================

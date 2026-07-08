@@ -184,3 +184,15 @@ int main() {
     std::cout << "  6. HFT: const-correct read paths document intent and aid the optimizer.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: cv (const/volatile) type qualifiers — const semantics for
+//   objects, pointers, and member functions
+//   https://en.cppreference.com/w/cpp/language/cv
+// - C++ Core Guidelines Con.1 — by default, make objects immutable
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rconst-immutable
+// - C++ Core Guidelines Con.2 — by default, make member functions const
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rconst-fct
+// =============================================================================

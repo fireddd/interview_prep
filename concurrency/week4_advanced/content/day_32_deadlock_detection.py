@@ -488,3 +488,17 @@ if __name__ == "__main__":
      them after they form. Use prevention first, detection as a
      safety net.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Deadlock (computer science) — the four Coffman conditions and
+#   wait-for cycles
+#   https://en.wikipedia.org/wiki/Deadlock_(computer_science)
+# - Python docs: threading — Lock/RLock semantics that create and avoid
+#   deadlocks
+#   https://docs.python.org/3/library/threading.html
+# - Python docs: faulthandler — dump every thread's stack to diagnose a frozen
+#   process
+#   https://docs.python.org/3/library/faulthandler.html
+# =============================================================================

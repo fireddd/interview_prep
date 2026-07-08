@@ -307,3 +307,17 @@ if __name__ == "__main__":
      N from math.erf. Price is strictly increasing in sigma.
   5. Implied vol = the sigma that reprices the market quote; unique because price
      is monotone in sigma. It's the number traders actually quote.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Black & Scholes (1973), "The Pricing of Options and Corporate
+#   Liabilities," Journal of Political Economy 81 — the closed-form call
+#   price with N(d1) and N(d2).
+#   https://www.cs.princeton.edu/courses/archive/fall09/cos323/papers/black_scholes73.pdf
+# - Cox, Ross & Rubinstein (1979), "Option Pricing: A Simplified Approach,"
+#   Journal of Financial Economics 7 — the binomial tree and risk-neutral q.
+#   https://static.stevereads.com/papers_to_read/option_pricing_a_simplified_approach.pdf
+# - Hull, "Options, Futures, and Other Derivatives" — Ch. 15 (Black-
+#   Scholes-Merton) and Ch. 19 "The Greeks" (book).
+# =============================================================================

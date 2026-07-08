@@ -243,3 +243,17 @@ if __name__ == "__main__":
 # - Multi-row invariants (on-call count, double-booking, cross-account overdraft)
 #   need SERIALIZABLE or explicit locking — snapshot isolation is not enough.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Berenson et al. — "A Critique of ANSI SQL Isolation Levels" (SIGMOD 1995)
+#   — the phenomena definitions and why Snapshot Isolation needs its own row —
+#   https://arxiv.org/pdf/cs/0701157
+# - PostgreSQL — Transaction Isolation — Read Committed / Repeatable Read
+#   (snapshot) / Serializable, with a worked write-skew example —
+#   https://www.postgresql.org/docs/current/transaction-iso.html
+# - Ports & Grittner — "Serializable Snapshot Isolation in PostgreSQL" (VLDB
+#   2012) — how SSI catches the read-write dependency cycle that IS write skew —
+#   https://www.drkp.net/papers/ssi-vldb12.pdf
+# =============================================================================

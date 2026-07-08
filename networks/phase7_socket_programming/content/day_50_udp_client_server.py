@@ -567,3 +567,17 @@ if __name__ == "__main__":
        order entry) because it caches routing, filters source addresses,
        and delivers ICMP errors for fast failover detection.
     """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Beej's Guide, "Datagram Sockets" — sendto/recvfrom and the
+#   connectionless one-send-one-recv model —
+#   https://beej.us/guide/bgnet/html/#datagram
+# - udp(7) — Linux man page: UDP socket semantics, connected UDP,
+#   and ICMP error delivery (ECONNREFUSED) —
+#   https://man7.org/linux/man-pages/man7/udp.7.html
+# - RFC 768 — User Datagram Protocol, the original 3-page spec —
+#   https://www.rfc-editor.org/rfc/rfc768
+# =============================================================================

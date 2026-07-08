@@ -324,3 +324,15 @@ if __name__ == "__main__":
 #   metadata that fixes partition explosion, gives ACID snapshots, and drops the
 #   fragile directory-listing model.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Thusoo et al. — "Hive: A Warehousing Solution Over a Map-Reduce
+#   Framework" (VLDB 2009) — the original design: HiveQL compilation, the
+#   metastore catalog, and directory-based partitioning —
+#   https://www.vldb.org/pvldb/vol2/vldb09-938.pdf
+# - Trino docs — "Hive connector" — how a modern engine reads the Hive
+#   Metastore (HMS/Glue) and does partition pruning + dynamic filtering —
+#   https://trino.io/docs/current/connector/hive.html
+# =============================================================================

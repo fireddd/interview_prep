@@ -393,3 +393,17 @@ if __name__ == "__main__":
 #   EFFECT = at-least-once delivery + idempotent handler. Ties back to Day 16
 #   retries being safe only on idempotent operations.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Garcia-Molina & Salem, "Sagas" (1987, ACM SIGMOD) — the origin of the
+#   long-lived transaction unwound by per-step COMPENSATIONS —
+#   https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf
+# - microservices.io — Saga pattern (Chris Richardson): orchestration vs
+#   choreography and compensating transactions —
+#   https://microservices.io/patterns/data/saga.html
+# - microservices.io — Transactional Outbox pattern: write the business
+#   row and an outbox row in one local txn, then relay the event —
+#   https://microservices.io/patterns/data/transactional-outbox.html
+# =============================================================================

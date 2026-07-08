@@ -727,3 +727,19 @@ if __name__ == "__main__":
   5. Committed entries survive leader crashes (Leader Completeness)
   6. Real-world: etcd, CockroachDB, TiKV all use Raft
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ongaro & Ousterhout, "In Search of an Understandable Consensus
+#   Algorithm" (extended, PDF) — the full Raft spec: log replication, the
+#   commitIndex rule, and the Figure 8 current-term subtlety —
+#   https://raft.github.io/raft.pdf
+# - Diego Ongaro, "Consensus: Bridging Theory and Practice" (PhD
+#   dissertation, PDF) — the deepest treatment of Raft: membership changes,
+#   log compaction, and correctness proofs —
+#   https://web.stanford.edu/~ouster/cgi-bin/papers/OngaroPhD.pdf
+# - Lamport, "Paxos Made Simple" (PDF) — the consensus algorithm Raft was
+#   designed to replace; read it to see what 'understandable' buys you —
+#   https://lamport.azurewebsites.net/pubs/paxos-simple.pdf
+# =============================================================================

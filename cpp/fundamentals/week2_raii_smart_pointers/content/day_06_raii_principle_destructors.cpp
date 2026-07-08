@@ -187,3 +187,17 @@ int main() {
                  "     natural home for latency timers and lock guards.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: RAII — tie a resource's lifetime to a scope-bound object so
+//   cleanup runs on every exit path, including exceptions
+//   https://en.cppreference.com/w/cpp/language/raii
+// - C++ Core Guidelines R.1 — manage resources automatically using resource
+//   handles and RAII
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rr-raii
+// - CppCon Back to Basics: RAII in C++ (Andre Kostur, 2022) — building RAII
+//   wrappers and why a destructor must not throw
+//   https://www.youtube.com/watch?v=Rfu06XAhx90
+// =============================================================================

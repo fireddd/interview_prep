@@ -1517,3 +1517,18 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Erik Rigtorp, "Low Latency Tuning Guide" — an end-to-end HFT checklist:
+#   C-states, isolcpus/nohz_full, IRQ steering, mlockall, and NIC tuning.
+#   https://rigtorp.se/low-latency-guide/
+# - Kernel docs, "Scaling in the Linux Networking Stack" — RSS/RPS/RFS/XPS,
+#   the packet-steering layer this checklist configures.
+#   https://docs.kernel.org/networking/scaling.html
+# - Kernel boot parameters reference — the exact isolcpus / nohz_full /
+#   rcu_nocbs / idle=poll / intel_idle.max_cstate knobs in the checklist.
+#   https://docs.kernel.org/admin-guide/kernel-parameters.html
+# =============================================================================

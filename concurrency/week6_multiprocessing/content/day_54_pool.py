@@ -302,3 +302,16 @@ if __name__ == "__main__":
 7. Worker initializers run once per process (DB connections, models).
 8. Arguments and results are pickled -- keep payloads small.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: multiprocessing.pool — map, imap, imap_unordered, starmap,
+#   apply_async
+#   https://docs.python.org/3/library/multiprocessing.html#module-multiprocessing.pool
+# - Python docs: ProcessPoolExecutor — the modern pool built on the futures
+#   interface
+#   https://docs.python.org/3/library/concurrent.futures.html#processpoolexecutor
+# - PEP 3148 — the design of the futures/executor abstraction
+#   https://peps.python.org/pep-3148/
+# =============================================================================

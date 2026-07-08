@@ -428,3 +428,17 @@ if __name__ == "__main__":
 # - Bearer tokens are "whoever holds it, uses it" — mandate TLS, short TTL, tight
 #   scope, and never log them, to bound TOKEN THEFT / REPLAY.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 6749 (OAuth 2.0 Authorization Framework) — the four roles, grant
+#   vs access token, and the code-exchange rationale —
+#   https://www.rfc-editor.org/rfc/rfc6749
+# - RFC 6750 (OAuth 2.0 Bearer Token Usage) — how bearer tokens are sent
+#   and the theft/replay threats that force TLS + short TTL —
+#   https://www.rfc-editor.org/rfc/rfc6750
+# - OAuth 2.0 Simplified (Aaron Parecki) — Roles & definitions — a
+#   plain-English tour of owner / client / AS / RS —
+#   https://www.oauth.com/oauth2-servers/definitions/
+# =============================================================================

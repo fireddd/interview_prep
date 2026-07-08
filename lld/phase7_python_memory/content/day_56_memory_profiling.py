@@ -744,3 +744,17 @@ if __name__ == "__main__":
     print("=" * 70)
     print("Module 8 Complete — You now have the full Python profiling toolkit!")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: tracemalloc — tracing allocation sources and diffing
+#   snapshots to find growth —
+#   https://docs.python.org/3/library/tracemalloc.html
+# - Python docs: gc.get_objects — enumerating all tracked objects to hunt
+#   for what is retained —
+#   https://docs.python.org/3/library/gc.html#gc.get_objects
+# - Python docs: sys.getsizeof — spot-measuring object sizes while profiling
+#   —
+#   https://docs.python.org/3/library/sys.html#sys.getsizeof
+# =============================================================================

@@ -210,3 +210,14 @@ if __name__ == "__main__":
     f_sensor = FahrenheitAdapter(sensor)
     print(f"  Celsius: {sensor.read()}°C")
     print(f"  Fahrenheit: {f_sensor.read():.1f}°F")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Adapter: making incompatible interfaces work
+#   together (object vs class adapter)
+#   https://refactoring.guru/design-patterns/adapter
+# - SourceMaking -- Adapter: the wrapper/translator structure
+#   https://sourcemaking.com/design_patterns/adapter
+# - GoF, "Design Patterns" -- Adapter (Structural)
+# =============================================================================

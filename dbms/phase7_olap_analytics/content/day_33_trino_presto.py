@@ -301,3 +301,18 @@ if __name__ == "__main__":
 #   system of record, for high-QPS point lookups, or where a job must survive
 #   mid-query failures the classic way (that's Spark's lane).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Sethi et al. — "Presto: SQL on Everything" (IEEE ICDE 2019) — the
+#   architecture paper: coordinator/worker MPP, the Connector API, stages
+#   and splits, in-place federation —
+#   https://trino.io/Presto_SQL_on_Everything.pdf
+# - Trino docs — "Pushdown" — predicate / projection / aggregation / limit
+#   pushdown pushed INTO the connector to cut data movement —
+#   https://trino.io/docs/current/optimizer/pushdown.html
+# - Trino docs — "Trino concepts" — coordinator, workers, stages, tasks,
+#   splits: the vocabulary of how one query fans out across the cluster —
+#   https://trino.io/docs/current/overview/concepts.html
+# =============================================================================

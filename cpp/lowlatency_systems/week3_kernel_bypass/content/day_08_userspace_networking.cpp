@@ -462,3 +462,20 @@ int main() {
         "     (day 07), and delete (today) each stage by name.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - DPDK Poll Mode Driver (ethdev) — rx_burst/tx_burst semantics and why
+//   tx_burst may accept fewer mbufs than offered —
+//   https://doc.dpdk.org/guides/prog_guide/ethdev/ethdev.html
+// - DPDK Mempool Library — hugepage-backed rte_mbuf pools and per-core
+//   caches behind the RX/TX/free ring dance simulated here —
+//   https://doc.dpdk.org/guides/prog_guide/mempool_lib.html
+// - Linux AF_XDP documentation — UMEM, the 4 rings, XDP_REDIRECT via XSKMAP,
+//   and XDP_ZEROCOPY for direct DMA —
+//   https://docs.kernel.org/networking/af_xdp.html
+// - OpenOnload (Xilinx-CNS/onload) — the buy-it userspace stack: sockets-
+//   compatible ef_vi on Solarflare NICs —
+//   https://github.com/Xilinx-CNS/onload
+// =============================================================================

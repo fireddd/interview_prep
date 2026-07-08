@@ -206,6 +206,112 @@ def test_pessimistic_lock_serializes_and_blocks():
 
 
 # =========================================================================
+# Targeted unit tests — Phase 5, Day 22b (Postgres single -> cluster)
+# =========================================================================
+from phase5_scaling.content.day_22b_postgres_single_to_cluster import (
+    Primary,
+    Standby,
+    quorum_commit_ok,
+    DCS,
+    failover,
+    RangePartitioned,
+    citus_shard_for,
+)
+
+
+def test_replication_slot_pins_wal_for_a_down_standby():
+    p = Primary()
+    live, down = Standby("live"), Standby("down")
+    p.add_standby(live, slot=True)
+    p.add_standby(down, slot=True)
+    for i in range(5):
+        p.write(f"r{i}", i)
+    p.stream()
+    assert p.recycle_wal() == 0            # both slots consumed everything
+    # The down standby's slot must pin the WAL the primary keeps writing.
+    down.connected = False
+    for i in range(5, 9):
+        p.write(f"r{i}", i)
+    p.stream()
+    assert live.applied_lsn == 9 and down.applied_lsn == 5
+    assert p.recycle_wal() == 4            # LSNs 6..9 cannot be recycled
+
+
+def test_quorum_commit_any_k():
+    applied = [100, 100, 42]
+    assert quorum_commit_ok(applied, 100, k=1) is True      # ANY 1 tolerates the laggard
+    assert quorum_commit_ok(applied, 100, k=2) is True
+    assert quorum_commit_ok(applied, 100, k=3) is False     # ANY 3 blocks on it
+
+
+def test_failover_fences_old_primary_and_reports_rpo():
+    dcs = DCS()
+    assert dcs.acquire("A")
+    standby = Standby("B", applied_lsn=8)
+    res = failover(dcs, old_primary_lsn=10, candidate=standby,
+                   old_leader_name="A", timeline=1)
+    assert res.promoted == "B" and res.new_timeline == 2
+    assert res.lost_writes == 2            # async: 2 un-shipped writes lost (RPO>0)
+    assert dcs.acquire("A") is False       # old primary cannot reclaim the lease
+    assert dcs.leader == "B"
+
+
+def test_partition_routing_and_citus_fanout():
+    parts = RangePartitioned(bounds=[2023, 2024, 2025],
+                             names=["p2022", "p2023", "p2024", "p2025plus"])
+    assert parts.partition_for(2022) == "p2022"
+    assert parts.partition_for(2024) == "p2024"
+    assert parts.partition_for(2030) == "p2025plus"     # above the last bound
+    # Distribution keys fan out across every shard, and hashing is deterministic.
+    shards = {citus_shard_for(f"tenant:{t}", 4) for t in range(100)}
+    assert shards == {0, 1, 2, 3}
+    assert citus_shard_for("tenant:7", 4) == citus_shard_for("tenant:7", 4)
+
+
+# =========================================================================
+# Targeted unit tests — Phase 5, Day 22c (MariaDB / Galera cluster)
+# =========================================================================
+from phase5_scaling.content.day_22c_mariadb_galera_cluster import (
+    GaleraCluster,
+    WriteSet,
+    has_quorum,
+    FlowControl,
+)
+
+
+def test_galera_certification_aborts_the_concurrent_conflict():
+    cluster = GaleraCluster(["A", "B", "C"])
+    # Both start from snapshot 0 and touch the same key: first wins, second aborts.
+    a = WriteSet("A", frozenset({"acct:1"}), snapshot_seqno=0)
+    b = WriteSet("B", frozenset({"acct:1"}), snapshot_seqno=0)
+    assert cluster.submit(a) is True
+    assert cluster.submit(b) is False
+    # A transaction that reads the current snapshot does not falsely conflict.
+    fresh = WriteSet("C", frozenset({"acct:1"}), snapshot_seqno=cluster.seqno)
+    assert cluster.submit(fresh) is True
+
+
+def test_galera_unrelated_writes_all_commit():
+    cluster = GaleraCluster(["A", "B", "C"])
+    oks = [cluster.submit(WriteSet(["A", "B", "C"][i % 3],
+                                   frozenset({f"acct:{i}"}), 0)) for i in range(6)]
+    assert all(oks)                        # disjoint keys never conflict
+
+
+def test_quorum_requires_strict_majority():
+    assert has_quorum(2, 3) is True and has_quorum(1, 3) is False
+    assert has_quorum(1, 2) is False       # 2-node 1|1 split: no majority anywhere
+
+
+def test_flow_control_pauses_on_slowest_node():
+    fc = FlowControl(limit=100)
+    fc.enqueue("A", 10); fc.enqueue("B", 10)
+    assert fc.paused() is False
+    fc.enqueue("C", 250)                    # one backed-up node throttles the cluster
+    assert fc.paused() is True
+
+
+# =========================================================================
 # Targeted unit tests — Phase 7, Day 30 (OLAP vs OLTP)
 # =========================================================================
 from phase7_olap_analytics.content.day_30_olap_vs_oltp import (

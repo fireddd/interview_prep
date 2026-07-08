@@ -741,3 +741,18 @@ if __name__ == "__main__":
   7. Never fork() on the hot path in HFT. Pre-fork at startup.
      fork() overhead scales with process size (page table duplication).
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, Ch. 4 "The Abstraction: The Process" — process state, the
+#   PCB, and the states a process moves through.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-intro.pdf
+# - OSTEP, Ch. 5 "Process API" — fork(), exec(), and wait() with worked
+#   examples of the creation/reaping lifecycle.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-api.pdf
+# - fork(2) — process creation via copy-on-write.
+#   https://man7.org/linux/man-pages/man2/fork.2.html
+# - execve(2) — replacing the process image.
+#   https://man7.org/linux/man-pages/man2/execve.2.html
+# =============================================================================

@@ -953,3 +953,16 @@ if __name__ == "__main__":
      hardware timestamping (NIC-level) and dedicated capture appliances
      (Endace) for nanosecond-accurate forensics.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - tcpdump.org — pcap-filter(7): the BPF capture-filter syntax used to
+#   select packets at capture time —
+#   https://www.tcpdump.org/manpages/pcap-filter.7.html
+# - Wireshark User's Guide §6.4 — Building Display Filter Expressions: the
+#   post-capture display-filter language —
+#   https://www.wireshark.org/docs/wsug_html_chunked/ChWorkBuildDisplayFilterSection.html
+# - tcpdump.org — pcap-savefile(5): the pcap file format, global header plus
+#   per-packet records — https://www.tcpdump.org/manpages/pcap-savefile.5.html
+# =============================================================================

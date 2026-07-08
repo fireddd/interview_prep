@@ -538,7 +538,7 @@ def demo_ring_buffer_mechanics():
             opcode="READ",
             fd=10 + i,         # fd=10, 11, 12
             offset=i * 4096,
-            buf_addr=0xBUF0 + i if False else 0xBF00 + i,
+            buf_addr=0xBF00 + i,   # fake buffer addresses: 0xBF00, 0xBF01, 0xBF02
             length=4096,
             user_data=100 + i  # correlation IDs: 100, 101, 102
         )
@@ -1140,3 +1140,19 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jens Axboe, "Efficient IO with io_uring" (2019) — the design doc for the
+#   SQ/CQ ring interface and how it eliminates per-I/O syscalls.
+#   https://kernel.dk/io_uring.pdf
+# - LWN, "Ringing in a new asynchronous I/O API" — Corbet's walkthrough of
+#   the submission/completion rings and io_uring_enter.
+#   https://lwn.net/Articles/776703/
+# - io_uring(7) and io_uring_setup(2) — the async I/O ring interface and its
+#   setup flags (SQPOLL, IOPOLL).
+#   https://man7.org/linux/man-pages/man7/io_uring.7.html
+#   https://man7.org/linux/man-pages/man2/io_uring_setup.2.html
+# =============================================================================

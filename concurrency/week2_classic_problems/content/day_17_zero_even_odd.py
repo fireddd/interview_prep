@@ -441,3 +441,14 @@ if __name__ == "__main__":
        print function is called inside the critical section defined
        by the semaphore/condition, so no extra lock is needed.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Semaphore objects — using semaphores as one-shot signals to
+#   enforce a strict print order —
+#   https://docs.python.org/3/library/threading.html#semaphore-objects
+# - Python docs — Condition objects — the wait/notify alternative for the
+#   0-even-odd interleaving —
+#   https://docs.python.org/3/library/threading.html#condition-objects
+# =============================================================================

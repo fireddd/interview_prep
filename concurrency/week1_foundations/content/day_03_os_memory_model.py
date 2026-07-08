@@ -588,3 +588,14 @@ if __name__ == "__main__":
        CPU caches and prefetching.  After a process switch, caches are
        cold.  Design data structures for locality when performance matters.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP (Arpaci-Dusseau) — 'The Abstraction: Address Spaces' — virtual
+#   memory and per-process address spaces —
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-intro.pdf
+# - OSTEP (Arpaci-Dusseau) — 'Paging: Introduction' — page tables and how
+#   virtual pages map to physical frames —
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf
+# =============================================================================

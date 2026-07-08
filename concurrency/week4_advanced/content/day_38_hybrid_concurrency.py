@@ -522,3 +522,17 @@ if __name__ == "__main__":
        A parse error on file 42 should not kill the processing of file 43.
        Log the error, skip the item, continue the pipeline.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: asyncio.to_thread — offload a blocking call off the event
+#   loop
+#   https://docs.python.org/3/library/asyncio-task.html#asyncio.to_thread
+# - Python docs: loop.run_in_executor — bridge asyncio to thread and process
+#   pools
+#   https://docs.python.org/3/library/asyncio-eventloop.html#asyncio.loop.run_in_executor
+# - Python docs: ProcessPoolExecutor — the CPU-bound stage of a hybrid
+#   pipeline
+#   https://docs.python.org/3/library/concurrent.futures.html#processpoolexecutor
+# =============================================================================

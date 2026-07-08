@@ -267,6 +267,73 @@ A: If a low-priority thread holds a spinlock and a high-priority thread
    holding spinlocks (common in kernel code).
 
 ===============================================================================
+ LOCK-PRIMITIVE TRADEOFF MATRIX
+===============================================================================
+
+The spinlock is one of five workhorse synchronization primitives. They trade
+CPU vs. latency vs. reader/writer skew differently. Split into two tables so
+each stays within an 80-column terminal.
+
+(A) MECHANICS — how each waits, and what a reader/writer pays:
+
+  +-----------+---------------------+--------------------------------------+
+  | Primitive | Wait behaviour      | Reader / writer cost                 |
+  +-----------+---------------------+--------------------------------------+
+  | Spinlock  | Busy-wait, spins    | Both: 1 atomic RMW; O(N) bus         |
+  +-----------+---------------------+--------------------------------------+
+  |           |                     |   storm under contention             |
+  +-----------+---------------------+--------------------------------------+
+  | Mutex     | Sleeps in kernel    | Fast path = 1 atomic; futex          |
+  +-----------+---------------------+--------------------------------------+
+  | (futex)   | only if contended   |   syscall ONLY when contended        |
+  +-----------+---------------------+--------------------------------------+
+  | Rwlock    | Sleeps (blocks)     | Many readers OR one writer;          |
+  +-----------+---------------------+--------------------------------------+
+  |           |                     |   more state to update               |
+  +-----------+---------------------+--------------------------------------+
+  | RCU       | Readers NEVER       | Read = near-zero, lock-free;         |
+  +-----------+---------------------+--------------------------------------+
+  |           | block or spin       |   writer copies + defers free        |
+  +-----------+---------------------+--------------------------------------+
+  | Seqlock   | Readers retry;      | Writer bumps seq counter;            |
+  +-----------+---------------------+--------------------------------------+
+  |           | writers block       |   reader reads 2x, retries           |
+  +-----------+---------------------+--------------------------------------+
+
+(B) POLICY — when to reach for each, and the footgun that bites you:
+
+  +-----------+------------------------+----------------------------+
+  | Primitive | Best when              | Footgun / kernel use       |
+  +-----------+------------------------+----------------------------+
+  | Spinlock  | CS < a context switch  | Never hold across sleep/   |
+  +-----------+------------------------+----------------------------+
+  |           | (50ns-1us), on SMP     |   I/O. Linux spin_lock()   |
+  +-----------+------------------------+----------------------------+
+  | Mutex     | CS is long, may sleep, | Ctx-switch cost if CS is   |
+  +-----------+------------------------+----------------------------+
+  | (futex)   | threads > cores        |   tiny. pthread_mutex      |
+  +-----------+------------------------+----------------------------+
+  | Rwlock    | Reads >> writes, reads | Writer STARVATION under    |
+  +-----------+------------------------+----------------------------+
+  |           | are non-trivial        |   heavy read load. rwsem   |
+  +-----------+------------------------+----------------------------+
+  | RCU       | Read-mostly, readers   | Readers see stale-but-     |
+  +-----------+------------------------+----------------------------+
+  |           | hot; rare writers      |   consistent. Linux RCU    |
+  +-----------+------------------------+----------------------------+
+  | Seqlock   | Tiny read-mostly data, | Readers may spin-retry;    |
+  +-----------+------------------------+----------------------------+
+  |           | writers must not block |   no pointers. jiffies     |
+  +-----------+------------------------+----------------------------+
+
+Reading the matrix as a decision path:
+  - Very short CS, holder can't sleep      -> Spinlock (or MCS at scale)
+  - General mutual exclusion, may block    -> Mutex (futex-backed)
+  - Read-heavy, non-trivial reads          -> Rwlock (watch writer starvation)
+  - Read-mostly, reads must be ~free       -> RCU (accept deferred reclaim)
+  - Read-mostly, tiny data, writers rare   -> Seqlock (readers retry on write)
+
+===============================================================================
 """
 
 import threading
@@ -977,3 +1044,17 @@ if __name__ == "__main__":
     demo_benchmark_comparison()
     print_takeaways()
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - LWN, "Ticket spinlocks" -- the FIFO-fair ticket lock that replaced the
+#   unfair test-and-set spinlock in the Linux kernel.
+#   https://lwn.net/Articles/267968/
+# - LWN, "MCS locks and qspinlocks" -- cache-friendly queued spinlocks
+#   where each waiter spins on its own local flag (no cache-line bounce).
+#   https://lwn.net/Articles/590243/
+# - Herlihy & Shavit, "The Art of Multiprocessor Programming" (2012) --
+#   spin locks, TTAS, exponential backoff, and MCS/CLH queue locks.
+#   (no URL)
+# =============================================================================

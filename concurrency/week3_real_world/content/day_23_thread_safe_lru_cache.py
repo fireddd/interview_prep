@@ -345,3 +345,14 @@ if __name__ == "__main__":
     4. Encoding keys inside values lets stress tests detect corruption.
     5. For read-heavy workloads, consider ReadWriteLock or sharding.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — functools.lru_cache — the stdlib LRU cache and its
+#   thread-safety guarantees —
+#   https://docs.python.org/3/library/functools.html#functools.lru_cache
+# - Python docs — OrderedDict — move_to_end / popitem, the O(1) ordering
+#   operations that back an LRU cache —
+#   https://docs.python.org/3/library/collections.html#collections.OrderedDict
+# =============================================================================

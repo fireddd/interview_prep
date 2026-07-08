@@ -216,3 +216,19 @@ int main() {
         "     N consumers each hold a copy and all read the same result safely.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::future -- the one-time result handle: get(), wait(), and
+//   the move-only ownership that makes a second get() undefined behavior
+//   https://en.cppreference.com/w/cpp/thread/future
+// - cppreference: std::promise -- the producer end whose set_value /
+//   set_exception pushes into the shared state the future reads
+//   https://en.cppreference.com/w/cpp/thread/promise
+// - cppreference: std::shared_future -- the copyable, repeatably-gotten future
+//   that fans one result out to N waiting consumers
+//   https://en.cppreference.com/w/cpp/thread/shared_future
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.4 -- waiting
+//   for events with futures/promises and passing exceptions between threads.
+// =============================================================================

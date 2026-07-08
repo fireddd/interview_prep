@@ -658,3 +658,16 @@ if __name__ == "__main__":
     5. KNOW YOUR HARDWARE FROM THE OS: CPU features (TSC, AVX), caches,
        NUMA topology, NIC model — all queryable and all inform tuning.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "The kernel's command-line parameters" — every boot
+#   parameter, including HFT-relevant isolcpus/nohz_full/rcu_nocbs.
+#   https://docs.kernel.org/admin-guide/kernel-parameters.html
+# - Kernel docs, "ramfs, rootfs and initramfs" — how the early root
+#   filesystem is built and mounted during boot.
+#   https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html
+# - bootup(7) — the systemd boot sequence from initramfs to targets.
+#   https://man7.org/linux/man-pages/man7/bootup.7.html
+# =============================================================================

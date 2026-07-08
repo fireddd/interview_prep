@@ -552,3 +552,14 @@ if __name__ == "__main__":
 
     Next: Day 10-11 -- The Readers-Writers Problem.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — queue — the thread-safe FIFO with built-in blocking and
+#   back-pressure for producer-consumer —
+#   https://docs.python.org/3/library/queue.html
+# - Allen Downey — 'The Little Book of Semaphores' — the producer-consumer /
+#   bounded-buffer problem from first principles —
+#   https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+# =============================================================================

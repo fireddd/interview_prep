@@ -632,3 +632,14 @@ if __name__ == "__main__":
     6. Wire-level overhead (preamble, SFD, IFG) is invisible to software
        but affects actual bandwidth calculations and serialization delay.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 1122 — Requirements for Internet Hosts: the canonical definition
+#   of the four-layer TCP/IP model (Link, Internet, Transport, Application)
+#   and how the layers interact — https://www.rfc-editor.org/rfc/rfc1122
+# - ITU-T X.200 (ISO/IEC 7498-1) — the OSI Basic Reference Model: the
+#   authoritative source for the 7 layers and their service definitions —
+#   https://www.itu.int/rec/T-REC-X.200
+# =============================================================================

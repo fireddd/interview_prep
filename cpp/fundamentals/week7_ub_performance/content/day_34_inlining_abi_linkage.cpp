@@ -141,3 +141,17 @@ int main() {
     std::cout << "     `final` enables devirtualization across the vtable barrier.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — Definitions and ODR: the One Definition Rule and the
+//   inline/template exception that makes header-only code legal.
+//   https://en.cppreference.com/w/cpp/language/definition
+// - cppreference — inline specifier: its primary meaning is a linkage
+//   relaxation (merge definitions), not the advisory "splice the body" hint.
+//   https://en.cppreference.com/w/cpp/language/inline
+// - cppreference — Storage duration and linkage: internal (static / anonymous
+//   namespace) vs external linkage and how it gates cross-TU visibility.
+//   https://en.cppreference.com/w/cpp/language/storage_duration
+// =============================================================================

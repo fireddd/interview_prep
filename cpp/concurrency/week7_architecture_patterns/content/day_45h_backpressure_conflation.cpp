@@ -424,3 +424,14 @@ int main() {
         "     for superseded state (quotes, positions, risk snapshots).\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Fred Hebert — "Handling Overload" — block vs shed vs drop as explicit
+//   overflow policies, and who pays under load —
+//   https://ferd.ca/handling-overload.html
+// - AWS Builders' Library — "Avoiding insurmountable queue backlogs" —
+//   backpressure, load shedding, and bounded queues in production —
+//   https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/
+// =============================================================================

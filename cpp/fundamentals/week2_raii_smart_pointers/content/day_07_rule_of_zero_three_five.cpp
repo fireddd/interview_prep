@@ -182,3 +182,16 @@ int main() {
                  "     guarantee with a single assignment operator.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: The rule of three/five/zero — which special members to
+//   define together, and when to define none
+//   https://en.cppreference.com/w/cpp/language/rule_of_three
+// - C++ Core Guidelines C.21 — if you define or =delete any copy, move, or
+//   destructor, define or =delete them all
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rc-five
+// - Scott Meyers, Effective Modern C++, Item 17 — how the compiler generates
+//   special member functions, and when it suppresses them
+// =============================================================================

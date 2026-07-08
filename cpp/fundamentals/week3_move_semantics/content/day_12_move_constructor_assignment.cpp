@@ -195,3 +195,19 @@ int main() {
     curriculum::print_takeaways();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Move constructor — when it is generated and how to leave
+//   the source valid-but-unspecified
+//   https://en.cppreference.com/w/cpp/language/move_constructor
+// - cppreference: Move assignment operator — releasing the existing resource
+//   and self-assignment safety
+//   https://en.cppreference.com/w/cpp/language/move_assignment
+// - cppreference: std::move — an unconditional cast to an rvalue that enables
+//   a move
+//   https://en.cppreference.com/w/cpp/utility/move
+// - Scott Meyers, Effective Modern C++, Item 23 — understand std::move and
+//   std::forward (std::move is a cast, it moves nothing by itself)
+// =============================================================================

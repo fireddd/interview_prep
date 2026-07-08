@@ -1013,3 +1013,21 @@ if __name__ == "__main__":
     print("=" * 60)
     print("  Dynamic instrumentation complete.")
     print("=" * 60 + "\n")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux kernel docs, "Kernel Probes (Kprobes)" — INT3 breakpoint patching,
+#   pre/post handlers, and kretprobes —
+#   https://docs.kernel.org/trace/kprobes.html
+# - Linux kernel docs, "Kprobe-based Event Tracing" — kprobe_events syntax
+#   over the /sys/kernel/tracing interface —
+#   https://docs.kernel.org/trace/kprobetrace.html
+# - Brendan Gregg, "Linux uprobe: User-Level Dynamic Tracing" — tracing
+#   userspace functions via ftrace uprobes —
+#   https://www.brendangregg.com/blog/2015-06-28/linux-ftrace-uprobe.html
+# - bpftrace Reference Guide — kprobe/uprobe/tracepoint probe syntax for
+#   production eBPF tracing —
+#   https://github.com/bpftrace/bpftrace/blob/master/docs/reference_guide.md
+# =============================================================================

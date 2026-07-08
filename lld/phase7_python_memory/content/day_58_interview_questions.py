@@ -1187,3 +1187,17 @@ if __name__ == "__main__":
     print("=" * 70)
     print("Module 10 Complete — You're ready for memory management interviews!")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: gc module — authoritative reference for the collector
+#   questions you'll be asked —
+#   https://docs.python.org/3/library/gc.html
+# - Python devguide: Garbage collector internals — the deep 'how does
+#   CPython GC actually work' answer —
+#   https://devguide.python.org/internals/garbage-collector/
+# - Python docs: weakref module — the standard answer to 'how do you break a
+#   reference cycle' —
+#   https://docs.python.org/3/library/weakref.html
+# =============================================================================

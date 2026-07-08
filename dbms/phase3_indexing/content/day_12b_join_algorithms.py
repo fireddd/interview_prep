@@ -395,3 +395,17 @@ if __name__ == "__main__":
 # - Engine reality: SQLite = nested-loop only (+ automatic transient indexes as a
 #   hash-join stand-in). Postgres = all three. MySQL 8 added hash join; no merge.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CMU 15-445 — "Join Algorithms" lecture notes — nested-loop, hash, and
+#   sort-merge join with their cost models worked out —
+#   https://15445.courses.cs.cmu.edu/fall2024/notes/12-joins.pdf
+# - Use The Index, Luke — "Hash Join" — the build/probe hash join and when
+#   the planner reaches for it —
+#   https://use-the-index-luke.com/sql/join/hash-join-partial-objects
+# - Use The Index, Luke — "Nested Loops Join" — the index-driven inner probe
+#   that wins when the outer side is tiny —
+#   https://use-the-index-luke.com/sql/join/nested-loops-join
+# =============================================================================

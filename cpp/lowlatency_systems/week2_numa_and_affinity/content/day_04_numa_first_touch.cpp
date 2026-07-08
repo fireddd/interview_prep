@@ -389,3 +389,20 @@ int main() {
         "     plainly in an interview, then describe the 2-socket protocol.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Ulrich Drepper, "What Every Programmer Should Know About Memory" (§5,
+//   NUMA support) — why remote nodes cost more and how the OS places pages —
+//   https://www.akkadia.org/drepper/cpumemory.pdf
+// - Christoph Lameter, "NUMA (Non-Uniform Memory Access): An Overview" (ACM
+//   Queue) — first-touch, memory policies, and the placement model —
+//   https://queue.acm.org/detail.cfm?id=2513149
+// - numactl(8) — --cpunodebind/--membind/--interleave for whole-process
+//   placement, exactly the demo harness in this file —
+//   https://man7.org/linux/man-pages/man8/numactl.8.html
+// - Linux NUMA Memory Policy — mbind/set_mempolicy semantics behind
+//   libnuma's numa_alloc_onnode and move_pages —
+//   https://docs.kernel.org/admin-guide/mm/numa_memory_policy.html
+// =============================================================================

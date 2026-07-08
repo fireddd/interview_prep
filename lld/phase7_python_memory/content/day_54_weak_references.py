@@ -674,3 +674,17 @@ if __name__ == "__main__":
     print("=" * 70)
     print("Module 6 complete. All demos executed successfully.")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: weakref module — the full weakref API — ref, proxy,
+#   callbacks, and lifetimes —
+#   https://docs.python.org/3/library/weakref.html
+# - Python docs: WeakValueDictionary — caches whose entries vanish when
+#   values are otherwise unreferenced —
+#   https://docs.python.org/3/library/weakref.html#weakref.WeakValueDictionary
+# - Python C-API: Weak reference objects — how weak references are
+#   implemented at the C level —
+#   https://docs.python.org/3/c-api/weakref.html
+# =============================================================================

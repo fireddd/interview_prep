@@ -327,3 +327,13 @@ if __name__ == "__main__":
     print("=" * 60)
     print("All demos complete.")
     print("=" * 60)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — queue — Queue/LifoQueue/PriorityQueue with blocking put/get
+#   and maxsize back-pressure — https://docs.python.org/3/library/queue.html
+# - Python docs — Condition objects — the not_full/not_empty conditions that a
+#   bounded blocking queue is built on —
+#   https://docs.python.org/3/library/threading.html#condition-objects
+# =============================================================================

@@ -576,3 +576,17 @@ if __name__ == "__main__":
 # - Never use the password grant for third-party apps: it reintroduces exactly
 #   the credential sharing OAuth exists to eliminate.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 7636 (Proof Key for Code Exchange) — the code_verifier/challenge
+#   and S256 method this file implements —
+#   https://www.rfc-editor.org/rfc/rfc7636
+# - OAuth.net — PKCE — concise explainer of why and when PKCE is
+#   required —
+#   https://oauth.net/2/pkce/
+# - RFC 9700 (Best Current Practice for OAuth 2.0 Security) — why
+#   implicit/password grants are deprecated and redirect_uri exact-match —
+#   https://www.rfc-editor.org/rfc/rfc9700
+# =============================================================================

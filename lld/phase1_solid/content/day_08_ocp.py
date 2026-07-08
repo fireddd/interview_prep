@@ -235,3 +235,15 @@ if __name__ == "__main__":
     for fmt_name in Formatter._formats:
         f = Formatter.get(fmt_name)
         print(f"  {fmt_name}: {f.format(data)}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Robert C. Martin -- "The Open-Closed Principle" (original article,
+#   PDF): open for extension, closed for modification
+#   https://web.archive.org/web/20260622104121/http://objectmentor.com/resources/articles/ocp.pdf
+# - Uncle Bob (Clean Coder blog) -- The Open Closed Principle revisited
+#   https://blog.cleancoder.com/uncle-bob/2014/05/12/TheOpenClosedPrinciple.html
+# - Wikipedia -- Open-closed principle: Meyer's vs the polymorphic OCP
+#   https://en.wikipedia.org/wiki/Open%E2%80%93closed_principle
+# =============================================================================

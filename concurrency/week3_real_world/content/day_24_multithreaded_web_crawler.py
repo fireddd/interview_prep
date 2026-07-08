@@ -349,3 +349,13 @@ if __name__ == "__main__":
     demo_multithreaded_crawler()
     demo_crawler_with_depth()
     print_summary()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — queue — the thread-safe BFS frontier that crawler workers
+#   push to and pull from — https://docs.python.org/3/library/queue.html
+# - Python docs — ThreadPoolExecutor — an alternative way to fan out
+#   concurrent fetches across worker threads —
+#   https://docs.python.org/3/library/concurrent.futures.html#threadpoolexecutor
+# =============================================================================

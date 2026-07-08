@@ -238,3 +238,21 @@ if __name__ == "__main__":
 #   ecosystem; Bazel/Buck when a wrong incremental build at monorepo scale is
 #   expensive enough to justify the overhead.
 # =============================================================================
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - GNU Make Manual — "How make Works": the mtime staleness rule, walked
+#   bottom-up over the prerequisite DAG —
+#   https://www.gnu.org/software/make/manual/html_node/How-Make-Works.html
+# - Gradle Docs — Incremental Build & Up-to-date Checks: hashing task
+#   inputs/outputs instead of trusting timestamps —
+#   https://docs.gradle.org/current/userguide/incremental_build.html
+# - Gradle Docs — Build Cache: reusing task outputs keyed by input hashes
+#   across builds and machines —
+#   https://docs.gradle.org/current/userguide/build_cache.html
+# - Buck2 Docs — "Why Buck2": Meta's content-addressed, remotely-executed
+#   successor to Buck and how it compares —
+#   https://buck2.build/docs/about/why/
+# =============================================================================

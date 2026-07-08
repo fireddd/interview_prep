@@ -93,7 +93,7 @@ out of runway:
 | 17 | MVCC | Snapshot isolation, how Postgres/InnoDB avoid read locks, versions & visibility, vacuum |
 | 18 | The anomaly grid | Which isolation level prevents which anomaly, and how to pick one — the DE Shaw table |
 
-## Phase 5 — Scaling & Operations (Days 19–22)
+## Phase 5 — Scaling & Operations (Days 19–22, +22b/22c)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
@@ -101,6 +101,8 @@ out of runway:
 | 20 | Partitioning & sharding | Range/hash/directory sharding, the partition key, hot shards, resharding |
 | 21 | CAP & SQL-vs-NoSQL | Consistency models, when relational vs document/KV/wide-column/graph, denormalization |
 | 22 | App-tier data patterns | Connection pooling, the N+1 problem, batching, caching, outbox/idempotency across services |
+| 22b | Postgres single node → cluster | One named engine end to end: WAL streaming replication, replication **slots**, `ANY k` quorum commit, Patroni failover & split-brain fencing, declarative partitioning vs **Citus** sharding |
+| 22c | MariaDB single node → Galera cluster | Async binlog+GTID replication vs **Galera** synchronous multi-primary: certification-based replication, quorum/split-brain, flow control — and when to pick it over Postgres |
 | — | **Capstone: e-commerce schema lab** | Design a schema, index it, run analytical queries, and demonstrate a transaction anomaly + its fix — all in `sqlite3` |
 
 ## Phase 6 — NoSQL & Specialized Stores (Days 23–29)

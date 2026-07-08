@@ -171,3 +171,17 @@ int main() {
         "     GIL) -- and hands you full responsibility for synchronization.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - CppCon 2020, "Back to Basics: Concurrency" (Arthur O'Dwyer) — a
+//   guided tour of the whole C++ concurrency toolkit: threads, mutexes,
+//   atomics, condition variables, and the memory model
+//   https://www.youtube.com/watch?v=F6Ipn7gCOsY
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.2 —
+//   launching and managing std::thread; join vs detach; passing args
+// - cppreference: std::thread — the core thread type, its lifetime
+//   rules, and why an un-joined thread calls std::terminate
+//   https://en.cppreference.com/w/cpp/thread/thread
+// =============================================================================

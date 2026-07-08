@@ -331,3 +331,17 @@ if __name__ == "__main__":
 #   output) and verify_password() (re-derive with stored salt+iters, compare in
 #   constant time). Two hashes of the same password MUST differ.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP Password Storage Cheat Sheet — current Argon2/scrypt/bcrypt/
+#   PBKDF2 parameters, salting, peppering, and work-factor upgrades —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+# - Argon2 spec paper — the Password Hashing Competition winner: the
+#   memory-hard KDF design and why it beats PBKDF2 vs GPUs/ASICs —
+#   https://www.password-hashing.net/argon2-specs.pdf
+# - NIST SP 800-63B (Authentication & Lifecycle Management) — the
+#   authoritative memorized-secret / verifier requirements —
+#   https://pages.nist.gov/800-63-3/sp800-63b.html
+# =============================================================================

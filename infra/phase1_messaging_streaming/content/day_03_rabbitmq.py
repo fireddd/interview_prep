@@ -493,3 +493,20 @@ if __name__ == "__main__":
 # - MONITOR queue depth (backlog), unacked count, DLQ depth, publish-vs-ack
 #   rates, and the memory/disk high-watermark alarm that BLOCKS publishers.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RabbitMQ, "AMQP 0-9-1 Model Explained" — exchanges, bindings, routing
+#   keys, and the direct/topic/fanout/headers types RabbitMQ implements —
+#   https://www.rabbitmq.com/tutorials/amqp-concepts
+# - RabbitMQ docs, "Dead Letter Exchanges" — how reject/nack, TTL, and
+#   max-length limits dead-letter poison messages to a parking lot —
+#   https://www.rabbitmq.com/docs/dlx
+# - RabbitMQ docs, "Quorum Queues" — the Raft-based replicated queue for
+#   durable at-least-once delivery (the modern mirrored-queue replacement) —
+#   https://www.rabbitmq.com/docs/quorum-queues
+# - Kyle Kingsbury (Jepsen), "RabbitMQ" — a partition/failure analysis
+#   showing message loss, and why it isn't a lossless distributed queue —
+#   https://aphyr.com/posts/315-jepsen-rabbitmq
+# =============================================================================

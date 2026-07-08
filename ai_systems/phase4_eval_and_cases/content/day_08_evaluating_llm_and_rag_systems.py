@@ -391,3 +391,14 @@ if __name__ == "__main__":
 # - "How do you know it's good?" is the round-winning question. Never say "it
 #   looked good" — always have a NUMBER and the eval loop that produced it.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Es et al. 2023 — "RAGAS: Automated Evaluation of Retrieval Augmented
+#   Generation" — reference-free faithfulness, answer- and context-relevance —
+#   https://arxiv.org/abs/2309.15217
+# - Zheng et al. 2023 — "Judging LLM-as-a-Judge with MT-Bench and Chatbot
+#   Arena" — position/verbosity/self-preference bias and how to calibrate a
+#   judge against human labels — https://arxiv.org/abs/2306.05685
+# =============================================================================

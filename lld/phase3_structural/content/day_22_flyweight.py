@@ -254,3 +254,14 @@ if __name__ == "__main__":
     s = ParticleSlotted(1, 2, "red")
     print(f"  Regular: {sys.getsizeof(r)} bytes + __dict__")
     print(f"  Slotted: {sys.getsizeof(s)} bytes")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Flyweight: sharing intrinsic state to fit more
+#   objects in memory
+#   https://refactoring.guru/design-patterns/flyweight
+# - SourceMaking -- Flyweight: intrinsic vs extrinsic state
+#   https://sourcemaking.com/design_patterns/flyweight
+# - GoF, "Design Patterns" -- Flyweight (Structural)
+# =============================================================================

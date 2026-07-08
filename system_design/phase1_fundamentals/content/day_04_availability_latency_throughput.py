@@ -285,3 +285,19 @@ if __name__ == "__main__":
 # - Use Little's Law to size pools: 10K QPS * 100 ms = 1,000 in flight. Cut
 #   latency and you cut the concurrency (threads/connections) you must provision.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jeffrey Dean & Luiz André Barroso, "The Tail at Scale" (2013, CACM 56(2))
+#   — why the p99, not the mean, is the latency users feel, and how to tolerate
+#   tail variability under fan-out —
+#   https://www.barroso.org/publications/TheTailAtScale.pdf
+# - Google SRE Book, ch.4 "Service Level Objectives" — SLI vs SLO vs SLA and
+#   error budgets, defined precisely —
+#   https://sre.google/sre-book/service-level-objectives/
+# - John D. C. Little, "Little's Law as Viewed on Its 50th Anniversary" (2011,
+#   Operations Research 59(3)) — the formal L = λW, its proof and where it
+#   holds, by Little himself —
+#   https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf
+# =============================================================================

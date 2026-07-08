@@ -947,3 +947,14 @@ if __name__ == "__main__":
     9. Java has much more sophisticated GC (G1, ZGC) but no ref counting.
     10. Practical: avoid cycles, use weakref, collect after bulk ops.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: gc module — the cycle-detecting collector API —
+#   generations, thresholds, collect() —
+#   https://docs.python.org/3/library/gc.html
+# - Python devguide: Garbage collector internals — the generational cycle-
+#   detection algorithm in CPython, step by step —
+#   https://devguide.python.org/internals/garbage-collector/
+# =============================================================================

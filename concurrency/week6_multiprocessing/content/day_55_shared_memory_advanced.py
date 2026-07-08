@@ -310,3 +310,16 @@ if __name__ == "__main__":
     demo_perf_comparison()
 
     print(f"\n{'=' * 60}\n  All demos complete.\n{'=' * 60}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: multiprocessing.shared_memory — named, zero-copy shared
+#   memory blocks (3.8+)
+#   https://docs.python.org/3/library/multiprocessing.shared_memory.html
+# - Python docs: shared ctypes (Value/Array) — synchronized shared-memory
+#   objects with a lock
+#   https://docs.python.org/3/library/multiprocessing.html#shared-ctypes-objects
+# - Python docs: memoryview — zero-copy views over the raw shared buffer
+#   https://docs.python.org/3/library/stdtypes.html#memoryview
+# =============================================================================

@@ -574,3 +574,15 @@ if __name__ == "__main__":
        module gives you a clean, portable API.  Useful for simple
        networking code where asyncio is overkill.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: selectors — high-level epoll/kqueue readiness API
+#   https://docs.python.org/3/library/selectors.html
+# - Python docs: select (epoll objects) — edge- vs level-triggered polling of
+#   many fds
+#   https://docs.python.org/3/library/select.html#epoll-objects
+# - Dan Kegel — "The C10K problem" -- why event-driven I/O exists
+#   http://www.kegel.com/c10k.html
+# =============================================================================

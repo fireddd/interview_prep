@@ -269,3 +269,19 @@ if __name__ == "__main__":
 #   the min/max automatically — no manual index. Clustering/sorting on the filter
 #   column is what keeps pruning effective.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Dageville et al. — "The Snowflake Elastic Data Warehouse" (SIGMOD 2016)
+#   — storage/compute separation, virtual warehouses, micro-partition
+#   pruning, time travel — the definitive architecture paper —
+#   https://www.cs.cmu.edu/~15721-f24/papers/Snowflake.pdf
+# - Melnik et al. — "Dremel: Interactive Analysis of Web-Scale Datasets"
+#   (VLDB 2010) — the engine underneath BigQuery: multi-level serving tree
+#   + columnar nested storage —
+#   https://research.google.com/pubs/archive/36632.pdf
+# - Google Cloud — "BigQuery under the hood" — how Dremel/Colossus/Jupiter
+#   deliver serverless scan and the bytes-scanned pricing model —
+#   https://cloud.google.com/blog/products/bigquery/bigquery-under-the-hood
+# =============================================================================

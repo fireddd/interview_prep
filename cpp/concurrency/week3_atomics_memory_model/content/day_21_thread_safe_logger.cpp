@@ -319,3 +319,16 @@ int main() {
         "     lock acquisitions, shorter hold time, and order still preserved.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable -- the producer/consumer handoff from
+//   logging threads to the single background I/O thread (notify + wait)
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.4 -- building a
+//   thread-safe queue with condition variables (the async logger's backbone).
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.8 -- designing
+//   concurrent code: minimizing lock hold time (swap the batch out, write it
+//   unlocked) so slow I/O never serializes the producers.
+// =============================================================================

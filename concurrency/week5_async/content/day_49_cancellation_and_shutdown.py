@@ -714,3 +714,16 @@ def _main() -> None:
 
 if __name__ == "__main__":
     _main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Task cancellation — cancel() and the CancelledError contract
+#   https://docs.python.org/3/library/asyncio-task.html#task-cancellation
+# - Python docs: asyncio.CancelledError — why you must re-raise it rather than
+#   swallow it
+#   https://docs.python.org/3/library/asyncio-exceptions.html#asyncio.CancelledError
+# - Python docs: asyncio.timeout — context-manager deadlines for graceful
+#   shutdown (3.11+)
+#   https://docs.python.org/3/library/asyncio-task.html#asyncio.timeout
+# =============================================================================

@@ -299,3 +299,15 @@ if __name__ == "__main__":
     for event in ["start", "pause", "resume", "stop", "stop"]:
         result = sm.trigger(event)
         print(f"  {event}: {result}")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- State: an object alters behavior when its
+#   internal state changes, as if it changed class
+#   https://refactoring.guru/design-patterns/state
+# - SourceMaking -- State: state objects vs a giant switch statement
+#   https://sourcemaking.com/design_patterns/state
+# - GoF, "Design Patterns" -- State chapter (no stable URL)
+# =============================================================================

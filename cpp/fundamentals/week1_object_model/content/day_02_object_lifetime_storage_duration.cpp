@@ -175,3 +175,14 @@ int main() {
     std::cout << "     const&/rvalue-ref extends it. HFT favors stack/arena lifetimes.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Lifetime — when an object's lifetime begins and ends, and
+//   what you may legally do to it at the edges
+//   https://en.cppreference.com/w/cpp/language/lifetime
+// - cppreference: Storage duration — automatic, dynamic, static, and thread
+//   storage and their init/destruction order
+//   https://en.cppreference.com/w/cpp/language/storage_duration
+// =============================================================================

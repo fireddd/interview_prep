@@ -219,3 +219,17 @@ if __name__ == "__main__":
 # - sqlite3 gotcha: set isolation_level=None (autocommit) and issue explicit
 #   BEGIN/COMMIT so pysqlite doesn't open hidden implicit transactions for you.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jim Gray — "The Transaction Concept: Virtues and Limitations" (VLDB 1981)
+#   — the paper that framed atomicity / consistency / durability —
+#   https://jimgray.azurewebsites.net/papers/theTransactionConcept.pdf
+# - PostgreSQL — Write-Ahead Logging (WAL) — how logging the change before the
+#   data pages delivers durability and crash recovery —
+#   https://www.postgresql.org/docs/current/wal-intro.html
+# - PostgreSQL — SAVEPOINT — defining a nested marker and ROLLBACK TO it for a
+#   partial rollback inside a transaction —
+#   https://www.postgresql.org/docs/current/sql-savepoint.html
+# =============================================================================

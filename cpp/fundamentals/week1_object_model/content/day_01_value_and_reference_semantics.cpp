@@ -161,3 +161,17 @@ int main() {
     std::cout << "  6. HFT: prefer small value types and moves to kill heap indirection.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Value categories — lvalue/xvalue/prvalue, and why copy vs
+//   reference semantics follow from them
+//   https://en.cppreference.com/w/cpp/language/value_category
+// - cppreference: Copy constructor — when copies happen and how value
+//   semantics are implemented
+//   https://en.cppreference.com/w/cpp/language/copy_constructor
+// - CppCon Back to Basics: C++ Value Semantics (Klaus Iglberger, 2022) —
+//   value vs reference semantics and why value types are easier to reason on
+//   https://www.youtube.com/watch?v=G9MxNwUoSt0
+// =============================================================================
