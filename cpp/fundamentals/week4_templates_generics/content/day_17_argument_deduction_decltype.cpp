@@ -218,3 +218,16 @@ int main() {
     curriculum::demo_ctad();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Template argument deduction — how the compiler infers
+//   template parameters from call arguments
+//   https://en.cppreference.com/w/cpp/language/template_argument_deduction
+// - cppreference: decltype specifier — deducing the exact type and value
+//   category of an expression
+//   https://en.cppreference.com/w/cpp/language/decltype
+// - Scott Meyers, Effective Modern C++, Items 1-3 — template type deduction,
+//   auto deduction, and decltype, and how they differ
+// =============================================================================

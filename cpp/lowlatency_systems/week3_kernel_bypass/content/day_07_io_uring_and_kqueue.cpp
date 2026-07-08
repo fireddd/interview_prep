@@ -346,3 +346,17 @@ int main() {
         "     further -- day 08 removes the stack entirely.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Jens Axboe, "Efficient IO with io_uring" — the SQ/CQ ring model, SQPOLL,
+//   and registered buffers/files, straight from the author —
+//   https://kernel.dk/io_uring.pdf
+// - io_uring_setup(2) — the ring-setup syscall, flags (IORING_SETUP_SQPOLL),
+//   and the mmap'd SQ/CQ layout —
+//   https://man7.org/linux/man-pages/man2/io_uring_setup.2.html
+// - kqueue(2) (FreeBSD/macOS) — the readiness engine used in this file:
+//   EV_SET, changelist vs eventlist, edge/oneshot flags —
+//   https://man.freebsd.org/cgi/man.cgi?query=kqueue&sektion=2
+// =============================================================================

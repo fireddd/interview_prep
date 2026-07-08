@@ -308,3 +308,17 @@ int main() {
         "     waiting; stop_token stops the WORKER from working.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::stop_token / std::stop_source -- the cooperative
+//   cancellation channel: the worker polls stop_requested() and bows out
+//   https://en.cppreference.com/w/cpp/thread/stop_token
+// - cppreference: std::jthread -- owns a stop_source and requests stop in its
+//   destructor, so scope exit cleanly cancels and joins the worker
+//   https://en.cppreference.com/w/cpp/thread/jthread
+// - cppreference: std::future::wait_for -- the timeout side: wait for a result
+//   but give up after a duration (returns future_status::timeout), not forever
+//   https://en.cppreference.com/w/cpp/thread/future/wait_for
+// =============================================================================

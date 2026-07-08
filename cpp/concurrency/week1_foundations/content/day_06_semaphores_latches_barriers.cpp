@@ -220,3 +220,20 @@ int main() {
         "  5. Rendezvous once -> latch; rendezvous every round -> barrier.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::counting_semaphore — an acquire/release counter
+//   for bounding concurrent access to N resources (C++20)
+//   https://en.cppreference.com/w/cpp/thread/counting_semaphore
+// - cppreference: std::latch — a single-use downward counter that
+//   threads wait on until it reaches zero
+//   https://en.cppreference.com/w/cpp/thread/latch
+// - cppreference: std::barrier — a reusable rendezvous with an optional
+//   completion function run at the end of each phase
+//   https://en.cppreference.com/w/cpp/thread/barrier
+// - Rainer Grimm (Modernes C++): "Semaphores in C++20" — counting vs
+//   binary semaphores and using them as lightweight signals
+//   https://www.modernescpp.com/index.php/semaphores-in-c-20/
+// =============================================================================

@@ -196,3 +196,20 @@ int main() {
         "     by reference is a use-after-free once that scope exits.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::thread — constructing, joining, detaching and
+//   moving threads; hardware_concurrency
+//   https://en.cppreference.com/w/cpp/thread/thread
+// - cppreference: std::jthread — C++20 auto-joining thread with
+//   cooperative cancellation via stop_token
+//   https://en.cppreference.com/w/cpp/thread/jthread
+// - C++ Core Guidelines CP.25 — prefer std::jthread over std::thread so
+//   a thread is a scoped, always-joined resource
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp25-prefer-gsljoining_thread-over-stdthread
+// - CppCon 2022, "An Introduction to Multithreading in C++20"
+//   (Anthony Williams) — threads, jthread, and synchronization tools
+//   https://www.youtube.com/watch?v=A7sVFJLJM-A
+// =============================================================================

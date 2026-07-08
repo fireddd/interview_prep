@@ -179,3 +179,19 @@ int main() {
     std::cout << "  6. HFT: name decoded message fields, kill hidden copies, scope tightly.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — Structured binding declaration: what `auto [a, b] = ...`
+//   actually creates (a hidden object + names) over pairs/tuples/aggregates.
+//   https://en.cppreference.com/w/cpp/language/structured_binding
+// - cppreference — Placeholder type deduction (auto): the template-deduction
+//   rules that strip top-level const/&, plus auto&& and decltype(auto).
+//   https://en.cppreference.com/w/cpp/language/auto
+// - cppreference — if statement: the C++17 init-statement
+//   `if (auto it = ...; cond)` that scopes a name to exactly its block.
+//   https://en.cppreference.com/w/cpp/language/if
+// - Scott Meyers, "Effective Modern C++" — Items 5-6: prefer auto to explicit
+//   types, and the invisible-proxy trap (auto copying a reference-returner).
+// =============================================================================

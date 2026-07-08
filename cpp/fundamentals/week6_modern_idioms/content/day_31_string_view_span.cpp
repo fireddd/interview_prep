@@ -168,3 +168,17 @@ int main() {
     std::cout << "     parsing -- but prove the buffer outlives every view.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::basic_string_view: a non-owning (ptr, len) window;
+//   cheap substr/remove_prefix and the "not null-terminated" caveat.
+//   https://en.cppreference.com/w/cpp/string/basic_string_view
+// - cppreference — std::span (C++20): a non-owning view over any contiguous
+//   range; static vs dynamic extent, subspan/first/last.
+//   https://en.cppreference.com/w/cpp/container/span
+// - C++ Core Guidelines SL.str.2 — use std::string_view to pass non-owning
+//   character sequences (and why the backing store must outlive the view).
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rstr-view
+// =============================================================================

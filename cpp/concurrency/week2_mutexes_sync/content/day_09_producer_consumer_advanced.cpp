@@ -258,3 +258,16 @@ int main() {
         "     waiter must observe.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable — wait_for/wait_until and
+//   handling notify_all with multiple waiting consumers
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Rainer Grimm: "Be Aware of the Traps of Condition Variables" —
+//   lost wakeups, the two-CV bounded buffer, and spurious wakeups
+//   https://www.modernescpp.com/index.php/c-core-guidelines-be-aware-of-the-traps-of-condition-variables/
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.4 —
+//   refining the thread-safe queue: full/empty signalling and shutdown
+// =============================================================================

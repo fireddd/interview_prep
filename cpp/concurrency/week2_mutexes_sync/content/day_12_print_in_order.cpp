@@ -233,3 +233,17 @@ int main() {
         "     hand-off between two threads.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable — signalling ordered handoff
+//   between threads via wait/notify on a shared state
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - cppreference: std::atomic — a lighter-weight way to sequence stages
+//   using an atomic step counter and memory ordering
+//   https://en.cppreference.com/w/cpp/atomic/atomic
+// - Rainer Grimm (Modernes C++): "Condition Variables" — the
+//   wait-for-a-condition idiom that enforces execution order
+//   https://www.modernescpp.com/index.php/condition-variables/
+// =============================================================================

@@ -263,3 +263,14 @@ int main() {
         "     queue's throughput collapses under contention.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Dmitry Vyukov — "Bounded MPMC queue" — the per-cell sequence-number array
+//   queue this lesson implements, with the full rationale —
+//   https://www.1024cores.net/home/lock-free-algorithms/queues/bounded-mpmc-queue
+// - Erik Rigtorp — ring-buffer design notes — cache-line layout and
+//   false-sharing avoidance for array-backed queues —
+//   https://rigtorp.se/ringbuffer/
+// =============================================================================

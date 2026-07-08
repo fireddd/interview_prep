@@ -241,3 +241,17 @@ int main() {
         "     avoiding a contended shared atomic on the hot path.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference std::async — launching a task backed by a future; the std
+//   primitive a hand-rolled thread pool generalizes —
+//   https://en.cppreference.com/w/cpp/thread/async
+// - cppreference std::future — retrieving an off-thread result and
+//   propagating exceptions across the boundary —
+//   https://en.cppreference.com/w/cpp/thread/future
+// - Wikipedia: Thread pool — pool sizing, the shared work queue, and why
+//   oversubscription hurts CPU-bound work —
+//   https://en.wikipedia.org/wiki/Thread_pool
+// =============================================================================

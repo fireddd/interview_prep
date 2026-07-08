@@ -157,3 +157,20 @@ int main() {
     std::cout << "     never binaries that merely happen to work at -O0.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - LLVM Project Blog — "What Every C Programmer Should Know About Undefined
+//   Behavior", Part 1: why UB exists and the optimizations it licenses.
+//   https://blog.llvm.org/2011/05/what-every-c-programmer-should-know.html
+// - LLVM Project Blog — Part 2: how UB lets the optimizer delete checks and
+//   "prove" branches unreachable, so bugs surface only at -O2/-O3.
+//   https://blog.llvm.org/2011/05/what-every-c-programmer-should-know_14.html
+// - LLVM Project Blog — Part 3: what the compiler can (and cannot) do to warn
+//   you, and where sanitizers fit.
+//   https://blog.llvm.org/2011/05/what-every-c-programmer-should-know_21.html
+// - cppreference — Undefined behavior: the reference distinction between UB,
+//   unspecified, and implementation-defined behavior.
+//   https://en.cppreference.com/w/cpp/language/ub
+// =============================================================================

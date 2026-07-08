@@ -268,3 +268,19 @@ int main() {
     curriculum::demo_hft_hot_vs_cold_path();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — Exceptions: the throw/catch model, stack unwinding, and the
+//   type-matched handler search.
+//   https://en.cppreference.com/w/cpp/language/exceptions
+// - C++ Core Guidelines E.2 — throw an exception to signal that a function
+//   cannot perform its assigned task.
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-throw
+// - C++ Core Guidelines E.6 — use RAII to prevent leaks; it is the mechanism
+//   that makes the basic/strong guarantees achievable during unwinding.
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#re-raii
+// - Herb Sutter, "Exceptional C++" — Items 8-19: the three exception-safety
+//   guarantees and the copy-and-swap idiom for the strong guarantee.
+// =============================================================================

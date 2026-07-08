@@ -293,3 +293,14 @@ int main() {
         "     to shared state on every read).\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Maged Michael, IEEE TPDS 2004 (PDF) — "Hazard Pointers: Safe Memory
+//   Reclamation for Lock-Free Objects" — the canonical algorithm —
+//   https://www.cs.otago.ac.nz/cosc440/readings/hazard-pointers.pdf
+// - Michael & Alexandrescu, C/C++ Users Journal 2004 (PDF) — a hands-on C++
+//   walkthrough of implementing hazard pointers —
+//   https://erdani.org/publications/cuj-2004-12.pdf
+// =============================================================================

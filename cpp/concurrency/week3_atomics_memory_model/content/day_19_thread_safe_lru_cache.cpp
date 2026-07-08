@@ -352,3 +352,16 @@ int main() {
         "     only helps read-mostly caches whose lookups don't reorder.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::shared_mutex -- reader/writer locking, and why it does
+//   NOT help a classic LRU whose get() mutates recency (every read writes)
+//   https://en.cppreference.com/w/cpp/thread/shared_mutex
+// - cppreference: std::mutex -- the single lock that makes get()+put()+evict()
+//   one indivisible critical section over the map and recency list
+//   https://en.cppreference.com/w/cpp/thread/mutex
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.6 -- designing
+//   lock-based concurrent data structures and reducing lock granularity.
+// =============================================================================

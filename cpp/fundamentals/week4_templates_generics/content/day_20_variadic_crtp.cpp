@@ -227,3 +227,13 @@ int main() {
     curriculum::demo_tuple_for_each();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Parameter pack — variadic template packs and pack expansion
+//   https://en.cppreference.com/w/cpp/language/parameter_pack
+// - cppreference: Templates — CRTP builds static polymorphism on a class
+//   template parameterized over its derived type
+//   https://en.cppreference.com/w/cpp/language/templates
+// =============================================================================

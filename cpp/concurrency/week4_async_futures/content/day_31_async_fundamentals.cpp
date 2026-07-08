@@ -233,3 +233,16 @@ int main() {
         "     surfaces the task's result and re-throws any exception it threw.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::async -- how it launches work and returns a future, plus
+//   the notorious rule that the returned future's dtor BLOCKS till it ends
+//   https://en.cppreference.com/w/cpp/thread/async
+// - cppreference: std::launch -- the async vs deferred policies, and why the
+//   default (async|deferred) leaves the scheduler free to defer your task
+//   https://en.cppreference.com/w/cpp/thread/launch
+// - Scott Meyers, "Effective Modern C++", Items 35-36 -- prefer task-based over
+//   thread-based programming; beware the default launch policy's traps.
+// =============================================================================

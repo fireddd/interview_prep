@@ -165,3 +165,17 @@ int main() {
         "     pad to the true line size to remove the last of the penalty.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference std::hardware_destructive_interference_size — the standard
+//   constant for padding hot data apart to avoid false sharing —
+//   https://en.cppreference.com/w/cpp/thread/hardware_destructive_interference_size
+// - Herb Sutter — "Eliminate False Sharing" — a clear walkthrough of the
+//   cache-line ping-pong and how padding fixes it —
+//   https://herbsutter.com/2009/05/15/effective-concurrency-eliminate-false-sharing/
+// - Wikipedia: False sharing — the one-paragraph mental model plus the MESI
+//   coherence background —
+//   https://en.wikipedia.org/wiki/False_sharing
+// =============================================================================

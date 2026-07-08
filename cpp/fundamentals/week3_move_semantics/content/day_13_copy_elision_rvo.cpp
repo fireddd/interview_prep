@@ -177,3 +177,13 @@ int main() {
     curriculum::print_takeaways();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Copy elision — RVO/NRVO and the cases where copies/moves
+//   are elided (guaranteed for prvalues since C++17)
+//   https://en.cppreference.com/w/cpp/language/copy_elision
+// - Scott Meyers, Effective Modern C++, Item 25 — don't apply std::move to a
+//   local return value when doing so would defeat RVO
+// =============================================================================

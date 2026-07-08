@@ -241,3 +241,19 @@ int main() {
         "     the canonical producer-consumer handoff with backpressure.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::condition_variable — wait/notify_one/notify_all
+//   and the predicate overload that guards against spurious wakeups
+//   https://en.cppreference.com/w/cpp/thread/condition_variable
+// - Rainer Grimm (Modernes C++): "Condition Variables" — how the
+//   wait/notify handshake works and why you always pass a predicate
+//   https://www.modernescpp.com/index.php/condition-variables/
+// - Rainer Grimm: "Be Aware of the Traps of Condition Variables" —
+//   lost wakeups and spurious wakeups explained in depth
+//   https://www.modernescpp.com/index.php/c-core-guidelines-be-aware-of-the-traps-of-condition-variables/
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.4 —
+//   waiting for events with condition variables
+// =============================================================================

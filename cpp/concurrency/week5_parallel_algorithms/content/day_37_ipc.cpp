@@ -258,3 +258,17 @@ int main() {
         "     but honestly NOT IPC. A real pipe crosses the process boundary.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - man7 pipe(2) — the kernel byte-stream channel with a read end and a
+//   write end; blocking and buffering behavior —
+//   https://man7.org/linux/man-pages/man2/pipe.2.html
+// - man7 shm_overview(7) — POSIX shared memory: the fastest IPC, mapping the
+//   same physical pages into two address spaces —
+//   https://man7.org/linux/man-pages/man7/shm_overview.7.html
+// - Beej's Guide to Unix IPC — friendly worked examples of pipes, FIFOs,
+//   message queues, and shared memory —
+//   https://beej.us/guide/bgipc/html/#pipes
+// =============================================================================

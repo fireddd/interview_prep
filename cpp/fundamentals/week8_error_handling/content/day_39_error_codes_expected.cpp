@@ -244,3 +244,17 @@ int main() {
     curriculum::demo_hft_hot_path_errors();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::error_code: a cheap (category + int) value for
+//   portable, comparable error reporting without exceptions.
+//   https://en.cppreference.com/w/cpp/error/error_code
+// - cppreference — std::error_condition: portable comparison of error_codes
+//   across categories (so distinct subsystems can share int 0).
+//   https://en.cppreference.com/w/cpp/error/error_condition
+// - cppreference — std::expected (C++23): make the return value itself the
+//   error channel — no out-params, no unwinding on the hot path.
+//   https://en.cppreference.com/w/cpp/utility/expected
+// =============================================================================

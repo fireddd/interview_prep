@@ -261,3 +261,16 @@ int main() {
         "     mutex; both make the increment indivisible.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Clang/LLVM: ThreadSanitizer -- the dynamic data-race detector (-fsanitize=
+//   thread); build with it and let the interleaving bugs report themselves
+//   https://clang.llvm.org/docs/ThreadSanitizer.html
+// - Valgrind: Helgrind -- detects data races and lock-ordering (potential
+//   deadlock) errors without recompiling, complementary to TSan
+//   https://valgrind.org/docs/manual/hg-manual.html
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.10 -- testing
+//   and debugging multithreaded applications; structuring code to be testable.
+// =============================================================================

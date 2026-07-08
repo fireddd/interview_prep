@@ -266,3 +266,16 @@ int main() {
         "     (Day 33) when you only need 'all N finished'.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::packaged_task -- the second way to make a future: bind a
+//   callable to a future you can hand off and invoke on any thread you choose
+//   https://en.cppreference.com/w/cpp/thread/packaged_task
+// - cppreference: std::future -- the handle whose get() re-throws the task's
+//   exception, the semantics your gather / when_all must preserve per element
+//   https://en.cppreference.com/w/cpp/thread/future
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.4 -- futures,
+//   packaged_task, and composing many results (the when_all-style fan-in).
+// =============================================================================

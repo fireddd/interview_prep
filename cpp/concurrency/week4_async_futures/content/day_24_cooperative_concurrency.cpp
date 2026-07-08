@@ -432,3 +432,17 @@ int main() {
         "     compose asynchronous work with symmetric transfer.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: Coroutines (C++20) -- the language rules: co_await/co_yield/
+//   co_return, the promise type, and how the compiler builds the state machine
+//   https://en.cppreference.com/w/cpp/language/coroutines
+// - cppreference: std::coroutine_handle -- the non-owning handle you resume(),
+//   destroy(), and query done() on to drive a suspended coroutine
+//   https://en.cppreference.com/w/cpp/coroutine/coroutine_handle
+// - Lewis Baker, "Coroutine Theory" -- the mental model behind suspend/resume
+//   and symmetric transfer, from the author of cppcoro
+//   https://lewissbaker.github.io/2017/09/25/coroutine-theory
+// =============================================================================

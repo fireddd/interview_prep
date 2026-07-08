@@ -223,3 +223,17 @@ int main() {
         "     for CAS only when you must compute the new value from the old.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - Wikipedia: Seqlock — the odd/even version counter that gives readers a
+//   consistent snapshot without blocking the writer —
+//   https://en.wikipedia.org/wiki/Seqlock
+// - Erik Rigtorp — a single-producer/single-consumer lock-free ring buffer:
+//   a production SPSC queue with cache-line and false-sharing analysis —
+//   https://rigtorp.se/ringbuffer/
+// - Preshing — "Acquire and Release Semantics" — the exact memory-ordering
+//   pairing that publishes a slot safely —
+//   https://preshing.com/20120913/acquire-and-release-semantics/
+// =============================================================================

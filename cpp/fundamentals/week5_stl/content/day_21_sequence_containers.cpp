@@ -149,3 +149,16 @@ int main() {
     curriculum::demo_list();
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::vector: growth policy, capacity vs size, reserve(),
+//   and the exact iterator/reference invalidation rules per operation.
+//   https://en.cppreference.com/w/cpp/container/vector
+// - C++ Core Guidelines SL.con.2 — prefer std::vector by default unless you
+//   have a measured reason to pick another sequence container.
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#rsl-vector
+// - Scott Meyers, "Effective STL" — Item 14: use reserve() to avoid needless
+//   reallocations (and Item 1 on choosing among the sequence containers).
+// =============================================================================

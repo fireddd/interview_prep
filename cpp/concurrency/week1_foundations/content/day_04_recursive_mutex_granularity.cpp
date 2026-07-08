@@ -246,3 +246,19 @@ int main() {
         "     coherence traffic dominate, or the workload collides on one stripe.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference: std::recursive_mutex — a mutex the same thread may
+//   relock, and why you rarely actually want one
+//   https://en.cppreference.com/w/cpp/thread/recursive_mutex
+// - cppreference: std::unique_lock — a movable, deferrable lock that
+//   supports lock/unlock cycles for fine-grained critical sections
+//   https://en.cppreference.com/w/cpp/thread/unique_lock
+// - C++ Core Guidelines CP.22 — never call unknown code (a callback,
+//   virtual, or std::function) while holding a lock
+//   https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#cp22-never-call-unknown-code-while-holding-a-lock-eg-a-callback
+// - Anthony Williams, "C++ Concurrency in Action" (2nd ed.), Ch.3 —
+//   choosing lock granularity to balance safety against contention
+// =============================================================================

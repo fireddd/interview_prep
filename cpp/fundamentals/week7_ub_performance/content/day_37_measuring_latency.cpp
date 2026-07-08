@@ -311,3 +311,17 @@ int main() {
         "     they still require you to measure honestly.\n";
     return 0;
 }
+
+// =============================================================================
+// FURTHER READING
+// =============================================================================
+// - cppreference — std::chrono::steady_clock: the correct monotonic portable
+//   default, and why its per-call overhead limits tiny measurements.
+//   https://en.cppreference.com/w/cpp/chrono/steady_clock
+// - Google Benchmark — Preventing Optimization: DoNotOptimize / ClobberMemory,
+//   the barriers that stop the compiler deleting the work you time.
+//   https://github.com/google/benchmark/blob/main/docs/user_guide.md#preventing-optimization
+// - Chandler Carruth, CppCon 2015 — "Tuning C++: Benchmarks, and CPUs, and
+//   Compilers! Oh My!": dead-code elimination, warmup, and honest measurement.
+//   https://www.youtube.com/watch?v=nXaxk27zwlk
+// =============================================================================
