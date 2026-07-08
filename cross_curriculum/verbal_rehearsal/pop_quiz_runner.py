@@ -4,11 +4,12 @@ Pop Quiz Runner — the pre-interview mastery gate
 ================================================
 
 `recall_runner.py` drills a spaced-repetition SUBSET of each lesson over time.
-This tool is different: each `pop_quiz.md` holds an EXHAUSTIVE quiz per
-TECHNOLOGY — every must-know point. The contract is simple: if you can answer
-every item in a technology's quiz, you have mastered it and can SKIP the lesson.
-So this runner drills one technology at a time and marks it MASTERED only when
-you got everything right — the thing you glance at before an interview.
+This tool is different: each `pop_quiz.md` holds a tight per-TECHNOLOGY quiz —
+the ~90% high-signal core an interviewer actually asks, not every edge case. The
+contract is simple: if you can answer every item in a technology's quiz, you've
+learned it and can SKIP the lesson. So this runner drills one technology at a
+time and marks it MASTERED only when you got everything right — the thing you
+glance at before an interview.
 
 Usage
 -----
