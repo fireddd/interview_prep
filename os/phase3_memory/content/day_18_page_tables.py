@@ -736,7 +736,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
-#   Pieces" -- paging and multi-level page-table chapters.
-#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# - OSTEP, "Paging: Introduction" -- the page-table data structure and the
+#   basic linear virtual-to-physical translation.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf
+# - OSTEP, "Paging: Smaller Tables" -- why single-level tables waste memory
+#   and how multi-level (tree) page tables fix it.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-smalltables.pdf
+# - LWN, "Five-level page tables" -- the real x86-64 multi-level walk and
+#   why an extra level was added.
+#   https://lwn.net/Articles/717293/
 # =============================================================================

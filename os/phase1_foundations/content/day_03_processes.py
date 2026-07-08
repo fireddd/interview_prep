@@ -745,15 +745,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
-#   Pieces" (2018) -- process virtualization chapters.
-#   https://pages.cs.wisc.edu/~remzi/OSTEP/
-# - Silberschatz, Galvin & Gagne, "Operating System Concepts" (10th ed.,
-#   2018) -- standard reference for processes and OS structure. (no URL)
-# - Ritchie & Thompson, "The UNIX Time-Sharing System" (1974, CACM
-#   17(7)) -- origin of the process/file abstractions.
-# - fork(2) -- process creation via copy-on-write.
+# - OSTEP, Ch. 4 "The Abstraction: The Process" — process state, the
+#   PCB, and the states a process moves through.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-intro.pdf
+# - OSTEP, Ch. 5 "Process API" — fork(), exec(), and wait() with worked
+#   examples of the creation/reaping lifecycle.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-api.pdf
+# - fork(2) — process creation via copy-on-write.
 #   https://man7.org/linux/man-pages/man2/fork.2.html
-# - execve(2) -- replacing the process image.
+# - execve(2) — replacing the process image.
 #   https://man7.org/linux/man-pages/man2/execve.2.html
 # =============================================================================

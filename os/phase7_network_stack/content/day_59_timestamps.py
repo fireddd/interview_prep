@@ -659,6 +659,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel docs, "Timestamping" — hardware and software SO_TIMESTAMPING.
+# - Kernel docs, "Timestamping" — the SO_TIMESTAMPING interface: software,
+#   NIC-hardware (SOF_TIMESTAMPING_RAW_HARDWARE), and TX/RX flags.
 #   https://docs.kernel.org/networking/timestamping.html
+# - clock_gettime(2) — CLOCK_MONOTONIC / _RAW / TAI and the vDSO fast path
+#   behind userspace timestamps.
+#   https://man7.org/linux/man-pages/man2/clock_gettime.2.html
+# - Kernel docs, "PTP Hardware Clock (PHC) Infrastructure" — how the NIC's
+#   PTP clock is exposed and disciplined for regulatory-grade timestamps.
+#   https://docs.kernel.org/driver-api/ptp.html
 # =============================================================================

@@ -926,7 +926,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
-#   Pieces" (2018) -- the free canonical OS textbook.
-#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# - OSTEP, Ch. 2 "Introduction to Operating Systems" — the OS as a
+#   virtualizer of CPU/memory and manager of hardware resources.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/intro.pdf
+# - Ritchie & Thompson, "The UNIX Time-Sharing System" (CACM 1974) —
+#   where the kernel/userspace split and syscall gateway originate.
+#   https://www.nokia.com/bell-labs/about/dennis-m-ritchie/cacm.pdf
 # =============================================================================

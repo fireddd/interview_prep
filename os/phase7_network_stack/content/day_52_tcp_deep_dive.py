@@ -831,4 +831,8 @@ if __name__ == "__main__":
 # - Cardwell, Cheng, Gunn, Yeganeh & Jacobson, "BBR: Congestion-Based
 #   Congestion Control" (2016, ACM Queue 14(5)) — model-based congestion
 #   control. https://queue.acm.org/detail.cfm?id=3022184
+# - Vincent Bernat, "Coping with the TCP TIME-WAIT State on Busy Linux
+#   Servers" (2014) — what TIME_WAIT actually costs and why tcp_tw_reuse
+#   (not tcp_tw_recycle) is the fix.
+#   https://vincent.bernat.ch/en/blog/2014-tcp-time-wait-state-linux
 # =============================================================================

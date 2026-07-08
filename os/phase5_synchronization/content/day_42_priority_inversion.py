@@ -1033,7 +1033,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Sha, Rajkumar & Lehoczky, "Priority Inheritance Protocols: An
-#   Approach to Real-Time Synchronization" (1990, IEEE Trans. Computers
-#   39(9)) -- priority inversion and inheritance. (no stable free URL)
+# - Sha, Rajkumar & Lehoczky, "Priority Inheritance Protocols: An Approach
+#   to Real-Time Synchronization" (1990, IEEE T. Computers 39(9)) -- the
+#   priority-inheritance and priority-ceiling protocols, with proofs.
+#   https://www.math.unipd.it/~tullio/RTS/2009/SRL-1990.pdf
+# - Glenn Reeves (JPL), "What Really Happened on Mars?" -- the authoritative
+#   account of the Mars Pathfinder priority-inversion resets and the fix.
+#   https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html
+# - Linux kernel docs, "RT-mutex subsystem with PI support" -- how Linux
+#   implements priority inheritance for real-time mutexes.
+#   https://docs.kernel.org/locking/rt-mutex.html
 # =============================================================================

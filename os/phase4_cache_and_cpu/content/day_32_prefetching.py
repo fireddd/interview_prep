@@ -1007,7 +1007,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Ulrich Drepper, "What Every Programmer Should Know About Memory"
-#   (2007) -- hardware and software prefetching.
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory",
+#   Part 6.3 (Prefetching) -- hardware streams and software prefetch use.
 #   https://www.akkadia.org/drepper/cpumemory.pdf
+# - GCC, "Other Built-in Functions", __builtin_prefetch -- issuing
+#   software prefetch hints with locality and read/write arguments.
+#   https://gcc.gnu.org/onlinedocs/gcc/Other-Builtins.html
 # =============================================================================

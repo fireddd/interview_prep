@@ -1220,10 +1220,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel docs, "NUMA Memory Policy" — first-touch and numactl/mbind
-#   placement for latency.
+# - Kernel docs, "NUMA Memory Policy" — MPOL_BIND / _PREFERRED /
+#   _INTERLEAVE and the first-touch allocation rule.
 #   https://docs.kernel.org/admin-guide/mm/numa_memory_policy.html
+# - numactl(8) — the command that drives --membind / --cpunodebind /
+#   --interleave and prints the node distance matrix (--hardware).
+#   https://man7.org/linux/man-pages/man8/numactl.8.html
 # - Ulrich Drepper, "What Every Programmer Should Know About Memory" (2007) —
-#   the memory-locality basis for NUMA tuning.
+#   the cache/interconnect basis for NUMA tuning (Part 5 covers NUMA).
 #   https://www.akkadia.org/drepper/cpumemory.pdf
 # =============================================================================

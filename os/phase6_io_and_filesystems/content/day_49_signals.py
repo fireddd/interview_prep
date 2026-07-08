@@ -1024,6 +1024,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - signal(7) — signal semantics, reliable vs real-time signals, and
-#   async-signal-safety. https://man7.org/linux/man-pages/man7/signal.7.html
+# - signal(7) — signal semantics, standard vs real-time signals, default
+#   dispositions, and delivery ordering.
+#   https://man7.org/linux/man-pages/man7/signal.7.html
+# - signal-safety(7) — the list of async-signal-safe functions you may call
+#   from a handler, and why most of libc is off-limits.
+#   https://man7.org/linux/man-pages/man7/signal-safety.7.html
+# - sigaction(2) — installing handlers, SA_RESTART, SA_SIGINFO, and the
+#   siginfo_t passed to real-time signal handlers.
+#   https://man7.org/linux/man-pages/man2/sigaction.2.html
 # =============================================================================

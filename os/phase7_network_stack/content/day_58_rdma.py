@@ -895,7 +895,10 @@ if __name__ == "__main__":
 # FURTHER READING
 # =============================================================================
 # - Kalia, Kaminsky & Andersen, "Design Guidelines for High Performance
-#   RDMA Systems" (2016, USENIX ATC) — verbs, one-sided ops, and pitfalls.
-# - RDMAmojo (Dotan Barak) — practical libibverbs / RDMA verbs programming
-#   reference. https://www.rdmamojo.com/
+#   RDMA Systems" (2016, USENIX ATC) — one-sided vs two-sided verbs, PCIe
+#   transactions, and NIC-level tuning (paper + slides + video).
+#   https://www.usenix.org/conference/atc16/technical-sessions/presentation/kalia
+# - RDMAmojo (Dotan Barak) — "Which Queue Pair type to use" — a practical
+#   libibverbs walkthrough of QP types (RC/UC/UD) and their tradeoffs —
+#   https://www.rdmamojo.com/2013/06/01/which-queue-pair-type-to-use/
 # =============================================================================

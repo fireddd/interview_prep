@@ -554,6 +554,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - The Linux Kernel documentation -- interrupts and core subsystems.
-#   https://docs.kernel.org/
+# - Kernel docs, "Generic IRQ handling" — the IRQ layer, flow handlers,
+#   and how ISRs are registered and dispatched.
+#   https://docs.kernel.org/core-api/genericirq.html
+# - LWN, "Software interrupts and realtime" — softirqs and bottom-half
+#   processing, and why they run after the top-half ISR.
+#   https://lwn.net/Articles/520076/
+# - signal(7) — signals as the userspace analogue of an interrupt.
+#   https://man7.org/linux/man-pages/man7/signal.7.html
 # =============================================================================

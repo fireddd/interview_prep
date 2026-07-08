@@ -1264,6 +1264,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel docs, "Documentation for Kdump" — crash-dump capture and
-#   analysis. https://docs.kernel.org/admin-guide/kdump/kdump.html
+# - Linux kernel docs, "Documentation for Kdump" — reserving crashkernel
+#   memory, the capture kernel, and dumping vmcore on panic —
+#   https://docs.kernel.org/admin-guide/kdump/kdump.html
+# - D. Anderson, "White Paper: Red Hat Crash Utility" — commands to walk
+#   kernel stacks, structs and slab from a vmcore or live system —
+#   https://crash-utility.github.io/crash_whitepaper.html
+# - Brendan Gregg, "gdb Debugging Full Example (ncurses)" — a complete
+#   core-dump/gdb session with real output and dead ends —
+#   https://www.brendangregg.com/blog/2016-08-09/gdb-example-ncurses.html
 # =============================================================================

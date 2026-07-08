@@ -835,3 +835,16 @@ if __name__ == "__main__":
     print("\n" + "=" * 60)
     print("  Next: Day 14 -- Multiprocessor Scheduling")
     print("=" * 60)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP, Ch. 6 "Mechanism: Limited Direct Execution" — how the kernel
+#   saves/restores register state to switch between processes.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf
+# - Li, Ding & Shen, "Quantifying the Cost of a Context Switch" (2007) —
+#   measures the indirect cache/TLB pollution cost beyond the direct
+#   register save/restore.
+#   https://www.usenix.org/legacy/events/expcs07/papers/2-li.pdf
+# =============================================================================

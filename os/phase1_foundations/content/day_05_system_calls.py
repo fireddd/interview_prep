@@ -856,12 +856,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - syscall(2) -- the user/kernel entry mechanism.
+# - syscall(2) — the user/kernel entry mechanism and calling convention.
 #   https://man7.org/linux/man-pages/man2/syscall.2.html
-# - vdso(7) -- the vDSO fast-path that avoids real syscalls for
-#   clock_gettime/gettimeofday.
+# - LWN, "Anatomy of a system call, part 1" — how read() actually crosses
+#   into the kernel on x86-64 (syscall instruction, entry path).
+#   https://lwn.net/Articles/604287/
+# - LWN, "Anatomy of a system call, part 2" — vsyscall and the vDSO
+#   fast paths that skip the ring transition.
+#   https://lwn.net/Articles/604515/
+# - vdso(7) — the vDSO used for clock_gettime/gettimeofday without a real
+#   syscall.
 #   https://man7.org/linux/man-pages/man7/vdso.7.html
-# - Intel 64 and IA-32 SDM -- the `syscall` instruction and ring
-#   transitions.
-#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
 # =============================================================================

@@ -1048,6 +1048,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
+# - LWN, "Ticket spinlocks" -- the FIFO-fair ticket lock that replaced the
+#   unfair test-and-set spinlock in the Linux kernel.
+#   https://lwn.net/Articles/267968/
+# - LWN, "MCS locks and qspinlocks" -- cache-friendly queued spinlocks
+#   where each waiter spins on its own local flag (no cache-line bounce).
+#   https://lwn.net/Articles/590243/
 # - Herlihy & Shavit, "The Art of Multiprocessor Programming" (2012) --
-#   spin locks, TTAS, backoff, and queue locks (MCS/CLH). (no URL)
+#   spin locks, TTAS, exponential backoff, and MCS/CLH queue locks.
+#   (no URL)
 # =============================================================================

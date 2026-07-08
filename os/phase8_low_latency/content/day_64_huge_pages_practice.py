@@ -898,7 +898,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
+# - Kernel docs, "HugeTLB Pages" — explicit 2M/1G pages: nr_hugepages,
+#   hugetlbfs, MAP_HUGETLB, and per-NUMA-node reservation.
+#   https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+# - Kernel docs, "Transparent Hugepage Support" — THP modes (always/
+#   madvise/never) and why HFT hot paths set THP=never.
+#   https://docs.kernel.org/admin-guide/mm/transhuge.html
 # - Ulrich Drepper, "What Every Programmer Should Know About Memory" (2007) —
-#   TLB coverage and huge-page tuning fundamentals.
+#   TLB coverage and page-walk cost, the reason huge pages help.
 #   https://www.akkadia.org/drepper/cpumemory.pdf
 # =============================================================================

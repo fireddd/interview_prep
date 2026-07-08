@@ -703,17 +703,19 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Forencich et al., "Corundum: An Open-Source 100-Gbps NIC" (2020, FCCM) —
-#   an open FPGA NIC showing the DMA/PCIe host interface end-to-end.
+# - Xilinx/AMD "DMA/Bridge Subsystem for PCI Express" (PG195) — the exact
+#   scatter-gather descriptor ring, BAR register map, and doorbell model an
+#   FPGA DMA engine exposes to host software.
+#   https://docs.amd.com/r/en-US/pg195-pcie-dma
+# - Forencich et al., "Corundum: An Open-Source 100-Gbps NIC" (FCCM 2020) —
+#   a complete open FPGA NIC showing the DMA/PCIe host interface end-to-end.
 #   https://github.com/corundum/corundum
-# - NetFPGA project — open FPGA networking platform used to teach the
-#   hardware/software boundary. https://netfpga.org/
-# - PCI-SIG specifications — PCI Express Base Specification: TLPs, MMIO/BAR
-#   mapping, DMA, and the doorbell model FPGAs use to signal the CPU.
-#   https://pcisig.com/specifications
-# - DPDK Programmer's Guide — the userspace poll-mode + hugepage model FPGA
-#   cards integrate with for kernel bypass. https://doc.dpdk.org/guides/
-# - Intel 64 and IA-32 SDM — memory ordering and RDTSC for measuring the
-#   FPGA<->CPU round trip.
-#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# - Linux "Dynamic DMA mapping Guide" (DMA-API-HOWTO) — consistent vs
+#   streaming mappings, physical addresses, and the cache-coherency rules
+#   the FPGA descriptor ring depends on.
+#   https://www.kernel.org/doc/html/latest/core-api/dma-api-howto.html
+# - Putnam et al., "A Reconfigurable Fabric for Accelerating Large-Scale
+#   Datacenter Services" (Catapult, ISCA 2014) — FPGAs attached over PCIe
+#   as first-class datacenter accelerators, the architecture HFT mirrors.
+#   https://people.ece.uw.edu/hauck/publications/CatapultTopPicks.pdf
 # =============================================================================

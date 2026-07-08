@@ -885,6 +885,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - NVM Express specifications — submission/completion queues, namespaces,
-#   and PCIe transport. https://nvmexpress.org/specifications/
+# - SPDK, "NVMe Driver" — submission/completion queue pairs, doorbell
+#   registers, and lockless polled-mode completion in user space —
+#   https://spdk.io/doc/nvme.html
+# - SPDK, "User Space Drivers" — why polling beats interrupts for NVMe,
+#   DDIO cache placement, and kernel-bypass storage I/O —
+#   https://spdk.io/doc/userspace.html
+# - LWN, "io_uring passthrough support" — issuing raw NVMe commands via
+#   io_uring to skip the generic block layer —
+#   https://lwn.net/Articles/849751/
 # =============================================================================

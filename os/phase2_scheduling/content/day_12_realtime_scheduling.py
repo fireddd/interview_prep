@@ -674,10 +674,11 @@ if __name__ == "__main__":
 # FURTHER READING
 # =============================================================================
 # - Liu & Layland, "Scheduling Algorithms for Multiprogramming in a
-#   Hard-Real-Time Environment" (1973, JACM 20(1)) -- the foundation of
-#   Rate-Monotonic and EDF scheduling. (no stable free URL)
-# - Kernel docs: "Deadline Task Scheduling" -- SCHED_DEADLINE, CBS/GEDF.
+#   Hard-Real-Time Environment" (JACM 1973) — the paper that proves the
+#   Rate-Monotonic and EDF optimality results.
+#   https://www.cs.ru.nl/~hooman/DES/liu-layland.pdf
+# - Kernel docs, "Deadline Task Scheduling" — SCHED_DEADLINE, CBS/GEDF.
 #   https://docs.kernel.org/scheduler/sched-deadline.html
-# - sched(7) -- real-time policies SCHED_FIFO and SCHED_RR.
+# - sched(7) — real-time policies SCHED_FIFO and SCHED_RR.
 #   https://man7.org/linux/man-pages/man7/sched.7.html
 # =============================================================================

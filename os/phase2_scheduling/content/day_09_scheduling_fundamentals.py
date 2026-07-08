@@ -767,7 +767,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
-#   Pieces" -- scheduling chapters (FIFO/SJF/STCF/RR, MLFQ).
-#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# - OSTEP, Ch. 7 "Scheduling: Introduction" — FIFO/SJF/STCF/RR and the
+#   turnaround-vs-response-time trade-off.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf
+# - OSTEP, Ch. 8 "The Multi-Level Feedback Queue" — how real schedulers
+#   approximate SJF without knowing burst lengths.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf
 # =============================================================================

@@ -733,9 +733,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel docs: "CFS Scheduler" -- vruntime, red-black runqueue,
-#   weights (Ingo Molnar's CFS).
+# - Kernel docs, "CFS Scheduler" — vruntime, the red-black runqueue,
+#   and nice-to-weight mapping (Ingo Molnar's CFS).
 #   https://docs.kernel.org/scheduler/sched-design-CFS.html
-# - sched(7) -- Linux scheduling policies: SCHED_OTHER, nice, weights.
+# - sched(7) — Linux scheduling policies: SCHED_OTHER, nice, weights.
 #   https://man7.org/linux/man-pages/man7/sched.7.html
+# - LWN, "An EEVDF CPU scheduler for Linux" — the eligibility/virtual-
+#   deadline model that replaced CFS in 6.6.
+#   https://lwn.net/Articles/925371/
 # =============================================================================

@@ -1245,3 +1245,19 @@ if __name__ == "__main__":
   The answer spans hardware, OS, networking, and application design.
   THAT is what makes HFT systems engineering unique.
     """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - DPDK Programmer's Guide: Poll Mode Driver — the kernel-bypass model in
+#   Stage 1: interrupt-free RX/TX descriptor polling, per-core queues, and
+#   NUMA-local buffer pools —
+#   https://doc.dpdk.org/guides-24.03/prog_guide/poll_mode_drv.html
+# - LMAX Disruptor technical paper (Thompson, Barker, Farley) — the SPSC/
+#   ring-buffer and single-writer design behind the Disruptor pattern in
+#   Section 3 — https://lmax-exchange.github.io/disruptor/files/Disruptor-1.0.pdf
+# - LWN: "Low-latency Ethernet device polling" — the SO_BUSY_POLL busy-poll
+#   path (Stage 1's non-bypass alternative) and its latency/power tradeoffs
+#   — https://lwn.net/Articles/551284/
+# =============================================================================

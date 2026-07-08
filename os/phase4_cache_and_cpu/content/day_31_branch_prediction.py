@@ -840,7 +840,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Agner Fog, "The microarchitecture of Intel, AMD and VIA CPUs" --
-#   branch predictors, out-of-order execution, pipeline behavior.
-#   https://www.agner.org/optimize/
+# - Agner Fog, "The Microarchitecture of Intel, AMD and VIA CPUs" --
+#   branch predictor designs and misprediction penalties per uarch.
+#   https://www.agner.org/optimize/microarchitecture.pdf
+# - Dan Luu, "Branch prediction" -- history from static prediction to
+#   TAGE with the intuition behind each scheme.
+#   https://danluu.com/branch-prediction/
 # =============================================================================

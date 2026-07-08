@@ -1146,7 +1146,11 @@ if __name__ == "__main__":
 # FURTHER READING
 # =============================================================================
 # - Jens Axboe, "Efficient IO with io_uring" (2019) — the design doc for the
-#   SQ/CQ ring interface. https://kernel.dk/io_uring.pdf
+#   SQ/CQ ring interface and how it eliminates per-I/O syscalls.
+#   https://kernel.dk/io_uring.pdf
+# - LWN, "Ringing in a new asynchronous I/O API" — Corbet's walkthrough of
+#   the submission/completion rings and io_uring_enter.
+#   https://lwn.net/Articles/776703/
 # - io_uring(7) and io_uring_setup(2) — the async I/O ring interface and its
 #   setup flags (SQPOLL, IOPOLL).
 #   https://man7.org/linux/man-pages/man7/io_uring.7.html

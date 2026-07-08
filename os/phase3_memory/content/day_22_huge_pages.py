@@ -798,10 +798,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel docs: "HugeTLB Pages" and "Transparent Hugepage Support" --
-#   reducing TLB pressure.
-#   https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+# - Kernel docs, "Transparent Hugepage Support" -- THP modes, khugepaged,
+#   and madvise(MADV_HUGEPAGE).
 #   https://docs.kernel.org/admin-guide/mm/transhuge.html
-# - mmap(2) -- MAP_HUGETLB for explicit huge-page mappings.
-#   https://man7.org/linux/man-pages/man2/mmap.2.html
+# - Kernel docs, "HugeTLB Pages" -- reserving explicit 2MB/1GB pages via
+#   hugetlbfs and boot-time pools.
+#   https://docs.kernel.org/admin-guide/mm/hugetlbpage.html
+# - LWN, "Transparent huge pages in 2.6.38" -- the design and trade-offs of
+#   automatic hugepage promotion.
+#   https://lwn.net/Articles/423584/
 # =============================================================================

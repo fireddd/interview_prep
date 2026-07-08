@@ -875,9 +875,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Maurice Herlihy, "Wait-Free Synchronization" (1991, ACM TOPLAS
-#   13(1)) -- consensus hierarchy, why CAS is universal. (no URL)
+# - Jeff Preshing, "Atomic vs. Non-Atomic Operations" -- what hardware
+#   actually guarantees to be indivisible, store tearing, and why an
+#   aligned word-sized load/store is atomic.
+#   https://preshing.com/20130618/atomic-vs-non-atomic-operations/
 # - cppreference: std::memory_order -- the C/C++11 memory model
-#   (relaxed/acquire/release/seq_cst).
+#   (relaxed/acquire/release/seq_cst) that atomics are parameterized on.
 #   https://en.cppreference.com/w/cpp/atomic/memory_order
+# - Maurice Herlihy, "Wait-Free Synchronization" (1991, ACM TOPLAS
+#   13(1)) -- the consensus hierarchy proving CAS is universal. (no URL)
 # =============================================================================

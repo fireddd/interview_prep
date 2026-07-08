@@ -568,7 +568,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Intel 64 and IA-32 Architectures Software Developer's Manuals (SDM)
-#   -- registers, privilege rings, the syscall instruction.
-#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# - Agner Fog, "The Microarchitecture of Intel, AMD, and VIA CPUs" —
+#   pipelines, superscalar issue, and branch prediction in depth.
+#   https://www.agner.org/optimize/microarchitecture.pdf
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory" —
+#   cache lines, the cache hierarchy, and their performance effects.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
 # =============================================================================

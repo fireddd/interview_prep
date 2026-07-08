@@ -748,8 +748,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Silberschatz, Galvin & Gagne, "Operating System Concepts" (10th ed.,
-#   2018) -- threads and the 1:1/M:1/M:N threading models. (no URL)
-# - clone(2) -- thread creation sharing the address space.
+# - OSTEP, Ch. 26 "Concurrency: An Introduction" — what a thread is, the
+#   shared address space, and how race conditions arise.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf
+# - pthreads(7) — the POSIX threads API and Linux's 1:1 (NPTL) model.
+#   https://man7.org/linux/man-pages/man7/pthreads.7.html
+# - clone(2) — the syscall that creates a thread sharing the address
+#   space (CLONE_VM, CLONE_FILES, ...).
 #   https://man7.org/linux/man-pages/man2/clone.2.html
 # =============================================================================

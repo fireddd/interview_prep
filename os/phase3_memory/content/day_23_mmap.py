@@ -561,6 +561,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - mmap(2) -- memory mapping, anonymous vs file-backed, MAP_POPULATE.
+# - mmap(2) -- anonymous vs file-backed maps, MAP_SHARED/PRIVATE,
+#   MAP_POPULATE, and page-cache-backed access.
 #   https://man7.org/linux/man-pages/man2/mmap.2.html
+# - madvise(2) -- MADV_SEQUENTIAL/WILLNEED/DONTNEED access hints that steer
+#   readahead and reclaim for a mapping.
+#   https://man7.org/linux/man-pages/man2/madvise.2.html
 # =============================================================================

@@ -635,6 +635,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - DPDK Programmer's Guide — poll-mode drivers, hugepages, the EAL, and
-#   full kernel bypass. https://doc.dpdk.org/guides/
+# - DPDK Programmer's Guide, "Poll Mode Driver" — the PMD design: burst
+#   RX/TX, per-lcore queues, and lockless descriptor access.
+#   https://doc.dpdk.org/guides-24.03/prog_guide/poll_mode_drv.html
+# - DPDK Programmer's Guide, "Mempool Library" — hugepage-backed, per-core
+#   cached buffer pools that feed the mbuf allocator on the hot path.
+#   https://doc.dpdk.org/guides/prog_guide/mempool_lib.html
 # =============================================================================

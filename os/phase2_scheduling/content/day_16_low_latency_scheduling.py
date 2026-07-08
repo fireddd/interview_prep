@@ -808,10 +808,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel docs: "NO_HZ: Reducing Scheduling-Clock Ticks" -- tickless /
+# - Kernel docs, "NAPI" (see the "Busy polling" section) — spinning to
+#   check for packets before the IRQ fires, trading CPU for latency.
+#   https://docs.kernel.org/networking/napi.html
+# - Kernel docs, "NO_HZ: Reducing Scheduling-Clock Ticks" — tickless /
 #   adaptive ticks for jitter elimination on isolated cores.
 #   https://docs.kernel.org/timers/no_hz.html
-# - Kernel boot parameters: isolcpus, nohz_full, rcu_nocbs, irqaffinity
-#   -- the full core-isolation stack.
+# - Kernel docs, "The kernel's command-line parameters" — isolcpus,
+#   nohz_full, rcu_nocbs, irqaffinity (the full core-isolation stack).
 #   https://docs.kernel.org/admin-guide/kernel-parameters.html
 # =============================================================================

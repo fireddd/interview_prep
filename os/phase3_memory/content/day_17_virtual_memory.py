@@ -592,10 +592,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Ulrich Drepper, "What Every Programmer Should Know About Memory"
-#   (2007) -- DRAM, virtual memory, TLBs, access cost.
+# - OSTEP, "The Abstraction: Address Spaces" -- why each process sees a
+#   private, contiguous linear space and how the OS sustains the illusion.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-intro.pdf
+# - OSTEP, "Mechanism: Address Translation" -- base-and-bounds through to
+#   paging, and the hardware/OS split that keeps translation cheap.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-mechanism.pdf
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory",
+#   Part 4 (Virtual Memory) -- page-table trees and TLBs from the hardware
+#   side.
 #   https://www.akkadia.org/drepper/cpumemory.pdf
-# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
-#   Pieces" -- memory virtualization / paging chapters.
-#   https://pages.cs.wisc.edu/~remzi/OSTEP/
 # =============================================================================

@@ -917,7 +917,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
+# - OSTEP, "Free-Space Management" -- free lists, splitting/coalescing,
+#   fragmentation, and the policies behind malloc.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/vm-freespace.pdf
 # - Jason Evans, "A Scalable Concurrent malloc(3) Implementation for
 #   FreeBSD" (2006, BSDCan) -- jemalloc: arenas, thread caches,
-#   fragmentation. (no stable free URL)
+#   fragmentation.
+#   https://people.freebsd.org/~jasone/jemalloc/bsdcan2006/jemalloc.pdf
+# - glibc "Malloc Internals" -- ptmalloc2 arenas, bins, fastbins, tcache.
+#   https://sourceware.org/glibc/wiki/MallocInternals
 # =============================================================================

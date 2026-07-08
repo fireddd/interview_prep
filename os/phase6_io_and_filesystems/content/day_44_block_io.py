@@ -926,6 +926,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel block-layer documentation — the block I/O stack, request queues,
-#   and I/O schedulers. https://docs.kernel.org/block/
+# - LWN, "The multiqueue block layer" — why the single-queue design failed
+#   on high-IOPS SSDs and how blk-mq splits per-CPU submission queues.
+#   https://lwn.net/Articles/552904/
+# - Kernel docs, "Multi-Queue Block IO Queueing Mechanism (blk-mq)" — the
+#   software/hardware staging queues and tag allocation.
+#   https://docs.kernel.org/block/blk-mq.html
+# - LWN, "Block layer introduction part 2: the request layer" — bio to
+#   request translation, merging, and the request queue.
+#   https://lwn.net/Articles/738449/
 # =============================================================================

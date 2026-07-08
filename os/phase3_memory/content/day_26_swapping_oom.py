@@ -859,7 +859,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kernel memory-management admin guide -- OOM killer, overcommit, swap
-#   tuning.
-#   https://docs.kernel.org/admin-guide/mm/
+# - Mel Gorman, "Understanding the Linux VM Manager", Ch. 11 (Swap
+#   Management) -- how pages are scanned, swapped out, and swapped in.
+#   https://www.kernel.org/doc/gorman/html/understand/understand014.html
+# - Mel Gorman, "Understanding the Linux VM Manager", Ch. 13 (Out Of
+#   Memory Management) -- OOM victim selection and badness scoring.
+#   https://www.kernel.org/doc/gorman/html/understand/understand016.html
+# - Kernel docs, "Documentation for /proc/sys/vm" -- swappiness,
+#   overcommit_memory, and oom_* tuning knobs.
+#   https://docs.kernel.org/admin-guide/sysctl/vm.html
 # =============================================================================

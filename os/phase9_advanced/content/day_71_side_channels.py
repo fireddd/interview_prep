@@ -1142,4 +1142,7 @@ if __name__ == "__main__":
 #   USENIX Security). https://meltdownattack.com/
 # - Kocher et al., "Spectre Attacks: Exploiting Speculative Execution"
 #   (2019, IEEE S&P). https://spectreattack.com/
+# - LWN.net, "The current state of kernel page-table isolation" — how KPTI
+#   splits page tables to mitigate Meltdown, and its ~5% syscall cost.
+#   https://lwn.net/Articles/741878/
 # =============================================================================

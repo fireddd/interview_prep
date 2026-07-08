@@ -767,7 +767,15 @@ if __name__ == "__main__":
 # =============================================================================
 # - Høiland-Jørgensen et al., "The eXpress Data Path: Fast Programmable
 #   Packet Processing in the Operating System Kernel" (2018, ACM CoNEXT) —
-#   the XDP/AF_XDP design.
-# - Kernel docs, "AF_XDP" — zero-copy XDP sockets and the UMEM model.
+#   the foundational XDP/AF_XDP design paper (PDF).
+#   https://raw.githubusercontent.com/xdp-project/xdp-paper/main/xdp-the-express-data-path.pdf
+# - Kernel docs, "AF_XDP" — the UMEM model, the four rings (FILL/RX/TX/
+#   COMPLETION), and zero-copy vs copy modes.
 #   https://docs.kernel.org/networking/af_xdp.html
+# - Jonathan Corbet, "Accelerating Networking with AF_XDP" (LWN, 2018) —
+#   how AF_XDP threads XDP redirect through to a userspace socket.
+#   https://lwn.net/Articles/750845/
+# - Jens Axboe, "Efficient IO with io_uring" (2019) — the SQ/CQ shared-ring
+#   design behind the async I/O interface (PDF).
+#   https://kernel.dk/io_uring.pdf
 # =============================================================================

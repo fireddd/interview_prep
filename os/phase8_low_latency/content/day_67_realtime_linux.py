@@ -1033,6 +1033,10 @@ if __name__ == "__main__":
 # - Linux Foundation Real-Time Linux project (PREEMPT_RT) — bounded
 #   worst-case latency, cyclictest, and rt-tests.
 #   https://wiki.linuxfoundation.org/realtime/start
-# - sched(7) — SCHED_FIFO/SCHED_RR real-time policies used to protect the
-#   hot path. https://man7.org/linux/man-pages/man7/sched.7.html
+# - Jonathan Corbet, "The Realtime Preemption End Game — for Real This
+#   Time" (LWN, 2024) — how PREEMPT_RT finally reached the mainline kernel.
+#   https://lwn.net/Articles/989212/
+# - sched(7) — SCHED_FIFO / SCHED_RR / SCHED_DEADLINE policies and the
+#   sched_rt_runtime_us throttle that protects the hot path.
+#   https://man7.org/linux/man-pages/man7/sched.7.html
 # =============================================================================

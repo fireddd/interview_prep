@@ -1055,13 +1055,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - McKenney & Slingwine, "Read-Copy Update: Using Execution History to
-#   Solve Concurrency Problems" (1998, PDCS) -- the original RCU paper.
-#   (no stable free URL)
-# - Paul McKenney, "Is Parallel Programming Hard...?" (perfbook) -- deep,
-#   current treatment of RCU.
-#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
-# - Kernel docs: "What is RCU, Fundamentally?" -- grace periods,
-#   quiescent states, publish/subscribe.
+# - McKenney & Walpole, "What is RCU, Fundamentally?" (LWN) -- publish/
+#   subscribe, wait-for-pre-existing-readers, and multiple versions.
+#   https://lwn.net/Articles/262464/
+# - Kernel docs, "What is RCU?" -- grace periods, quiescent states, and the
+#   rcu_read_lock / synchronize_rcu / rcu_assign_pointer API.
 #   https://docs.kernel.org/RCU/whatisRCU.html
+# - Paul McKenney, "Is Parallel Programming Hard...?" (perfbook) -- the
+#   deep, current treatment of RCU internals and use cases.
+#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
+# - McKenney & Slingwine, "Read-Copy Update" (1998, PDCS) -- the original
+#   RCU paper. (no stable free URL)
 # =============================================================================

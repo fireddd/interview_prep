@@ -1196,11 +1196,17 @@ if __name__ == "__main__":
 # FURTHER READING
 # =============================================================================
 # - Popek & Goldberg, "Formal Requirements for Virtualizable Third
-#   Generation Architectures" (1974, CACM 17(7)) — the classic definition
-#   of what makes an ISA virtualizable.
+#   Generation Architectures" (1974, CACM 17(7)) — the classic proof of
+#   what makes an ISA virtualizable (trap-and-emulate, sensitive vs.
+#   privileged instructions).
+#   https://www.princeton.edu/~rblee/ELE572Papers/Fall04Readings/secureOS/popek_virtualizable.pdf
 # - Barham et al., "Xen and the Art of Virtualization" (2003, SOSP) —
-#   paravirtualization and the modern hypervisor model.
+#   paravirtualization, Dom0/DomU, and hypercalls.
+#   https://www.cl.cam.ac.uk/research/srg/netos/papers/2003-xensosp.pdf
 # - Intel 64 and IA-32 SDM, Vol. 3C — VMX (VT-x), EPT, VPID, and VM-exit
 #   costs.
 #   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# - Linux kernel docs, "PCI Express I/O Virtualization HOWTO" — SR-IOV
+#   physical/virtual functions and NIC passthrough.
+#   https://docs.kernel.org/PCI/pci-iov-howto.html
 # =============================================================================

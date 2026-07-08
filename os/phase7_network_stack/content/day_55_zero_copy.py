@@ -611,8 +611,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - sendfile(2) — zero-copy file-to-socket transfer.
+# - sendfile(2) — zero-copy file-to-socket transfer via DMA gather.
 #   https://man7.org/linux/man-pages/man2/sendfile.2.html
-# - Kernel docs, "MSG_ZEROCOPY" — zero-copy send path for large payloads.
+# - Kernel docs, "MSG_ZEROCOPY" — the zero-copy send path, completion
+#   notifications, and when the copy avoidance actually pays off.
 #   https://docs.kernel.org/networking/msg_zerocopy.html
+# - Jonathan Corbet, "Zero-Copy Networking" (LWN, 2017) — the design of
+#   MSG_ZEROCOPY, page pinning, and the async completion queue.
+#   https://lwn.net/Articles/726917/
 # =============================================================================

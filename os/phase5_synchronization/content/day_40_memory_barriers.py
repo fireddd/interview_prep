@@ -1175,12 +1175,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Paul McKenney, "Is Parallel Programming Hard...?" (perfbook) --
-#   memory ordering and barriers.
-#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
-# - Linux Documentation/memory-barriers.txt -- acquire/release, smp
-#   barriers, control dependencies.
+# - Linux "Documentation/memory-barriers.txt" -- the definitive guide to
+#   smp_mb/rmb/wmb, acquire/release, and control dependencies.
 #   https://www.kernel.org/doc/Documentation/memory-barriers.txt
-# - cppreference: std::memory_order -- the C/C++11 memory model.
+# - Jeff Preshing, "Acquire and Release Semantics" -- what acquire/release
+#   ordering means, with store-buffer and reordering diagrams.
+#   https://preshing.com/20120913/acquire-and-release-semantics/
+# - cppreference: std::memory_order -- the C/C++11 memory model that maps
+#   onto these hardware barriers.
 #   https://en.cppreference.com/w/cpp/atomic/memory_order
+# - Paul McKenney, "Is Parallel Programming Hard...?" (perfbook) -- memory
+#   ordering and barriers in depth.
+#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
 # =============================================================================

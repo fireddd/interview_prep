@@ -879,7 +879,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Ulrich Drepper, "What Every Programmer Should Know About Memory"
-#   (2007) -- cache lines and associativity.
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory",
+#   Part 3 (CPU Caches) -- cache-line size, alignment, and line fills.
 #   https://www.akkadia.org/drepper/cpumemory.pdf
+# - Igor Ostrovsky, "Gallery of Processor Cache Effects" -- Examples 1-2
+#   reproduce line-size and stride effects with plain loops.
+#   http://igoro.com/archive/gallery-of-processor-cache-effects/
 # =============================================================================

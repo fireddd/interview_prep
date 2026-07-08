@@ -931,7 +931,13 @@ if __name__ == "__main__":
 # FURTHER READING
 # =============================================================================
 # - Franke, Russell & Kirkwood, "Fuss, Futexes and Furwocks: Fast
-#   Userlevel Locking in Linux" (2002, OLS) -- the futex design. (no URL)
-# - futex(2) -- the syscall behind every pthread mutex on Linux.
+#   Userlevel Locking in Linux" (2002, OLS) -- the original futex design
+#   paper: kernel wait queues keyed by a userspace address.
+#   https://www.kernel.org/doc/ols/2002/ols2002-pages-479-495.pdf
+# - Ulrich Drepper, "Futexes Are Tricky" -- how to correctly build a
+#   mutex/condvar from FUTEX_WAIT/FUTEX_WAKE, and the subtle races.
+#   https://www.akkadia.org/drepper/futex.pdf
+# - futex(2) -- the syscall behind every pthread mutex on Linux, and its
+#   FUTEX_WAIT / FUTEX_WAKE / PI operations.
 #   https://man7.org/linux/man-pages/man2/futex.2.html
 # =============================================================================
