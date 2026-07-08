@@ -64,6 +64,18 @@ If you only have three weekends: Days 1, 3, 8, 9 — frame, RAG, eval, capstone.
 | 8 | Evaluating LLM & RAG systems ⭐ | Retrieval eval (Recall/Precision/MRR) + generation eval (**faithfulness/groundedness**, answer relevance); offline vs online (golden sets, LLM-as-judge, A/B); guardrails; drift — runnable eval harness |
 | 9 | **Capstone — Design Glean** (enterprise RAG search) | The full 7-layer frame end-to-end on enterprise search: connectors, permission-aware hybrid retrieval, reranking, grounded generation with citations, eval + guardrails, freshness — runnable core |
 
+## Phase 5 — AI Agents (Days 10–13)
+
+The agent stack, bottom to top. Each day is a runnable in-process simulation of
+the mechanism (no network / no real model), so the part you design is what runs.
+
+| Day | Topic | What it covers |
+|----|-------|----------------|
+| 10 | **The agent loop & tool use** ⭐ | An agent = an LLM in a loop with tools. tool_use vs tool_result, who executes, the loop + invariants (append-before-run, one result per id), parallel tool calls, is_error recovery, iteration caps |
+| 11 | **MCP — Model Context Protocol** | The open protocol that decouples tools from agents (N×M → N+M). Host/client/server, tools vs resources vs prompts, runtime discovery + namespacing, stdio vs Streamable HTTP, OAuth |
+| 12 | **Skills & progressive disclosure** | File-based expertise (SKILL.md). Three loading levels (menu → body → bundled files) keep the always-loaded context tiny; skill vs prompt vs tool vs MCP; composability |
+| 13 | **The agentic harness** | The engineering around the loop: tool-surface design (bash breadth vs dedicated gated tools), context engineering (caching/editing/compaction/memory), coordinator + sub-agent orchestration |
+
 ---
 
 ## What this track leaves external / adjacent
