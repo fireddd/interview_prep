@@ -23,7 +23,7 @@
 
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
-| 1 | Arithmetic Toolkit | ⬜ | ⬜ | |
+| 1 | Arithmetic Toolkit | ✅ | ⬜ | studied 2026-07-07 |
 | 2 | Estimation & Percentages | ⬜ | ⬜ | |
 | — | **Capstone: Timed Mental-Math Test** | ⬜ | — | |
 
