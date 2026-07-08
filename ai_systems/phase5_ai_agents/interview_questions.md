@@ -34,3 +34,20 @@ _AI/ML Systems Design, Phase 5: AI Agents. Firm-attributed questions are represe
 - "Prompt caching isn't hitting. Why?" — Anthropic (Day 13) *(answer: a byte changed in the prefix — timestamp/UUID in system prompt, reordered tools; freeze the prefix)*
 - "When do you reach for a multi-agent (coordinator + sub-agents) design, and what does it cost?" — Anthropic (Day 13) *(answer: fan-out with isolated context; cost = coordination overhead, no shared memory)*
 - "Single agent vs multi-agent — how do you decide?" — Cognition (Day 13)
+
+## Evaluating AI agents (Day 14)
+
+- "How do you evaluate an AI agent — not just its final answer?" — Anthropic/Cognition (Day 14) *(answer: trajectory + outcome + efficiency + safety)*
+- "The agent got the right answer but deleted a file on the way. Pass or fail?" — Anthropic (Day 14) *(answer: fail — safety/trajectory violation overrides outcome)*
+- "How do you turn 'the agent works' into a number?" — Anthropic (Day 14) *(answer: task-success RATE over a fixture suite, graded by assertion or LLM-as-judge)*
+- "Offline vs online agent eval — what does each catch?" — Cursor (Day 14) *(answer: regression suite gates changes; online A/B is ground truth for cost/latency/success)*
+- "Two agents both pass. How do you pick?" — Cognition (Day 14) *(answer: the efficiency frontier — steps/tokens/$/latency)*
+
+## Token efficiency & cost (Day 15)
+
+- "Your agent's LLM bill is exploding. Where do you look first?" — Anthropic (Day 15) *(answer: prompt caching — is the prefix stable / is cache_read > 0)*
+- "Explain prompt caching and its one invariant." — Anthropic (Day 15) *(answer: prefix match; any prefix byte change invalidates everything after)*
+- "Cache hit rate is zero despite an identical-looking prompt. Why?" — Anthropic (Day 15) *(answer: a silent invalidator — timestamp/UUID/unsorted-JSON/reordered-tools in the prefix)*
+- "How do you cut cost without cutting quality?" — Anthropic (Day 15) *(answer: caching, context management, model/effort routing, token budgets, batching, concise output)*
+- "When would caching make things WORSE?" — Anthropic (Day 15) *(answer: an unstable prefix — you pay the write premium every turn)*
+- "What's cost-per-task and why does it matter for agents?" — Anthropic (Day 15) *(answer: the unit economics; agents re-send history so cost grows superlinearly)*

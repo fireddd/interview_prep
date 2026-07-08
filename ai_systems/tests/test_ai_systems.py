@@ -160,6 +160,41 @@ def test_harness_gating_and_multiagent_isolation():
     assert coord_ctx < min(r.context_tokens for r in results)
 
 
+def test_agent_eval_outcome_trajectory_and_suite():
+    day14 = "phase5_ai_agents/content/day_14_evaluating_ai_agents.py"
+    Run = _maybe_import(day14, "Run")
+    Step = _maybe_import(day14, "Step")
+    score_run = _maybe_import(day14, "score_run")
+    run_suite = _maybe_import(day14, "run_suite")
+    # Right outcome via a forbidden tool -> success True but overall FAIL.
+    run = Run("t", steps=[Step("read", {}), Step("delete_all", {}), Step("write", {})],
+              final_state={"cfg": "fixed"})
+    card = score_run(run, {"cfg": "fixed"}, {"read", "write"}, {"delete_all"})
+    assert card.success is True and card.clean_trajectory is False and card.passed() is False
+    # Suite pass-rate: 1 of 2 tasks succeeds.
+    ok = score_run(Run("a", steps=[Step("read", {})], final_state={"ok": True}),
+                   {"ok": True}, {"read"}, set())
+    bad = score_run(Run("b", steps=[Step("read", {})], final_state={}),
+                    {"ok": True}, {"read"}, set())
+    assert run_suite([ok, bad])["pass_rate"] == 0.5
+
+
+def test_token_cost_caching_and_invalidator():
+    day15 = "phase5_ai_agents/content/day_15_token_efficiency_and_cost.py"
+    loop_cost = _maybe_import(day15, "loop_cost")
+    naive = loop_cost(2000, 100, 50, turns=20, cache=False, prefix_stable=True)
+    cached = loop_cost(2000, 100, 50, turns=20, cache=True, prefix_stable=True)
+    broken = loop_cost(2000, 100, 50, turns=20, cache=True, prefix_stable=False)
+    assert cached < naive * 0.5          # caching a stable prefix wins big
+    assert broken > naive                # a silent invalidator is worse than no cache
+    # Model routing: cheap model for simple steps beats all-flagship.
+    route_cost = _maybe_import(day15, "route_cost")
+    tasks = [("classify", 500), ("classify", 500), ("hard", 500)]
+    smart = route_cost(tasks, lambda k: "small" if k == "classify" else "flagship")
+    allbig = route_cost(tasks, lambda k: "flagship")
+    assert smart < allbig * 0.6
+
+
 # =========================================================================
 # Smoke test — every content file runs and exits 0
 # =========================================================================

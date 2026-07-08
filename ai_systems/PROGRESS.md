@@ -50,6 +50,8 @@
 | 11 | MCP — Model Context Protocol | ⬜ | — | |
 | 12 | Skills & progressive disclosure | ⬜ | — | |
 | 13 | Agentic harness — CLI agents, context engineering, multi-agent | ⬜ | — | |
+| 14 | Evaluating AI agents (trajectory/outcome/efficiency/safety) ⭐ | ⬜ | — | |
+| 15 | Token efficiency & cost engineering (prompt caching, budgets) ⭐ | ⬜ | — | |
 
 ---
 
@@ -61,5 +63,5 @@
 | Phase 2 complete (RAG + hybrid + permissions) — the Glean core | ⬜ | |
 | Phase 3 complete (ranking + serving) | ⬜ | |
 | Phase 4 complete (eval + Glean capstone) | ⬜ | |
-| Phase 5 complete (agents: loop + MCP + skills + harness) | ⬜ | |
+| Phase 5 complete (agents: loop + MCP + skills + harness + eval + cost) | ⬜ | |
 | Can design an enterprise-RAG system end-to-end, out loud, with an eval story | ⬜ | |

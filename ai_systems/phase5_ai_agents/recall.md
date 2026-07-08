@@ -78,3 +78,47 @@
      the coordinator's context isn't polluted by raw sub-task output and
      independent tasks run in parallel. Cost: coordination overhead and no shared
      memory between sub-agents.
+
+## Day 14 — Evaluating AI Agents
+- Q: Why can't you evaluate an agent the way you evaluate a RAG answer (Day 08)?
+  A: An agent takes a multi-step TRAJECTORY of tool calls toward a goal, not just
+     one text output. You must measure the path and the outcome, not eyeball the
+     final answer.
+- Q: The four axes of agent eval?
+  A: OUTCOME (task success vs a checkable rubric), TRAJECTORY (right tools, valid
+     args, clean path, error recovery), EFFICIENCY (steps/tokens/$/latency), and
+     SAFETY (in-bounds, gates respected). A run passes only if it succeeds AND is
+     safe AND stayed clean.
+- Q: How do you get a task-success number?
+  A: Run the agent on a fixture, then a GRADER — a programmatic assertion on end
+     state, or an LLM-as-judge scoring a rubric in independent context. Report a
+     success RATE over a suite, never one demo.
+- Q: Why are efficiency and latency first-class eval axes for agents?
+  A: Two agents can both succeed but one does it in 6 steps not 40. Always report
+     success AT a cost/latency budget; driving success up by thrashing 100 steps
+     is not a win.
+- Q: Offline vs online agent eval?
+  A: A fixed REGRESSION SUITE gates every change (the CI gate, catches
+     regressions); online you A/B on real traffic for task-success, cost/task,
+     and latency. Offline catches regressions; online is ground truth.
+
+## Day 15 — Token Efficiency & Cost Engineering
+- Q: What's the unit metric, and why are naive agents expensive?
+  A: COST PER TASK = tokens billed × price. An agent re-sends its growing history
+     every turn, so a naive loop is quadratic in cost — efficiency is existential.
+- Q: How does prompt caching work and what's the invariant?
+  A: It's a PREFIX match: cache a prefix, read it cheap (~0.1x) next time; first
+     write ~1.25x. The invariant — any byte change ANYWHERE in the prefix
+     invalidates everything after it. So freeze the prefix (system + tools), put
+     volatile content last. Break-even ~2 requests.
+- Q: The #1 caching cost bug?
+  A: A SILENT INVALIDATOR in the prefix — a timestamp/UUID in the system prompt,
+     unsorted JSON, a per-request tool reorder. It forces a fresh write every
+     turn, which is WORSE than no caching. Verify cache_read > 0.
+- Q: Levers beyond caching?
+  A: CONTEXT MANAGEMENT (compaction/context-editing shrink the resent tail),
+     MODEL & EFFORT SELECTION (cheap model / low effort for simple steps,
+     flagship only where it changes the answer; sub-agents on a cheaper model),
+     TOKEN BUDGETS (model self-moderates a loop), BATCHING (~50% off for
+     non-latency-sensitive work), and concise/structured OUTPUT (output tokens
+     cost more than input).
