@@ -299,3 +299,21 @@ if __name__ == "__main__":
 # - Health = CACHE HIT RATE + critical-path length; a hit-rate drop usually means
 #   a determinism/hermeticity regression, and CI slows even without code changes.
 # =============================================================================
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Bazel Docs — Hermeticity: what "declared inputs only + determinism"
+#   means and why it's the precondition for a trustworthy cache —
+#   https://bazel.build/basics/hermeticity
+# - Bazel Docs — Remote Caching: how content digests let CI and teammates
+#   share build outputs across machines —
+#   https://bazel.build/remote/caching
+# - Google Engineering Tools — "Build in the Cloud: how the build system
+#   works": the origin story of the Blaze/Bazel action-graph model —
+#   https://google-engtools.blogspot.com/2011/08/build-in-cloud-how-build-system-works.html
+# - Mokhov, Mitchell & Peyton Jones — "Build Systems a la Carte" (2018):
+#   the theory tying Make, Bazel, and Shake into one design space —
+#   https://www.microsoft.com/en-us/research/publication/build-systems-la-carte/
+# =============================================================================

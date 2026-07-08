@@ -144,3 +144,18 @@ if __name__ == "__main__":
   4. 'At least one' -> complement: 1 - P(none). Birthday paradox: 23 -> ~50.7%.
   5. Inclusion-exclusion for overlaps; stars & bars C(n+k-1,k-1) for identical
      items into distinct boxes.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Stars and bars (combinatorics)" — the C(n+k-1, k-1) count for
+#   identical items into distinct boxes, with proofs —
+#   https://en.wikipedia.org/wiki/Stars_and_bars_(combinatorics)
+# - Wikipedia, "Birthday problem" — complement counting behind the 23-people
+#   ~50.7% result — https://en.wikipedia.org/wiki/Birthday_problem
+# - Wikipedia, "Inclusion-exclusion principle" — the union-of-overlaps formula
+#   and its n-set generalization —
+#   https://en.wikipedia.org/wiki/Inclusion%E2%80%93exclusion_principle
+# - Blitzstein & Hwang, "Introduction to Probability," ch. 1 (Probability and
+#   counting) — free PDF — http://probabilitybook.net/
+# =============================================================================

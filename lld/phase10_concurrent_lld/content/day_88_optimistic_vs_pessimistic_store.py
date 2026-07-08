@@ -287,3 +287,17 @@ if __name__ == "__main__":
 # - TEST by asserting FINAL INVARIANTS after joining threads (final == T*N, money
 #   conserved), never by asserting a specific interleaving happened.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Optimistic concurrency control — version-check-and-retry —
+#   the optimistic half of this store —
+#   https://en.wikipedia.org/wiki/Optimistic_concurrency_control
+# - Wikipedia: Compare-and-swap — the CAS primitive that makes optimistic
+#   updates atomic —
+#   https://en.wikipedia.org/wiki/Compare-and-swap
+# - Python docs: Lock objects — the pessimistic alternative — locking the
+#   key for the update —
+#   https://docs.python.org/3/library/threading.html#lock-objects
+# =============================================================================

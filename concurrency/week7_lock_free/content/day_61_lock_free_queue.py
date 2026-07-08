@@ -449,3 +449,16 @@ if __name__ == "__main__":
     print("  5. Python simulates CAS with locks; in C++ the same")
     print("     algorithm uses a single CMPXCHG instruction.")
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Michael & Scott, "Simple, Fast, and Practical Non-Blocking and Blocking
+#   Concurrent Queue Algorithms" (1996, PDF) — the foundational M&S queue:
+#   sentinel node, two-step enqueue, and the tail-helping mechanism —
+#   https://www.cs.rochester.edu/~scott/papers/1996_PODC_queues.pdf
+# - Dmitry Vyukov, 1024cores "Intrusive MPSC node-based queue" — a
+#   production-grade lock-free queue with a line-by-line walkthrough of the
+#   atomics involved —
+#   https://www.1024cores.net/home/lock-free-algorithms/queues/intrusive-mpsc-node-based-queue
+# =============================================================================

@@ -660,3 +660,17 @@ if __name__ == "__main__":
     demo_allocation_locality()
     demo_size_class_calculation()
     demo_fragmentation_simulation()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python C-API: Memory management — the pymalloc allocator — arenas,
+#   pools, and blocks under the hood —
+#   https://docs.python.org/3/c-api/memory.html
+# - Python C-API: Object structures — the per-object fixed overhead
+#   (refcount + type pointer) you pay on the heap —
+#   https://docs.python.org/3/c-api/structures.html
+# - Python docs: sys.getsizeof — measuring the real allocation footprint of
+#   individual objects —
+#   https://docs.python.org/3/library/sys.html#sys.getsizeof
+# =============================================================================

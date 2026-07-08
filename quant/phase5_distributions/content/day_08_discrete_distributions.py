@@ -187,3 +187,17 @@ if __name__ == "__main__":
   4. Poisson(λ): rare-event count in a window, mean = var = λ. It's the limit of
      Binomial(n,p) with n→∞, p→0, np=λ fixed — use for arrivals/fills per unit
      time.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Binomial distribution" — pmf, mean np, var np(1-p) as a sum of
+#   Bernoullis — https://en.wikipedia.org/wiki/Binomial_distribution
+# - Wikipedia, "Geometric distribution" — trials-to-first-success, mean 1/p,
+#   and memorylessness — https://en.wikipedia.org/wiki/Geometric_distribution
+# - Wikipedia, "Poisson distribution" — rare-event count, mean = var = lambda —
+#   https://en.wikipedia.org/wiki/Poisson_distribution
+# - Wikipedia, "Poisson limit theorem" — the exact Binomial->Poisson limit
+#   (n->inf, p->0, np fixed) —
+#   https://en.wikipedia.org/wiki/Poisson_limit_theorem
+# =============================================================================

@@ -143,3 +143,15 @@ if __name__ == "__main__":
   3. A negative edge cannot be out-waited: r>1 makes big wins exponentially rare.
   4. Fair-game expected duration = i(N-i); maximal in the middle, 0 at the walls.
   5. The 1D symmetric walk is recurrent: from the cliff's edge, you fall w.p. 1.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Feller, "An Introduction to Probability Theory and Its Applications,
+#   Vol. 1" — Ch. XIV "Random Walk and Ruin Problems": the classic
+#   derivation of ruin probability i/N and expected duration i(N-i) (book).
+# - Grinstead & Snell, "Introduction to Probability" — Ch. 12 "Random
+#   Walks": recurrence of the symmetric 1D walk (fall w.p. 1), the arcsine
+#   law, and worked gambler's-ruin problems.
+#   https://math.dartmouth.edu/~prob/prob/prob.pdf
+# =============================================================================

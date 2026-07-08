@@ -495,3 +495,14 @@ if __name__ == "__main__":
 #   join/leave rebalance is a pure recompute of a map — the log and producer are
 #   closed for modification. Partitioner is a Strategy for the same OCP reason.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kafka docs: Design — the partitioned commit-log design you're rebuilding
+#   in-process —
+#   https://kafka.apache.org/documentation/#design
+# - Kafka docs: Consumers & consumer groups — offset tracking and group
+#   rebalancing semantics —
+#   https://kafka.apache.org/documentation/#intro_consumers
+# =============================================================================

@@ -562,3 +562,14 @@ if __name__ == "__main__":
 
     Tomorrow: Events and Barriers.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Condition objects — wait/notify/notify_all and the
+#   predicate-in-a-while-loop pattern —
+#   https://docs.python.org/3/library/threading.html#condition-objects
+# - Allen Downey — 'The Little Book of Semaphores' — signaling, rendezvous,
+#   and why you re-check the condition —
+#   https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+# =============================================================================

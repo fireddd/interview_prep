@@ -337,3 +337,17 @@ if __name__ == "__main__":
      Positive expectancy on cointegrated pairs; noise on correlated-only.
   5. The interview one-liner: "correlation tells me my hedge is quiet today;
      cointegration tells me my spread has to come home." """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Engle & Granger (1987), "Co-Integration and Error Correction:
+#   Representation, Estimation, and Testing," Econometrica 55 — the two-
+#   step cointegration test with Dickey-Fuller residual critical values.
+#   https://www.jstor.org/stable/1913236
+# - Gatev, Goetzmann & Rouwenhorst, "Pairs Trading: Performance of a
+#   Relative-Value Arbitrage Rule" — the canonical empirical pairs study.
+#   https://www.nber.org/system/files/working_papers/w7032/w7032.pdf
+# - Vidyamurthy, "Pairs Trading: Quantitative Methods and Analysis" —
+#   cointegration-based spread construction and trading (book).
+# =============================================================================

@@ -445,3 +445,14 @@ if __name__ == "__main__":
 
     Next up: Week 2 — Classic Concurrency Problems.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OSTEP (Arpaci-Dusseau) — 'Common Concurrency Problems' — the four deadlock
+#   conditions and prevention strategies —
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/threads-deadlock.pdf
+# - Dijkstra (EWD310) — 'Hierarchical ordering of sequential processes' —
+#   resource ordering to kill circular wait —
+#   https://www.cs.utexas.edu/users/EWD/transcriptions/EWD03xx/EWD310.html
+# =============================================================================

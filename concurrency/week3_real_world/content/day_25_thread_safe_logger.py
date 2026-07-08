@@ -315,3 +315,14 @@ if __name__ == "__main__":
     print("   flusher thread with a stop event for clean shutdown.")
     print("4. threading.local() lets each thread carry its own context")
     print("   without polluting other threads' log messages.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — logging — Thread Safety: the module serializes emit() with
+#   per-handler locks —
+#   https://docs.python.org/3/library/logging.html#thread-safety
+# - Python docs — logging.handlers.QueueHandler — decoupling log producers
+#   from slow I/O via a queue —
+#   https://docs.python.org/3/library/logging.handlers.html#logging.handlers.QueueHandler
+# =============================================================================

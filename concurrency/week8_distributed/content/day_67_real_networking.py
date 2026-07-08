@@ -525,3 +525,19 @@ if __name__ == "__main__":
        method name and arguments. Frameworks like gRPC add schema
        validation, code generation, and HTTP/2 transport.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Beej's Guide to Network Programming — the classic hands-on socket
+#   tutorial: framing, partial reads, select/poll, and blocking vs non-
+#   blocking —
+#   https://beej.us/guide/bgnet/html/
+# - Dan Kegel, "The C10K Problem" — why one-thread-per-connection stops
+#   scaling and how event-driven I/O models solve it —
+#   http://www.kegel.com/c10k.html
+# - Birrell & Nelson, "Implementing Remote Procedure Calls" (1984, PDF) —
+#   the paper that defined RPC: turning a network round-trip into a function
+#   call, and its failure modes —
+#   https://www.cs.princeton.edu/courses/archive/fall03/cs518/papers/rpc.pdf
+# =============================================================================

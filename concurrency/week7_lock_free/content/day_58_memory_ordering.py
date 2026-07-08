@@ -645,3 +645,17 @@ if __name__ == "__main__":
        Lock-free code must manage barriers explicitly.
     """)
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jeff Preshing, "Acquire and Release Semantics" — the precise meaning of
+#   acquire/release and the happens-before edge they create between threads —
+#   https://preshing.com/20120913/acquire-and-release-semantics/
+# - Jeff Preshing, "Weak vs. Strong Memory Models" — why x86 is TSO while
+#   ARM/POWER reorder far more, and what that means for your barriers —
+#   https://preshing.com/20120930/weak-vs-strong-memory-models/
+# - cppreference, std::memory_order — the canonical reference for
+#   relaxed/acquire/release/seq_cst and exactly what each forbids —
+#   https://en.cppreference.com/w/cpp/atomic/memory_order
+# =============================================================================

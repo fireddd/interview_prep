@@ -740,3 +740,14 @@ if __name__ == "__main__":
 
     Next up: Classic concurrency problems and patterns.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Glenn Reeves (JPL) — 'What Really Happened on Mars' — the Mars Pathfinder
+#   priority-inversion bug and its fix —
+#   https://www.cs.cornell.edu/courses/cs614/1999sp/papers/pathfinder.html
+# - Allen Downey — 'The Little Book of Semaphores' — starvation and fairness
+#   in classic synchronization problems —
+#   https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+# =============================================================================

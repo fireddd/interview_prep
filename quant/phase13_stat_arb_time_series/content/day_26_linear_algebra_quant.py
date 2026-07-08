@@ -353,3 +353,16 @@ if __name__ == "__main__":
      lambda_i/sum = variance explained; PC1 of equities = the market.
   6. PCA vs regression: unsupervised max-variance directions in X vs
      supervised prediction of a label y; perpendicular vs vertical errors.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Shlens (2014), "A Tutorial on Principal Component Analysis," arXiv —
+#   PCA via the eigen-decomposition of the covariance matrix and variance
+#   explained.
+#   https://arxiv.org/pdf/1404.1100
+# - Trefethen & Bau, "Numerical Linear Algebra" — condition number
+#   kappa(X), Gaussian elimination with pivoting, and least squares (book).
+# - Golub & Van Loan, "Matrix Computations" — the definitive reference on
+#   stable factorizations and the power / eigenvalue methods (book).
+# =============================================================================

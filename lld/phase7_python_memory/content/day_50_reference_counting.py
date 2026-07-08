@@ -666,3 +666,17 @@ if __name__ == "__main__":
     9. Java uses ONLY tracing GC — no reference counting at all.
     10. Python's cycle GC (Module 3) handles what ref counting cannot.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python C-API: Reference counting — Py_INCREF/Py_DECREF, the ob_refcnt
+#   field, and when objects are freed —
+#   https://docs.python.org/3/c-api/refcounting.html
+# - Python docs: sys.getrefcount — inspecting an object's live reference
+#   count from Python —
+#   https://docs.python.org/3/library/sys.html#sys.getrefcount
+# - Python devguide: Garbage collector internals — how refcounting is the
+#   primary collector and why cycles defeat it —
+#   https://devguide.python.org/internals/garbage-collector/
+# =============================================================================

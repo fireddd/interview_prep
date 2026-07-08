@@ -334,3 +334,15 @@ if __name__ == "__main__":
     demo_manager_dict()
 
     print("All IPC demos complete.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Pipes and Queues — Queue and Pipe -- the core IPC channels
+#   https://docs.python.org/3/library/multiprocessing.html#pipes-and-queues
+# - Python docs: pickle — what can and cannot cross a process boundary
+#   https://docs.python.org/3/library/pickle.html#what-can-be-pickled-and-unpickled
+# - Python docs: programming guidelines — safe IPC patterns and avoiding queue
+#   deadlocks
+#   https://docs.python.org/3/library/multiprocessing.html#programming-guidelines
+# =============================================================================

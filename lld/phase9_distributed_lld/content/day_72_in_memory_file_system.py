@@ -521,3 +521,14 @@ if __name__ == "__main__":
 #   append guard on a flag), so a readonly feature is a flag + chmod() with no
 #   edit to the tree walk, the resolver, or any FileSystem operation.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru: Composite pattern — treating files and directories
+#   uniformly as a tree — the core model here —
+#   https://refactoring.guru/design-patterns/composite
+# - Wikipedia: Trie — the prefix-tree structure that also underlies path
+#   lookup by segment —
+#   https://en.wikipedia.org/wiki/Trie
+# =============================================================================

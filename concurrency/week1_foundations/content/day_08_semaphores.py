@@ -348,3 +348,14 @@ if __name__ == "__main__":
 
     Tomorrow: Events and Conditions — thread coordination patterns.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Semaphore objects — counting/BoundedSemaphore for resource
+#   pools and concurrency limits —
+#   https://docs.python.org/3/library/threading.html#semaphore-objects
+# - Allen Downey — 'The Little Book of Semaphores' — building every
+#   synchronization pattern from P/V primitives —
+#   https://greenteapress.com/semaphores/LittleBookOfSemaphores.pdf
+# =============================================================================

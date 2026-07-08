@@ -713,3 +713,14 @@ KEY TAKEAWAYS
    types, and jittered backoff all bolt on without editing the dispatcher.
 =============================================================================
 """
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Stripe docs: Idempotent requests — the idempotency-key contract that
+#   makes retried charges safe —
+#   https://docs.stripe.com/api/idempotent_requests
+# - Stripe docs: Webhooks — delivering, verifying and retrying event
+#   notifications —
+#   https://docs.stripe.com/webhooks
+# =============================================================================

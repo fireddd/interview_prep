@@ -669,3 +669,18 @@ if __name__ == "__main__":
        Replay the journal to reproduce any past state exactly.
        Required for debugging, compliance, disaster recovery, and testing.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Fowler, "The LMAX Architecture" — how a real exchange hits
+#   millions of orders/sec with a single-threaded business core and the
+#   Disruptor —
+#   https://martinfowler.com/articles/lmax.html
+# - Wikipedia, "Order matching system" — price-time priority, matching
+#   algorithms (FIFO vs pro-rata), and how exchanges pair orders —
+#   https://en.wikipedia.org/wiki/Order_matching_system
+# - Wikipedia, "Central limit order book" — the CLOB data model your engine
+#   implements: bids, asks, and the best-bid/best-ask crossing rule —
+#   https://en.wikipedia.org/wiki/Central_limit_order_book
+# =============================================================================

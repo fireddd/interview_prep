@@ -295,3 +295,17 @@ if __name__ == "__main__":
 # - The BoW embedding here is a stdlib stand-in; production uses a learned dense
 #   encoder + an ANN index (Day 2) + hybrid lexical fusion (Day 4).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Lewis et al. 2020 — "Retrieval-Augmented Generation for Knowledge-Intensive
+#   NLP Tasks" — the paper that named RAG (retriever + generator) —
+#   https://arxiv.org/abs/2005.11401
+# - Liu et al. 2023 — "Lost in the Middle: How Language Models Use Long
+#   Contexts" — why k and chunk ORDER matter, not just recall —
+#   https://arxiv.org/abs/2307.03172
+# - Pinecone — "Retrieval-Augmented Generation" — a first-party end-to-end
+#   walkthrough of the chunk → embed → retrieve → generate pipeline —
+#   https://www.pinecone.io/learn/retrieval-augmented-generation/
+# =============================================================================

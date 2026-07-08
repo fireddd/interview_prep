@@ -1054,3 +1054,17 @@ if __name__ == "__main__":
     print("=" * 70)
     print("Module 9 Complete — You can now find and fix Python memory leaks!")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: tracemalloc — the go-to tool for locating leak sources via
+#   snapshot diffs —
+#   https://docs.python.org/3/library/tracemalloc.html
+# - Python docs: gc.garbage — where uncollectable cycles (often __del__-
+#   related) are parked —
+#   https://docs.python.org/3/library/gc.html#gc.garbage
+# - Python docs: object.__del__ — why finalizers on cyclic objects can
+#   strand memory —
+#   https://docs.python.org/3/reference/datamodel.html#object.__del__
+# =============================================================================

@@ -364,3 +364,16 @@ if __name__ == "__main__":
     print("\n=== Strategy via functions ===")
     for op_name, op_fn in operations.items():
         print(f"  {op_name}(10, 3) = {op_fn(10, 3)}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python Language Reference: Function definitions -- default args,
+#   nonlocal, and the closure scoping rules
+#   https://docs.python.org/3/reference/compound_stmts.html#function-definitions
+# - Python docs: functools -- partial, reduce, and wraps for building
+#   higher-order functions
+#   https://docs.python.org/3/library/functools.html
+# - Fluent Python (Ramalho), Ch. 7 "Functions as First-Class Objects"
+#   -- treating functions as data you can pass and return
+# =============================================================================

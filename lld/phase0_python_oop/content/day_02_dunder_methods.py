@@ -461,3 +461,16 @@ if __name__ == "__main__":
     print(f"\n{deck}")
     print(f"First 5: {deck[0:5]}")
     print(f"A♠ in deck: {'A♠' in deck}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python Language Reference: Special method names -- the full catalog
+#   of dunder hooks (__init__, __repr__, __eq__, __hash__, ...)
+#   https://docs.python.org/3/reference/datamodel.html#special-method-names
+# - Python Language Reference: Emulating numeric types -- __add__,
+#   __mul__, __abs__ and the operator-overloading dispatch rules
+#   https://docs.python.org/3/reference/datamodel.html#emulating-numeric-types
+# - Fluent Python (Ramalho), Ch. 1 "The Python Data Model" -- how dunder
+#   methods make your objects behave like built-ins
+# =============================================================================

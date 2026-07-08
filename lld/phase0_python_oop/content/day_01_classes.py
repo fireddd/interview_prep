@@ -328,3 +328,17 @@ if __name__ == "__main__":
     print(f"Airplane flies: {make_it_fly(Airplane())}")
 
     print(f"\nMRO of PetDog: {[c.__name__ for c in PetDog.__mro__]}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python Tutorial: Classes -- instance vs class attributes, methods,
+#   inheritance, and how Python's object model differs from Java
+#   https://docs.python.org/3/tutorial/classes.html
+# - Python Language Reference: __mro__ -- the C3 linearization behind
+#   multiple inheritance and super()
+#   https://docs.python.org/3/reference/datamodel.html#object.__mro__
+# - Python Glossary: duck typing -- why Python uses it instead of
+#   Java-style interfaces
+#   https://docs.python.org/3/glossary.html#term-duck-typing
+# =============================================================================

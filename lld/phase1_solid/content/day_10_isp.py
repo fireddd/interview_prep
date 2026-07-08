@@ -298,3 +298,17 @@ if __name__ == "__main__":
     print(f"Human CanRecharge? {isinstance(human, CanRecharge)}")
     print(f"Robot CanWork? {isinstance(robot, CanWork)}")
     print(f"Robot CanRecharge? {isinstance(robot, CanRecharge)}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Robert C. Martin -- "The Interface Segregation Principle" (original
+#   article, PDF): no client should depend on methods it never uses
+#   https://web.archive.org/web/20151128004108/http://www.objectmentor.com/resources/articles/isp.pdf
+# - Wikipedia -- Interface segregation principle: fat interfaces and
+#   role interfaces
+#   https://en.wikipedia.org/wiki/Interface_segregation_principle
+# - Robert C. Martin -- "Design Principles and Design Patterns" (PDF):
+#   ISP in the context of the full SOLID set
+#   https://web.archive.org/web/20150906155800/http://www.objectmentor.com/resources/articles/Principles_and_Patterns.pdf
+# =============================================================================

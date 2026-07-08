@@ -297,3 +297,17 @@ if __name__ == "__main__":
   5. Discrete delta hedging: mean P&L ~ 0 regardless of mu; residual sd
      ~ 1/sqrt(N_rebalance). Per step: dPi ~ Theta dt + Gamma (dS)^2 / 2,
      and at r=0, Theta = -sigma^2 S^2 Gamma/2: theta is the rent on gamma.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Black & Scholes (1973), "The Pricing of Options and Corporate
+#   Liabilities," Journal of Political Economy 81 — the hedged-portfolio
+#   PDE derivation.
+#   https://www.cs.princeton.edu/courses/archive/fall09/cos323/papers/black_scholes73.pdf
+# - Merton (1973), "Theory of Rational Option Pricing," Bell Journal of
+#   Economics 4 — the rigorous companion derivation and no-arbitrage bounds.
+#   https://www.jstor.org/stable/3003143
+# - Shreve, "Stochastic Calculus for Finance II" — Ch. 4-6: risk-neutral
+#   pricing, Girsanov's theorem, and the Black-Scholes PDE (book).
+# =============================================================================

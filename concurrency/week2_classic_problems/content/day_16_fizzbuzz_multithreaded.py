@@ -475,3 +475,14 @@ if __name__ == "__main__":
        guard from Day 5 -- the predicate just encodes "is it my
        turn AND does this number belong to me?"
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — Condition objects — coordinating four threads around shared
+#   state with wait/notify_all —
+#   https://docs.python.org/3/library/threading.html#condition-objects
+# - Python docs — Barrier objects — the alternative round-synchronized
+#   approach to this problem —
+#   https://docs.python.org/3/library/threading.html#barrier-objects
+# =============================================================================

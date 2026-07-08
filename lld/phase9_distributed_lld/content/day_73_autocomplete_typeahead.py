@@ -389,3 +389,14 @@ if __name__ == "__main__":
 #   key, Autocomplete owns normalization + orchestration. insert (absolute) and
 #   increment (additive) are deliberately separate operations.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Trie — the prefix tree that indexes terms for typeahead
+#   lookup —
+#   https://en.wikipedia.org/wiki/Trie
+# - Python docs: heapq module — selecting the top-k weighted completions
+#   efficiently —
+#   https://docs.python.org/3/library/heapq.html
+# =============================================================================

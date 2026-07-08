@@ -373,3 +373,14 @@ if __name__ == "__main__":
     5. In production, use Redis or similar shared stores so limits
        apply across multiple server processes.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Stripe Engineering — 'Scaling your API with rate limiters' — token bucket
+#   and other production rate-limiting strategies —
+#   https://stripe.com/blog/rate-limiters
+# - Python docs — Semaphore objects — bounding in-flight concurrent requests
+#   as a companion to rate limiting —
+#   https://docs.python.org/3/library/threading.html#semaphore-objects
+# =============================================================================

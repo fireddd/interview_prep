@@ -617,3 +617,14 @@ KEY TAKEAWAYS
    reversal all bolt on without editing Wallet or Ledger (OCP + SRP).
 =============================================================================
 """
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Double-entry bookkeeping — the ledger model behind correct
+#   wallet balances (every debit has a credit) —
+#   https://en.wikipedia.org/wiki/Double-entry_bookkeeping
+# - Martin Fowler: Money pattern — why money is a value object in integer
+#   minor units, never a float —
+#   https://martinfowler.com/eaaCatalog/money.html
+# =============================================================================

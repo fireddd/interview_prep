@@ -332,3 +332,18 @@ async def _main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(_main())
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PEP 525 — asynchronous generators -- await between yields
+#   https://peps.python.org/pep-0525/
+# - PEP 492 — async with / async for -- the aiter and aenter protocols
+#   https://peps.python.org/pep-0492/
+# - Python docs: asyncio.wait_for — wrap a coroutine with a deadline and
+#   TimeoutError
+#   https://docs.python.org/3/library/asyncio-task.html#asyncio.wait_for
+# - Python docs: asynccontextmanager — build async context managers from a
+#   generator
+#   https://docs.python.org/3/library/contextlib.html#contextlib.asynccontextmanager
+# =============================================================================

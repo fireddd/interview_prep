@@ -356,3 +356,17 @@ if __name__ == "__main__":
 # - COST-PER-TOKEN = GPU $/hr / output-tokens/hr. Keeping the batch full (the
 #   whole point of continuous batching) is the primary lever to drive it down.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kwon et al. 2023 — "Efficient Memory Management for LLM Serving with
+#   PagedAttention" (vLLM) — the KV-cache paging that lifts the concurrency
+#   cap — https://arxiv.org/abs/2309.06180
+# - Anyscale — "Continuous Batching for LLM Inference" — token-level (in-flight)
+#   batching explained, with the throughput numbers —
+#   https://www.anyscale.com/blog/continuous-batching-llm-inference
+# - Leviathan, Kalman & Matias 2023 — "Fast Inference from Transformers via
+#   Speculative Decoding" — cut TPOT with a draft model, identical output —
+#   https://arxiv.org/abs/2211.17192
+# =============================================================================

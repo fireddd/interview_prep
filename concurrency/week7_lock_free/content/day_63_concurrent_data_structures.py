@@ -568,3 +568,15 @@ if __name__ == "__main__":
     print("     striping for balanced, sharded counters for write-heavy.")
     print("  6. Always verify correctness (totals match) before tuning")
     print("     for performance -- a fast wrong answer is still wrong.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Paul McKenney, LWN "What is RCU, Fundamentally?" — how Read-Copy-Update
+#   gives readers zero-overhead access while writers copy-mutate-swap (Linux
+#   kernel) —
+#   https://lwn.net/Articles/262464/
+# - Wikipedia, "Seqlock" — the sequence-counter trick that lets readers
+#   retry instead of block, ideal for small hot data —
+#   https://en.wikipedia.org/wiki/Seqlock
+# =============================================================================

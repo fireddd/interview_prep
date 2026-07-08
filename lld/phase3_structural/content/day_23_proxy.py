@@ -263,3 +263,14 @@ if __name__ == "__main__":
     cached.query("SELECT * FROM products")
     cached.query("SELECT * FROM products")
     cached.query("SELECT * FROM orders")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Proxy: a stand-in that controls access (virtual,
+#   protection, and remote proxies)
+#   https://refactoring.guru/design-patterns/proxy
+# - SourceMaking -- Proxy: the surrogate structure and its variants
+#   https://sourcemaking.com/design_patterns/proxy
+# - GoF, "Design Patterns" -- Proxy (Structural)
+# =============================================================================

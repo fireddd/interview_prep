@@ -136,3 +136,16 @@ if __name__ == "__main__":
   3. Natural frequencies (imagine 100,000 people, count the tree) beat both the
      formula and the intuition trap — use them out loud.
   4. Monty Hall: switch, win 2/3 — the host's action updates your belief.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Bayes' theorem" — posterior = likelihood * prior / evidence,
+#   with the medical-test worked example —
+#   https://en.wikipedia.org/wiki/Bayes%27_theorem
+# - Wikipedia, "Base rate fallacy" — why a rare condition plus an accurate
+#   test still yields a low posterior —
+#   https://en.wikipedia.org/wiki/Base_rate_fallacy
+# - Wikipedia, "Monty Hall problem" — the switch-wins-2/3 result framed as a
+#   Bayesian update — https://en.wikipedia.org/wiki/Monty_Hall_problem
+# =============================================================================

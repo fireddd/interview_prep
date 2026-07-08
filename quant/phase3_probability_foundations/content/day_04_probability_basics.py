@@ -122,3 +122,18 @@ if __name__ == "__main__":
   4. Independence means P(A∩B)=P(A)P(B) — a claim to justify, not assume.
   5. Conditioning shrinks Ω to B: P(A|B)=P(A∩B)/P(B). P(A|B) != P(B|A).
      Two-child problem: given >=1 boy, P(both boys)=1/3, not 1/2.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Law of total probability" — partition Omega into cases and sum
+#   P(A|B_i)P(B_i); the engine for two-stage problems —
+#   https://en.wikipedia.org/wiki/Law_of_total_probability
+# - Wikipedia, "Boy or Girl paradox" — the two-child 1/3-vs-1/2 conditioning
+#   trap and why phrasing matters —
+#   https://en.wikipedia.org/wiki/Boy_or_Girl_paradox
+# - Wikipedia, "Conditional probability" — P(A|B)=P(A∩B)/P(B) and the common
+#   fallacies — https://en.wikipedia.org/wiki/Conditional_probability
+# - Blitzstein & Hwang, "Introduction to Probability," ch. 2 (Conditional
+#   probability) — free PDF — http://probabilitybook.net/
+# =============================================================================

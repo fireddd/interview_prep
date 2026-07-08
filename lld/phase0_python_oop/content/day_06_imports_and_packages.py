@@ -430,3 +430,16 @@ if __name__ == "__main__":
     print("\n--- TYPE_CHECKING demo ---")
     e = Event("launch", None)
     print(f"Event: {e.name}, type hint works but no runtime import of datetime")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python Language Reference: The import system -- packages, submodules,
+#   finders/loaders, and sys.modules caching
+#   https://docs.python.org/3/reference/import.html
+# - Python Tutorial: Modules -- the module search path, __name__, and
+#   package layout
+#   https://docs.python.org/3/tutorial/modules.html
+# - PEP 328 -- absolute vs explicit relative imports
+#   https://peps.python.org/pep-0328/
+# =============================================================================

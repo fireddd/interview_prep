@@ -285,3 +285,15 @@ if __name__ == "__main__":
   5. Bounds: max(S-K*e^-rT,0) <= C <= S; max(K*e^-rT-S,0) <= P <= K*e^-rT.
   6. Straddle payoff = |S-K| (a bet on MOVEMENT); a bull call spread caps both
      cost and upside at (K2-K1).""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Hull, "Options, Futures, and Other Derivatives" — Ch. 11 "Properties of
+#   Stock Options" (put-call parity, arbitrage bounds) and Ch. 12 "Trading
+#   Strategies Involving Options" (straddles, spreads) (book).
+# - Stoll (1969), "The Relationship Between Put and Call Option Prices,"
+#   Journal of Finance 24 — the original no-arbitrage parity result (paper).
+# - Cox & Rubinstein, "Options Markets" — payoffs, parity, and arbitrage
+#   bounds built from first principles (book).
+# =============================================================================

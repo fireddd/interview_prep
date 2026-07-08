@@ -365,3 +365,13 @@ if __name__ == "__main__":
   6. shutdown(wait=True) blocks until all tasks complete and workers
      exit. Using the pool as a context manager calls this for you.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs — ThreadPoolExecutor — the stdlib thread pool, submit/map, and
+#   worker-reuse semantics —
+#   https://docs.python.org/3/library/concurrent.futures.html#threadpoolexecutor
+# - Python docs — queue — the thread-safe task queue that a pool's workers
+#   pull from — https://docs.python.org/3/library/queue.html
+# =============================================================================

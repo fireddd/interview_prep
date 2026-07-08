@@ -916,3 +916,16 @@ if __name__ == "__main__":
      clarity: yield = generator, await = coroutine. async for and
      async with extend this to iteration and context management.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PEP 492 — async/await syntax and the coroutine protocol
+#   https://peps.python.org/pep-0492/
+# - PEP 380 — yield from -- the delegation primitive coroutines build on
+#   https://peps.python.org/pep-0380/
+# - David Beazley — "A Curious Course on Coroutines and Concurrency"
+#   https://www.dabeaz.com/coroutines/
+# - David Beazley — "Fear and Awaiting in Async" -- await internals
+#   https://www.youtube.com/watch?v=E-1Y4kSsAFc
+# =============================================================================

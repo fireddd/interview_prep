@@ -678,3 +678,14 @@ if __name__ == "__main__":
 #    real rule in Swiggy/Flipkart — without special-casing it in every offer.
 # 5. Money is integer rupees here; in the room, say you'd use minor-units or
 #    Decimal in production. Floats for money is an instant red flag.
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru: Strategy pattern — multiple offer TYPES behind one
+#   interface — the core of this design —
+#   https://refactoring.guru/design-patterns/strategy
+# - Refactoring.Guru: Chain of Responsibility — stacking/short-circuiting
+#   offers as a pipeline of handlers —
+#   https://refactoring.guru/design-patterns/chain-of-responsibility
+# =============================================================================

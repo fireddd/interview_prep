@@ -433,3 +433,14 @@ if __name__ == "__main__":
 #   double-leased; a completed-lease counter proves no loss and no deadlock. All
 #   are final-state invariants that hold under any interleaving — green every run.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Semaphore objects — bounding concurrent leases and blocking
+#   when the pool is exhausted —
+#   https://docs.python.org/3/library/threading.html#semaphore-objects
+# - Python docs: queue module — the blocking hand-off structure for idle
+#   connections —
+#   https://docs.python.org/3/library/queue.html
+# =============================================================================

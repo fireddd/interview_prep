@@ -251,3 +251,15 @@ if __name__ == "__main__":
     print(f"  Base:    {base_config}")
     print(f"  Dev:     {dev_config}")
     print(f"  Staging: {staging_config}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Prototype: cloning objects through a common
+#   clone() interface
+#   https://refactoring.guru/design-patterns/prototype
+# - Python docs: copy -- copy.copy vs copy.deepcopy and the __copy__/
+#   __deepcopy__ hooks that power cloning in Python
+#   https://docs.python.org/3/library/copy.html
+# - GoF, "Design Patterns" -- Prototype (Creational)
+# =============================================================================

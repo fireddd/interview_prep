@@ -498,3 +498,14 @@ if __name__ == "__main__":
 #   equipment==reefer" (Uber Freight) without touching the bucketing — the index
 #   stays generic and the business filter lives at the call site. SRP + OCP.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Geohash — the grid-cell encoding behind your poor-man's
+#   nearby-index —
+#   https://en.wikipedia.org/wiki/Geohash
+# - Uber H3 docs — a production hexagonal geospatial index (the Uber
+#   approach) —
+#   https://h3geo.org/docs/highlights/indexing
+# =============================================================================

@@ -304,3 +304,17 @@ if __name__ == "__main__":
 # - This capstone is the composition of Days 2–8; if you can run it out loud in
 #   ~35 min with the tradeoffs named, you're ready for the enterprise-AI round.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Glean — "The Definitive Guide to AI-Based Enterprise Search for 2025" —
+#   the reference architecture this capstone reconstructs —
+#   https://www.glean.com/blog/the-definitive-guide-to-ai-based-enterprise-search-for-2025
+# - Glean — "Secure Generative AI ... Requires the Right Permissions
+#   Structure" — the permission-safe retrieval that is the headline risk —
+#   https://www.glean.com/blog/secure-generative-ai-for-the-enterprise-requires-the-right-permissions-structure
+# - Lewis et al. 2020 — "Retrieval-Augmented Generation for Knowledge-Intensive
+#   NLP Tasks" — the grounded, cited-answer pattern the whole design implements —
+#   https://arxiv.org/abs/2005.11401
+# =============================================================================

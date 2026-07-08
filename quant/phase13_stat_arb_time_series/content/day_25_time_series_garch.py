@@ -390,3 +390,18 @@ if __name__ == "__main__":
      alpha+beta<1; uncond var omega/(1-alpha-beta). MLE = filter variance
      forward + Gaussian loglik + any decent optimizer (Nelder-Mead here);
      parameters recover from ~4k points, persistence tightest.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Engle (1982), "Autoregressive Conditional Heteroscedasticity with
+#   Estimates of the Variance of United Kingdom Inflation," Econometrica 50
+#   — the original ARCH model of volatility clustering.
+#   http://www.econ.uiuc.edu/~econ508/Papers/engle82.pdf
+# - Bollerslev (1986), "Generalized Autoregressive Conditional
+#   Heteroskedasticity," Journal of Econometrics 31 — GARCH(1,1), the
+#   alpha+beta persistence, and the unconditional variance.
+#   http://public.econ.duke.edu/~boller/Published_Papers/joe_86.pdf
+# - Hamilton, "Time Series Analysis" — Ch. 3-5 (ARMA, stationarity, ACF/
+#   PACF) and Ch. 21 (ARCH/GARCH), the standard reference (book).
+# =============================================================================

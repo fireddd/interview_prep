@@ -428,3 +428,15 @@ if __name__ == "__main__":
     print("     and wasted CPU cycles under heavy thread competition.")
     print()
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia, "Treiber stack" — the canonical CAS-based lock-free stack,
+#   its history, and the reclamation pitfalls —
+#   https://en.wikipedia.org/wiki/Treiber_stack
+# - Michael & Alexandrescu, "Lock-Free Data Structures with Hazard Pointers"
+#   (2004, PDF) — how hazard pointers safely reclaim popped nodes without a GC
+#   and defeat ABA in C/C++ —
+#   https://erdani.com/publications/cuj-2004-12.pdf
+# =============================================================================

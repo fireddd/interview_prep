@@ -338,3 +338,16 @@ if __name__ == "__main__":
 
     Tomorrow: Python's threading module in detail.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Raymond Hettinger — keynote 'Thinking about Concurrency' — how to reason
+#   about threads, races, and shared state —
+#   https://www.youtube.com/watch?v=Bv25Dwe84g0
+# - Python docs — Thread objects — creating threads and the model of shared
+#   memory that makes races possible —
+#   https://docs.python.org/3/library/threading.html#thread-objects
+# - David Beazley — 'Understanding the Python GIL' — why one lock still lets
+#   race conditions happen — https://www.dabeaz.com/GIL/
+# =============================================================================

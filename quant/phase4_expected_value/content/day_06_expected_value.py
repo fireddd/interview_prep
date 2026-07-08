@@ -161,3 +161,15 @@ if __name__ == "__main__":
      events overlap or depend on each other.
   4. Expected fixed points of a random permutation = n·(1/n) = 1, for all n.
      Same argument: expected matches / hats returned / coincidences = 1.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Brilliant, "Linearity of Expectation" — the indicator-variable technique
+#   for expected counts without a joint law —
+#   https://brilliant.org/wiki/linearity-of-expectation/
+# - Wikipedia, "Expected value" — the definition E[X]=sum x*p(x) and its core
+#   properties — https://en.wikipedia.org/wiki/Expected_value
+# - Wikipedia, "Derangement" — the hat-check problem; expected fixed points = 1
+#   for every n — https://en.wikipedia.org/wiki/Derangement
+# =============================================================================

@@ -258,3 +258,18 @@ if __name__ == "__main__":
 #   time, cache hit rate, and the DORA metrics (deploy frequency, lead time,
 #   change-failure rate, MTTR).
 # =============================================================================
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - GitHub Actions Docs — Understanding GitHub Actions: workflows, jobs, the
+#   `needs` job DAG, and the runners that execute them —
+#   https://docs.github.com/en/actions/get-started/understanding-github-actions
+# - Martin Fowler — "Continuous Integration": the canonical definition and
+#   the practices that keep main green —
+#   https://martinfowler.com/articles/continuousIntegration.html
+# - Google SRE Book — Release Engineering: builds, branching, and deployment
+#   treated as an engineering discipline —
+#   https://sre.google/sre-book/release-engineering/
+# =============================================================================

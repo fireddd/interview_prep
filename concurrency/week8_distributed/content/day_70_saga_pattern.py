@@ -462,3 +462,14 @@ if __name__ == "__main__":
      lock, you may need semantic locks or commutative updates to handle
      interleaving safely.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Garcia-Molina & Salem, "Sagas" (1987, PDF) — the original paper: long-
+#   lived transactions as a sequence of steps with compensating actions —
+#   https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf
+# - microservices.io, "Saga pattern" — orchestration vs choreography, and
+#   how sagas replace 2PC across service-owned databases —
+#   https://microservices.io/patterns/data/saga.html
+# =============================================================================

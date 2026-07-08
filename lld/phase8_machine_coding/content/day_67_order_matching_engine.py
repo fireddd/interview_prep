@@ -416,3 +416,14 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wikipedia: Central limit order book — the CLOB data structure your
+#   engine implements per symbol —
+#   https://en.wikipedia.org/wiki/Central_limit_order_book
+# - Wikipedia: Order matching system — price-time priority and the matching
+#   rules you must get right —
+#   https://en.wikipedia.org/wiki/Order_matching_system
+# =============================================================================

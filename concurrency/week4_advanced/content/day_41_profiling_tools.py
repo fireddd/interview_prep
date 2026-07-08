@@ -596,3 +596,19 @@ if __name__ == "__main__":
     These tools increase your observability so you can SEE what's
     happening instead of guessing.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: cProfile and profile — deterministic function-level CPU
+#   profiling
+#   https://docs.python.org/3/library/profile.html
+# - Python docs: tracemalloc — trace memory allocations and hunt leaks per
+#   line
+#   https://docs.python.org/3/library/tracemalloc.html
+# - Python docs: perf profiling support — flame-graph the CPython interpreter
+#   with Linux perf
+#   https://docs.python.org/3/howto/perf_profiling.html
+# - py-spy — sampling profiler that attaches with no code changes
+#   https://github.com/benfred/py-spy
+# =============================================================================

@@ -382,3 +382,14 @@ if __name__ == "__main__":
     print("\n=== SimpleBuilder (minimal code, no custom builder class) ===")
     config = SimpleBuilder(host="localhost", port=8080).set("host", "api.example.com").set("port", 443).build()
     print(f"  Config: {config}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Builder: step-by-step construction of complex
+#   objects, director vs builder roles
+#   https://refactoring.guru/design-patterns/builder
+# - SourceMaking -- Builder: separating construction from representation
+#   https://sourcemaking.com/design_patterns/builder
+# - GoF, "Design Patterns" -- Builder (Creational)
+# =============================================================================

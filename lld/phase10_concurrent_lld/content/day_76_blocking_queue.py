@@ -415,3 +415,14 @@ if __name__ == "__main__":
 #   produced, value-sum matches, queue empty. Those hold under every
 #   interleaving; timing/order does not, so never assert on it.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Condition objects — wait/notify — the primitive that makes
+#   a bounded blocking queue work —
+#   https://docs.python.org/3/library/threading.html#condition-objects
+# - Python docs: queue module — the stdlib thread-safe bounded queue your
+#   build mirrors —
+#   https://docs.python.org/3/library/queue.html
+# =============================================================================

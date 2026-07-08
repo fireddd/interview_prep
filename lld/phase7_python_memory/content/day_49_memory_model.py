@@ -612,3 +612,20 @@ if __name__ == "__main__":
     9. sys.getsizeof() shows shallow byte size of any object.
     10. Use `is` ONLY for None/True/False. Use `==` for everything else.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: Data model — how objects, values, types and identity work —
+#   the foundation of name-binding semantics —
+#   https://docs.python.org/3/reference/datamodel.html
+# - Python docs: sys.getsizeof — measuring the shallow byte size of any
+#   object, incl. PyObject overhead —
+#   https://docs.python.org/3/library/sys.html#sys.getsizeof
+# - Python docs: sys.intern — how and why identifier-like strings are
+#   interned and shared —
+#   https://docs.python.org/3/library/sys.html#sys.intern
+# - Python C-API: Object structures — the actual PyObject / ob_refcnt /
+#   ob_type struct layout on the heap —
+#   https://docs.python.org/3/c-api/structures.html
+# =============================================================================

@@ -868,3 +868,18 @@ if __name__ == "__main__":
        without conflicts.  They trade expressiveness for guaranteed
        convergence -- ideal for AP systems.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jepsen, "Consistency Models" — a precise map from linearizable down to
+#   eventual, with the guarantees each model does and does not give —
+#   https://jepsen.io/consistency
+# - Shapiro et al., "A Comprehensive Study of Convergent and Commutative
+#   Replicated Data Types" (INRIA, PDF) — the theory behind CRDTs and why they
+#   merge without conflicts in AP systems —
+#   https://hal.inria.fr/inria-00609399/document
+# - Wikipedia, "Vector clock" — how vector clocks capture causal ordering
+#   that a single Lamport counter cannot —
+#   https://en.wikipedia.org/wiki/Vector_clock
+# =============================================================================

@@ -464,3 +464,20 @@ if __name__ == "__main__":
 #   on L2-normalized vectors all three rank identically, but mismatched metrics
 #   silently destroy recall.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Mikolov et al. 2013 — "Efficient Estimation of Word Representations in
+#   Vector Space" (word2vec) — where semantics-as-geometry began —
+#   https://arxiv.org/abs/1301.3781
+# - Malkov & Yashunin 2016 — "Efficient and robust ANN search using HNSW
+#   graphs" — the navigable-small-world index and its efSearch knob —
+#   https://arxiv.org/abs/1603.09320
+# - Johnson et al. 2017 — "Billion-scale similarity search with GPUs" (FAISS) —
+#   IVF, Product Quantization, and IVF+PQ at scale —
+#   https://arxiv.org/abs/1702.08734
+# - Pinecone — "Hierarchical Navigable Small Worlds (HNSW)" — a visual,
+#   first-party walkthrough of the graph search —
+#   https://www.pinecone.io/learn/series/faiss/hnsw/
+# =============================================================================

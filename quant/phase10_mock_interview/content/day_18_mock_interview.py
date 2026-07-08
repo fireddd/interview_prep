@@ -134,3 +134,14 @@ if __name__ == "__main__":
      move it. Width is your protection against adverse selection.
   4. Readiness gate: arithmetic >=80%, EV/probability correct out loud, MM game
      PnL positive vs an adversary, and (options MMs) parity + Greek signs cold.""")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Crack, "Heard on the Street: Quantitative Questions from Wall Street
+#   Job Interviews" — the mock-round question bank, with solutions (book).
+# - Zhou, "A Practical Guide to Quantitative Finance Interviews" — full
+#   coverage of the probability / EV / market-making rounds (book).
+# - Mosteller, "Fifty Challenging Problems in Probability" — fast EV and
+#   probability drills to close the weak spot the mock surfaces (book).
+# =============================================================================

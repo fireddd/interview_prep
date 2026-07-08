@@ -357,3 +357,16 @@ if __name__ == "__main__":
        Fix: always call p.join() or use p.exitcode to reap.
        ORPHAN = parent exited before child. Child re-parented to init.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Python docs: the Process class — start, join, daemon, and the child
+#   lifecycle
+#   https://docs.python.org/3/library/multiprocessing.html#the-process-class
+# - Python docs: start methods — fork vs spawn vs forkserver semantics
+#   https://docs.python.org/3/library/multiprocessing.html#contexts-and-start-methods
+# - Python docs: programming guidelines — picklability rules and cross-
+#   platform pitfalls
+#   https://docs.python.org/3/library/multiprocessing.html#programming-guidelines
+# =============================================================================

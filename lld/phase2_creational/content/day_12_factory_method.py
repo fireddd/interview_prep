@@ -283,3 +283,15 @@ if __name__ == "__main__":
     for nt in NotificationType:
         n = create_notification_by_type(nt)
         print(f"  {nt.name}: {n.send('Hello!')}")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Refactoring.Guru -- Factory Method: intent, structure, and when a
+#   subclass should decide the concrete product
+#   https://refactoring.guru/design-patterns/factory-method
+# - Refactoring.Guru -- Factory Method in Python: a worked example
+#   https://refactoring.guru/design-patterns/factory-method/python/example
+# - GoF, "Design Patterns" -- Factory Method (Creational): defer
+#   instantiation to subclasses
+# =============================================================================

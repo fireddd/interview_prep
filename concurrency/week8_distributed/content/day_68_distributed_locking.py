@@ -567,3 +567,16 @@ if __name__ == "__main__":
      for distributed locks -- it reduces thundering herd problems
      and spreads contention across time.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Kleppmann, "How to do distributed locking" — why lock expiry
+#   alone is unsafe and how fencing tokens fix the stale-lock problem (the
+#   Redlock debate) —
+#   https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+# - Redis, "Distributed Locks with Redis" (Redlock) — the reference SETNX-
+#   with-expiry pattern and the multi-node Redlock algorithm, straight from
+#   the source —
+#   https://redis.io/docs/latest/develop/use/patterns/distributed-locks/
+# =============================================================================
