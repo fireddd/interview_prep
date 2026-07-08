@@ -1044,8 +1044,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 791 — Internet Protocol (IPv4 fragmentation) —
+# - RFC 791 — Internet Protocol — the Identification, Flags (DF/MF), and
+#   Fragment Offset fields and the reassembly algorithm —
 #   https://www.rfc-editor.org/rfc/rfc791
-# - RFC 8900 — IP Fragmentation Considered Fragile —
+# - RFC 1191 — Path MTU Discovery — the DF-bit probing that lets hosts
+#   avoid fragmentation entirely by finding the path MTU —
+#   https://www.rfc-editor.org/rfc/rfc1191
+# - RFC 8900 — IP Fragmentation Considered Fragile — why fragmentation
+#   breaks in practice (loss amplification, firewalls, security) —
 #   https://www.rfc-editor.org/rfc/rfc8900
 # =============================================================================

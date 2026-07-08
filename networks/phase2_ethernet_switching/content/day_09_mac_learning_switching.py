@@ -725,6 +725,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Cisco LAN Switching configuration guides —
-#   https://www.cisco.com/c/en/us/support/switches/
+# - NetworkAcademy.IO — Overview of Switching Logic: the flood-and-learn
+#   process, building the MAC table, and the forward/filter/flood decision —
+#   https://www.networkacademy.io/ccna/ethernet/switching-logic
+# - Wikipedia — MAC flooding: how CAM-table overflow forces unknown-unicast
+#   flooding, and the security implications —
+#   https://en.wikipedia.org/wiki/MAC_flooding
 # =============================================================================

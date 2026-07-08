@@ -845,4 +845,7 @@ if __name__ == "__main__":
 #   https://www.rfc-editor.org/rfc/rfc6125
 # - RFC 6960 — X.509 Online Certificate Status Protocol (OCSP) —
 #   https://www.rfc-editor.org/rfc/rfc6960
+# - Cloudflare, "Introducing Certificate Transparency and Nimbus" —
+#   how CT logs catch mis-issued certs —
+#   https://blog.cloudflare.com/introducing-certificate-transparency-and-nimbus/
 # =============================================================================

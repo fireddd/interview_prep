@@ -822,7 +822,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 791 — Internet Protocol (IPv4 header, fragmentation) —
-#   https://www.rfc-editor.org/rfc/rfc791
-# - IEEE 802.3 — Ethernet (frame format) — https://www.ieee802.org/3/
+# - RFC 791 — Internet Protocol: the IPv4 header field-by-field, plus the
+#   fragmentation / reassembly algorithm — https://www.rfc-editor.org/rfc/rfc791
+# - RFC 9293 — Transmission Control Protocol: the TCP segment header,
+#   ports, sequence numbers, and flags — https://www.rfc-editor.org/rfc/rfc9293
+# - RFC 894 — IP Datagrams over Ethernet: the Ethernet II frame that wraps
+#   the packet, and the EtherType field — https://www.rfc-editor.org/rfc/rfc894
 # =============================================================================

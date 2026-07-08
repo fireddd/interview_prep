@@ -769,6 +769,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 4987 — TCP SYN Flooding Attacks and Common Mitigations —
-#   https://www.rfc-editor.org/rfc/rfc4987
+# - RFC 4987 — TCP SYN Flooding Attacks and Common Mitigations
+#   (SYN cookies) — https://www.rfc-editor.org/rfc/rfc4987
+# - RFC 5452 — Making DNS Resilient against Forged Answers — the
+#   Kaminsky cache-poisoning defenses —
+#   https://www.rfc-editor.org/rfc/rfc5452
+# - RFC 826 — Address Resolution Protocol, the design that ARP
+#   spoofing abuses — https://www.rfc-editor.org/rfc/rfc826
+# - Cloudflare, "Memcrashed: amplification attacks from port 11211"
+#   — anatomy of a reflection/amplification DDoS —
+#   https://blog.cloudflare.com/memcrashed-major-amplification-attacks-from-port-11211/
 # =============================================================================

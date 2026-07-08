@@ -805,8 +805,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - IEEE 802.1D / 802.1w — Spanning Tree and Rapid STP —
-#   https://www.ieee802.org/1/
-# - Cisco LAN Switching / STP configuration guides —
-#   https://www.cisco.com/c/en/us/support/switches/
+# - IEEE 802.1D — MAC Bridges: the standard that defines the Spanning Tree
+#   Protocol; PDF free via the IEEE GET program —
+#   https://www.ieee802.org/1/pages/802.1D.html
+# - NetworkAcademy.IO — The Spanning-Tree Algorithm: root-bridge election,
+#   root-path cost, and convergence —
+#   https://www.networkacademy.io/ccna/spanning-tree/the-spanning-tree-algorithm
+# - NetworkAcademy.IO — Spanning-Tree Port Roles: root, designated, and
+#   blocked ports and how they are chosen —
+#   https://www.networkacademy.io/ccna/spanning-tree/spanning-tree-port-roles
 # =============================================================================

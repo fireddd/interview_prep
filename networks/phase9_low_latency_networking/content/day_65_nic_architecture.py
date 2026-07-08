@@ -979,6 +979,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - ethtool(8) — NIC ring/offload/coalescing tuning —
+# - Linux kernel docs — Scaling in the Networking Stack: RSS, RPS, RFS,
+#   indirection tables, and IRQ/queue-to-core affinity —
+#   https://docs.kernel.org/networking/scaling.html
+# - Linux kernel docs — NAPI: hybrid interrupt/polling model, poll
+#   budget, and interrupt-coalescing interaction —
+#   https://docs.kernel.org/networking/napi.html
+# - ethtool(8) — configure ring sizes (-G), coalescing (-C), offloads
+#   (-K), and RSS/flow steering (-X/-N) on a live NIC —
 #   https://man7.org/linux/man-pages/man8/ethtool.8.html
 # =============================================================================

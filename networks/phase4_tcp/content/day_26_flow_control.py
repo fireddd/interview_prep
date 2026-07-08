@@ -774,6 +774,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 7323 — TCP Extensions for High Performance (window scaling) —
+# - RFC 7323 — TCP Extensions for High Performance — the Window Scale
+#   option that lifts rwnd past the 64 KB header limit —
 #   https://www.rfc-editor.org/rfc/rfc7323
+# - RFC 813 — Window and Acknowledgement Strategy in TCP — the origin of
+#   silly-window-syndrome avoidance on sender and receiver —
+#   https://www.rfc-editor.org/rfc/rfc813
+# - High Performance Browser Networking — "Flow Control" — rwnd, the
+#   sliding window, and bandwidth-delay-product sizing —
+#   https://hpbn.co/building-blocks-of-tcp/#flow-control
+# - Cloudflare — "When the window is not fully open" — how Linux
+#   advertises rwnd (tcp_adv_win_scale, rcv_ssthresh) in practice —
+#   https://blog.cloudflare.com/when-the-window-is-not-fully-open-your-tcp-stack-is-doing-more-than-you-think/
 # =============================================================================

@@ -797,5 +797,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - IEEE 802.1AX — Link Aggregation (LACP) — https://www.ieee802.org/1/
+# - IEEE 802.1AX-2014 — Link Aggregation: the LACP protocol and Link
+#   Aggregation Groups; PDF free via the IEEE GET program —
+#   https://1.ieee802.org/tsn/802-1ax-2014/
+# - NetworkLessons — EtherChannel Load-Balancing Algorithms: L2/L3/L4 flow
+#   hashing and why a single flow pins to one physical link —
+#   https://notes.networklessons.com/etherchannel-load-balancing-algorithms
 # =============================================================================

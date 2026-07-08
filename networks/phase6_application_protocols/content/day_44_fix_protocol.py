@@ -581,6 +581,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - FIX Trading Community — protocol standards (FIX, FIXT) —
+# - FIXimate — the interactive FIX dictionary: every message type, tag,
+#   component, and enum, searchable (great for decoding tag=value) —
+#   https://fiximate.fixtrading.org/
+# - FIX Trading Community — Standards: the FIXT session layer vs the
+#   application layer, and every published FIX version —
 #   https://www.fixtrading.org/standards/
 # =============================================================================

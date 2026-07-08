@@ -901,6 +901,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 8200 — Internet Protocol, Version 6 (IPv6) —
+# - RFC 8200 — Internet Protocol, Version 6 (IPv6) Specification — the
+#   fixed 40-byte header, flow label, and extension-header chain —
 #   https://www.rfc-editor.org/rfc/rfc8200
+# - RFC 4861 — Neighbor Discovery for IPv6 — how NDP replaces ARP using
+#   ICMPv6 Neighbor Solicitation/Advertisement and Router Discovery —
+#   https://www.rfc-editor.org/rfc/rfc4861
+# - RFC 4862 — IPv6 Stateless Address Autoconfiguration (SLAAC) — how a
+#   host forms an address from a prefix and does duplicate detection —
+#   https://www.rfc-editor.org/rfc/rfc4862
 # =============================================================================

@@ -513,4 +513,7 @@ if __name__ == "__main__":
 #   https://www.rfc-editor.org/rfc/rfc5880
 # - RFC 5881 — BFD for IPv4 and IPv6 (Single Hop) —
 #   https://www.rfc-editor.org/rfc/rfc5881
+# - Juniper — Understanding How BFD Detects Network Failures
+#   (detection timers, faster-than-routing-protocol failover) —
+#   https://www.juniper.net/documentation/us/en/software/junos/high-availability/topics/topic-map/bfd.html
 # =============================================================================

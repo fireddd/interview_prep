@@ -420,6 +420,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 4271 — A Border Gateway Protocol 4 (BGP-4), path selection —
+# - Cisco — BGP Best Path Selection Algorithm (the full ordered
+#   tiebreaker: weight, LOCAL_PREF, AS_PATH, ORIGIN, MED, eBGP/iBGP,
+#   IGP metric, router ID) —
+#   https://www.cisco.com/c/en/us/support/docs/ip/border-gateway-protocol-bgp/13753-25.html
+# - RFC 4271 — A Border Gateway Protocol 4 (BGP-4); Section 9.1
+#   defines the decision process and route selection —
 #   https://www.rfc-editor.org/rfc/rfc4271
 # =============================================================================

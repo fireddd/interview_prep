@@ -558,8 +558,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - IEEE 802.3 — Ethernet (jumbo frames) — https://www.ieee802.org/3/
-# - RFC 1191 — Path MTU Discovery — https://www.rfc-editor.org/rfc/rfc1191
-# - RFC 8899 — Packetization Layer Path MTU Discovery (PLPMTUD) —
-#   https://www.rfc-editor.org/rfc/rfc8899
+# - RFC 6691 — TCP Options and MSS: how the MSS is derived from the MTU
+#   (MTU - IP header - TCP header) — https://www.rfc-editor.org/rfc/rfc6691
+# - RFC 1191 — Path MTU Discovery: using ICMP "fragmentation needed" to
+#   learn the path MTU — https://www.rfc-editor.org/rfc/rfc1191
+# - RFC 8899 — Packetization Layer Path MTU Discovery (PLPMTUD): probing
+#   that survives PMTUD black holes — https://www.rfc-editor.org/rfc/rfc8899
 # =============================================================================

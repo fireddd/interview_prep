@@ -903,10 +903,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - CME Group — Globex co-location and connectivity services —
-#   https://www.cmegroup.com/
-# - Nasdaq — colocation and market-data connectivity specifications —
-#   https://www.nasdaqtrader.com/
-# - AMD/Xilinx (Solarflare) OpenOnload — kernel-bypass networking for
-#   exchange connectivity — https://github.com/Xilinx-CNS/onload
+# - CME Group — Co-Location & Data Center Services: Aurora matching-engine
+#   hall, equidistant GLink cross-connects, cabinet power tiers —
+#   https://www.cmegroup.com/solutions/co-location.html
+# - Nasdaq — Carteret co-location & connectivity (order/market-data ports,
+#   cross-connects to the matching engine) —
+#   https://www.nasdaqtrader.com/Trader.aspx?id=colo
+# - AMD/Xilinx (Solarflare) OpenOnload — kernel-bypass stack for the
+#   order/feed NIC path — https://github.com/Xilinx-CNS/onload
 # =============================================================================

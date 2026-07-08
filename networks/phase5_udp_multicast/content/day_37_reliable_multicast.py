@@ -819,6 +819,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 3208 — PGM Reliable Transport Protocol —
+# - RFC 3208 — PGM Reliable Transport: sequence numbers, transmit
+#   window, NAK-based repair, and NAK suppression, all taught here —
 #   https://www.rfc-editor.org/rfc/rfc3208
+# - RFC 5740 — NORM (NACK-Oriented Reliable Multicast): the main IETF
+#   alternative to PGM, useful for the comparison in this lesson —
+#   https://www.rfc-editor.org/rfc/rfc5740
+# - RFC 3453 — Use of FEC in Reliable Multicast: the erasure-coding
+#   theory behind PGM's proactive/reactive parity —
+#   https://www.rfc-editor.org/rfc/rfc3453
 # =============================================================================

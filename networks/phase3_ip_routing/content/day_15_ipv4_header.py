@@ -531,8 +531,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 791 — Internet Protocol (IPv4 header) —
+# - RFC 791 — Internet Protocol — authoritative IPv4 header field
+#   definitions: Version, IHL, TTL, Protocol, and the addresses —
 #   https://www.rfc-editor.org/rfc/rfc791
-# - RFC 1071 — Computing the Internet Checksum —
+# - RFC 1071 — Computing the Internet Checksum — the one's-complement
+#   sum algorithm behind the header checksum field —
 #   https://www.rfc-editor.org/rfc/rfc1071
+# - RFC 2474 — Definition of the Differentiated Services Field — how the
+#   6-bit DSCP replaced the ToS byte for QoS on market-data feeds —
+#   https://www.rfc-editor.org/rfc/rfc2474
 # =============================================================================

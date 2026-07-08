@@ -1095,8 +1095,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 896 — Congestion Control in IP/TCP Internetworks (Nagle) —
+# - RFC 896 — Congestion Control in IP/TCP Internetworks — Nagle's
+#   algorithm and the "tinygram" problem it was designed to solve —
 #   https://www.rfc-editor.org/rfc/rfc896
-# - RFC 1122 — Requirements for Internet Hosts (delayed ACK) —
+# - RFC 1122 — Requirements for Internet Hosts — the delayed-ACK rules
+#   (Section 4.2.3.2) that collide with Nagle to cause the 200ms trap —
 #   https://www.rfc-editor.org/rfc/rfc1122
 # =============================================================================

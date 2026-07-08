@@ -909,6 +909,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 7323 — TCP Extensions for High Performance (BDP context) —
-#   https://www.rfc-editor.org/rfc/rfc7323
+# - High Performance Browser Networking (Grigorik) — Primer on Latency and
+#   Bandwidth: the delay components and bandwidth-vs-latency distinction —
+#   https://hpbn.co/primer-on-latency-and-bandwidth/
+# - High Performance Browser Networking — Building Blocks of TCP: the
+#   bandwidth-delay product, flow control, and window sizing —
+#   https://hpbn.co/building-blocks-of-tcp/
+# - RFC 7323 — TCP Extensions for High Performance: window scaling needed to
+#   fill high-BDP paths — https://www.rfc-editor.org/rfc/rfc7323
 # =============================================================================

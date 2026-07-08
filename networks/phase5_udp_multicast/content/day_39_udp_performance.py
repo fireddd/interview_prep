@@ -1013,3 +1013,18 @@ if __name__ == "__main__":
        the kernel path is essential -- it is your fallback, your
        monitoring layer, and what your competitors might be stuck on.
     """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Cloudflare — How to receive a million packets per second: SO_RCVBUF,
+#   RSS, recvmmsg, and CPU affinity applied to real UDP ingest —
+#   https://blog.cloudflare.com/how-to-receive-a-million-packets/
+# - Linux man page — recvmmsg(2): the batched-receive syscall that cuts
+#   per-packet syscall overhead on a hot market-data socket —
+#   https://man7.org/linux/man-pages/man2/recvmmsg.2.html
+# - Linux kernel docs — Timestamping: SO_TIMESTAMP(NS) software stamps
+#   and hardware (NIC) timestamps for latency measurement —
+#   https://www.kernel.org/doc/html/latest/networking/timestamping.html
+# =============================================================================

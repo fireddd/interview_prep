@@ -944,6 +944,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - FIX Trading Community — order-entry protocol standards —
-#   https://www.fixtrading.org/standards/
+# - FIX Trading Community — order-entry protocol standards (message types,
+#   order lifecycle) — https://www.fixtrading.org/standards/
+# - FIX Trading Community — FIXT 1.1 session protocol (logon, heartbeats,
+#   sequence-number gap fill / resend) —
+#   https://www.fixtrading.org/standards/fixt/
+# - SEC — Regulation NMS adopting release (Rel. 34-51808): order-protection
+#   and best-execution rules that drive smart order routing —
+#   https://www.sec.gov/rules/final/34-51808.pdf
 # =============================================================================

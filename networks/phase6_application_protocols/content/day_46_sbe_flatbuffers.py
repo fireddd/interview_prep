@@ -891,6 +891,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Simple Binary Encoding (SBE) — FIX Trading standard —
+# - FIX Simple Binary Encoding (SBE) standard: the message schema,
+#   message header, and fixed-layout, zero-copy wire encoding —
 #   https://www.fixtrading.org/standards/sbe/
+# - real-logic / aeron-io SBE: the reference codec generator, with a
+#   wiki on schema versioning and low-latency usage —
+#   https://github.com/aeron-io/simple-binary-encoding
+# - FlatBuffers Internals: the exact wire layout — vtables, zero-copy field
+#   access, and how offsets enable forward/backward-compatible evolution —
+#   https://flatbuffers.dev/flatbuffers_internals.html
 # =============================================================================

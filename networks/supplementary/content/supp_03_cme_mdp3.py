@@ -523,8 +523,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - CME MDP 3.0 — Market Data Platform (SBE-encoded market data) —
-#   https://www.cmegroup.com/
-# - Simple Binary Encoding (SBE) — FIX Trading standard —
+# - CME Client Systems Wiki — MDP 3.0 Market Data (packet/SBE message
+#   layout, UDP multicast channels, A/B feeds, sequence-gap recovery) —
+#   https://www.cmegroup.com/confluence/display/EPICSANDBOX/MDP+3.0
+# - FIX Trading — Simple Binary Encoding (SBE) standard, the wire
+#   encoding MDP 3.0 uses (block layout, templates, repeating groups) —
 #   https://www.fixtrading.org/standards/sbe/
 # =============================================================================

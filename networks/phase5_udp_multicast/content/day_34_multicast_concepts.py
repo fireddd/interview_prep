@@ -754,8 +754,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 1112 — Host Extensions for IP Multicasting —
+# - RFC 1112 — Host Extensions for IP Multicasting: the multicast
+#   service model, group membership, and 224.0.0.0/4 addressing —
 #   https://www.rfc-editor.org/rfc/rfc1112
-# - RFC 2365 — Administratively Scoped IP Multicast —
+# - RFC 5771 — IANA Guidelines for IPv4 Multicast Address Assignments:
+#   how the multicast range is carved into link-local, GLOP, SSM, etc —
+#   https://www.rfc-editor.org/rfc/rfc5771
+# - RFC 2365 — Administratively Scoped IP Multicast: the private
+#   239.0.0.0/8 scope used for internal (e.g. exchange) feeds —
 #   https://www.rfc-editor.org/rfc/rfc2365
 # =============================================================================

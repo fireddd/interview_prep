@@ -822,3 +822,17 @@ if __name__ == "__main__":
     demo_syscall_overhead()
     demo_latency_budget()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Erik Rigtorp — practical low-latency tuning guide (kernel bypass,
+#   busy-polling, NIC/CPU tuning, tick-to-trade budget) —
+#   https://rigtorp.se/low-latency-guide/
+# - Wikipedia — cut-through vs store-and-forward switching: when
+#   forwarding starts and the FCS-check trade-off —
+#   https://en.wikipedia.org/wiki/Cut-through_switching
+# - Wikipedia — velocity factor: signal propagation speed vs c in
+#   fiber/copper (why fiber is ~31% slower than microwave) —
+#   https://en.wikipedia.org/wiki/Velocity_factor
+# =============================================================================

@@ -1238,6 +1238,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - ethtool(8) — NIC ring/offload/coalescing tuning —
-#   https://man7.org/linux/man-pages/man8/ethtool.8.html
+# - tcpdump(1) — capture filters, snaplen (-s), and nanosecond/hardware
+#   timestamps for feed debugging —
+#   https://www.tcpdump.org/manpages/tcpdump.1.html
+# - ss(8) — socket statistics: Recv-Q/Send-Q, sk_drops, per-socket TCP
+#   info (rtt, retrans) — https://man7.org/linux/man-pages/man8/ss.8.html
+# - ethtool(8) — NIC counters (rx_missed/fifo_errors), ring buffers,
+#   coalescing — https://man7.org/linux/man-pages/man8/ethtool.8.html
+# - Linux kernel statistics doc — where /proc/net counters (snmp,
+#   softnet_stat, dev) originate —
+#   https://docs.kernel.org/networking/statistics.html
 # =============================================================================

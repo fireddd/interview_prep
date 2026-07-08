@@ -426,6 +426,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 768 — User Datagram Protocol (UDP) —
+# - RFC 768 — User Datagram Protocol: the 8-byte header, ports,
+#   length, and the optional checksum, all in ~3 pages —
 #   https://www.rfc-editor.org/rfc/rfc768
+# - RFC 8085 — UDP Usage Guidelines (BCP 145): when to pick UDP,
+#   and what an app must handle itself (rate/congestion, MTU) —
+#   https://www.rfc-editor.org/rfc/rfc8085
+# - RFC 1071 — Computing the Internet Checksum: the one's-complement
+#   algorithm behind the UDP/TCP/IP checksum field —
+#   https://www.rfc-editor.org/rfc/rfc1071
 # =============================================================================

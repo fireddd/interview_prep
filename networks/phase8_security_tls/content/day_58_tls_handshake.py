@@ -726,8 +726,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3
-#   — https://www.rfc-editor.org/rfc/rfc8446
-# - RFC 5246 — The TLS Protocol Version 1.2 —
-#   https://www.rfc-editor.org/rfc/rfc5246
+# - The Illustrated TLS 1.3 Connection — every handshake byte
+#   decoded on the wire — https://tls13.xargs.org/
+# - RFC 8446 — TLS 1.3: handshake, key schedule, 0-RTT early data —
+#   https://www.rfc-editor.org/rfc/rfc8446
+# - Cloudflare, "A Detailed Look at RFC 8446 (a.k.a. TLS 1.3)" —
+#   what changed from 1.2 and why —
+#   https://blog.cloudflare.com/rfc-8446-aka-tls-1-3/
+# - High Performance Browser Networking, "Transport Layer Security
+#   (TLS)" — 1.2 handshake, SNI, and ALPN —
+#   https://hpbn.co/transport-layer-security-tls/
 # =============================================================================

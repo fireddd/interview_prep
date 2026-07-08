@@ -1104,6 +1104,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Nasdaq TotalView-ITCH and OUCH specifications —
-#   https://www.nasdaqtrader.com/
+# - Nasdaq TotalView-ITCH 5.0 spec (PDF): every binary market-data
+#   message type and its fixed-length field layout —
+#   https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHSpecification.pdf
+# - Nasdaq OUCH 5.0 spec (PDF): the binary order-entry protocol
+#   (enter/replace/cancel, executions) this lesson covers —
+#   https://www.nasdaqtrader.com/content/technicalsupport/specifications/TradingProducts/OUCH5.0.pdf
+# - Nasdaq SoupBinTCP spec (PDF): the reliable, sequenced session/framing
+#   layer that carries OUCH and ITCH over TCP —
+#   https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/soupbintcp.pdf
+# - Nasdaq MoldUDP64 spec (PDF): the sequenced multicast delivery layer
+#   used to broadcast ITCH —
+#   https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/moldudp64.pdf
 # =============================================================================

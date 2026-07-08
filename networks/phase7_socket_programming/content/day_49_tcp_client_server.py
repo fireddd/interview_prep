@@ -1030,6 +1030,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
+# - Beej's Guide, "A Simple Stream Server" — the full TCP
+#   socket/bind/listen/accept/recv server loop —
+#   https://beej.us/guide/bgnet/html/#a-simple-stream-server
+# - shutdown(2) — Linux man page: half-close (SHUT_WR) vs close() —
+#   https://man7.org/linux/man-pages/man2/shutdown.2.html
+# - send(2) — Linux man page: short writes and partial-send handling —
+#   https://man7.org/linux/man-pages/man2/send.2.html
 # - RFC 896 — Nagle's algorithm (TCP_NODELAY rationale) —
 #   https://www.rfc-editor.org/rfc/rfc896
 # =============================================================================

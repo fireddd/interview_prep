@@ -850,6 +850,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 4607 — Source-Specific Multicast (SSM) for IP —
+# - RFC 7761 — PIM Sparse Mode (PIM-SM): explicit join, shared tree,
+#   Rendezvous Point, and the RPT-to-SPT switchover this lesson covers —
+#   https://www.rfc-editor.org/rfc/rfc7761
+# - RFC 3973 — PIM Dense Mode: the flood-and-prune model —
+#   https://www.rfc-editor.org/rfc/rfc3973
+# - RFC 4607 — Source-Specific Multicast (SSM): the (S,G) model that
+#   drops the RP entirely, used for exchange feeds —
 #   https://www.rfc-editor.org/rfc/rfc4607
+# - RFC 3618 — MSDP: inter-domain source discovery between RPs —
+#   https://www.rfc-editor.org/rfc/rfc3618
 # =============================================================================

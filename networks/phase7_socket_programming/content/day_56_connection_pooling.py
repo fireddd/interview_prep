@@ -1304,3 +1304,17 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - tcp(7) — Linux man page: SO_KEEPALIVE and TCP keepalive tuning
+#   for detecting dead pooled connections —
+#   https://man7.org/linux/man-pages/man7/tcp.7.html
+# - AWS Architecture Blog, "Exponential Backoff And Jitter" —
+#   reconnection backoff that avoids thundering herds —
+#   https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/
+# - Martin Fowler, "CircuitBreaker" — fail-fast pattern for
+#   connections known to be dead —
+#   https://martinfowler.com/bliki/CircuitBreaker.html
+# =============================================================================

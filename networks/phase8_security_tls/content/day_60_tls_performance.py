@@ -877,6 +877,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3
+# - High Performance Browser Networking, "Transport Layer Security
+#   (TLS)" — resumption, record sizing, and TLS tuning —
+#   https://hpbn.co/transport-layer-security-tls/
+# - Cloudflare, "TLS Session Resumption: Full-speed and Secure" —
+#   session IDs vs tickets and 0-RTT tradeoffs —
+#   https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/
+# - RFC 8446 — TLS 1.3: 1-RTT handshake and 0-RTT early data (§2.3)
 #   — https://www.rfc-editor.org/rfc/rfc8446
 # =============================================================================

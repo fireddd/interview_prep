@@ -815,8 +815,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
+# - setsockopt(2) — Linux man page: the syscall, option levels, and
+#   optname/optval conventions —
+#   https://man7.org/linux/man-pages/man2/setsockopt.2.html
+# - socket(7) — Linux man page: SOL_SOCKET options (SO_REUSEADDR,
+#   SO_RCVBUF, SO_LINGER, ...) —
+#   https://man7.org/linux/man-pages/man7/socket.7.html
+# - tcp(7) — Linux man page: TCP_NODELAY, TCP_CORK, and keepalive
+#   options — https://man7.org/linux/man-pages/man7/tcp.7.html
 # - RFC 896 — Nagle's algorithm (TCP_NODELAY rationale) —
 #   https://www.rfc-editor.org/rfc/rfc896
-# - tcp(7) — TCP protocol and socket options (setsockopt) —
-#   https://man7.org/linux/man-pages/man7/tcp.7.html
 # =============================================================================

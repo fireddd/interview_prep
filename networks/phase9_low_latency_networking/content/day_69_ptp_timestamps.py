@@ -1048,8 +1048,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - IEEE 1588 — Precision Time Protocol (PTP) for clock
-#   synchronization (cited by name; IEEE standard).
-# - linuxptp — PTP for Linux (hardware timestamping, phc2sys/ptp4l) —
-#   https://linuxptp.sourceforge.net/
+# - Linux kernel timestamping doc — SO_TIMESTAMPING flags, hardware NIC
+#   PHY timestamps, scm_timestamping cmsg via recvmsg() —
+#   https://docs.kernel.org/networking/timestamping.html
+# - ptp4l(8) — linuxptp daemon: BC/OC/TC modes, hardware timestamping,
+#   IEEE 1588 clock config — https://linuxptp.nwtime.org/documentation/ptp4l/
+# - Meta Engineering — "It's time for a change: bringing PTP to production"
+#   (why sub-microsecond PTP replaced NTP, and the hardware/GM design) —
+#   https://engineering.fb.com/2022/11/21/production-engineering/future-computing-ptp/
+# - IEEE 1588 — Precision Time Protocol standard (cited by name).
 # =============================================================================

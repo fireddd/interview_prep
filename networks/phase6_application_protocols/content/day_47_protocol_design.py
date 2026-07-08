@@ -957,3 +957,18 @@ if __name__ == "__main__":
    detection, you will enter duplicate orders. The server must maintain
    a deduplication set and return cached responses for known IDs.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Protocol Buffers — Encoding: varints, wire types, field tags, and why
+#   the wire format is little-endian — a concrete framing/versioning study —
+#   https://protobuf.dev/programming-guides/encoding/
+# - FIX Simple Binary Encoding (SBE): length-prefixed framing plus a
+#   schema-versioning/extension model built for forward compatibility —
+#   https://www.fixtrading.org/standards/sbe/
+# - FlatBuffers — Writing a Schema: how to design tables/unions for
+#   forward/backward-compatible schema evolution in a zero-copy format —
+#   https://flatbuffers.dev/flatbuffers_guide_writing_schema.html
+# =============================================================================

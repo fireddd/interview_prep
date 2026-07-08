@@ -884,6 +884,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 792 — Internet Control Message Protocol (ICMP) —
+# - RFC 792 — Internet Control Message Protocol — Echo, Time Exceeded,
+#   and Destination Unreachable message formats behind ping/traceroute —
 #   https://www.rfc-editor.org/rfc/rfc792
+# - RFC 1191 — Path MTU Discovery — how "Fragmentation Needed" ICMP
+#   messages let a sender learn the path MTU without fragmenting —
+#   https://www.rfc-editor.org/rfc/rfc1191
 # =============================================================================

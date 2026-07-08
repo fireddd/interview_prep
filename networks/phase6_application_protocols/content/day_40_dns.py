@@ -917,6 +917,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 1035 — Domain Names: Implementation and Specification (DNS) —
+# - RFC 1035 — Domain Names, Implementation and Specification: the
+#   message format, record types, and compression this lesson dissects —
 #   https://www.rfc-editor.org/rfc/rfc1035
+# - RFC 6891 — EDNS(0): the OPT pseudo-record that advertises larger
+#   UDP payloads and carries DNSSEC flags —
+#   https://www.rfc-editor.org/rfc/rfc6891
+# - RFC 2308 — Negative Caching of DNS Queries: how NXDOMAIN/NODATA are
+#   cached using the SOA minimum TTL —
+#   https://www.rfc-editor.org/rfc/rfc2308
+# - RFC 4033 — DNS Security Introduction and Requirements: the DNSSEC
+#   trust model (RRSIG/DNSKEY/DS chain of trust) —
+#   https://www.rfc-editor.org/rfc/rfc4033
 # =============================================================================

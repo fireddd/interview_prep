@@ -887,6 +887,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 9293 — Transmission Control Protocol (connection setup) —
+# - RFC 9293 — Transmission Control Protocol — the connection-setup state
+#   machine: SYN, SYN-ACK, ACK and initial sequence number selection —
 #   https://www.rfc-editor.org/rfc/rfc9293
+# - RFC 4987 — TCP SYN Flooding Attacks and Common Mitigations — SYN
+#   cookies and backlog defenses covered in this lesson —
+#   https://www.rfc-editor.org/rfc/rfc4987
+# - High Performance Browser Networking — "Three-Way Handshake" — why the
+#   1-RTT setup cost dominates short-lived connections —
+#   https://hpbn.co/building-blocks-of-tcp/#three-way-handshake
 # =============================================================================

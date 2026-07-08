@@ -671,6 +671,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - IEEE 802.3 — Ethernet (physical/data-link standards) —
-#   https://www.ieee802.org/3/
+# - High Performance Browser Networking (Grigorik) — Primer on Latency and
+#   Bandwidth: speed of light in fiber, propagation delay, and why distance
+#   dominates HFT latency — https://hpbn.co/primer-on-latency-and-bandwidth/
+# - The FOA — Understanding Wavelengths in Fiber Optics: the 850/1310/1550 nm
+#   windows, attenuation per km, and single-mode vs multimode —
+#   https://www.thefoa.org/tech/wavelength.htm
 # =============================================================================

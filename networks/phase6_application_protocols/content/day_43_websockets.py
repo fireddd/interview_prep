@@ -1279,6 +1279,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 6455 — The WebSocket Protocol —
+# - RFC 6455 — The WebSocket Protocol: the HTTP Upgrade handshake,
+#   frame format, masking, and close semantics taught here —
 #   https://www.rfc-editor.org/rfc/rfc6455
+# - RFC 7692 — Compression Extensions for WebSocket (permessage-deflate):
+#   the RSV1 compression this lesson's Section 7 covers —
+#   https://www.rfc-editor.org/rfc/rfc7692
+# - High Performance Browser Networking (Grigorik): the WebSocket chapter
+#   on framing, extensions, and when WebSocket beats HTTP/SSE —
+#   https://hpbn.co/websocket/
 # =============================================================================

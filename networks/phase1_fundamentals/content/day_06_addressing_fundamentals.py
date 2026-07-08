@@ -761,8 +761,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 791 — Internet Protocol (IPv4 addressing) —
+# - RFC 791 — Internet Protocol: IPv4 address format and header —
 #   https://www.rfc-editor.org/rfc/rfc791
-# - RFC 1918 — Address Allocation for Private Internets —
-#   https://www.rfc-editor.org/rfc/rfc1918
+# - RFC 826 — Address Resolution Protocol: how ARP maps an IPv4 address to a
+#   MAC address on the local link — https://www.rfc-editor.org/rfc/rfc826
+# - RFC 1918 — Address Allocation for Private Internets: the reserved private
+#   IPv4 ranges — https://www.rfc-editor.org/rfc/rfc1918
+# - RFC 4632 — Classless Inter-Domain Routing (CIDR): the address strategy
+#   behind subnetting and prefix aggregation —
+#   https://www.rfc-editor.org/rfc/rfc4632
 # =============================================================================

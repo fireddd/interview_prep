@@ -977,6 +977,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - AF_XDP — Linux kernel networking documentation —
-#   https://www.kernel.org/doc/html/latest/networking/af_xdp.html
+# - Linux kernel docs — AF_XDP: UMEM, the FILL/RX/TX/COMPLETION rings,
+#   bind flags, and zero-copy vs copy mode —
+#   https://docs.kernel.org/networking/af_xdp.html
+# - xdp-project — hands-on XDP tutorial: writing/loading eBPF XDP
+#   programs and redirecting to AF_XDP sockets via XSKMAP —
+#   https://github.com/xdp-project/xdp-tutorial
+# - Cilium — BPF and XDP reference guide: the XDP driver hook, program
+#   types, maps, and the verifier —
+#   https://docs.cilium.io/en/stable/bpf/
 # =============================================================================

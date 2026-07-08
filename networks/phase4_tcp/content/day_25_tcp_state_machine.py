@@ -836,6 +836,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 9293 — Transmission Control Protocol (state machine) —
+# - RFC 9293 — Transmission Control Protocol — the full 11-state diagram,
+#   including TIME_WAIT (2*MSL) and the connection-close transitions —
 #   https://www.rfc-editor.org/rfc/rfc9293
+# - RFC 1337 — TIME-WAIT Assassination Hazards in TCP — how stray old
+#   segments can prematurely kill TIME_WAIT, and the PAWS fix —
+#   https://www.rfc-editor.org/rfc/rfc1337
+# - Vincent Bernat — "Coping with the TCP TIME-WAIT state on busy Linux
+#   servers" — practical TIME_WAIT tuning, SO_REUSEADDR, and myths —
+#   https://vincent.bernat.ch/en/blog/2014-tcp-time-wait-state-linux
 # =============================================================================

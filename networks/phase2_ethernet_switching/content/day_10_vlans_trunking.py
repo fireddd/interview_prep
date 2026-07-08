@@ -725,5 +725,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - IEEE 802.1Q — VLAN tagging and trunking — https://www.ieee802.org/1/
+# - IEEE 802.1Q-2014 — VLAN bridging: the 802.1Q tag, trunking, and the
+#   native VLAN; PDF free via the IEEE GET program —
+#   https://www.ieee802.org/1/pages/802.1Q-2014.html
+# - NetworkLessons — VLAN Hopping: the switch-spoofing and double-tagging
+#   attacks and the native-VLAN defense —
+#   https://networklessons.com/cisco/ccnp-switch/vlan-hopping
 # =============================================================================
