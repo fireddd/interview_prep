@@ -803,3 +803,11 @@ if __name__ == "__main__":
     print("  - kqueue (macOS) and epoll (Linux) are conceptually equivalent")
     print("  - Real HFT event loops use edge-triggered + busy polling")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - epoll(7) — level- vs edge-triggered readiness notification, the C10K
+#   workhorse. https://man7.org/linux/man-pages/man7/epoll.7.html
+# =============================================================================

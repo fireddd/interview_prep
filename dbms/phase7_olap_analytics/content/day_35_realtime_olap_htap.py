@@ -292,3 +292,10 @@ if __name__ == "__main__":
 # - Decision: point at extreme QPS -> OLTP; petabyte batch -> warehouse; fresh
 #   mixed load without ETL -> HTAP; user-facing sub-second analytics -> real-time OLAP.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - ClickHouse — documentation (MergeTree, sparse primary index) —
+#   https://clickhouse.com/docs
+# =============================================================================

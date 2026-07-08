@@ -722,3 +722,12 @@ if __name__ == "__main__":
   6. Forward secrecy via ECDHE is mandatory in TLS 1.3 -- compromising
      the server key never reveals past session traffic.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3
+#   — https://www.rfc-editor.org/rfc/rfc8446
+# - RFC 5246 — The TLS Protocol Version 1.2 —
+#   https://www.rfc-editor.org/rfc/rfc5246
+# =============================================================================

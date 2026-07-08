@@ -486,3 +486,14 @@ if __name__ == "__main__":
 # - When NOT: on plain Kubernetes (Service+CoreDNS+etcd already do it), as a real
 #   database, or when you only need locks/election (etcd or ZooKeeper are lighter).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Das, Gupta, Motivala, "SWIM: Scalable Weakly-consistent
+#   Infection-style Process Group Membership Protocol" (2002, IEEE
+#   DSN) — the gossip failure detector behind Consul's Serf layer
+# - HashiCorp Consul documentation (service discovery, health
+#   checks, gossip, KV) —
+#   https://developer.hashicorp.com/consul/docs
+# =============================================================================

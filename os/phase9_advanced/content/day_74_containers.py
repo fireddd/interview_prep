@@ -1314,3 +1314,13 @@ if __name__ == "__main__":
      different inodes, /.dockerenv, /run/.containerenv, or cgroup
      paths containing "docker" or "containerd".
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - namespaces(7) and seccomp(2) — the primitives behind containers and
+#   sandboxing.
+#   https://man7.org/linux/man-pages/man7/namespaces.7.html
+#   https://man7.org/linux/man-pages/man2/seccomp.2.html
+# =============================================================================

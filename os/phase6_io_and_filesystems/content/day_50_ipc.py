@@ -1055,3 +1055,12 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - shm_overview(7) and pipe(7) — POSIX shared memory and pipe IPC.
+#   https://man7.org/linux/man-pages/man7/shm_overview.7.html
+#   https://man7.org/linux/man-pages/man7/pipe.7.html
+# =============================================================================

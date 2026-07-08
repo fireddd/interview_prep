@@ -221,3 +221,14 @@ if __name__ == "__main__":
 # - Read plans with EXPLAIN QUERY PLAN and assert on substrings ('SEARCH',
 #   'SCAN', 'USING INDEX') because exact wording varies by SQLite version.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Bayer, R. & McCreight, E., "Organization and Maintenance of Large
+#   Ordered Indices" (1972, Acta Informatica 1(3):173–189)
+# - Comer, D., "The Ubiquitous B-Tree" (1979, ACM Computing Surveys
+#   11(2):121–137) — https://doi.org/10.1145/356770.356776
+# - Graefe, G., "Modern B-Tree Techniques" (2011, Foundations and Trends
+#   in Databases 3(4):203–402)
+# =============================================================================

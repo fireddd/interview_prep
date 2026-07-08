@@ -913,3 +913,11 @@ if __name__ == "__main__":
     print("=" * 70)
     print("All demos complete. Review allocator behavior and fragmentation patterns.")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jason Evans, "A Scalable Concurrent malloc(3) Implementation for
+#   FreeBSD" (2006, BSDCan) -- jemalloc: arenas, thread caches,
+#   fragmentation. (no stable free URL)
+# =============================================================================

@@ -968,3 +968,11 @@ if __name__ == "__main__":
      - Response time = first_run - arrival
      Know which algorithm optimizes which metric.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
+#   Pieces" -- FIFO/SJF/STCF/RR, MLFQ, proportional-share/lottery.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# =============================================================================

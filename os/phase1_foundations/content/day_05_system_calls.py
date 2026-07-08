@@ -852,3 +852,16 @@ if __name__ == "__main__":
      to profile syscall usage. If a function makes unexpected syscalls,
      you have a latency bug.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - syscall(2) -- the user/kernel entry mechanism.
+#   https://man7.org/linux/man-pages/man2/syscall.2.html
+# - vdso(7) -- the vDSO fast-path that avoids real syscalls for
+#   clock_gettime/gettimeofday.
+#   https://man7.org/linux/man-pages/man7/vdso.7.html
+# - Intel 64 and IA-32 SDM -- the `syscall` instruction and ring
+#   transitions.
+#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# =============================================================================

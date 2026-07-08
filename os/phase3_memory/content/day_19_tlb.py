@@ -750,3 +750,11 @@ if __name__ == "__main__":
             print()
 
     print("Day 19 complete. TLB mastery is essential for HFT latency optimization.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory"
+#   (2007) -- TLBs, page-walk cost, and translation caching.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# =============================================================================

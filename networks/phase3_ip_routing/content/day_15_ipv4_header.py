@@ -527,3 +527,12 @@ if __name__ == "__main__":
 
     7. Protocol: 6=TCP (order entry), 17=UDP (market data multicast).
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 791 — Internet Protocol (IPv4 header) —
+#   https://www.rfc-editor.org/rfc/rfc791
+# - RFC 1071 — Computing the Internet Checksum —
+#   https://www.rfc-editor.org/rfc/rfc1071
+# =============================================================================

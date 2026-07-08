@@ -269,3 +269,12 @@ if __name__ == "__main__":
 #   the min/max automatically — no manual index. Clustering/sorting on the filter
 #   column is what keeps pruning effective.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Dageville, B. et al., "The Snowflake Elastic Data Warehouse"
+#   (2016, ACM SIGMOD) — cited without URL
+# - Melnik, S. et al., "Dremel: Interactive Analysis of Web-Scale
+#   Datasets" (2010, VLDB) — cited without URL
+# =============================================================================

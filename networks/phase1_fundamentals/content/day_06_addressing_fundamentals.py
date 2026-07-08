@@ -757,3 +757,12 @@ if __name__ == "__main__":
    essential to prevent unwanted multicast flooding. This directly
    affects market data feed delivery in HFT.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 791 — Internet Protocol (IPv4 addressing) —
+#   https://www.rfc-editor.org/rfc/rfc791
+# - RFC 1918 — Address Allocation for Private Internets —
+#   https://www.rfc-editor.org/rfc/rfc1918
+# =============================================================================

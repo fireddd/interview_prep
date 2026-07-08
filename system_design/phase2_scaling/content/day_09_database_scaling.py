@@ -283,3 +283,12 @@ if __name__ == "__main__":
 # - "What's your shard key, and which queries does it make cheap vs a scatter-
 #   gather?" is the question. Have an answer before you mention sharding.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Giuseppe DeCandia et al., "Dynamo: Amazon's Highly Available Key-value
+#   Store" (2007, ACM SOSP) — production partitioning + replication with
+#   quorum reads/writes —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# =============================================================================

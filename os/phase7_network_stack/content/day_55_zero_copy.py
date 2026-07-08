@@ -606,3 +606,13 @@ if __name__ == "__main__":
     print("  - For HFT: zero-copy matters for large data, not tiny orders")
     print("  - Cache pollution from copies often hurts more than copy time")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - sendfile(2) — zero-copy file-to-socket transfer.
+#   https://man7.org/linux/man-pages/man2/sendfile.2.html
+# - Kernel docs, "MSG_ZEROCOPY" — zero-copy send path for large payloads.
+#   https://docs.kernel.org/networking/msg_zerocopy.html
+# =============================================================================

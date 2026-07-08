@@ -1142,3 +1142,13 @@ if __name__ == "__main__":
             demos[key][1]()
             print()
         print_takeaways()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - perf_event_open(2) — raw PMU access (hardware counters, sampling).
+#   https://man7.org/linux/man-pages/man2/perf_event_open.2.html
+# - Brendan Gregg — perf/eBPF methodology, flame graphs, and off-CPU
+#   analysis. https://www.brendangregg.com/
+# =============================================================================

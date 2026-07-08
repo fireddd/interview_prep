@@ -1066,3 +1066,12 @@ if __name__ == "__main__":
        where each switch port connects to exactly one server, and it
        reduces leave latency from seconds to near-zero.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 1112 — Host Extensions for IP Multicasting (IGMPv1) —
+#   https://www.rfc-editor.org/rfc/rfc1112
+# - RFC 3376 — Internet Group Management Protocol, Version 3 (IGMPv3) —
+#   https://www.rfc-editor.org/rfc/rfc3376
+# =============================================================================

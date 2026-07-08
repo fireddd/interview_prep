@@ -1019,3 +1019,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - signal(7) — signal semantics, reliable vs real-time signals, and
+#   async-signal-safety. https://man7.org/linux/man-pages/man7/signal.7.html
+# =============================================================================

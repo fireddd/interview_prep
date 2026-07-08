@@ -294,3 +294,18 @@ if __name__ == "__main__":
 #   can then name the specific attribute (consistency need, access pattern,
 #   relationships, scale) that decides it — not whether you memorized CAP.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Gilbert, S. & Lynch, N., "Brewer's Conjecture and the Feasibility of
+#   Consistent, Available, Partition-Tolerant Web Services" (2002, ACM
+#   SIGACT News 33(2):51–59) — cited without URL
+# - Brewer, E., "CAP Twelve Years Later: How the 'Rules' Have Changed"
+#   (2012, IEEE Computer 45(2):23–29) — cited without URL
+# - Corbett, J. C. et al., "Spanner: Google's Globally-Distributed
+#   Database" (2012, OSDI) — cited without URL
+# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value
+#   Store" (2007, SOSP) —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# =============================================================================

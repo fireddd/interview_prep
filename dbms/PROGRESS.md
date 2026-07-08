@@ -62,6 +62,8 @@
 | 20 | Partitioning & sharding | ⬜ | ⬜ | |
 | 21 | CAP & SQL-vs-NoSQL | ⬜ | ⬜ | |
 | 22 | App-tier data patterns | ⬜ | ⬜ | |
+| 22b | Postgres single node → cluster | ⬜ | — | Streaming repl, slots, quorum commit, Patroni failover, Citus |
+| 22c | MariaDB single node → Galera cluster | ⬜ | — | Async binlog vs synchronous multi-primary certification |
 | — | **Capstone: e-commerce schema lab** | ⬜ | — | |
 
 ## Phase 6: NoSQL & Specialized Stores

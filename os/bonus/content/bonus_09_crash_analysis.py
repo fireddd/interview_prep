@@ -1259,3 +1259,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "Documentation for Kdump" — crash-dump capture and
+#   analysis. https://docs.kernel.org/admin-guide/kdump/kdump.html
+# =============================================================================

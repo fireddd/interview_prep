@@ -818,3 +818,11 @@ if __name__ == "__main__":
        bypass programming, where your application is the network stack
        and must parse/construct frames directly.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 791 — Internet Protocol (IPv4 header, fragmentation) —
+#   https://www.rfc-editor.org/rfc/rfc791
+# - IEEE 802.3 — Ethernet (frame format) — https://www.ieee802.org/3/
+# =============================================================================

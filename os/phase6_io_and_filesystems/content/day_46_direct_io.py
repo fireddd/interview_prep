@@ -763,3 +763,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - open(2) — buffered vs O_DIRECT (direct I/O bypassing the page cache) and
+#   O_SYNC semantics. https://man7.org/linux/man-pages/man2/open.2.html
+# =============================================================================

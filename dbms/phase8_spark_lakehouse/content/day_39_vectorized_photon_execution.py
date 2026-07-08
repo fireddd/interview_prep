@@ -434,3 +434,14 @@ if __name__ == "__main__":
 # - The one-liner: "columnar storage saves the bytes you read; vectorized
 #   execution saves the instructions you spend per byte."
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Graefe, G., "Volcano — An Extensible and Parallel Query Evaluation
+#   System" (1994, IEEE TKDE 6(1):120–135)
+# - Boncz, P., Zukowski, M. & Nes, N., "MonetDB/X100: Hyper-Pipelining Query
+#   Execution" (2005, CIDR)
+# - Behm, A. et al., "Photon: A Fast Query Engine for Lakehouse Systems"
+#   (2022, ACM SIGMOD)
+# =============================================================================

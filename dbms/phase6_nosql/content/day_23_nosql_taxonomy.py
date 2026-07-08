@@ -53,6 +53,24 @@ THE FAMILIES (memorize the one-liners)
       recursive joins. Social graphs, fraud rings, recommendations, permissions.
 
 -----------------------------------------------------------------------------
+THE FAMILY MATRIX (the four you get asked to compare head-to-head)
+-----------------------------------------------------------------------------
+  Attribute      | Key-Value    | Document   | Wide-Column | Graph
+  ---------------+--------------+------------+-------------+------------
+  Data model     | opaque val   | JSON docs  | sparse wide | nodes +
+                 | by key       | in colls   | col rows    | edges
+  Primary access | O(1) get/put | query in   | query baked | multi-hop
+                 | by key       | one doc    | into table  | traversal
+  Scaling model  | hash-part.,  | shard by   | linear add- | hard to
+                 | linear       | shard key  | node ring   | shard
+  Consistency    | tunable      | tunable    | tunable     | often 1-
+  (default)      | (AP-lean)    | (doc-atom) | (quorum)    | node/strong
+  Killer use     | sessions,    | catalogs,  | event logs, | social,
+                 | carts,cache  | profiles   | IoT, msgs   | fraud rings
+  Example        | Redis,       | MongoDB,   | Cassandra,  | Neo4j,
+  engines        | DynamoDB     | Couchbase  | HBase       | Neptune
+
+-----------------------------------------------------------------------------
 ACID vs BASE — the trade you are actually making
 -----------------------------------------------------------------------------
   ACID (classic RDBMS):  Atomicity, Consistency, Isolation, Durability.
@@ -396,4 +414,12 @@ if __name__ == "__main__":
 # - The real senior answer is usually POLYGLOT PERSISTENCE: SQL system-of-record
 #   + Redis cache + Elasticsearch search + time-series metrics. Different
 #   workloads, different stores — which is exactly this phase's capstone.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value
+#   Store" (2007, SOSP)
+#   — https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
 # =============================================================================

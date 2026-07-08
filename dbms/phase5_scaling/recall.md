@@ -99,3 +99,60 @@
      business row and an outbox row in ONE local transaction; a relay publishes
      unsent rows. Delivery is at-least-once, so consumers dedupe on an idempotency
      key, making replays no-ops.
+
+## Day 22b — PostgreSQL: single node → cluster
+- Q: In Postgres streaming replication, what is actually shipped to a standby,
+     and what serves reads while it replays?
+  A: The WAL (write-ahead log), addressed by LSN — the walsender streams WAL
+     records and the standby's walreceiver applies them. A HOT STANDBY answers
+     read-only queries while replaying, which is your read-scaling knob (at the
+     cost of replica lag / stale reads).
+- Q: What does a replication SLOT buy you, and how does it cause an outage?
+  A: A slot makes the primary remember a standby's confirmed LSN and refuse to
+     recycle WAL the standby hasn't consumed — so a briefly-disconnected standby
+     never falls off the WAL. But a DEAD standby's slot pins WAL forever and fills
+     the primary's disk; bound it with max_slot_wal_keep_size.
+- Q: What does synchronous_standby_names = 'ANY 1 (s1,s2,s3)' guarantee, and why
+     is it better than requiring all three?
+  A: Quorum commit: a transaction is durable once ANY ONE listed standby confirms,
+     so one slow/lagging standby can't stall commits — while still bounding data
+     loss on failover. Requiring all three would block on the slowest standby.
+- Q: Failover's hard problem isn't promotion — what is it, and how is it solved?
+  A: Split-brain: a merely-partitioned old primary still taking writes. Postgres
+     can't solve it alone; Patroni keeps a leader LEASE in a DCS (etcd/Consul,
+     Raft-backed) so only the lease holder is primary, and the new primary bumps
+     the TIMELINE so divergent old WAL can't be replayed. Async failover has
+     RPO>0 (lost un-shipped tail); quorum sync gives RPO=0.
+- Q: Does core Postgres shard writes across machines? What are the two options
+     and their limits?
+  A: No. DECLARATIVE PARTITIONING splits one table by range/hash/list but on ONE
+     node (pruning/VACUUM/drop wins, not write scale-out). CITUS distributes shards
+     across worker nodes via a coordinator for real write scale-out — paying with
+     cross-shard joins/txns and hot-key/resharding cost.
+
+## Day 22c — MariaDB: single node → Galera cluster
+- Q: What are MariaDB's two clustering models, and how do they differ at the core?
+  A: (1) ASYNC primary/replica via the BINLOG + GTID — single writer, lagging
+     replicas, orchestrated failover (same tradeoffs as Postgres async). (2) GALERA
+     — synchronous, MULTI-PRIMARY, certification-based: every node accepts writes
+     and there is no failover step.
+- Q: How does Galera certification decide commit vs abort, and what must the app do?
+  A: On commit a node broadcasts a WRITE-SET (changed rows + primary keys) with a
+     global seqno; every node deterministically certifies it — if a transaction
+     that committed AFTER this one's snapshot touched an overlapping key, the later
+     seqno LOSES and is ABORTED with a deadlock error. It's cluster-wide optimistic
+     concurrency, so the app must RETRY the loser.
+- Q: Why is a 2-node Galera cluster bad for availability?
+  A: Quorum: only a strict-majority component stays Primary and serves writes; a
+     minority goes read-only to avoid divergence. A 2-node split 1|1 has NO majority
+     on either side, so both halves freeze. Run 3 nodes (or 2 + a garbd arbitrator).
+- Q: Name Galera's two big operational costs.
+  A: (1) HOT ROWS written on multiple nodes maximize certification conflicts →
+     rollbacks/retries (route a hot entity to one node). (2) FLOW CONTROL pauses the
+     whole cluster when any node's apply queue backs up, so the cluster runs at the
+     slowest node's pace. (Big transactions also hurt — one large write-set.)
+- Q: Galera vs Postgres+Patroni — how do you choose?
+  A: By write pattern. Galera: spread-out, low-contention writes with zero-failover
+     HA and synchronous consistency, but hot-key rollbacks and slowest-node pacing.
+     Postgres+Patroni: a clean single-primary write path where you accept an
+     orchestrated failover. The write shape decides, not hype.

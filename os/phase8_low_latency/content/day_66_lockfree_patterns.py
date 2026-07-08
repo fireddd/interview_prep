@@ -1187,3 +1187,12 @@ if __name__ == "__main__":
      you understand not just the theory, but why it matters in practice.
 """)
     print(CPP_REFERENCE)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Paul McKenney, "Is Parallel Programming Hard, And, If So, What Can You
+#   Do About It?" (perfbook) — lock-free ring-buffer and SPSC/MPSC patterns.
+#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
+# =============================================================================

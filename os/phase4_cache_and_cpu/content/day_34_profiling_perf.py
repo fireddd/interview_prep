@@ -973,3 +973,13 @@ if __name__ == "__main__":
             demos[key][1]()
             print()
         print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - perf wiki -- profiling with hardware counters (cache misses, branch
+#   mispredicts, IPC).
+#   https://perfwiki.github.io/main/
+# - perf_event_open(2) -- the raw PMU interface behind perf.
+#   https://man7.org/linux/man-pages/man2/perf_event_open.2.html
+# =============================================================================

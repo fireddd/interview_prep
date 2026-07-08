@@ -831,3 +831,10 @@ if __name__ == "__main__":
        captures, debugging latency at the protocol level, and tuning
        connection parameters for minimum latency.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9293 — Transmission Control Protocol (segment format) —
+#   https://www.rfc-editor.org/rfc/rfc9293
+# =============================================================================

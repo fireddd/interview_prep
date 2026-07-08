@@ -744,3 +744,12 @@ if __name__ == "__main__":
        Understanding the threading model is not academic -- it directly
        impacts whether your system can achieve sub-microsecond latency.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Silberschatz, Galvin & Gagne, "Operating System Concepts" (10th ed.,
+#   2018) -- threads and the 1:1/M:1/M:N threading models. (no URL)
+# - clone(2) -- thread creation sharing the address space.
+#   https://man7.org/linux/man-pages/man2/clone.2.html
+# =============================================================================

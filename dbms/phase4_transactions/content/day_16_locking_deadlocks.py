@@ -240,3 +240,10 @@ if __name__ == "__main__":
 # - PREVENT deadlocks with global LOCK ORDERING (lock A before B everywhere so no
 #   cycle can form — the most reliable fix), timeouts, or wait-die/wound-wait.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - MySQL — InnoDB Locking and Transaction Model (isolation, gap/next-key
+#   locks, deadlocks) — https://dev.mysql.com/doc/
+# =============================================================================

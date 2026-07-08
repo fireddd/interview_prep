@@ -310,3 +310,12 @@ if __name__ == "__main__":
 # - Fan-out delivery = a per-topic subscriber registry + each subscriber's
 #   cursor; that single structure gives ordering, resume, and history replay.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 6455 — The WebSocket Protocol —
+#   https://www.rfc-editor.org/rfc/rfc6455
+# - WHATWG HTML — Server-Sent Events / EventSource —
+#   https://html.spec.whatwg.org/multipage/server-sent-events.html
+# =============================================================================

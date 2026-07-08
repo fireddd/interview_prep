@@ -1133,3 +1133,13 @@ if __name__ == "__main__":
             print(f"\n  [!] Demo {i} ({name}) failed: {e}")
             print(f"      (May require specific OS features or permissions)")
         print()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Lipp et al., "Meltdown: Reading Kernel Memory from User Space" (2018,
+#   USENIX Security). https://meltdownattack.com/
+# - Kocher et al., "Spectre Attacks: Exploiting Speculative Execution"
+#   (2019, IEEE S&P). https://spectreattack.com/
+# =============================================================================

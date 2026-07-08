@@ -600,3 +600,11 @@ if __name__ == "__main__":
        jumbo frame trade-offs, and how FCS errors indicate physical
        layer issues that cause latency spikes.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 802.3 — Ethernet (frame format, MAC, FCS) —
+#   https://www.ieee802.org/3/
+# - IEEE 802.1Q — VLAN tagging — https://www.ieee802.org/1/
+# =============================================================================

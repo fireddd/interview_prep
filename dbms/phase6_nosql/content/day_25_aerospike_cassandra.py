@@ -394,3 +394,15 @@ if __name__ == "__main__":
 #   read per get, single-digit-ms predictable latency at massive scale without
 #   holding all data in RAM. "Index in RAM, data on flash, one hop" is the line.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Chang, F. et al., "Bigtable: A Distributed Storage System for
+#   Structured Data" (2006, OSDI)
+# - Lakshman, A. & Malik, P., "Cassandra — A Decentralized Structured
+#   Storage System" (2010, ACM SIGOPS OSR 44(2):35–40)
+# - O'Neil, P., Cheng, E., Gawlick, D. & O'Neil, E., "The Log-Structured
+#   Merge-Tree (LSM-Tree)" (1996, Acta Informatica 33(4):351–385)
+# - Apache Cassandra — documentation — https://cassandra.apache.org/doc/latest/
+# =============================================================================

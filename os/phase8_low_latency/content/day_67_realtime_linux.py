@@ -1025,3 +1025,14 @@ if __name__ == "__main__":
     demo_4_rt_kernel_check()
     demo_5_preemption_latency()
     print_takeaways()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Linux Foundation Real-Time Linux project (PREEMPT_RT) — bounded
+#   worst-case latency, cyclictest, and rt-tests.
+#   https://wiki.linuxfoundation.org/realtime/start
+# - sched(7) — SCHED_FIFO/SCHED_RR real-time policies used to protect the
+#   hot path. https://man7.org/linux/man-pages/man7/sched.7.html
+# =============================================================================

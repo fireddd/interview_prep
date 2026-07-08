@@ -887,3 +887,10 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Simple Binary Encoding (SBE) — FIX Trading standard —
+#   https://www.fixtrading.org/standards/sbe/
+# =============================================================================

@@ -284,3 +284,10 @@ if __name__ == "__main__":
 # - For anti-joins prefer NOT EXISTS or LEFT JOIN...WHERE right IS NULL; avoid
 #   NOT IN, which silently returns nothing when the subquery contains a NULL.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PostgreSQL — Queries: WITH (CTEs), subqueries, joins —
+#   https://www.postgresql.org/docs/current/queries.html
+# =============================================================================

@@ -932,3 +932,10 @@ if __name__ == "__main__":
      paths, minimize broadcast domain size in co-lo, and consider kernel
      bypass with hardcoded ARP tables for the ultimate latency reduction.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 826 — Address Resolution Protocol (ARP) —
+#   https://www.rfc-editor.org/rfc/rfc826
+# =============================================================================

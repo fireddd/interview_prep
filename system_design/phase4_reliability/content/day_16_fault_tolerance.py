@@ -407,3 +407,11 @@ if __name__ == "__main__":
 # - Retries are only safe on IDEMPOTENT/retryable failures — never a 400/409.
 #   That ties straight into Day 17's idempotency keys.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Fowler, "CircuitBreaker" — the state machine behind
+#   fault-tolerant calls —
+#   https://martinfowler.com/bliki/CircuitBreaker.html
+# =============================================================================

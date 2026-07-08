@@ -721,3 +721,12 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - socket(2) — Linux man page —
+#   https://man7.org/linux/man-pages/man2/socket.2.html
+# - W. Richard Stevens, "UNIX Network Programming, Volume 1: The
+#   Sockets Networking API," 3rd ed., Addison-Wesley, 2003.
+# =============================================================================

@@ -656,3 +656,13 @@ if __name__ == "__main__":
 # - The log is also an ordered CHANGE FEED: streamers checkpoint a version and
 #   read increments exactly once.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Armbrust, M. et al., "Delta Lake: High-Performance ACID Table Storage
+#   over Cloud Object Stores" (2020, VLDB)
+# - Delta Lake — documentation — https://docs.delta.io/latest/
+# - Delta Lake — the transaction-log protocol (PROTOCOL.md) —
+#   https://github.com/delta-io/delta/blob/master/PROTOCOL.md
+# =============================================================================

@@ -732,3 +732,11 @@ if __name__ == "__main__":
             print()
 
     print("Day 18 complete. Next: Day 19 - TLB (Translation Lookaside Buffer).")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
+#   Pieces" -- paging and multi-level page-table chapters.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# =============================================================================

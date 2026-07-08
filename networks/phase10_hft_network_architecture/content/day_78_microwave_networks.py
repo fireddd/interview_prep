@@ -906,3 +906,10 @@ if __name__ == "__main__":
        placement optimization balances fewer hops against longer
        individual links that require more fade margin.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - McKay Brothers — low-latency microwave network (latency arbitrage
+#   between exchanges) — https://www.mckay-brothers.com/
+# =============================================================================

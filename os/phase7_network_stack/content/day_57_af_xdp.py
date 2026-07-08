@@ -760,3 +760,14 @@ if __name__ == "__main__":
     print("  - Choose technology based on latency needs vs. complexity budget")
     print("=" * 70)
     print(CPP_REFERENCE)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Høiland-Jørgensen et al., "The eXpress Data Path: Fast Programmable
+#   Packet Processing in the Operating System Kernel" (2018, ACM CoNEXT) —
+#   the XDP/AF_XDP design.
+# - Kernel docs, "AF_XDP" — zero-copy XDP sockets and the UMEM model.
+#   https://docs.kernel.org/networking/af_xdp.html
+# =============================================================================

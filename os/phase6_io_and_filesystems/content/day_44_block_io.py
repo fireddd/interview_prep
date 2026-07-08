@@ -921,3 +921,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel block-layer documentation — the block I/O stack, request queues,
+#   and I/O schedulers. https://docs.kernel.org/block/
+# =============================================================================

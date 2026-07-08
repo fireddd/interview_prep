@@ -338,3 +338,10 @@ if __name__ == "__main__":
 #   ingestion, cross-region replication, event-driven microservices. It's the
 #   generalization of Day 17's outbox — same guarantee, zero application change.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Debezium documentation — log-based Change Data Capture —
+#   https://debezium.io/documentation/
+# =============================================================================

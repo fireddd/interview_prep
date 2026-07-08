@@ -222,3 +222,12 @@ if __name__ == "__main__":
 # - Anti-pattern to reject out loud: a comma-separated "course_ids" column or an
 #   array. It breaks 1NF, can't be indexed, and turns membership into a scan.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Chen, P. P.-S., "The Entity-Relationship Model — Toward a Unified
+#   View of Data" (1976, ACM TODS 1(1):9–36) —
+#   https://doi.org/10.1145/320434.320440
+# - Silberschatz, Korth, Sudarshan, "Database System Concepts" — book
+# =============================================================================

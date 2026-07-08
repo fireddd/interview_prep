@@ -913,3 +913,15 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Agner Fog, optimization manuals — "Optimizing subroutines in assembly"
+#   and "The microarchitecture of Intel, AMD and VIA CPUs" (SIMD, pipelines,
+#   vectorization). https://www.agner.org/optimize/
+# - Intel Intrinsics Guide — SSE/AVX/AVX-512 intrinsics reference for
+#   vectorization.
+#   https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html
+# =============================================================================

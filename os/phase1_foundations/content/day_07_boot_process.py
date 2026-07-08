@@ -658,3 +658,10 @@ if __name__ == "__main__":
     5. KNOW YOUR HARDWARE FROM THE OS: CPU features (TSC, AVX), caches,
        NUMA topology, NIC model — all queryable and all inform tuning.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - The Linux Kernel documentation -- boot and early initialization.
+#   https://docs.kernel.org/
+# =============================================================================

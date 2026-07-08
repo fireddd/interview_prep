@@ -451,3 +451,12 @@ if __name__ == "__main__":
 #   everything is in Kafka; reach for Flink (large/complex state, many
 #   connectors) or Spark (big batch) when it isn't.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kafka Streams developer guide (state stores, changelog topics,
+#   rebalancing) — https://kafka.apache.org/documentation/streams/
+# - ksqlDB documentation (SQL over Kafka Streams, streams vs
+#   tables) — https://docs.ksqldb.io/
+# =============================================================================

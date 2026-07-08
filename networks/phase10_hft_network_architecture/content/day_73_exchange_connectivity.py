@@ -899,3 +899,14 @@ if __name__ == "__main__":
     demo_hop_latency_calculator()
     demo_cross_connect_propagation()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CME Group — Globex co-location and connectivity services —
+#   https://www.cmegroup.com/
+# - Nasdaq — colocation and market-data connectivity specifications —
+#   https://www.nasdaqtrader.com/
+# - AMD/Xilinx (Solarflare) OpenOnload — kernel-bypass networking for
+#   exchange connectivity — https://github.com/Xilinx-CNS/onload
+# =============================================================================

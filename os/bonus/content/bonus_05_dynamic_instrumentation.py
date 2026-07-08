@@ -1013,3 +1013,11 @@ if __name__ == "__main__":
     print("=" * 60)
     print("  Dynamic instrumentation complete.")
     print("=" * 60 + "\n")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - bpftrace / BCC (iovisor) — dynamic kernel & userspace instrumentation
+#   via eBPF. https://github.com/iovisor/bpftrace
+# =============================================================================

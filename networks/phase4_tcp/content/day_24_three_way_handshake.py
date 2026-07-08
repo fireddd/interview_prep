@@ -883,3 +883,10 @@ if __name__ == "__main__":
        connections by sending data in the SYN packet, but persistent
        connections remain the primary HFT strategy.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9293 — Transmission Control Protocol (connection setup) —
+#   https://www.rfc-editor.org/rfc/rfc9293
+# =============================================================================

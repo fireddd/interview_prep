@@ -259,3 +259,14 @@ if __name__ == "__main__":
 #   NULL placement (SQLite: NULLs first in ASC). Postgres lets you say
 #   NULLS FIRST/LAST explicitly.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Codd, E. F., "A Relational Model of Data for Large Shared Data Banks"
+#   (1970, CACM 13(6):377–387) — https://doi.org/10.1145/362384.362685
+# - SQLite — SQL language: SELECT, WITH, window functions, aggregates —
+#   https://www.sqlite.org/lang.html
+# - C. J. Date, "SQL and Relational Theory: How to Write Accurate SQL Code"
+#   — book, no URL
+# =============================================================================

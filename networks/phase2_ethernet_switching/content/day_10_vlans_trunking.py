@@ -721,3 +721,9 @@ if __name__ == "__main__":
        L3 switch with SVIs). This adds 1-3us latency -- a critical
        consideration for HFT network design.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 802.1Q — VLAN tagging and trunking — https://www.ieee802.org/1/
+# =============================================================================

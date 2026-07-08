@@ -1077,3 +1077,12 @@ if __name__ == "__main__":
     print("  - XDP Native is the production choice; Generic is for dev/test")
     print("  - DPDK gives lower raw latency but requires dedicated cores")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Høiland-Jørgensen et al., "The eXpress Data Path: Fast Programmable
+#   Packet Processing in the Operating System Kernel" (2018, ACM CoNEXT) —
+#   the XDP fast path in depth.
+# =============================================================================

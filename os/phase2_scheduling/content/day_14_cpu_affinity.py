@@ -964,3 +964,13 @@ if __name__ == "__main__":
   7. Always verify your topology: hyperthreading siblings share execution
      resources and should not both run latency-critical threads.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - sched_setaffinity(2) -- pinning threads to CPUs (affinity masks).
+#   https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html
+# - Kernel boot parameters: isolcpus, nohz_full, rcu_nocbs, irqaffinity
+#   -- the low-latency isolation stack.
+#   https://docs.kernel.org/admin-guide/kernel-parameters.html
+# =============================================================================

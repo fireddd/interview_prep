@@ -632,3 +632,10 @@ if __name__ == "__main__":
     6. Wire-level overhead (preamble, SFD, IFG) is invisible to software
        but affects actual bandwidth calculations and serialization delay.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - ITU-T X.200 / ISO/IEC 7498-1 — OSI Basic Reference Model —
+#   https://www.itu.int/rec/T-REC-X.200
+# =============================================================================

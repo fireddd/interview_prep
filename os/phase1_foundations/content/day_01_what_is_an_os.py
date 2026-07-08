@@ -922,3 +922,11 @@ if __name__ == "__main__":
     Tomorrow: Day 2 — Processes and Threads (fork, exec, clone,
     scheduling, and why HFT uses CPU pinning)
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
+#   Pieces" (2018) -- the free canonical OS textbook.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# =============================================================================

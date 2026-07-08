@@ -935,3 +935,11 @@ if __name__ == "__main__":
     print("  - Checksum offload is acceptable: fixed-time HW operation")
     print("  - Always verify settings with ethtool -k after boot")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel networking docs — segmentation/offloads (GSO/GRO/TSO/LRO) and
+#   checksum offload. https://docs.kernel.org/networking/
+# =============================================================================

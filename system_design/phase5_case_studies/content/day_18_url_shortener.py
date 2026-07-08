@@ -376,3 +376,14 @@ if __name__ == "__main__":
 # - Reads dwarf writes ~100:1; keys are immutable, so CACHE-ASIDE gives a ~99%+
 #   hit rate and shields the DB from the redirect flood (demo asserts it).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Twitter Snowflake — the distributed, time-ordered unique-ID scheme
+#   (the short-code key generator) —
+#   https://github.com/twitter-archive/snowflake
+# - "The System Design Primer" (Donne Martin) — worked case studies and
+#   estimation references —
+#   https://github.com/donnemartin/system-design-primer
+# =============================================================================

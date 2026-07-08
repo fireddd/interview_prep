@@ -145,7 +145,30 @@ IDEMPOTENT & EXACTLY-ONCE PRODUCER:
   "stop-the-world" pauses that spike lag).
 
 -----------------------------------------------------------------------------
-5. INTERVIEW FRAMING  (the exact questions + crisp answers)
+5. BROKER COMPARISON MATRIX  (Kafka vs Pulsar vs RabbitMQ vs SQS vs Kinesis)
+-----------------------------------------------------------------------------
+The "which broker?" grid. Legend: rpl = replayable; a-l = at-least-once;
+eff-1 = effectively-once; FIFO-1 = exactly-once within a FIFO/dedup group.
+
+  AXIS        KAFKA        PULSAR       RABBITMQ     SQS          KINESIS
+  ----------  -----------  -----------  -----------  -----------  ----------
+  MODEL       part. log    log+queue    queue/AMQP   queue(pull)  shard log
+  ORDERING    per-part.    part or key  per-queue    none|FIFO    per-shard
+  RETAIN/RPL  TTL, rpl     tiered, rpl  ack=gone     <=14d, no    1-365d,rpl
+  THROUGHPUT  very high    very high    moderate     elastic      high
+  DELIVERY    a-l (EOS*)   a-l/eff-1    a-l+confirm  a-l|FIFO-1   a-l
+  BEST-FIT    event bus    multitenant  routed jobs  AWS queue    AWS stream
+
+  * EOS = exactly-once for Kafka->Kafka read-process-write only; an external
+    side effect (charge a card) still needs its own idempotency key.
+Read it as: pick a LOG (Kafka/Pulsar/Kinesis) when you need replay + many
+independent consumers + order-per-key at high throughput; pick a QUEUE
+(RabbitMQ/SQS) when you need per-message routing/ack/priority and work
+disappears once done. Pulsar blends both (queue + streaming, multi-tenant,
+tiered storage); SQS/Kinesis are the managed AWS answers (see Day 04).
+
+-----------------------------------------------------------------------------
+6. INTERVIEW FRAMING  (the exact questions + crisp answers)
 -----------------------------------------------------------------------------
 Q: "How does Kafka guarantee ordering?"
 A: Only WITHIN a partition. Produce with a key so related records share a
@@ -584,4 +607,16 @@ if __name__ == "__main__":
 # - Reach for Kafka for high-throughput replayable streams with many consumers;
 #   reach for RabbitMQ/SQS when you need per-message routing, ack/requeue,
 #   priorities, or TTL.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kreps, Narkhede, Rao, "Kafka: a Distributed Messaging System
+#   for Log Processing" (2011, NetDB / VLDB workshop)
+# - Jay Kreps, "The Log: What every software engineer should know
+#   about real-time data's unifying abstraction" (2013, LinkedIn
+#   Engineering)
+# - Apache Kafka documentation (design, delivery semantics,
+#   consumer groups) — https://kafka.apache.org/documentation/
 # =============================================================================

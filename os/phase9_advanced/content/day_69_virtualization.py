@@ -1190,3 +1190,17 @@ if __name__ == "__main__":
        are used only for non-latency-critical workloads or when resource
        sharing justifies the ~0.5-1 us overhead penalty.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Popek & Goldberg, "Formal Requirements for Virtualizable Third
+#   Generation Architectures" (1974, CACM 17(7)) — the classic definition
+#   of what makes an ISA virtualizable.
+# - Barham et al., "Xen and the Art of Virtualization" (2003, SOSP) —
+#   paravirtualization and the modern hypervisor model.
+# - Intel 64 and IA-32 SDM, Vol. 3C — VMX (VT-x), EPT, VPID, and VM-exit
+#   costs.
+#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# =============================================================================

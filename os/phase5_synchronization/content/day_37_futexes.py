@@ -926,3 +926,12 @@ if __name__ == "__main__":
     demo_spinlock_vs_mutex_contention()
     print_takeaways()
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Franke, Russell & Kirkwood, "Fuss, Futexes and Furwocks: Fast
+#   Userlevel Locking in Linux" (2002, OLS) -- the futex design. (no URL)
+# - futex(2) -- the syscall behind every pthread mutex on Linux.
+#   https://man7.org/linux/man-pages/man2/futex.2.html
+# =============================================================================

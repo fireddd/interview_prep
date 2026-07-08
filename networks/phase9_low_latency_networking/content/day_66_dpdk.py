@@ -1158,3 +1158,10 @@ if __name__ == "__main__":
     print("  Next: Day 67 -- Kernel Bypass Alternatives (AF_XDP, io_uring)")
     print("=" * 72)
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - DPDK — Data Plane Development Kit programmer's guides —
+#   https://doc.dpdk.org/guides/
+# =============================================================================

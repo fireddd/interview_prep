@@ -889,3 +889,13 @@ if __name__ == "__main__":
     print("  - InfiniBand: lowest latency; RoCE: Ethernet compatible")
     print("  - HFT co-location: RDMA standard for sub-microsecond IPC")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kalia, Kaminsky & Andersen, "Design Guidelines for High Performance
+#   RDMA Systems" (2016, USENIX ATC) — verbs, one-sided ops, and pitfalls.
+# - RDMAmojo (Dotan Barak) — practical libibverbs / RDMA verbs programming
+#   reference. https://www.rdmamojo.com/
+# =============================================================================

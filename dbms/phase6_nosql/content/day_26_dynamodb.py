@@ -467,3 +467,16 @@ if __name__ == "__main__":
 #   (spiky, instant scale, pricier). Reads: eventual (default, half-cost, may miss
 #   a just-written value) vs strong (leader read, 2x cost, not on GSIs).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Elhemali, M. et al., "Amazon DynamoDB: A Scalable, Predictably
+#   Performant, and Fully Managed NoSQL Database Service" (2022, USENIX ATC)
+# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value
+#   Store" (2007, SOSP)
+#   — https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# - Amazon DynamoDB — Developer Guide (keys, GSIs/LSIs, capacity,
+#   single-table design) —
+#   https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/
+# =============================================================================

@@ -416,3 +416,10 @@ if __name__ == "__main__":
     demo_failover_scenario()
     demo_prepending()
     print("\n" + KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 4271 — A Border Gateway Protocol 4 (BGP-4), path selection —
+#   https://www.rfc-editor.org/rfc/rfc4271
+# =============================================================================

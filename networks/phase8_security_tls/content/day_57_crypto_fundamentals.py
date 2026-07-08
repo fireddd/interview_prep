@@ -722,3 +722,9 @@ if __name__ == "__main__":
     7. In HFT: hash operations take ~100-500ns, acceptable for most paths
     8. Hardware acceleration (AES-NI, SHA-NI) provides 5-10x speedup
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OpenSSL documentation — https://www.openssl.org/docs/
+# =============================================================================

@@ -349,3 +349,13 @@ if __name__ == "__main__":
 # - A CDN is the same idea at the network edge: cache bytes near users to cut
 #   latency and offload origin bandwidth; Cache-Control/ETag/TTL govern freshness.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Rajesh Nishtala et al., "Scaling Memcache at Facebook" (2013,
+#   USENIX NSDI) — leases as the production fix for the cache stampede /
+#   thundering herd
+# - Redis docs — caching patterns, TTL, and eviction policies —
+#   https://redis.io/docs/
+# =============================================================================

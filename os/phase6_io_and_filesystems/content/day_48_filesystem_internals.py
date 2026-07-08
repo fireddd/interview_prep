@@ -875,3 +875,12 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - McKusick, Joy, Leffler & Fabry, "A Fast File System for UNIX" (1984,
+#   ACM TOCS 2(3)) — cylinder groups, block/fragment layout; the ancestor
+#   of ext/UFS.
+# =============================================================================

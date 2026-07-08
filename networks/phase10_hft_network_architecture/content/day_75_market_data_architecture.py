@@ -1217,3 +1217,10 @@ if __name__ == "__main__":
     demo_nbbo_consolidator()
     demo_gap_detection()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Nasdaq — colocation and market-data connectivity specifications —
+#   https://www.nasdaqtrader.com/
+# =============================================================================

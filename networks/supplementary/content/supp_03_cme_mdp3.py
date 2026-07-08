@@ -519,3 +519,12 @@ if __name__ == "__main__":
     demo_ab_arbitration()
     demo_channel_reset()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CME MDP 3.0 — Market Data Platform (SBE-encoded market data) —
+#   https://www.cmegroup.com/
+# - Simple Binary Encoding (SBE) — FIX Trading standard —
+#   https://www.fixtrading.org/standards/sbe/
+# =============================================================================

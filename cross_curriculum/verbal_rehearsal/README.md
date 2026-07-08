@@ -22,8 +22,58 @@ Everything here assumes the underlying tracks are (being) studied properly — t
 | `math_sprint.py` | Optiver 80-in-8 / IMC timed arithmetic screens | `python math_sprint.py` (full sprint) or `-n 20 --minutes 3` warm-ups; say the answer before typing |
 | `market_making_game.md` + `.py` | The at-the-table market-making game (Optiver/IMC/SIG/Jane Street) | Best: Claude-as-dealer per the .md; solo: `python market_making_game.py` |
 | `machine_coding_shot_clock.md` | 90-min machine-coding round (PhonePe, Flipkart, Razorpay, Uber India...) | Follow the shot clock on an lld phase-8 problem, narrating throughout |
+| `recall_runner.py` | Spaced-repetition retrieval of the *lessons themselves* (not interview Qs) — Leitner-scheduled so weak cards resurface fast | `python recall_runner.py --list`, then `--track <topic>`; retrieve OUT LOUD, then grade |
 
 Companion pieces elsewhere in the repo: `cross_curriculum/mock_interview.py` (the full timed multi-section mock — this layer's tools slot into its cadence), `cross_curriculum/system_design_methodology.py` (the 45-min framework every design drill grades against), `quant/phase1_mental_math/capstone/` (the canonical 80-in-8 benchmark; `math_sprint.py` is its rehearsal twin with category analytics), and `lld/phase8_machine_coding/content/day_59_machine_coding_playbook.py` (the machine-coding rubric the shot clock enforces).
+
+## Recall drill — by topic and subtopic
+
+`recall_runner.py` drills the **lessons themselves** (the core concept/mechanism each day
+taught) as spaced-repetition cards. `--track` takes a **repo-root path prefix**: pass a
+bare track name to drill a whole **topic**, or `track/phase` to narrow to one **subtopic**.
+Run everything from this directory:
+
+```bash
+cd cross_curriculum/verbal_rehearsal
+```
+
+**See what exists and what's due:**
+
+```bash
+python recall_runner.py --list          # every deck + due counts
+python recall_runner.py --stats         # Leitner box distribution + due-now total
+```
+
+**Drill a whole topic** (all phases of one track — swap `lld` for `quant`, `ai_systems`, `os`, `networks`, `concurrency`, `system_design`, `infra`, `dbms`, `cpp`, …):
+
+```bash
+python recall_runner.py --track lld               # all due cards in lld
+python recall_runner.py --track lld -n 15         # cap at 15 cards this session
+```
+
+**Drill one subtopic** (a single phase/week — the second path segment):
+
+```bash
+python recall_runner.py --track lld/phase1_solid
+python recall_runner.py --track ai_systems/phase2_retrieval_rag -n 10
+python recall_runner.py --track cpp/concurrency/week3_atomics_memory_model
+```
+
+**Ignore the schedule and drill every card** (cram before a round — doesn't touch spacing):
+
+```bash
+python recall_runner.py --cram --track lld/phase1_solid
+```
+
+**Everything due across all topics, then the whole-session view:**
+
+```bash
+python recall_runner.py --due           # all due cards, any track
+```
+
+Grading in-session: `[g]ood` promotes the card (longer interval), `[h]ard` holds it,
+`[a]gain` sends it back to box 1 (see it next session). State lives in
+`recall_state.json`, so the schedule survives across sessions.
 
 ## Weekly rehearsal cadence (weekend-paced)
 

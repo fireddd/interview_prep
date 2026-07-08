@@ -1029,3 +1029,11 @@ if __name__ == "__main__":
     demo_priority_ceiling()
     demo_mars_pathfinder()
     print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Sha, Rajkumar & Lehoczky, "Priority Inheritance Protocols: An
+#   Approach to Real-Time Synchronization" (1990, IEEE Trans. Computers
+#   39(9)) -- priority inversion and inheritance. (no stable free URL)
+# =============================================================================

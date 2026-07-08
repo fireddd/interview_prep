@@ -242,3 +242,13 @@ if __name__ == "__main__":
 # - Guard recursion against infinite loops: use a depth/termination predicate,
 #   or UNION (dedup) instead of UNION ALL when the graph may contain cycles.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - ISO/IEC 9075 (the SQL standard); window functions added in SQL:2003,
+#   recursive CTEs (WITH RECURSIVE) in SQL:1999 — cited without URL (ISO
+#   standard is paywalled)
+# - PostgreSQL — Queries: WITH (CTEs), subqueries, joins —
+#   https://www.postgresql.org/docs/current/queries.html
+# =============================================================================

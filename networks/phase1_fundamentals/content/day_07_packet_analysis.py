@@ -953,3 +953,10 @@ if __name__ == "__main__":
      hardware timestamping (NIC-level) and dedicated capture appliances
      (Endace) for nanosecond-accurate forensics.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Wireshark User's Guide (packet capture and analysis) —
+#   https://www.wireshark.org/docs/
+# =============================================================================

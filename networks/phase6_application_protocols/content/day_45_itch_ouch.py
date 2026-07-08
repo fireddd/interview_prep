@@ -1100,3 +1100,10 @@ if __name__ == "__main__":
        compare, and trivial to unpack from binary.
     """)
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Nasdaq TotalView-ITCH and OUCH specifications —
+#   https://www.nasdaqtrader.com/
+# =============================================================================

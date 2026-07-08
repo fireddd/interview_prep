@@ -801,3 +801,12 @@ if __name__ == "__main__":
        - Point-to-point links with no physical loops
        The goal: sub-millisecond failover on the critical trading path.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 802.1D / 802.1w — Spanning Tree and Rapid STP —
+#   https://www.ieee802.org/1/
+# - Cisco LAN Switching / STP configuration guides —
+#   https://www.cisco.com/c/en/us/support/switches/
+# =============================================================================

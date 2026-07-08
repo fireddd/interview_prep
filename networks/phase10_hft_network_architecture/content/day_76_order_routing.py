@@ -940,3 +940,10 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - FIX Trading Community — order-entry protocol standards —
+#   https://www.fixtrading.org/standards/
+# =============================================================================

@@ -658,3 +658,10 @@ if __name__ == "__main__":
   fd exhaustion (EMFILE vs ENFILE), /proc internals (generated on read),
   container latency (veth + bridge + iptables).
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ritchie & Thompson, "The UNIX Time-Sharing System" (1974, CACM
+#   17(7)) -- the origin of the "everything is a file" abstraction.
+# =============================================================================

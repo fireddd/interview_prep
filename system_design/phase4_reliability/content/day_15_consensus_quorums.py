@@ -271,3 +271,13 @@ if __name__ == "__main__":
 #   by itself — concurrent writes, clock-skew last-write-wins, and read-repair
 #   still need care. Saying that is the senior signal.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Diego Ongaro & John Ousterhout, "In Search of an Understandable
+#   Consensus Algorithm" (2014, USENIX ATC) — Raft: leader election, log
+#   replication, safety — https://raft.github.io/raft.pdf
+# - The Raft site — paper, visualization, and implementations —
+#   https://raft.github.io/
+# =============================================================================

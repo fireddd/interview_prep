@@ -413,3 +413,15 @@ if __name__ == "__main__":
 #   heartbeat, Step Functions ExecutionsFailed, cron+queue queue depth / missed
 #   runs, Saga compensation failures.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Garcia-Molina, Salem, "Sagas" (1987, ACM SIGMOD) — the
+#   long-lived-transaction / compensation pattern behind saga-style
+#   orchestration
+# - AWS Step Functions documentation (state-machine orchestration)
+#   — https://docs.aws.amazon.com/step-functions/
+# - Netflix Conductor (OSS) documentation (JSON-defined workflow
+#   orchestration) — https://conductor-oss.org/
+# =============================================================================

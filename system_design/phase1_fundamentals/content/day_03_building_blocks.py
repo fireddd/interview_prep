@@ -343,3 +343,11 @@ if __name__ == "__main__":
 # - The LB and API gateway are choke points: make them HA and keep them thin, or
 #   your single front door becomes your single point of failure.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Kleppmann, "Designing Data-Intensive Applications" (2017,
+#   O'Reilly) — the umbrella catalog of storage/messaging/index building
+#   blocks — https://dataintensive.net/
+# =============================================================================

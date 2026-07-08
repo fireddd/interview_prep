@@ -422,3 +422,10 @@ if __name__ == "__main__":
     Tomorrow: Day 34 -- Multicast Concepts (how UDP becomes
     one-to-many with Class D addresses and multicast groups)
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 768 — User Datagram Protocol (UDP) —
+#   https://www.rfc-editor.org/rfc/rfc768
+# =============================================================================

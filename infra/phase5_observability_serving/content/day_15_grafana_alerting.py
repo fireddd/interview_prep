@@ -378,3 +378,16 @@ if __name__ == "__main__":
 # - Grafana visualizes and alerts; it STORES nothing — the data lives in
 #   Prometheus/Mimir/Loki/Tempo and on-call scheduling lives in PagerDuty.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Beyer, Jones, Petoff, Murphy (eds.), "Site Reliability
+#   Engineering: How Google Runs Production Systems" (2016,
+#   O'Reilly) — SLOs and error budgets — https://sre.google/sre-book/
+# - Beyer, Murphy, Rensin, Kawahara, Thorne (eds.), "The Site
+#   Reliability Workbook" — multi-window, multi-burn-rate SLO
+#   alerting — https://sre.google/workbook/alerting-on-slos/
+# - Grafana documentation (dashboards, alerting) —
+#   https://grafana.com/docs/
+# =============================================================================

@@ -667,3 +667,10 @@ if __name__ == "__main__":
      - Co-lo cage placement relative to the exchange matching
        engine can mean meters of cable = tens of nanoseconds
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 802.3 — Ethernet (physical/data-link standards) —
+#   https://www.ieee802.org/3/
+# =============================================================================

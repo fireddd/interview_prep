@@ -577,3 +577,10 @@ if __name__ == "__main__":
    encoding, but adds codec latency. Most HFT firms bypass FAST entirely
    in favor of direct binary feeds from exchanges.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - FIX Trading Community — protocol standards (FIX, FIXT) —
+#   https://www.fixtrading.org/standards/
+# =============================================================================

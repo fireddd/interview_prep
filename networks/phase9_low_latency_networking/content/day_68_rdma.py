@@ -927,3 +927,10 @@ if __name__ == "__main__":
     demo_rdma_vs_tcp_latency()
     demo_rdma_hft_architecture()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - InfiniBand Trade Association (RDMA, RoCE) —
+#   https://www.infinibandta.org/
+# =============================================================================

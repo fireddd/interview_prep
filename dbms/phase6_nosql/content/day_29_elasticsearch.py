@@ -365,3 +365,13 @@ if __name__ == "__main__":
 #   transactional source of truth. Keep authoritative data in your primary store
 #   and INDEX INTO ES; on disagreement, the primary wins and you reindex.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Robertson, S. & Zaragoza, H., "The Probabilistic Relevance Framework:
+#   BM25 and Beyond" (2009, Foundations and Trends in Information
+#   Retrieval 3(4):333–389)
+# - Elasticsearch — Guide (analyzers, inverted index, relevance,
+#   aggregations) — https://www.elastic.co/guide/
+# =============================================================================

@@ -913,3 +913,10 @@ if __name__ == "__main__":
        winning strategy: resolve once, cache forever, hardcode IPs for
        critical endpoints, and keep DNS off the critical trading path.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 1035 — Domain Names: Implementation and Specification (DNS) —
+#   https://www.rfc-editor.org/rfc/rfc1035
+# =============================================================================

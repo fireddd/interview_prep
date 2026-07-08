@@ -564,3 +564,11 @@ if __name__ == "__main__":
     print("=" * 70)
     print("End of Day 2: CPU Architecture Primer")
     print("=" * 70)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Intel 64 and IA-32 Architectures Software Developer's Manuals (SDM)
+#   -- registers, privilege rings, the syscall instruction.
+#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# =============================================================================

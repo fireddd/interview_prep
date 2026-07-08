@@ -750,3 +750,12 @@ if __name__ == "__main__":
      latency. Kernel bypass (DPDK, OpenOnload) further reduces receive path
      to sub-microsecond latency.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 1112 — Host Extensions for IP Multicasting —
+#   https://www.rfc-editor.org/rfc/rfc1112
+# - RFC 2365 — Administratively Scoped IP Multicast —
+#   https://www.rfc-editor.org/rfc/rfc2365
+# =============================================================================

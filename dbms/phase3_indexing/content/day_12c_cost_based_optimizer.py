@@ -389,3 +389,10 @@ if __name__ == "__main__":
 #   and stale stats all produce wrong cardinalities -> wrong plans. Real engines
 #   add histograms/MCVs, extended (multi-column) stats, and physical costing.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Selinger, P. G. et al., "Access Path Selection in a Relational
+#   Database Management System" (1979, ACM SIGMOD)
+# =============================================================================

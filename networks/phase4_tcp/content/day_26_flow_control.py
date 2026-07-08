@@ -770,3 +770,10 @@ if __name__ == "__main__":
     7. The persist timer prevents deadlock after a zero window by sending
        periodic window probes until the receiver reopens its window.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 7323 — TCP Extensions for High Performance (window scaling) —
+#   https://www.rfc-editor.org/rfc/rfc7323
+# =============================================================================

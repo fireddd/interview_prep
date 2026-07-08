@@ -360,3 +360,12 @@ if __name__ == "__main__":
 # - REST for cacheable public edges, gRPC for internal low-latency east-west,
 #   GraphQL to aggregate many resources for diverse clients (watch N+1).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9110 — HTTP Semantics: methods, status codes, safe vs idempotent
+#   methods — https://www.rfc-editor.org/rfc/rfc9110
+# - Stripe API docs — idempotent requests (the Idempotency-Key pattern
+#   for safe retries) — https://docs.stripe.com/api/idempotent_requests
+# =============================================================================

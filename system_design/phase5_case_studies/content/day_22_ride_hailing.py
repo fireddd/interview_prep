@@ -425,3 +425,14 @@ if __name__ == "__main__":
 # - SURGE is a local supply/demand signal: multiplier rises when open requests
 #   outstrip available drivers in a cell, capped to a max.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Uber H3 — hexagonal hierarchical geospatial index for nearest-driver
+#   queries — https://h3geo.org/
+# - Google S2 Geometry — spherical cell-based spatial indexing (the
+#   alternative to geohash/H3) — https://s2geometry.io/
+# - Redis docs — geospatial commands (GEOADD / GEOSEARCH) for the
+#   nearby-drivers index — https://redis.io/docs/
+# =============================================================================

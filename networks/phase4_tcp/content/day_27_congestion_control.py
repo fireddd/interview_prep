@@ -742,3 +742,12 @@ if __name__ == "__main__":
        minimum RTO = 200ms, fast retransmit = 3 duplicate ACKs,
        fast recovery sets cwnd = cwnd/2 (not 1 MSS).
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 5681 — TCP Congestion Control —
+#   https://www.rfc-editor.org/rfc/rfc5681
+# - Van Jacobson, "Congestion Avoidance and Control," ACM SIGCOMM
+#   Computer Communication Review, 1988.
+# =============================================================================

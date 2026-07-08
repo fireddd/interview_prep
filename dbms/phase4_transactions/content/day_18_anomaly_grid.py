@@ -243,3 +243,13 @@ if __name__ == "__main__":
 # - Multi-row invariants (on-call count, double-booking, cross-account overdraft)
 #   need SERIALIZABLE or explicit locking — snapshot isolation is not enough.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Berenson, Bernstein, Gray, Melton, O'Neil & O'Neil, "A Critique of
+#   ANSI SQL Isolation Levels" (1995, ACM SIGMOD) — cited without URL
+# - Cahill, M., Röhm, U. & Fekete, A., "Serializable Isolation for
+#   Snapshot Databases" (2008, ACM SIGMOD; ext. 2009 ACM TODS 34(4)) —
+#   cited without URL
+# =============================================================================

@@ -554,3 +554,12 @@ if __name__ == "__main__":
        core compared to standard frames -- cycles directly available
        for latency-sensitive trading logic.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 802.3 — Ethernet (jumbo frames) — https://www.ieee802.org/3/
+# - RFC 1191 — Path MTU Discovery — https://www.rfc-editor.org/rfc/rfc1191
+# - RFC 8899 — Packetization Layer Path MTU Discovery (PLPMTUD) —
+#   https://www.rfc-editor.org/rfc/rfc8899
+# =============================================================================

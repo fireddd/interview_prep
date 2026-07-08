@@ -134,7 +134,29 @@ Also watch:
     a smell — use continue-as-new).
 
 -----------------------------------------------------------------------------
-5. INTERVIEW FRAMING
+5. ORCHESTRATOR COMPARISON MATRIX  (Temporal vs Airflow vs cron+queue)
+-----------------------------------------------------------------------------
+The "which orchestrator?" grid. comp = compensation; DLQ = dead-letter queue.
+(Day 13 extends this with Step Functions and the Saga pattern.)
+
+  AXIS          TEMPORAL         AIRFLOW          CRON + QUEUE
+  ------------  ---------------  ---------------  --------------
+  PROG MODEL    durable code     Python DAG       timer+workers
+  TRIGGER       event/signal     schedule/date    cron tick
+  DURABILITY    event-sourced    metadata DB      you build it
+  REPLAY        full history     re-run by date   none native
+  FAILURE       auto retry/comp  task retry/SLA   DIY retry/DLQ
+  BEST-FIT      long stateful    batch pipelines  simple periodic
+
+Read it as: TEMPORAL when the unit of work is a LONG-RUNNING, STATEFUL process
+that must survive crashes and remember its exact step ("charge, wait 3 days,
+ship"). AIRFLOW when it is a SCHEDULED, DATA-AWARE batch pipeline keyed to a
+date that you may need to backfill (Day 12). CRON + QUEUE when it is a SIMPLE
+periodic job with few steps — great until branches/waits/retries pile up and
+you find yourself rebuilding Temporal by hand.
+
+-----------------------------------------------------------------------------
+6. INTERVIEW FRAMING
 -----------------------------------------------------------------------------
 Q: "What is durable execution / how does Temporal survive a crash?"
 A: The workflow's decisions are event-sourced. State isn't checkpointed as a
@@ -645,4 +667,13 @@ if __name__ == "__main__":
 #   start latency (not enough workers = every workflow stalls); also watch
 #   workflow/activity failures & timeouts, poll success, sticky-cache eviction,
 #   and any NonDeterministicError after a deploy.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Temporal documentation (durable execution, event-history
+#   replay, determinism) — https://docs.temporal.io/
+# - Cadence documentation (Uber's predecessor to Temporal) —
+#   https://cadenceworkflow.io/
 # =============================================================================

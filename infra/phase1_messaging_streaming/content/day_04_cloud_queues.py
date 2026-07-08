@@ -443,3 +443,14 @@ if __name__ == "__main__":
 #   fan-out; drop to Kafka/Pulsar for ecosystem/multi-cloud and RabbitMQ for
 #   content routing/priorities.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - AWS Kinesis Data Streams documentation (managed sharded log) —
+#   https://docs.aws.amazon.com/streams/
+# - AWS SQS documentation (managed queue, visibility timeout) —
+#   https://docs.aws.amazon.com/sqs/
+# - AWS SNS documentation (managed pub/sub fan-out) —
+#   https://docs.aws.amazon.com/sns/
+# =============================================================================

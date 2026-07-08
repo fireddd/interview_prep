@@ -763,3 +763,11 @@ if __name__ == "__main__":
      SCHED_FIFO, nohz_full, and IRQ affinity to achieve deterministic,
      uninterrupted execution on dedicated cores.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
+#   Pieces" -- scheduling chapters (FIFO/SJF/STCF/RR, MLFQ).
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# =============================================================================

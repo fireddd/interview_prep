@@ -59,6 +59,27 @@ THE THREE FORMATS (know who made each and its angle)
       indexes for fast upserts.
 
 -----------------------------------------------------------------------------
+THE FORMATS SIDE BY SIDE (accurate, non-partisan — all three converge)
+-----------------------------------------------------------------------------
+  Aspect      | Delta Lake   | Apache Iceberg   | Apache Hudi
+  ------------+--------------+------------------+--------------
+  Metadata    | JSON txn log | metadata tree    | timeline of
+  approach    | + Parquet    | of manifest      | commits +
+              | checkpoints  | list files       | file groups
+  Concurrency | optimistic   | optimistic       | optimistic;
+  control     | (log commit) | (swap ptr)       | MVCC + locks
+  Schema      | add/rename/  | safe, by         | add/evolve;
+  evolution   | drop cols    | column ID        | supported
+  Best-fit    | Spark-heavy, | engine-agnostic, | upserts, CDC,
+  workload    | batch+stream | large tables     | incremental
+  Primary     | Databricks   | Netflix          | Uber
+  sponsor     | (now LF)     | (now Apache)     | (now Apache)
+
+  (LF = Linux Foundation. All three now offer ACID, time travel, and schema
+  evolution; the ANGLE each historically optimized for is what differs, and
+  the feature gaps between them keep narrowing release over release.)
+
+-----------------------------------------------------------------------------
 COPY-ON-WRITE vs MERGE-ON-READ (the Hudi/Iceberg update tradeoff)
 -----------------------------------------------------------------------------
   COPY-ON-WRITE: an update REWRITES the affected data files. Reads are fast (no
@@ -320,4 +341,14 @@ if __name__ == "__main__":
 #   leader), DELTA (Databricks; `_delta_log`, tight Spark integration), HUDI (Uber;
 #   upserts/incremental/CDC). COPY-ON-WRITE = read-fast/write-heavy; MERGE-ON-READ
 #   = write-fast/reads-merge-until-compaction.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Armbrust, M. et al., "Lakehouse: A New Generation of Open Platforms
+#   that Unify Data Warehousing and Advanced Analytics" (2021, CIDR)
+#   — cited without URL
+# - Apache Iceberg — table spec — https://iceberg.apache.org/spec/
+# - Delta Lake — documentation — https://docs.delta.io/latest/
 # =============================================================================

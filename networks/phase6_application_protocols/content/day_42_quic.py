@@ -1140,3 +1140,11 @@ if __name__ == "__main__":
        adds overhead compared to kernel-bypass TCP. As QUIC matures and
        exchanges explore modern protocols, adoption may grow.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9000 — QUIC: A UDP-Based Multiplexed and Secure Transport —
+#   https://www.rfc-editor.org/rfc/rfc9000
+# - RFC 9114 — HTTP/3 — https://www.rfc-editor.org/rfc/rfc9114
+# =============================================================================

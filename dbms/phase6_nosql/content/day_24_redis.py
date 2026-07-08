@@ -588,3 +588,9 @@ if __name__ == "__main__":
 #   everything since the last dump; AOF logs every write for durability at the
 #   cost of file size and slower restart. Production usually runs BOTH.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Redis — data types & documentation — https://redis.io/docs/latest/
+# =============================================================================

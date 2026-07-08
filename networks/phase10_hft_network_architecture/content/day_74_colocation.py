@@ -883,3 +883,12 @@ if __name__ == "__main__":
     demo_numa_nic_placement()
     demo_thermal_throttling()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CME Group — Globex co-location and connectivity services —
+#   https://www.cmegroup.com/
+# - IEEE 1588 — Precision Time Protocol, used for exchange/gateway
+#   timestamping and clock sync (cited by name; IEEE standard).
+# =============================================================================

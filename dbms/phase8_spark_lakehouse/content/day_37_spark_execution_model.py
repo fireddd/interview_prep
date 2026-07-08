@@ -44,6 +44,30 @@ THE MENTAL MODEL (this exact picture wins the interview)
     Task  = one stage on one partition. #tasks = #partitions, per stage.
 
 -----------------------------------------------------------------------------
+TWO APIs OVER THE SAME ENGINE: RDD vs DataFrame/Dataset
+-----------------------------------------------------------------------------
+This file simulates the RDD layer (the primitive). In real code you almost
+always use the DataFrame/Dataset API on top of it — same stages-and-shuffle
+engine below, but with a query optimizer that rewrites your plan first:
+
+  Aspect        | RDD                  | DataFrame / Dataset
+  --------------+----------------------+--------------------
+  Abstraction   | low-level: objects + | high-level: named
+  level         | user functions       | columns / schema
+  Optimizer     | none (you hand-tune) | Catalyst plans &
+                |                      | rewrites for you
+  Serialization | Java/Kryo, opaque    | Tungsten binary,
+                | to the engine        | off-heap, columnar
+  When to use   | unstructured data,   | structured data,
+                | custom low-level     | SQL/relational ops
+                | control              | (the default)
+
+Because Catalyst can SEE a DataFrame's columns and predicates, it prunes and
+pushes them down (Day 38); it cannot see inside an RDD's opaque closures, so
+an RDD is a black box it must run as written. Prefer DataFrames unless you
+truly need per-record control.
+
+-----------------------------------------------------------------------------
 WHY THE SHUFFLE IS THE EXPENSIVE THING
 -----------------------------------------------------------------------------
 Inside a stage, data streams through fused functions in memory — no
@@ -553,4 +577,14 @@ if __name__ == "__main__":
 # - Fault tolerance: lineage replays exactly the lost partition (cheap for
 #   narrow chains); wide deps need the whole parent stage unless shuffle files
 #   survive — CHECKPOINTING truncates lineage to cap recovery cost.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Zaharia, M. et al., "Resilient Distributed Datasets: A Fault-Tolerant
+#   Abstraction for In-Memory Cluster Computing" (2012, USENIX NSDI) —
+#   https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia
+# - Apache Spark — documentation (RDDs, cluster mode, SQL, tuning) —
+#   https://spark.apache.org/docs/latest/
 # =============================================================================

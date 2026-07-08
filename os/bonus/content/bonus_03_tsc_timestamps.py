@@ -857,3 +857,12 @@ if __name__ == "__main__":
     print("=" * 70)
     print("End of Bonus 3: TSC and Hardware Timestamps")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Intel 64 and IA-32 SDM — RDTSC/RDTSCP, invariant TSC, and time-stamp
+#   counter semantics.
+#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# =============================================================================

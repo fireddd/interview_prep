@@ -1234,3 +1234,10 @@ if __name__ == "__main__":
        Use ss -ti to monitor rtt variance and investigate jitter
        sources when variance exceeds a few microseconds.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - ethtool(8) — NIC ring/offload/coalescing tuning —
+#   https://man7.org/linux/man-pages/man8/ethtool.8.html
+# =============================================================================

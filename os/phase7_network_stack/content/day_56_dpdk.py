@@ -630,3 +630,11 @@ if __name__ == "__main__":
      Mellanox ConnectX-6, 64 GB hugepages, isolated cores.
 """)
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - DPDK Programmer's Guide — poll-mode drivers, hugepages, the EAL, and
+#   full kernel bypass. https://doc.dpdk.org/guides/
+# =============================================================================

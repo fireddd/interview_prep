@@ -800,3 +800,10 @@ if __name__ == "__main__":
      to quickly find subnet boundaries. Practice until you can solve
      any subnetting problem in under 30 seconds.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 4632 — CIDR: Classless Inter-Domain Routing —
+#   https://www.rfc-editor.org/rfc/rfc4632
+# =============================================================================

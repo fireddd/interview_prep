@@ -305,3 +305,10 @@ if __name__ == "__main__":
 #   filters, serve gold, keep time travel for forensics — and name the
 #   warehouse's remaining advantages unprompted.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Armbrust, M. et al., "Lakehouse: A New Generation of Open Platforms that
+#   Unify Data Warehousing and Advanced Analytics" (2021, CIDR)
+# =============================================================================

@@ -453,3 +453,12 @@ if __name__ == "__main__":
     demo_decision_matrix()
     demo_onload_tuning()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - AMD/Xilinx (Solarflare) OpenOnload — kernel-bypass stack —
+#   https://github.com/Xilinx-CNS/onload
+# - NVIDIA/Mellanox VMA (libvma) — kernel-bypass messaging accelerator —
+#   https://github.com/Mellanox/libvma
+# =============================================================================

@@ -143,3 +143,13 @@ if __name__ == "__main__":
 # - SQLite quirks worth naming: flexible TYPE AFFINITY (vs strict typing in
 #   Postgres/MySQL) and FK enforcement off by default.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - SQLite — full documentation — https://www.sqlite.org/docs.html
+# - SQLite — SQL language & CREATE TABLE / constraints reference —
+#   https://www.sqlite.org/lang.html
+# - PostgreSQL — Data Definition (DDL, keys, constraints) —
+#   https://www.postgresql.org/docs/current/ddl.html
+# =============================================================================

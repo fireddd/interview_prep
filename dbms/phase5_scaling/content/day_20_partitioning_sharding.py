@@ -234,3 +234,14 @@ if __name__ == "__main__":
 #   true horizontal sharding across servers (Vitess, Citus, DynamoDB, Cassandra)
 #   is app/router-level — this file models that router, not a single engine.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - DeCandia, G. et al., "Dynamo: Amazon's Highly Available Key-value
+#   Store" (2007, SOSP) —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# - Kleppmann, M., "Designing Data-Intensive Applications" (Ch. 5
+#   Replication, Ch. 6 Partitioning, Ch. 9 Consistency & Consensus)
+#   — book, no URL
+# =============================================================================

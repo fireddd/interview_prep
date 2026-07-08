@@ -301,3 +301,11 @@ if __name__ == "__main__":
 # - Round aggressively and say your assumptions out loud. The interviewer grades
 #   the METHOD and the sanity check, not the third significant figure.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jeffrey Dean, "Designing, Lessons and Advice from Building Large
+#   Distributed Systems" (2009, LADIS keynote) — the "latency numbers
+#   every engineer should know" for back-of-envelope estimation
+# =============================================================================

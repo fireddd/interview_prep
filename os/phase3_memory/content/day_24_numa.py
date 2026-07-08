@@ -926,3 +926,14 @@ if __name__ == "__main__":
     demo_numa_aware_threading()
     demo_first_touch_allocation()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Christoph Lameter, "NUMA (Non-Uniform Memory Access): An Overview"
+#   (2013, ACM Queue 11(7)) -- locality, node distances, memory policy.
+#   https://queue.acm.org/detail.cfm?id=2513149
+# - Kernel docs: "NUMA Memory Policy" -- mbind, set_mempolicy,
+#   first-touch, interleaving.
+#   https://docs.kernel.org/admin-guide/mm/numa_memory_policy.html
+# =============================================================================

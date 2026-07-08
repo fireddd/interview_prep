@@ -471,3 +471,14 @@ if __name__ == "__main__":
 #   queue+stream semantics; stay on Kafka when its ecosystem/tooling/ops
 #   simplicity outweigh those.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Junqueira, Kelly, Reed, et al., "DurableLog / Apache BookKeeper"
+#   — durable log storage under Pulsar (cited; see BookKeeper docs)
+# - Apache Pulsar documentation (brokers, subscriptions, tiered
+#   storage) — https://pulsar.apache.org/docs/
+# - Apache BookKeeper documentation (the storage layer Pulsar
+#   decouples onto) — https://bookkeeper.apache.org/docs/overview/
+# =============================================================================

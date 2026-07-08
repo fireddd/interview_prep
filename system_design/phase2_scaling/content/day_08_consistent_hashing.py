@@ -282,3 +282,15 @@ if __name__ == "__main__":
 # - This is the primitive under Dynamo/Cassandra partitioning, Memcached/Redis
 #   client sharding, and CDN/request routing. Know it cold.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - David Karger et al., "Consistent Hashing and Random Trees" (1997,
+#   ACM STOC) — the origin of consistent hashing (~1/N keys move on a
+#   membership change)
+# - Giuseppe DeCandia et al., "Dynamo: Amazon's Highly Available Key-value
+#   Store" (2007, ACM SOSP) — consistent hashing with virtual nodes,
+#   sloppy quorums, hinted handoff —
+#   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# =============================================================================

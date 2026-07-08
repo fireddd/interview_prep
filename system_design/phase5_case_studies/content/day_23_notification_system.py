@@ -384,3 +384,11 @@ if __name__ == "__main__":
 # - Add jitter to backoff in production to avoid synchronized retry storms; the
 #   demo omits it only to stay deterministic.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Apache Kafka documentation — the durable log/queue backing the
+#   multi-channel dispatch + retry pipeline —
+#   https://kafka.apache.org/documentation/
+# =============================================================================

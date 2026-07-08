@@ -832,3 +832,10 @@ if __name__ == "__main__":
        TIME_WAIT count vs ephemeral port range (capacity), SYN_SENT
        spikes (exchange connectivity), and Send-Q buildup (backpressure).
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9293 — Transmission Control Protocol (state machine) —
+#   https://www.rfc-editor.org/rfc/rfc9293
+# =============================================================================

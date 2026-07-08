@@ -575,3 +575,10 @@ if __name__ == "__main__":
 # - A single Prometheus has bounded local retention; global/HA/long-term needs
 #   Thanos/Cortex/Mimir/VictoriaMetrics.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Prometheus documentation (pull-based scraping, TSDB, PromQL,
+#   histograms) — https://prometheus.io/docs/
+# =============================================================================

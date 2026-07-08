@@ -928,3 +928,12 @@ if __name__ == "__main__":
        allocation-free hot path. In production HFT systems, the
        entire pipeline completes in under 1 microsecond per message.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - CME MDP 3.0 — Market Data Platform (UDP multicast feed) —
+#   https://www.cmegroup.com/
+# - Nasdaq TotalView-ITCH multicast market data specifications —
+#   https://www.nasdaqtrader.com/
+# =============================================================================

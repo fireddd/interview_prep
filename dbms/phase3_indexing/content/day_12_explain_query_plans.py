@@ -229,3 +229,13 @@ if __name__ == "__main__":
 # - Red flags in a plan: "SCAN <big table>", "USE TEMP B-TREE FOR ORDER BY/GROUP
 #   BY" (a sort an index could have provided), per-row lookups in a hot loop.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PostgreSQL — Using EXPLAIN / the planner —
+#   https://www.postgresql.org/docs/current/using-explain.html
+# - SQLite — EXPLAIN QUERY PLAN — https://www.sqlite.org/eqp.html
+# - SQLite — the query optimizer overview —
+#   https://www.sqlite.org/optoverview.html
+# =============================================================================

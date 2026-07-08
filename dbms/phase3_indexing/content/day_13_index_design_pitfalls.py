@@ -230,3 +230,12 @@ if __name__ == "__main__":
 # - Composite index column order is a design decision: equality/most-selective
 #   columns first, the range or ORDER BY column last (Day 11's rule, applied).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Markus Winand, "Use The Index, Luke!" — non-sargable predicates,
+#   SARGability, index misuse — https://use-the-index-luke.com/
+# - MySQL — InnoDB indexes (official reference; index design, write
+#   amplification) — https://dev.mysql.com/doc/
+# =============================================================================

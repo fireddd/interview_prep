@@ -1040,3 +1040,12 @@ if __name__ == "__main__":
        for ensuring all packets fit within the MTU -- which is
        straightforward in a controlled co-location environment.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 791 — Internet Protocol (IPv4 fragmentation) —
+#   https://www.rfc-editor.org/rfc/rfc791
+# - RFC 8900 — IP Fragmentation Considered Fragile —
+#   https://www.rfc-editor.org/rfc/rfc8900
+# =============================================================================

@@ -873,3 +873,10 @@ if __name__ == "__main__":
     8. For HFT: persistent connections + session caching + AES-NI +
        TCP_NODELAY + small TLS records = minimal TLS overhead.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3
+#   — https://www.rfc-editor.org/rfc/rfc8446
+# =============================================================================

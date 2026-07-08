@@ -223,3 +223,12 @@ if __name__ == "__main__":
 # - HASH = O(1) equality only; B-TREE = equality + ranges + ORDER BY, so it's the
 #   default. SQLite only ships B-trees; Postgres adds hash/GIN/GiST/BRIN.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PostgreSQL — Indexes (types, multicolumn/leftmost-prefix, index-only
+#   scans) — https://www.postgresql.org/docs/current/indexes.html
+# - Markus Winand, "Use The Index, Luke!" — B-tree indexing, leftmost-
+#   prefix, covering indexes — https://use-the-index-luke.com/
+# =============================================================================

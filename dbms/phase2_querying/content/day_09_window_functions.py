@@ -296,3 +296,15 @@ if __name__ == "__main__":
 # - Window functions run AFTER WHERE/GROUP BY/HAVING and BEFORE the final ORDER
 #   BY, so filtering on their output requires a wrapping subquery/CTE.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - ISO/IEC 9075 (the SQL standard); window functions added in SQL:2003,
+#   recursive CTEs (WITH RECURSIVE) in SQL:1999 — cited without URL (ISO
+#   standard is paywalled)
+# - PostgreSQL — Window Functions (tutorial + function reference) —
+#   https://www.postgresql.org/docs/current/tutorial-window.html
+# - Markus Winand, modern-sql.com — window functions, GROUP BY, NULL
+#   handling — https://modern-sql.com/
+# =============================================================================

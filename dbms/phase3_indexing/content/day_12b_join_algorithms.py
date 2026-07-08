@@ -395,3 +395,10 @@ if __name__ == "__main__":
 # - Engine reality: SQLite = nested-loop only (+ automatic transient indexes as a
 #   hash-join stand-in). Postgres = all three. MySQL 8 added hash join; no merge.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - MySQL — InnoDB indexes & optimizer (official reference; join
+#   algorithms, hash join) — https://dev.mysql.com/doc/
+# =============================================================================

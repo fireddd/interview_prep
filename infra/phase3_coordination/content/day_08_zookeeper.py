@@ -609,3 +609,16 @@ if __name__ == "__main__":
 #   service discovery with health checks/DNS (use Consul). Kafka is removing it
 #   (KRaft) — a signal for greenfield.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Hunt, Konar, Junqueira, Reed, "ZooKeeper: Wait-free
+#   Coordination for Internet-scale Systems" (2010, USENIX ATC)
+# - Junqueira, Reed, Serafini, "Zab: High-performance broadcast for
+#   primary-backup systems" (2011, IEEE DSN) — the atomic broadcast
+#   protocol underneath ZooKeeper
+# - Apache ZooKeeper documentation (data model, watches,
+#   ephemeral/sequential nodes) —
+#   https://zookeeper.apache.org/doc/current/
+# =============================================================================

@@ -297,3 +297,11 @@ if __name__ == "__main__":
 #   tables) differ in log format and failover, but the lag/staleness tradeoff
 #   modeled here is identical — that tradeoff is what the interviewer is probing.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kleppmann, M., "Designing Data-Intensive Applications" (Ch. 5
+#   Replication, Ch. 6 Partitioning, Ch. 9 Consistency & Consensus)
+#   — book, no URL
+# =============================================================================

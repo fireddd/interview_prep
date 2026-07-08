@@ -793,3 +793,9 @@ if __name__ == "__main__":
      loss-of-signal gives sub-millisecond detection for fiber cuts, but
      LACP's 3-second timeout is too slow for remote software failures.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 802.1AX — Link Aggregation (LACP) — https://www.ieee802.org/1/
+# =============================================================================

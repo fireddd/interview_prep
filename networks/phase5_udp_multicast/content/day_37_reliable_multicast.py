@@ -815,3 +815,10 @@ if __name__ == "__main__":
        (sequence numbering, NACK, NAK suppression, FEC, transmit windows)
        is essential regardless of the specific implementation.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 3208 — PGM Reliable Transport Protocol —
+#   https://www.rfc-editor.org/rfc/rfc3208
+# =============================================================================

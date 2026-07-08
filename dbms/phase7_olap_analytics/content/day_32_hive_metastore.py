@@ -324,3 +324,10 @@ if __name__ == "__main__":
 #   metadata that fixes partition explosion, gives ACID snapshots, and drops the
 #   fragile directory-listing model.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Thusoo, A. et al., "Hive — A Warehousing Solution Over a Map-Reduce
+#   Framework" (2009, VLDB) — cited without URL
+# =============================================================================

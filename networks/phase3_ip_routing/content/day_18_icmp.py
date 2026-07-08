@@ -880,3 +880,10 @@ if __name__ == "__main__":
        diagnostics. Best practice is selective filtering — always allow
        Type 3 (especially Code 4) and Type 11.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 792 — Internet Control Message Protocol (ICMP) —
+#   https://www.rfc-editor.org/rfc/rfc792
+# =============================================================================

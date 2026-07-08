@@ -905,3 +905,10 @@ if __name__ == "__main__":
      - This is why HFT uses UDP or custom reliable protocols
        that do not back off on loss like TCP does
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 7323 — TCP Extensions for High Performance (BDP context) —
+#   https://www.rfc-editor.org/rfc/rfc7323
+# =============================================================================

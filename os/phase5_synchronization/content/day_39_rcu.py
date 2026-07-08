@@ -1051,3 +1051,17 @@ if __name__ == "__main__":
     demo_rcu_vs_rwlock()
     print_takeaways()
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - McKenney & Slingwine, "Read-Copy Update: Using Execution History to
+#   Solve Concurrency Problems" (1998, PDCS) -- the original RCU paper.
+#   (no stable free URL)
+# - Paul McKenney, "Is Parallel Programming Hard...?" (perfbook) -- deep,
+#   current treatment of RCU.
+#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
+# - Kernel docs: "What is RCU, Fundamentally?" -- grace periods,
+#   quiescent states, publish/subscribe.
+#   https://docs.kernel.org/RCU/whatisRCU.html
+# =============================================================================

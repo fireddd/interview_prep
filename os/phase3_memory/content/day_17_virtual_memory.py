@@ -588,3 +588,14 @@ if __name__ == "__main__":
             print()
 
     print("Day 17 complete. Next: Day 18 - Page Tables.")
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory"
+#   (2007) -- DRAM, virtual memory, TLBs, access cost.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
+#   Pieces" -- memory virtualization / paging chapters.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# =============================================================================

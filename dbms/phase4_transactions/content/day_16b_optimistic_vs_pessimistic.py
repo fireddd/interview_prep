@@ -341,3 +341,10 @@ if __name__ == "__main__":
 #   MVCC/SSI (Day 17) is optimistic-flavored (detect at commit, abort the loser).
 #   This day is the same decision expressed by the APPLICATION with a version column.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kung, H. T. & Robinson, J. T., "On Optimistic Methods for Concurrency
+#   Control" (1981, ACM TODS 6(2):213–226) — cited without URL
+# =============================================================================

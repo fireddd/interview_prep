@@ -342,3 +342,16 @@ if __name__ == "__main__":
 # - The wins STACK: projection x compression x data-skipping compound into the
 #   order-of-magnitude speedup a warehouse shows over a row store for analytics.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Stonebraker, M. et al., "C-Store: A Column-oriented DBMS"
+#   (2005, VLDB) — cited without URL
+# - Abadi, D., Boncz, P., Harizopoulos, S., Idreos, S. & Madden, S.,
+#   "The Design and Implementation of Modern Column-Oriented Database
+#   Systems" (2013, Foundations and Trends in Databases 5(3):197–280)
+#   — cited without URL
+# - Apache Parquet — documentation & file-format spec —
+#   https://parquet.apache.org/docs/
+# =============================================================================

@@ -1171,3 +1171,16 @@ if __name__ == "__main__":
     demo_barrier_placement()
     demo_tso_vs_weak()
     print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Paul McKenney, "Is Parallel Programming Hard...?" (perfbook) --
+#   memory ordering and barriers.
+#   https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html
+# - Linux Documentation/memory-barriers.txt -- acquire/release, smp
+#   barriers, control dependencies.
+#   https://www.kernel.org/doc/Documentation/memory-barriers.txt
+# - cppreference: std::memory_order -- the C/C++11 memory model.
+#   https://en.cppreference.com/w/cpp/atomic/memory_order
+# =============================================================================

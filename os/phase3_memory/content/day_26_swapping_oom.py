@@ -855,3 +855,11 @@ if __name__ == "__main__":
     demo_memory_pressure()
     demo_mlock_prevent_swap()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel memory-management admin guide -- OOM killer, overcommit, swap
+#   tuning.
+#   https://docs.kernel.org/admin-guide/mm/
+# =============================================================================

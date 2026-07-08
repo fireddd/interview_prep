@@ -402,3 +402,15 @@ if __name__ == "__main__":
 # - Traces are a diagnostic SAMPLE, not a ledger — alert on metrics (Day 14),
 #   drill in with traces; watch Collector drop/refuse counters or you lose data.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Sigelman, Barroso, Burrows, et al., "Dapper, a Large-Scale
+#   Distributed Systems Tracing Infrastructure" (2010, Google
+#   Technical Report) — defined spans/traces and distributed tracing
+# - OpenTelemetry documentation (SDKs, Collector, spans/metrics/
+#   logs) — https://opentelemetry.io/docs/
+# - W3C Trace Context specification (the traceparent propagation
+#   header) — https://www.w3.org/TR/trace-context/
+# =============================================================================

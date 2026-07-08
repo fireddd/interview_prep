@@ -836,3 +836,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Agner Fog, "The microarchitecture of Intel, AMD and VIA CPUs" --
+#   branch predictors, out-of-order execution, pipeline behavior.
+#   https://www.agner.org/optimize/
+# =============================================================================

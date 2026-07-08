@@ -698,3 +698,22 @@ if __name__ == "__main__":
     print("=" * 70)
     print("All demos complete.")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Forencich et al., "Corundum: An Open-Source 100-Gbps NIC" (2020, FCCM) —
+#   an open FPGA NIC showing the DMA/PCIe host interface end-to-end.
+#   https://github.com/corundum/corundum
+# - NetFPGA project — open FPGA networking platform used to teach the
+#   hardware/software boundary. https://netfpga.org/
+# - PCI-SIG specifications — PCI Express Base Specification: TLPs, MMIO/BAR
+#   mapping, DMA, and the doorbell model FPGAs use to signal the CPU.
+#   https://pcisig.com/specifications
+# - DPDK Programmer's Guide — the userspace poll-mode + hugepage model FPGA
+#   cards integrate with for kernel bypass. https://doc.dpdk.org/guides/
+# - Intel 64 and IA-32 SDM — memory ordering and RDTSC for measuring the
+#   FPGA<->CPU round trip.
+#   https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html
+# =============================================================================

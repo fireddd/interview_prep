@@ -303,3 +303,14 @@ if __name__ == "__main__":
 #   writer + snapshot readers). We SIMULATED the anomalies in-process to show how
 #   Postgres/MySQL behave; do not claim SQLite reproduces them.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Berenson, Bernstein, Gray, Melton, O'Neil & O'Neil, "A Critique of
+#   ANSI SQL Isolation Levels" (1995, ACM SIGMOD) — cited without URL
+# - PostgreSQL — Transaction Isolation (Read Committed, Repeatable Read,
+#   Serializable/SSI) — https://www.postgresql.org/docs/current/transaction-iso.html
+# - Kleppmann, M., "Designing Data-Intensive Applications" (Ch. 7,
+#   Transactions) — book, no URL
+# =============================================================================

@@ -529,3 +529,18 @@ if __name__ == "__main__":
 #   commit latency ~ quorum RTT). Monitor has-leader, leader changes, WAL fsync
 #   latency, proposal commit/apply, and DB size vs quota.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ongaro, Ousterhout, "In Search of an Understandable Consensus
+#   Algorithm (Extended Version)" (2014, USENIX ATC) — Raft —
+#   https://raft.github.io/raft.pdf
+# - Lamport, "The Part-Time Parliament" (1998, ACM TOCS 16(2)) —
+#   the original Paxos paper
+# - Lamport, "Paxos Made Simple" (2001, ACM SIGACT News) — the
+#   readable Paxos restatement
+# - Raft — visualization and paper index — https://raft.github.io/
+# - etcd documentation (Raft, MVCC, leases, watches) —
+#   https://etcd.io/docs/
+# =============================================================================

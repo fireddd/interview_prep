@@ -880,3 +880,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - NVM Express specifications — submission/completion queues, namespaces,
+#   and PCIe transport. https://nvmexpress.org/specifications/
+# =============================================================================

@@ -29,6 +29,17 @@ replay the same stream at their own pace, and you can rewind to reprocess.
     log:    [m0 m1 m2 m3 m4 ...]  <- offset A reads here, offset B reads there
                      ^A        ^B    (both keep their own cursor; nothing deleted)
 
++----------------+---------------------------+---------------------------+
+| Aspect         | Queue (SQS/RabbitMQ)      | Log (Kafka/Kinesis)       |
++----------------+---------------------------+---------------------------+
+| On read        | deleted after ack         | retained (window)         |
+| Consumers      | one gets each message     | many, own offset each     |
+| Ordering       | weak / not guaranteed     | total within partition    |
+| Replay         | no (gone once acked)      | yes (rewind offset)       |
+| Backpressure   | fills up / rejects (429)  | consumer lag grows        |
+| Best for       | work distribution         | streaming, replay, fan-out|
++----------------+---------------------------+---------------------------+
+
 -----------------------------------------------------------------------------
 PARTITIONS & CONSUMER GROUPS (how a log scales + orders)
 -----------------------------------------------------------------------------
@@ -60,6 +71,23 @@ EXACTLY-ONCE : no loss AND no duplicates. Only achievable with transactions
                (Kafka's idempotent producer + transactional commit binding the
                write and the offset) or an idempotent sink + dedup. It's
                exactly-once PROCESSING/EFFECT, not magic on the wire.
+
++---------------+--------+-------+----------------------------------------+
+| Semantic      | Dupes? | Loss? | Mechanism (offset commit vs process)   |
++---------------+--------+-------+----------------------------------------+
+| At-most-once  | No     | YES   | commit/ack BEFORE work; crash loses it |
+| At-least-once | YES    | No    | process THEN commit; redeliver on crash|
+| Exactly-once  | No     | No    | txn: idempotent producer + txn commit  |
+|  (effect)     |        |       | OR at-least-once + idempotent sink     |
++---------------+--------+-------+----------------------------------------+
+
++---------------+----------------------------------+---------------------+
+| Semantic      | When to choose                   | Real example        |
++---------------+----------------------------------+---------------------+
+| At-most-once  | metrics/telemetry; loss ok       | UDP metrics, logs   |
+| At-least-once | default; sink is idempotent      | SQS, Kafka default  |
+| Exactly-once  | money/billing; no dup effect     | Kafka txns, Flink   |
++---------------+----------------------------------+---------------------+
 
     Rule of thumb: you get exactly-once EFFECT by doing at-least-once DELIVERY
     plus idempotent/deduped processing. "Exactly once" on the network alone is
@@ -349,4 +377,18 @@ if __name__ == "__main__":
 #   retention window. Queues instead fill up / reject.
 # - A DLQ isolates poison pills after N retries so one bad message can't block a
 #   partition forever; you alert on DLQ depth and replay out of band.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jay Kreps, Neha Narkhede, Jun Rao, "Kafka: a Distributed Messaging
+#   System for Log Processing" (2011, NetDB workshop) — the original
+#   partitioned-log design behind modern streaming
+# - Jay Kreps, "The Log: What every software engineer should know about
+#   real-time data's unifying abstraction" (2013, LinkedIn Engineering)
+#   — the log as the backbone of decoupled systems (search the title;
+#   original link has rotted)
+# - Apache Kafka documentation — partitions, consumer groups, offsets,
+#   and delivery guarantees — https://kafka.apache.org/documentation/
 # =============================================================================

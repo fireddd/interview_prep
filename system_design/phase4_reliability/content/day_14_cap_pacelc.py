@@ -52,10 +52,22 @@ consensus) before answering. Relax consistency and you can answer from the
 nearest replica immediately. So the real design axis is *always* on: you pay
 for consistency in availability when partitioned and in latency when not.
 
-  DynamoDB / Cassandra : PA/EL  (available under partition, low latency else)
-  Spanner / HBase      : PC/EC  (consistent under partition, consistent else,
-                                 pays latency — Spanner uses TrueTime + Paxos)
-  MongoDB (default)    : PC/EC-ish (primary reads); tunable
++----------------------+------+--------+--------------------------------+
+| Store                | CAP  | PACELC | Typical use                    |
++----------------------+------+--------+--------------------------------+
+| DynamoDB (default)   | AP   | PA/EL  | carts, sessions, ecommerce KV  |
+| Cassandra            | AP   | PA/EL  | write-heavy, time-series       |
+| MongoDB (default)    | CP   | PC/EC  | general apps, documents        |
+| Spanner              | CP   | PC/EC  | global txns, strong SQL        |
+| HBase / BigTable     | CP   | PC/EC  | wide-column, analytics         |
+| Single-node RDBMS    | CA*  | -/EC   | OLTP, ACID, joins              |
++----------------------+------+--------+--------------------------------+
+  CAP = choice DURING a partition; PACELC = (P)artition -> A/C, (E)lse -> L/C.
+  * A single node has no partitions to tolerate, so CAP's "CA" is degenerate;
+    PACELC has no P-branch, only the Else (consistent) case.
+  Notes: DynamoDB/Cassandra/Mongo are TUNABLE (e.g. DynamoDB strong reads,
+  Mongo w:majority) — the row shows the common default. Spanner pays latency
+  for global linearizability via TrueTime + Paxos.
 
 -----------------------------------------------------------------------------
 CONSISTENCY MODELS — the vocabulary they probe (strong -> weak)
@@ -290,4 +302,15 @@ if __name__ == "__main__":
 # - This file is a SIMULATION: a "partition" is a boolean that drops replication;
 #   real systems detect it via timeouts/failure detectors and use quorums or
 #   consensus (Day 15) to make the C-vs-A choice concrete.
+# =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Seth Gilbert & Nancy Lynch, "Brewer's Conjecture and the Feasibility
+#   of Consistent, Available, Partition-Tolerant Web Services" (2002,
+#   ACM SIGACT News) — the formal proof of the CAP theorem
+# - Daniel J. Abadi, "Consistency Tradeoffs in Modern Distributed
+#   Database System Design" (2012, IEEE Computer) — PACELC: else,
+#   latency-vs-consistency even without a partition
 # =============================================================================

@@ -975,3 +975,10 @@ if __name__ == "__main__":
        processor. Understanding its architecture (rings, DMA, RSS, offloads)
        is essential for achieving sub-microsecond network latency.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - ethtool(8) — NIC ring/offload/coalescing tuning —
+#   https://man7.org/linux/man-pages/man8/ethtool.8.html
+# =============================================================================

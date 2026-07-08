@@ -917,3 +917,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Hennessy & Patterson, "Computer Architecture: A Quantitative
+#   Approach" (6th ed., 2017) -- MESI/MOESI cache coherence.
+#   (no stable free URL)
+# =============================================================================

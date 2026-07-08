@@ -1003,3 +1003,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory"
+#   (2007) -- hardware and software prefetching.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# =============================================================================

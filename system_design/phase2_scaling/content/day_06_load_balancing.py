@@ -323,3 +323,11 @@ if __name__ == "__main__":
 # - The LB itself must not be a single point of failure: run it redundantly
 #   (active-passive with a floating VIP, or active-active behind anycast/DNS).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - NGINX — HTTP load balancing: the L7 algorithms (round-robin,
+#   least-conn, hash) —
+#   http://nginx.org/en/docs/http/load_balancing.html
+# =============================================================================

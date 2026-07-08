@@ -1402,3 +1402,11 @@ if __name__ == "__main__":
        protected against CPU starvation, memory pressure, I/O contention,
        and runaway process counts simultaneously.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - cgroups(7) — the control-group primitive behind cgroups v2 resource
+#   control. https://man7.org/linux/man-pages/man7/cgroups.7.html
+# =============================================================================

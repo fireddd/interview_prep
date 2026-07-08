@@ -741,3 +741,19 @@ if __name__ == "__main__":
   7. Never fork() on the hot path in HFT. Pre-fork at startup.
      fork() overhead scales with process size (page table duplication).
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Arpaci-Dusseau & Arpaci-Dusseau, "Operating Systems: Three Easy
+#   Pieces" (2018) -- process virtualization chapters.
+#   https://pages.cs.wisc.edu/~remzi/OSTEP/
+# - Silberschatz, Galvin & Gagne, "Operating System Concepts" (10th ed.,
+#   2018) -- standard reference for processes and OS structure. (no URL)
+# - Ritchie & Thompson, "The UNIX Time-Sharing System" (1974, CACM
+#   17(7)) -- origin of the process/file abstractions.
+# - fork(2) -- process creation via copy-on-write.
+#   https://man7.org/linux/man-pages/man2/fork.2.html
+# - execve(2) -- replacing the process image.
+#   https://man7.org/linux/man-pages/man2/execve.2.html
+# =============================================================================

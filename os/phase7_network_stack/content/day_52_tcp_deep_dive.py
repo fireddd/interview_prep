@@ -817,3 +817,18 @@ if __name__ == "__main__":
     print("  - Congestion window starts small; pre-warm or tune initcwnd")
     print("  - For lowest latency: bypass TCP entirely (UDP/kernel bypass)")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9293, "Transmission Control Protocol (TCP)" (2022) — the current
+#   consolidated TCP spec (states, handshake, windows).
+#   https://www.rfc-editor.org/rfc/rfc9293
+# - RFC 896, "Congestion Control in IP/TCP Internetworks" (Nagle, 1984) —
+#   Nagle's algorithm and why TCP_NODELAY exists.
+#   https://www.rfc-editor.org/rfc/rfc896
+# - Cardwell, Cheng, Gunn, Yeganeh & Jacobson, "BBR: Congestion-Based
+#   Congestion Control" (2016, ACM Queue 14(5)) — model-based congestion
+#   control. https://queue.acm.org/detail.cfm?id=3022184
+# =============================================================================

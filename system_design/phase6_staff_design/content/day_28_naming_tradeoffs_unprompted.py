@@ -183,3 +183,17 @@ if __name__ == "__main__":
 # - Pair with Day 26 (driving) and Day 27 (curveballs): scoping, tradeoffs, and
 #   curveball playbooks are the three staff-design muscles.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Martin Kleppmann, "Designing Data-Intensive Applications" (2017,
+#   O'Reilly) — the single best source for defending storage /
+#   consistency / streaming tradeoffs out loud — https://dataintensive.net/
+# - AWS Well-Architected Framework — a structured checklist of the
+#   tradeoffs interviewers probe —
+#   https://aws.amazon.com/architecture/well-architected/
+# - Papers We Love — curated distributed-systems papers to go deeper on
+#   any citation in this track —
+#   https://github.com/papers-we-love/papers-we-love
+# =============================================================================

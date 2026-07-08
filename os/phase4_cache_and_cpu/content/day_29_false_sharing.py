@@ -733,3 +733,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory"
+#   (2007) -- false sharing and cache-coherence traffic.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# =============================================================================

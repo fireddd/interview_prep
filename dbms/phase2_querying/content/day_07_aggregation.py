@@ -241,3 +241,10 @@ if __name__ == "__main__":
 #   MySQL return an arbitrary row's value instead of erroring — Postgres rejects
 #   it. Don't depend on the leniency.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Markus Winand, modern-sql.com — window functions, GROUP BY, NULL
+#   handling — https://modern-sql.com/
+# =============================================================================

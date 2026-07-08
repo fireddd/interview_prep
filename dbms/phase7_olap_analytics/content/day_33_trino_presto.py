@@ -301,3 +301,12 @@ if __name__ == "__main__":
 #   system of record, for high-QPS point lookups, or where a job must survive
 #   mid-query failures the classic way (that's Spark's lane).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Sethi, R. et al., "Presto: SQL on Everything" (2019, IEEE ICDE)
+#   — cited without URL
+# - Trino — documentation (connectors, pushdown, MPP execution) —
+#   https://trino.io/docs/current/
+# =============================================================================

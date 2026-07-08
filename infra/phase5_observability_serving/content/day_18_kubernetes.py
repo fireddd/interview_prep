@@ -221,3 +221,13 @@ if __name__ == "__main__":
 # - Don't run K8s for a handful of services — managed PaaS/serverless is simpler;
 #   the cluster is one more distributed system you must operate.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Burns, Grant, Oppenheimer, Brewer, Wilkes, "Borg, Omega, and
+#   Kubernetes" (2016, ACM Queue / CACM) — the lineage and design
+#   philosophy behind Kubernetes
+# - Kubernetes documentation (reconciliation, probes, HPA
+#   autoscaling) — https://kubernetes.io/docs/
+# =============================================================================

@@ -811,3 +811,12 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 896 — Nagle's algorithm (TCP_NODELAY rationale) —
+#   https://www.rfc-editor.org/rfc/rfc896
+# - tcp(7) — TCP protocol and socket options (setsockopt) —
+#   https://man7.org/linux/man-pages/man7/tcp.7.html
+# =============================================================================

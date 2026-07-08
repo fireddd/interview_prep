@@ -285,3 +285,18 @@ if __name__ == "__main__":
 # - Use Little's Law to size pools: 10K QPS * 100 ms = 1,000 in flight. Cut
 #   latency and you cut the concurrency (threads/connections) you must provision.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jeffrey Dean & Luiz André Barroso, "The Tail at Scale" (2013,
+#   Communications of the ACM 56(2)) — why p99, not the mean, is the
+#   latency users feel
+# - John D. C. Little, "A Proof for the Queuing Formula: L = λW" (1961,
+#   Operations Research 9(3)) — the formal basis of Little's Law
+# - Google SRE Book — availability, SLI/SLO/SLA, error budgets —
+#   https://sre.google/sre-book/table-of-contents/
+# - AWS Well-Architected Framework — the reliability &
+#   performance-efficiency pillars —
+#   https://aws.amazon.com/architecture/well-architected/
+# =============================================================================

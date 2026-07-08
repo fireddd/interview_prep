@@ -355,3 +355,10 @@ if __name__ == "__main__":
 # - Storage is sorted by time, so a range query is a contiguous slice — the same
 #   locality trick that makes append + time-scan the fast path.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Prometheus — documentation (time-series data model) —
+#   https://prometheus.io/docs/
+# =============================================================================

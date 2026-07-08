@@ -871,3 +871,13 @@ if __name__ == "__main__":
     demo_fetch_and_add()
     demo_word_tearing()
     print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Maurice Herlihy, "Wait-Free Synchronization" (1991, ACM TOPLAS
+#   13(1)) -- consensus hierarchy, why CAS is universal. (no URL)
+# - cppreference: std::memory_order -- the C/C++11 memory model
+#   (relaxed/acquire/release/seq_cst).
+#   https://en.cppreference.com/w/cpp/atomic/memory_order
+# =============================================================================

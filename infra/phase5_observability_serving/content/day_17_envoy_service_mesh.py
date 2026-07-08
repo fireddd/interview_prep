@@ -237,3 +237,12 @@ if __name__ == "__main__":
 #   both. Don't add a mesh to a handful of services or a low-latency path — the
 #   sidecar hops and operational weight aren't worth it.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Envoy documentation (L7 proxy, retries/timeouts/circuit
+#   breaking, mTLS) — https://www.envoyproxy.io/docs
+# - Istio documentation (the mesh control plane deploying Envoy as
+#   a sidecar) — https://istio.io/latest/docs/
+# =============================================================================

@@ -1768,3 +1768,15 @@ if __name__ == "__main__":
        data plane (XDP/AF_XDP for fast packet I/O). Understanding
        both is essential for systems roles at HRT, Jump, Jane Street.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Brendan Gregg, "BPF Performance Tools" (2019) — the practical reference
+#   for eBPF observability.
+# - eBPF.io — introduction, program types, maps, verifier, and the wider
+#   ecosystem. https://ebpf.io/
+# - Kernel docs, BPF documentation — verifier, JIT, helpers, and
+#   program/map types. https://docs.kernel.org/bpf/
+# =============================================================================

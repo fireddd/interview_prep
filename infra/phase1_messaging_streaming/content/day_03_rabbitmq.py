@@ -493,3 +493,13 @@ if __name__ == "__main__":
 # - MONITOR queue depth (backlog), unacked count, DLQ depth, publish-vs-ack
 #   rates, and the memory/disk high-watermark alarm that BLOCKS publishers.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RabbitMQ documentation (exchanges, bindings, ack/nack,
+#   dead-letter exchanges) — https://www.rabbitmq.com/docs
+# - AMQP 0-9-1 model explained (exchanges/queues/bindings, the
+#   protocol RabbitMQ implements) —
+#   https://www.rabbitmq.com/tutorials/amqp-concepts
+# =============================================================================

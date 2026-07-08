@@ -512,3 +512,10 @@ if __name__ == "__main__":
 #   pool saturation. Use Temporal (Day 11) for long-running event-driven
 #   workflows, not Airflow.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Apache Airflow documentation (DAGs, scheduler/executor,
+#   backfills, idempotency) — https://airflow.apache.org/docs/
+# =============================================================================

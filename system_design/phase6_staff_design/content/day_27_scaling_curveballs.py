@@ -213,3 +213,13 @@ if __name__ == "__main__":
 #   tradeoff + the evidence that settles it, propose a spike, disagree-and-commit
 #   on two-way doors. Judgment about WHICH fights matter is the staff signal.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Jeffrey Dean & Luiz André Barroso, "The Tail at Scale" (2013,
+#   Communications of the ACM) — the tail-latency framing a staff answer
+#   reaches for under the "now 10x" curveball
+# - Google SRE Book & SRE Workbook — SLOs, error budgets, and reliability
+#   tradeoff language — https://sre.google/books/
+# =============================================================================

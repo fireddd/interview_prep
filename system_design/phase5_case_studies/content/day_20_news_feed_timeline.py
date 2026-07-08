@@ -369,3 +369,11 @@ if __name__ == "__main__":
 # - Feeds are eventually consistent — a few seconds of lag is fine, which is
 #   exactly what makes async fan-out and read-time merge acceptable.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Adam Silberstein et al., "Feeding Frenzy: Selectively Materializing
+#   Users' Event Feeds" (2010, ACM SIGMOD) — the fan-out-on-write vs
+#   fan-out-on-read tradeoff at the heart of feed/timeline design
+# =============================================================================

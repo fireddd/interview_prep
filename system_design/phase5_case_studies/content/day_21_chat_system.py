@@ -348,3 +348,11 @@ if __name__ == "__main__":
 #   keeping the routing/registry + conversation log in shared, partitioned
 #   stores (conv log partitioned by conv_id, clustered by seq).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Apache Kafka documentation — the durable partitioned log backing the
+#   message-delivery / ordering pipeline —
+#   https://kafka.apache.org/documentation/
+# =============================================================================

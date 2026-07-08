@@ -244,3 +244,10 @@ if __name__ == "__main__":
 # - A long-running transaction holds an old snapshot alive and BLOCKS GC — the
 #   classic "an idle-in-transaction connection bloated the table" incident.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - PostgreSQL — Concurrency Control / MVCC —
+#   https://www.postgresql.org/docs/current/mvcc.html
+# =============================================================================

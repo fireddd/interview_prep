@@ -654,3 +654,11 @@ if __name__ == "__main__":
     print("  - SO_TIMESTAMPING + cmsg: Linux API for HW/SW timestamps")
     print("  - MiFID II: microsecond UTC timestamps on all orders")
     print("=" * 70)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "Timestamping" — hardware and software SO_TIMESTAMPING.
+#   https://docs.kernel.org/networking/timestamping.html
+# =============================================================================

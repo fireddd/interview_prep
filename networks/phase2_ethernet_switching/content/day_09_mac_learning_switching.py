@@ -721,3 +721,10 @@ if __name__ == "__main__":
        MAC -> lookup dst MAC -> flood/forward/filter. This maps
        directly to how real switch ASICs process every frame.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Cisco LAN Switching configuration guides —
+#   https://www.cisco.com/c/en/us/support/switches/
+# =============================================================================

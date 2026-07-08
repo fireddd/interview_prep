@@ -1215,3 +1215,15 @@ if __name__ == "__main__":
      Distance 10 = local, 21+ = remote. Plan your thread-to-core
      mapping around this matrix.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs, "NUMA Memory Policy" — first-touch and numactl/mbind
+#   placement for latency.
+#   https://docs.kernel.org/admin-guide/mm/numa_memory_policy.html
+# - Ulrich Drepper, "What Every Programmer Should Know About Memory" (2007) —
+#   the memory-locality basis for NUMA tuning.
+#   https://www.akkadia.org/drepper/cpumemory.pdf
+# =============================================================================

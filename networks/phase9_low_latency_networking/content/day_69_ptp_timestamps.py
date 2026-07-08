@@ -1044,3 +1044,12 @@ if __name__ == "__main__":
     demo_so_timestamping_setup()
     demo_clock_domain_mapping()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - IEEE 1588 — Precision Time Protocol (PTP) for clock
+#   synchronization (cited by name; IEEE standard).
+# - linuxptp — PTP for Linux (hardware timestamping, phc2sys/ptp4l) —
+#   https://linuxptp.sourceforge.net/
+# =============================================================================

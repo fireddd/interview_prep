@@ -1092,3 +1092,11 @@ if __name__ == "__main__":
        multiple data streams (positions, risk, PnL), HTTP/2 multiplexing
        replaces the HTTP/1.1 pattern of 6-8 parallel TCP connections.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 9110 — HTTP Semantics — https://www.rfc-editor.org/rfc/rfc9110
+# - RFC 9112 — HTTP/1.1 — https://www.rfc-editor.org/rfc/rfc9112
+# - RFC 9113 — HTTP/2 — https://www.rfc-editor.org/rfc/rfc9113
+# =============================================================================

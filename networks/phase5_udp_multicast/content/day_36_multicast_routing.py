@@ -846,3 +846,10 @@ if __name__ == "__main__":
        design: every hop adds latency, every unnecessary branch wastes
        bandwidth, and RPF misconfigurations cause silent feed loss.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 4607 — Source-Specific Multicast (SSM) for IP —
+#   https://www.rfc-editor.org/rfc/rfc4607
+# =============================================================================

@@ -275,3 +275,14 @@ if __name__ == "__main__":
 #   denormalize for read latency — and only when you own the code that keeps the
 #   duplicated copy consistent (triggers/CDC/rebuild).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Codd, E. F., "Further Normalization of the Data Base Relational Model"
+#   (1972, Courant Computer Science Symposia 6, Prentice-Hall)
+# - Kent, W., "A Simple Guide to Five Normal Forms in Relational
+#   Database Theory" (1983, CACM 26(2):120–125) —
+#   https://doi.org/10.1145/358024.358054
+# - C. J. Date, "An Introduction to Database Systems" (8th ed.) — book
+# =============================================================================

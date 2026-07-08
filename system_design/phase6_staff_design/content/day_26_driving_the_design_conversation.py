@@ -195,3 +195,11 @@ if __name__ == "__main__":
 #   and self-grade with grade_session() until STAFF is consistent. See Day 27 for
 #   the curveball playbook and Day 28 for surfacing tradeoffs unprompted.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Will Larson, "Staff Engineer: Leadership beyond the management track"
+#   (2021) — the communication / driving skills this phase is about —
+#   https://staffeng.com/
+# =============================================================================

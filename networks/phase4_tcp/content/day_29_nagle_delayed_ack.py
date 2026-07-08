@@ -1091,3 +1091,12 @@ if __name__ == "__main__":
         for key in sorted(demos):
             demos[key][1]()
         print_takeaways()
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 896 — Congestion Control in IP/TCP Internetworks (Nagle) —
+#   https://www.rfc-editor.org/rfc/rfc896
+# - RFC 1122 — Requirements for Internet Hosts (delayed ACK) —
+#   https://www.rfc-editor.org/rfc/rfc1122
+# =============================================================================

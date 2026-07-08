@@ -949,3 +949,13 @@ if __name__ == "__main__":
        errors, and /proc/interrupts for IRQ distribution. Tuning without
        measurement is guesswork.
     """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 7323 — TCP Extensions for High Performance (window scaling
+#   for high BDP; obsoletes RFC 1323) —
+#   https://www.rfc-editor.org/rfc/rfc7323
+# - ethtool(8) — NIC ring/offload/coalescing tuning —
+#   https://man7.org/linux/man-pages/man8/ethtool.8.html
+# =============================================================================

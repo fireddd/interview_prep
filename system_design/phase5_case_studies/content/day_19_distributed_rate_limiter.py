@@ -363,3 +363,10 @@ if __name__ == "__main__":
 #   user-facing APIs to avoid a limiter outage becoming a full outage; FAIL-
 #   CLOSED where over-admission is dangerous (e.g. costly downstream).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Redis docs — sorted sets and atomic counters (the sliding-window and
+#   token-bucket rate-limit primitives) — https://redis.io/docs/
+# =============================================================================

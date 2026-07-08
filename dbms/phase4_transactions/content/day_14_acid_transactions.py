@@ -219,3 +219,12 @@ if __name__ == "__main__":
 # - sqlite3 gotcha: set isolation_level=None (autocommit) and issue explicit
 #   BEGIN/COMMIT so pysqlite doesn't open hidden implicit transactions for you.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Gray, J., "The Transaction Concept: Virtues and Limitations"
+#   (1981, VLDB) — cited without URL
+# - Bernstein, Hadzilacos & Goodman, "Concurrency Control and Recovery
+#   in Database Systems" (1987) — book, no URL
+# =============================================================================

@@ -557,3 +557,10 @@ if __name__ == "__main__":
     demo_madvise_hints()
     demo_map_populate()
     print(KEY_TAKEAWAYS)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - mmap(2) -- memory mapping, anonymous vs file-backed, MAP_POPULATE.
+#   https://man7.org/linux/man-pages/man2/mmap.2.html
+# =============================================================================

@@ -1049,3 +1049,12 @@ if __name__ == "__main__":
        reports jitter metrics. Instrument every component of your
        trading system. You cannot optimize what you do not measure.
 """)
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Gil Tene, "How NOT to Measure Latency" — coordinated omission, and why
+#   you must record the whole HdrHistogram, not the mean.
+#   HdrHistogram: https://github.com/HdrHistogram/HdrHistogram
+# =============================================================================

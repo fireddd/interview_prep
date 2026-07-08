@@ -387,3 +387,12 @@ if __name__ == "__main__":
 #   3.6%) vs 1/(M/k) = 25% for fixed shards — and shared-node victims survive
 #   degraded. Keep the shared surface (router, DNS) small and boring.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - AWS Builders' Library — "Workload isolation using shuffle sharding" —
+#   https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/
+# - AWS Builders' Library — cell-based architecture and multi-Region
+#   patterns — https://aws.amazon.com/builders-library/
+# =============================================================================

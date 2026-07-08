@@ -836,3 +836,14 @@ if __name__ == "__main__":
         cleanup_tmp_files()
 
     print("All demos completed successfully.")
+
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Ritchie & Thompson, "The UNIX Time-Sharing System" (1974, CACM 17(7)) —
+#   origin of the "everything is a file" / file-descriptor model.
+# - Kernel docs, "Overview of the Linux Virtual File System" — inodes,
+#   dentries, superblocks, the VFS object model.
+#   https://docs.kernel.org/filesystems/vfs.html
+# =============================================================================

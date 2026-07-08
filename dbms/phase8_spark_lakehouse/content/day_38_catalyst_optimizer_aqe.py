@@ -743,3 +743,12 @@ if __name__ == "__main__":
 # - Interview one-liner: "Catalyst optimizes the plan it can PROVE; AQE
 #   re-optimizes with the numbers it can only OBSERVE."
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Armbrust, M. et al., "Spark SQL: Relational Data Processing in Spark"
+#   (2015, ACM SIGMOD)
+# - Apache Spark — SQL Performance Tuning, incl. Adaptive Query Execution
+#   (AQE) — https://spark.apache.org/docs/latest/sql-performance-tuning.html
+# =============================================================================

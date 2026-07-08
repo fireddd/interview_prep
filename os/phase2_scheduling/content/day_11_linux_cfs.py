@@ -729,3 +729,13 @@ if __name__ == "__main__":
   7. New processes start with vruntime = min_vruntime to prevent
      both starvation of existing tasks and disadvantage to new ones.
 """)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Kernel docs: "CFS Scheduler" -- vruntime, red-black runqueue,
+#   weights (Ingo Molnar's CFS).
+#   https://docs.kernel.org/scheduler/sched-design-CFS.html
+# - sched(7) -- Linux scheduling policies: SCHED_OTHER, nice, weights.
+#   https://man7.org/linux/man-pages/man7/sched.7.html
+# =============================================================================

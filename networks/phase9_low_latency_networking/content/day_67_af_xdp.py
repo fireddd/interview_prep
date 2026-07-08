@@ -973,3 +973,10 @@ if __name__ == "__main__":
     demo_ebpf_xdp_program_structure()
     print(KEY_TAKEAWAYS)
     print(CPP_REFERENCE)
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - AF_XDP — Linux kernel networking documentation —
+#   https://www.kernel.org/doc/html/latest/networking/af_xdp.html
+# =============================================================================
