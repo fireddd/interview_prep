@@ -266,14 +266,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Galera Cluster — documentation (write-sets, certification-based
-#   replication, flow control, quorum) —
-#   https://galeracluster.com/library/documentation/
-# - MariaDB Knowledge Base — Galera Cluster & replication —
-#   https://mariadb.com/kb/en/galera-cluster/
-# - MySQL — Replication (binlog, GTIDs, async/semisync) reference —
-#   https://dev.mysql.com/doc/
-# - Kemme, B. & Alonso, G., "Don't Be Lazy, Be Consistent: Postgres-R, a
-#   New Way to Implement Database Replication" (2000, VLDB) — cited
-#   without URL
+# - Galera Cluster docs — "Certification-Based Replication" — exactly how the
+#   write-set certification test decides commit vs abort deterministically —
+#   https://galeracluster.com/library/documentation/certification-based-replication.html
+# - Galera Cluster docs — "Technical Description" — write-sets, group
+#   communication, flow control, and quorum in one place —
+#   https://galeracluster.com/library/documentation/technical-description.html
+# - Percona — "Multi-node writing conflict metrics in PXC/Galera" — hot-row
+#   certification conflicts and rollbacks as they show up in production —
+#   https://www.percona.com/blog/understanding-multi-node-writing-conflict-metrics-in-percona-xtradb-cluster-and-galera/
+# - MariaDB Knowledge Base — "Galera Cluster" — the MariaDB-specific setup and
+#   operations guide — https://mariadb.com/kb/en/galera-cluster/
 # =============================================================================

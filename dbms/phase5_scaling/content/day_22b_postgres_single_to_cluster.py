@@ -377,11 +377,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - PostgreSQL — High Availability, Load Balancing, and Replication
-#   (streaming replication, replication slots, synchronous/quorum commit)
-#   — https://www.postgresql.org/docs/current/high-availability.html
-# - Patroni — HA template for PostgreSQL (leader election via a DCS,
-#   automatic failover) — https://patroni.readthedocs.io/en/latest/
-# - Citus — distributed PostgreSQL (sharding/partitioning) documentation
-#   — https://docs.citusdata.com/
+# - PostgreSQL manual — "Streaming Replication Slots" — exactly how a slot pins
+#   WAL for a standby (and the disk-fill trap this lesson warns about) —
+#   https://www.postgresql.org/docs/current/warm-standby.html#STREAMING-REPLICATION-SLOTS
+# - PostgreSQL manual — "Synchronous Replication" — synchronous_standby_names,
+#   the ANY-k quorum-commit syntax, and the durability knobs —
+#   https://www.postgresql.org/docs/current/warm-standby.html#SYNCHRONOUS-REPLICATION
+# - Patroni docs — how automatic failover & leader election run over a DCS
+#   (the split-brain fencing described here) —
+#   https://patroni.readthedocs.io/en/latest/README.html
+# - Citus — "Choosing the distribution column" — how sharding across worker
+#   nodes actually routes queries —
+#   https://docs.citusdata.com/en/stable/sharding/data_modeling.html
 # =============================================================================

@@ -225,10 +225,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Bayer, R. & McCreight, E., "Organization and Maintenance of Large
-#   Ordered Indices" (1972, Acta Informatica 1(3):173–189)
-# - Comer, D., "The Ubiquitous B-Tree" (1979, ACM Computing Surveys
-#   11(2):121–137) — https://doi.org/10.1145/356770.356776
-# - Graefe, G., "Modern B-Tree Techniques" (2011, Foundations and Trends
-#   in Databases 3(4):203–402)
+# - Use The Index, Luke — "Anatomy of an Index: The B-Tree" — how branch vs
+#   leaf nodes and the doubly-linked leaf list give O(log n) descent, drawn out
+#   visually — https://use-the-index-luke.com/sql/anatomy/the-tree
+# - Use The Index, Luke — "The Leaf Nodes" — an index entry is (key + row
+#   pointer), and why order is maintained on two levels —
+#   https://use-the-index-luke.com/sql/anatomy/the-leaf-nodes
+# - UC Berkeley CS186 — B+ Trees notes — search / insert / node split & merge
+#   worked step by step — https://cs186berkeley.net/notes/note4/
+# - Comer, D., "The Ubiquitous B-Tree" (1979, ACM Computing Surveys) — the
+#   classic survey if you want the theory — https://doi.org/10.1145/356770.356776
 # =============================================================================
