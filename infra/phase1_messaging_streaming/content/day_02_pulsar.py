@@ -475,10 +475,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Junqueira, Kelly, Reed, et al., "DurableLog / Apache BookKeeper"
-#   — durable log storage under Pulsar (cited; see BookKeeper docs)
-# - Apache Pulsar documentation (brokers, subscriptions, tiered
-#   storage) — https://pulsar.apache.org/docs/
-# - Apache BookKeeper documentation (the storage layer Pulsar
-#   decouples onto) — https://bookkeeper.apache.org/docs/overview/
+# - Pulsar docs, "Architecture Overview" — the broker/BookKeeper split,
+#   stateless brokers, and segment-centric (ledger) storage —
+#   https://pulsar.apache.org/docs/concepts-architecture-overview/
+# - Pulsar docs, "Messaging" — the four subscription modes (exclusive,
+#   failover, shared, key_shared) and cursor-based acknowledgement —
+#   https://pulsar.apache.org/docs/concepts-messaging/
+# - Apache BookKeeper docs, "Concepts" — ledgers, ensembles, and
+#   write/ack quorums: the durable log Pulsar decouples storage onto —
+#   https://bookkeeper.apache.org/docs/getting-started/concepts/
 # =============================================================================

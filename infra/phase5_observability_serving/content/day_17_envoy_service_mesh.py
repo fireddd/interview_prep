@@ -241,8 +241,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Envoy documentation (L7 proxy, retries/timeouts/circuit
-#   breaking, mTLS) — https://www.envoyproxy.io/docs
-# - Istio documentation (the mesh control plane deploying Envoy as
-#   a sidecar) — https://istio.io/latest/docs/
+# - Istio docs, "Architecture" — data plane (Envoy sidecars) vs
+#   control plane (istiod pushing config over xDS), the core mesh
+#   split — https://istio.io/latest/docs/ops/deployment/architecture/
+# - Envoy arch overview, "Circuit breaking" — capping concurrent
+#   connections/requests/pending to fail fast —
+#   https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/circuit_breaking
+# - Envoy arch overview, "Outlier detection" — passive health checks
+#   that eject a bad host after N consecutive 5xx —
+#   https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier
+# - Envoy arch overview, "Threading model" — the single-process,
+#   event-loop worker-thread design that makes a sidecar cheap —
+#   https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/intro/threading_model
 # =============================================================================

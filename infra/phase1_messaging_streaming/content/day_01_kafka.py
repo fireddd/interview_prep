@@ -612,11 +612,17 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kreps, Narkhede, Rao, "Kafka: a Distributed Messaging System
-#   for Log Processing" (2011, NetDB / VLDB workshop)
-# - Jay Kreps, "The Log: What every software engineer should know
-#   about real-time data's unifying abstraction" (2013, LinkedIn
-#   Engineering)
-# - Apache Kafka documentation (design, delivery semantics,
-#   consumer groups) — https://kafka.apache.org/documentation/
+# - Kreps, Narkhede, Rao, "Kafka: a Distributed Messaging System for Log
+#   Processing" (2011) — the original design: the partitioned log, pull
+#   consumers, and offset tracking —
+#   https://notes.stephenholiday.com/Kafka.pdf
+# - Kafka docs, "Message Delivery Semantics" — at-least/at-most/exactly-once
+#   and where the commit-timing knob actually lives —
+#   https://kafka.apache.org/documentation/#semantics
+# - Kafka docs, "Replication" — leaders, followers, the ISR, and how
+#   acks + min.insync.replicas define the durability contract —
+#   https://kafka.apache.org/documentation/#replication
+# - Confluent, "Exactly-Once Semantics Are Possible: Here's How Kafka Does
+#   It" — idempotent producer (PID+sequence) + transactions + read_committed —
+#   https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/
 # =============================================================================

@@ -613,12 +613,19 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Hunt, Konar, Junqueira, Reed, "ZooKeeper: Wait-free
-#   Coordination for Internet-scale Systems" (2010, USENIX ATC)
-# - Junqueira, Reed, Serafini, "Zab: High-performance broadcast for
-#   primary-backup systems" (2011, IEEE DSN) — the atomic broadcast
-#   protocol underneath ZooKeeper
-# - Apache ZooKeeper documentation (data model, watches,
-#   ephemeral/sequential nodes) —
-#   https://zookeeper.apache.org/doc/current/
+# - Hunt, Konar, Junqueira, Reed, "ZooKeeper: Wait-free Coordination for
+#   Internet-scale Systems" (2010, USENIX ATC) — the znode data model,
+#   sessions, watches, and the coordination-kernel design —
+#   https://www.usenix.org/legacy/event/atc10/tech/full_papers/Hunt.pdf
+# - Junqueira, Reed, Serafini, "Zab: High-performance Broadcast for
+#   Primary-backup Systems" (2011, IEEE DSN) — the atomic-broadcast
+#   protocol that sequences and commits every ZooKeeper write —
+#   https://web.archive.org/web/20220419064903/https://marcoserafini.github.io/papers/zab.pdf
+# - ZooKeeper Recipes and Solutions — the official leader-election and
+#   distributed-lock recipes: ephemeral+sequential znodes, lowest-seq
+#   wins, and watching only your predecessor to avoid the herd effect —
+#   https://zookeeper.apache.org/doc/current/recipes.html
+# - Jepsen: ZooKeeper — a partition/failure analysis: linearizable writes
+#   hold, but reads can be stale (the sync() caveat) —
+#   https://aphyr.com/posts/291-jepsen-zookeeper
 # =============================================================================

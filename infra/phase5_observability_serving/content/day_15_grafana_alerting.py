@@ -382,12 +382,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Beyer, Jones, Petoff, Murphy (eds.), "Site Reliability
-#   Engineering: How Google Runs Production Systems" (2016,
-#   O'Reilly) — SLOs and error budgets — https://sre.google/sre-book/
-# - Beyer, Murphy, Rensin, Kawahara, Thorne (eds.), "The Site
-#   Reliability Workbook" — multi-window, multi-burn-rate SLO
-#   alerting — https://sre.google/workbook/alerting-on-slos/
-# - Grafana documentation (dashboards, alerting) —
-#   https://grafana.com/docs/
+# - Google SRE Workbook, "Alerting on SLOs" — the multi-window,
+#   multi-burn-rate recipe modeled in this file (the 14.4/1h+5m page,
+#   3/6h+30m ticket) — https://sre.google/workbook/alerting-on-slos/
+# - Google SRE Book, "Service Level Objectives" — SLI vs SLO vs error
+#   budget, and how much you get to spend —
+#   https://sre.google/sre-book/service-level-objectives/
+# - Google SRE Book, "Practical Alerting" — why you page on symptoms
+#   (burn rate) not causes —
+#   https://sre.google/sre-book/practical-alerting/
+# - Grafana docs, "Introduction to alerting" — how a Grafana alert
+#   rule, contact point, and notification policy fit together —
+#   https://grafana.com/docs/grafana/latest/alerting/fundamentals/
 # =============================================================================

@@ -555,16 +555,17 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Akidau, Bradshaw, Chambers, et al., "The Dataflow Model: A
-#   Practical Approach to Balancing Correctness, Latency, and Cost
-#   in Massive-Scale, Unbounded, Out-of-Order Data Processing"
-#   (2015, PVLDB 8(12))
-# - Carbone, Katsifodimos, Ewen, Markl, Haridi, Tzoumas, "Apache
-#   Flink: Stream and Batch Processing in a Single Engine" (2015,
-#   IEEE Data Engineering Bulletin)
+# - Akidau et al., "The Dataflow Model" (2015, PVLDB 8(12)) — the paper
+#   behind event time, watermarks, and windowing (what/where/when/how) —
+#   https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf
 # - Carbone, Fóra, Ewen, Haridi, Tzoumas, "Lightweight Asynchronous
-#   Snapshots for Distributed Dataflows" (2015) —
-#   Chandy-Lamport-style checkpointing, the exactly-once mechanism
-# - Apache Flink documentation (event time, state,
-#   checkpoints/savepoints) — https://nightlies.apache.org/flink/
+#   Snapshots for Distributed Dataflows" (2015) — the Chandy-Lamport-style
+#   barrier checkpoint that gives Flink exactly-once —
+#   https://arxiv.org/pdf/1506.08603
+# - Flink docs, "Timely Stream Processing" — event vs processing time,
+#   watermarks, and out-of-order/late-event handling —
+#   https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/
+# - Flink docs, "Stateful Stream Processing" — keyed state and how
+#   checkpoints/barriers restore it exactly-once after failure —
+#   https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/
 # =============================================================================

@@ -579,6 +579,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Prometheus documentation (pull-based scraping, TSDB, PromQL,
-#   histograms) — https://prometheus.io/docs/
+# - Prometheus docs, "Metric Types" — the exact semantics of counter,
+#   gauge, histogram, and summary you instrument with —
+#   https://prometheus.io/docs/concepts/metric_types/
+# - Prometheus docs, "Histograms and summaries" — bucket choice and
+#   how histogram_quantile() estimates p99 server-side —
+#   https://prometheus.io/docs/practices/histograms/
+# - Google SRE Book, "Monitoring Distributed Systems" — the four
+#   golden signals that RED formalizes —
+#   https://sre.google/sre-book/monitoring-distributed-systems/
+# - Brendan Gregg, "The USE Method" — utilization/saturation/errors
+#   per resource, the counterpart to RED —
+#   https://www.brendangregg.com/usemethod.html
 # =============================================================================

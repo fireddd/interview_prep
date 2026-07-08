@@ -455,8 +455,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Kafka Streams developer guide (state stores, changelog topics,
-#   rebalancing) — https://kafka.apache.org/documentation/streams/
-# - ksqlDB documentation (SQL over Kafka Streams, streams vs
-#   tables) — https://docs.ksqldb.io/
+# - Kafka Streams docs, "Core Concepts" — the stream-table duality,
+#   KStream vs KTable, and time semantics —
+#   https://kafka.apache.org/documentation/streams/core-concepts
+# - Kafka Streams docs, "Architecture" — tasks per partition, state stores,
+#   changelog-backed fault tolerance, and rebalancing —
+#   https://kafka.apache.org/documentation/streams/architecture
+# - Confluent, "Introducing Kafka Streams: Stream Processing Made Simple"
+#   (Jay Kreps) — the library model and stream/table duality argued —
+#   https://www.confluent.io/blog/introducing-kafka-streams-stream-processing-made-simple/
+# - ksqlDB docs, "Stream Processing" — SQL over the same engine: streams,
+#   tables, and materialized views —
+#   https://docs.ksqldb.io/en/latest/concepts/stream-processing/
 # =============================================================================

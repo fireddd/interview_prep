@@ -406,11 +406,17 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Sigelman, Barroso, Burrows, et al., "Dapper, a Large-Scale
-#   Distributed Systems Tracing Infrastructure" (2010, Google
-#   Technical Report) — defined spans/traces and distributed tracing
-# - OpenTelemetry documentation (SDKs, Collector, spans/metrics/
-#   logs) — https://opentelemetry.io/docs/
-# - W3C Trace Context specification (the traceparent propagation
-#   header) — https://www.w3.org/TR/trace-context/
+# - Sigelman et al., "Dapper, a Large-Scale Distributed Systems
+#   Tracing Infrastructure" (2010) — the paper that defined
+#   spans/traces and low-overhead sampling —
+#   https://research.google/pubs/pub36356/
+# - OpenTelemetry docs, "Traces" — the span data model (trace_id,
+#   span_id, parent, attributes/events) this file builds —
+#   https://opentelemetry.io/docs/concepts/signals/traces/
+# - W3C Trace Context specification — the exact `traceparent` header
+#   format for context propagation across services —
+#   https://www.w3.org/TR/trace-context/
+# - OpenTelemetry docs, "Sampling" — head vs tail sampling and the
+#   sampled-flag propagation trade-off —
+#   https://opentelemetry.io/docs/concepts/sampling/
 # =============================================================================

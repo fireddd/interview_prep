@@ -447,10 +447,16 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - AWS Kinesis Data Streams documentation (managed sharded log) —
-#   https://docs.aws.amazon.com/streams/
-# - AWS SQS documentation (managed queue, visibility timeout) —
-#   https://docs.aws.amazon.com/sqs/
-# - AWS SNS documentation (managed pub/sub fan-out) —
-#   https://docs.aws.amazon.com/sns/
+# - AWS SQS docs, "Visibility Timeout" — how receive hides a message for T
+#   seconds and redelivers on no-delete (the at-least-once model) —
+#   https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html
+# - AWS SQS docs, "FIFO Queues" — strict ordering, message groups, and the
+#   dedup window (exactly-once-in-group) vs standard queues —
+#   https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues.html
+# - AWS Kinesis docs, "Resharding a Stream" — splitting/merging shards to
+#   scale a sharded log past the per-shard throughput cap —
+#   https://docs.aws.amazon.com/streams/latest/dev/kinesis-using-sdk-java-resharding.html
+# - AWS SNS docs, "Common Scenarios" — the SNS->SQS fan-out pattern giving
+#   each service its own durable, independently-drained copy —
+#   https://docs.aws.amazon.com/sns/latest/dg/sns-common-scenarios.html
 # =============================================================================

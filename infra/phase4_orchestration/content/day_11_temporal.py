@@ -672,8 +672,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Temporal documentation (durable execution, event-history
-#   replay, determinism) — https://docs.temporal.io/
-# - Cadence documentation (Uber's predecessor to Temporal) —
-#   https://cadenceworkflow.io/
+# - Temporal — Workflow Definition (Deterministic Constraints) — why
+#   workflow code must be deterministic and exactly what breaks replay
+#   (wall-clock, random, IO, unordered iteration) —
+#   https://docs.temporal.io/workflow-definition
+# - Temporal — Workflow Execution overview — how durable state is rebuilt
+#   by replaying the event history, plus the command/task lifecycle —
+#   https://docs.temporal.io/workflow-execution
 # =============================================================================
