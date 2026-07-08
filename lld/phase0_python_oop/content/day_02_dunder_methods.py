@@ -285,7 +285,23 @@ class Deck:
 Java:  try-with-resources → AutoCloseable.close()
 Python: with statement → __enter__ + __exit__
 
-The `with` block guarantees __exit__ is called, even on exception.
+The `with` block guarantees __exit__ is called, even on exception — that
+guarantee is the whole point. Acquire the resource (file, DB connection,
+lock) in __enter__, release it in __exit__, and the release happens no matter
+how the block exits (normal return, `break`, or a raised exception).
+
+The two hooks:
+  __enter__(self):
+    Runs on entry. Whatever it returns is bound to the `as` variable.
+
+  __exit__(self, exc_type, exc_val, exc_tb):
+    Runs on exit — always. Its three parameters describe HOW the block exited:
+      exc_type  — the exception class, or None if the block finished normally
+      exc_val   — the exception instance (None if there was no exception)
+      exc_tb    — the traceback         (None if there was no exception)
+    Return True to SUPPRESS the exception; return False/None to let it
+    propagate. Watch the code below: it inspects exc_type, then returns False
+    so the caller still sees the error.
 """
 
 
@@ -319,18 +335,29 @@ class DatabaseConnection:
 # → Disconnecting...  (guaranteed, even if exception)
 
 """
-__exit__ parameters:
-  exc_type  — exception class (or None if no exception)
-  exc_val   — exception instance
-  exc_tb    — traceback
-  Return True to suppress the exception, False to propagate it.
-
-
 =============================================================================
 7. CALLABLE OBJECTS: __call__
 =============================================================================
 
-Make instances callable like functions. No Java equivalent.
+Make instances callable like functions — write `obj()` and Python runs
+obj.__call__(...) under the hood. No Java equivalent.
+
+WHY DO WE NEED THIS?
+A plain function has no memory between calls and carries no configuration.
+When you need something that is called like a function but ALSO holds state or
+config, a __call__ object is the clean answer:
+  - State across calls: a running average, a retry counter, a rate limiter —
+    each call updates internal state. A bare function would have to reach for a
+    global or a closure; __call__ keeps the state on the object, where you can
+    still inspect it (avg.count, retry.attempts).
+  - Configured behaviour: build `PercentageDiscount(10)` once, then call it
+    like a function as many times as you want — the config (10%) lives on the
+    instance instead of being passed on every call.
+  - Callable AND object: it keeps everything a class gives you (attributes,
+    methods, repr) while being callable, so it slots straight into the Strategy
+    pattern — pass it anywhere a function is expected.
+In short: reach for __call__ when the thing is conceptually "a function with
+memory or configuration." The examples below are exactly those three cases.
 """
 
 
