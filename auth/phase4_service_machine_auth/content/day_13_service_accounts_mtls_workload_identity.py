@@ -387,3 +387,17 @@ if __name__ == "__main__":
 # - Trend across the file: move from "a secret you store" to "an identity the
 #   platform vouches for and rotates for you." Short-lived + attested wins.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - SPIFFE docs: "SPIFFE Concepts" — how a SPIFFE ID (spiffe:// URI), the SVID
+#   (the short-lived cert/JWT), and the trust domain fit together — Part 3 from
+#   the source — https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/
+# - Google "BeyondProd" whitepaper — Google's service-to-service model: mutual
+#   TLS everywhere, per-workload identity, and no trusted internal network —
+#   https://cloud.google.com/docs/security/beyondprod
+# - RFC 8705 — OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound
+#   Access Tokens; binds a bearer token to the client cert so a stolen token is
+#   useless without the key — https://www.rfc-editor.org/rfc/rfc8705
+# =============================================================================

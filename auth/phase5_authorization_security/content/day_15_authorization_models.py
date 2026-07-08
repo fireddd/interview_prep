@@ -524,3 +524,17 @@ if __name__ == "__main__":
 #   relationship path => deny. Fail-closed is the single choice that stops
 #   privilege escalation via a forgotten grant.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - "Zanzibar: Google's Consistent, Global Authorization System" (USENIX ATC
+#   '19) — the ReBAC paper: relation tuples, userset rewrites, and consistency
+#   at scale (Model 3) — https://research.google/pubs/pub48190/
+# - Sandhu et al., "Role-Based Access Control Models" (IEEE Computer, 1996) —
+#   the foundational RBAC paper: roles, role hierarchies, constraints (Model 1)
+#   — https://csrc.nist.gov/csrc/media/projects/role-based-access-control/documents/sandhu96.pdf
+# - OWASP Authorization Cheat Sheet — deny-by-default, least privilege, and the
+#   scope-vs-permission pitfalls this file teaches —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+# =============================================================================

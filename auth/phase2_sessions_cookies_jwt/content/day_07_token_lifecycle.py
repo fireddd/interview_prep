@@ -391,3 +391,17 @@ if __name__ == "__main__":
 #   fight CSRF with SameSite + tokens; localStorage is one XSS away from full
 #   token theft. "Cookie => fight CSRF; localStorage => fight XSS."
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - Auth0 — Refresh Token Rotation — single-use refresh tokens, reuse
+#   detection, and automatic family revocation on replay —
+#   https://auth0.com/docs/secure/tokens/refresh-tokens/refresh-token-rotation
+# - OAuth.net — Refresh Tokens — concise reference on refresh semantics
+#   and rotation —
+#   https://oauth.net/2/refresh-tokens/
+# - RFC 9700 (Best Current Practice for OAuth 2.0 Security) — refresh
+#   rotation / sender-constraining and token-storage guidance —
+#   https://www.rfc-editor.org/rfc/rfc9700
+# =============================================================================

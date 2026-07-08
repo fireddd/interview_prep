@@ -455,3 +455,17 @@ if __name__ == "__main__":
 #   guessing/replay; hashed-at-rest -> DB leak; backoff -> brute force/stuffing/
 #   spraying; k-anonymity -> reuse-without-leaking; uniform response -> enumeration.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP Forgot Password Cheat Sheet — secure reset design: high-
+#   entropy single-use expiring tokens and uniform, non-enumerable replies —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
+# - OWASP Credential Stuffing Prevention Cheat Sheet — stuffing vs
+#   spraying defenses: throttling, breach checks, MFA, fingerprinting —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html
+# - Cloudflare — Validating Leaked Passwords with k-Anonymity — the
+#   exact HIBP range-query mechanism this file simulates —
+#   https://blog.cloudflare.com/validating-leaked-passwords-with-k-anonymity/
+# =============================================================================

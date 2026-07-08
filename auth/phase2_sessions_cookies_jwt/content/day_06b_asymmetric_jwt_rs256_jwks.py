@@ -560,3 +560,17 @@ if __name__ == "__main__":
 #   algorithm per key (RS256 only). The verifier — not the token — chooses the
 #   algorithm; that single check also kills alg=none.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 7517 (JSON Web Key) — the JWKS/JWK format a verifier fetches by
+#   kid to obtain the RSA public key —
+#   https://www.rfc-editor.org/rfc/rfc7517
+# - RFC 7515 (JSON Web Signature) — the signing input, the alg header,
+#   and the security considerations behind alg pinning —
+#   https://www.rfc-editor.org/rfc/rfc7515
+# - Auth0 — Critical vulnerabilities in JSON Web Token libraries — the
+#   original RS256->HS256 key-confusion write-up —
+#   https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/
+# =============================================================================

@@ -537,3 +537,17 @@ if __name__ == "__main__":
 #   and says so — the validation logic is identical, only the key model differs.
 # - Use `sub` (stable) as the user key, never email (emails change / get reused).
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OpenID Connect Core 1.0 — the id_token, standard claims, the
+#   required validation steps, and the nonce replay defense —
+#   https://openid.net/specs/openid-connect-core-1_0.html
+# - Google Identity — OpenID Connect — a real IdP's discovery, JWKS,
+#   and id_token validation in practice —
+#   https://developers.google.com/identity/openid-connect/openid-connect
+# - OpenID Foundation — How OpenID Connect works — high-level tour of
+#   the flow and the identity layer over OAuth —
+#   https://openid.net/developers/how-connect-works/
+# =============================================================================

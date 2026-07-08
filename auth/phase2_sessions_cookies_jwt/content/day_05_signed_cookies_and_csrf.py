@@ -270,3 +270,17 @@ if __name__ == "__main__":
 #   cross-site) but treat it as defense-in-depth; pair it with a CSRF token on
 #   state-changing endpoints.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP CSRF Prevention Cheat Sheet — synchronizer token, double-
+#   submit cookie, and SameSite defenses, exactly as built here —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html
+# - PortSwigger Web Security Academy — CSRF — attack mechanics and
+#   defense bypasses with hands-on labs —
+#   https://portswigger.net/web-security/csrf
+# - web.dev — SameSite cookies explained — how SameSite=Lax/Strict
+#   constrains cross-site cookie sending —
+#   https://web.dev/articles/samesite-cookies-explained
+# =============================================================================

@@ -415,3 +415,20 @@ if __name__ == "__main__":
 # - (WebAuthn signatures here are SIMULATED with HMAC; real WebAuthn is ECDSA the
 #   stdlib can't do. TOTP is fully real and matches the RFC vectors.)
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - RFC 6238 — TOTP: Time-Based One-Time Password Algorithm; the spec (incl.
+#   Appendix B test vectors this file asserts against) —
+#   https://www.rfc-editor.org/rfc/rfc6238
+# - RFC 4226 — HOTP: the HMAC counter core and the DYNAMIC TRUNCATION (§5.3)
+#   that turns a 20-byte MAC into 6 digits —
+#   https://www.rfc-editor.org/rfc/rfc4226
+# - W3C WebAuthn Level 2 — the Web Authentication spec: origin/rpId binding and
+#   challenge-response that make passkeys phishing-resistant (Part 3) —
+#   https://www.w3.org/TR/webauthn-2/
+# - OWASP Multifactor Authentication Cheat Sheet — factor choice, TOTP hardening
+#   (rate-limit, single-use), and MFA-fatigue defenses —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+# =============================================================================

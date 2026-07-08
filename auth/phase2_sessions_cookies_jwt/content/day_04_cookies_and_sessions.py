@@ -321,3 +321,14 @@ if __name__ == "__main__":
 # - Sessions vs JWT: sessions are revocable but need a shared store lookup per
 #   request; stateless JWTs (Day 6) scale reads but are hard to revoke.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - OWASP Session Management Cheat Sheet — id generation, rotation on
+#   login, idle vs absolute timeout, and cookie-attribute defaults —
+#   https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+# - MDN — Set-Cookie — HttpOnly / Secure / SameSite / Domain / Path and
+#   the __Host- prefix semantics this lesson's secure default uses —
+#   https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie
+# =============================================================================
