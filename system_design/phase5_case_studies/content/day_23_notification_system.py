@@ -388,7 +388,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Apache Kafka documentation — the durable log/queue backing the
-#   multi-channel dispatch + retry pipeline —
-#   https://kafka.apache.org/documentation/
+# - Uber Engineering — "Uber's Real-Time Push Platform": server-initiated
+#   delivery to millions of devices (the RAMEN fan-out pipeline) —
+#   https://www.uber.com/blog/real-time-push-platform/
+# - Uber Engineering — "Uber's Next-Gen Push Platform on gRPC": the move to
+#   gRPC bidirectional streaming for reliable push at scale —
+#   https://www.uber.com/blog/ubers-next-gen-push-platform-on-grpc/
+# - Stripe — "Designing robust and predictable APIs with idempotency":
+#   idempotency keys, the mechanism behind notification DEDUP and safe retries —
+#   https://stripe.com/blog/idempotency
 # =============================================================================

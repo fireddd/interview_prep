@@ -397,8 +397,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Hector Garcia-Molina & Kenneth Salem, "Sagas" (1987, ACM SIGMOD) —
-#   the origin of the saga / compensating-transaction pattern
-# - microservices.io — Saga and Transactional Outbox patterns (Chris
-#   Richardson) — https://microservices.io/patterns/data/saga.html
+# - Garcia-Molina & Salem, "Sagas" (1987, ACM SIGMOD) — the origin of the
+#   long-lived transaction unwound by per-step COMPENSATIONS —
+#   https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf
+# - microservices.io — Saga pattern (Chris Richardson): orchestration vs
+#   choreography and compensating transactions —
+#   https://microservices.io/patterns/data/saga.html
+# - microservices.io — Transactional Outbox pattern: write the business
+#   row and an outbox row in one local txn, then relay the event —
+#   https://microservices.io/patterns/data/transactional-outbox.html
 # =============================================================================

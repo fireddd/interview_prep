@@ -364,8 +364,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - RFC 9110 — HTTP Semantics: methods, status codes, safe vs idempotent
-#   methods — https://www.rfc-editor.org/rfc/rfc9110
-# - Stripe API docs — idempotent requests (the Idempotency-Key pattern
-#   for safe retries) — https://docs.stripe.com/api/idempotent_requests
+# - RFC 9110 — HTTP Semantics: the method registry (safe vs idempotent),
+#   status-code definitions, and conditional requests —
+#   https://www.rfc-editor.org/rfc/rfc9110
+# - Stripe API reference — Idempotent requests: how the Idempotency-Key
+#   header replays a stored response so a POST is safe to retry —
+#   https://docs.stripe.com/api/idempotent_requests
+# - Use The Index, Luke! — "No Offset": why keyset (cursor) pagination is
+#   an index seek independent of depth while OFFSET degrades and shifts —
+#   https://use-the-index-luke.com/no-offset
 # =============================================================================

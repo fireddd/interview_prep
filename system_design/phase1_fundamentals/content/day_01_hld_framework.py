@@ -436,3 +436,12 @@ if __name__ == "__main__":
 # - The `missing_steps()` check mirrors the in-room discipline: if you can't fill
 #   a step, you skipped a conversation you needed to have.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - HelloInterview, "The Delivery Framework" — a step-by-step structure for
+#   driving an HLD round (requirements -> estimation -> API -> data model ->
+#   HLD -> deep dive), the same walk this file encodes —
+#   https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery
+# =============================================================================

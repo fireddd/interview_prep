@@ -327,7 +327,14 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - NGINX — HTTP load balancing: the L7 algorithms (round-robin,
-#   least-conn, hash) —
+# - NGINX — HTTP load balancing: the L7 algorithms (round-robin, least-conn,
+#   hash) as configured in a real proxy —
 #   http://nginx.org/en/docs/http/load_balancing.html
+# - Google SRE Book, ch.19 "Load Balancing at the Frontend" — DNS / VIP /
+#   anycast balancing before the connection even starts —
+#   https://sre.google/sre-book/load-balancing-frontend/
+# - Michael Mitzenmacher, "The Power of Two Choices in Randomized Load
+#   Balancing" (2001, IEEE TPDS) — why sampling two servers and picking the
+#   lighter beats pure random/round-robin —
+#   https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf
 # =============================================================================

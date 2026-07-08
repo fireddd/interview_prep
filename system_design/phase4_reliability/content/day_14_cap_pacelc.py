@@ -307,10 +307,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Seth Gilbert & Nancy Lynch, "Brewer's Conjecture and the Feasibility
-#   of Consistent, Available, Partition-Tolerant Web Services" (2002,
-#   ACM SIGACT News) — the formal proof of the CAP theorem
-# - Daniel J. Abadi, "Consistency Tradeoffs in Modern Distributed
-#   Database System Design" (2012, IEEE Computer) — PACELC: else,
-#   latency-vs-consistency even without a partition
+# - Gilbert & Lynch, "Brewer's Conjecture and the Feasibility of
+#   Consistent, Available, Partition-Tolerant Web Services" (2002) — the
+#   formal proof that C and A are impossible together under a partition —
+#   https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer2.pdf
+# - Daniel Abadi, "Consistency Tradeoffs in Modern Distributed Database
+#   System Design" (2012) — PACELC: else-no-partition you still trade
+#   Latency vs Consistency —
+#   https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf
 # =============================================================================

@@ -347,7 +347,12 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Martin Kleppmann, "Designing Data-Intensive Applications" (2017,
-#   O'Reilly) — the umbrella catalog of storage/messaging/index building
-#   blocks — https://dataintensive.net/
+# - Diego Ongaro & John Ousterhout, "In Search of an Understandable Consensus
+#   Algorithm (Raft)" — go deep on the coordination-service block
+#   (etcd/Consul/ZooKeeper): leader election + a replicated log —
+#   https://raft.github.io/raft.pdf
+# - Jay Kreps, Neha Narkhede & Jun Rao, "Kafka: a Distributed Messaging System
+#   for Log Processing" — the message-queue / durable-log block from its
+#   designers —
+#   https://pages.cs.wisc.edu/~akella/CS744/F17/838-CloudPapers/Kafka.pdf
 # =============================================================================

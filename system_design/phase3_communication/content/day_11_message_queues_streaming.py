@@ -382,13 +382,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Jay Kreps, Neha Narkhede, Jun Rao, "Kafka: a Distributed Messaging
-#   System for Log Processing" (2011, NetDB workshop) — the original
-#   partitioned-log design behind modern streaming
-# - Jay Kreps, "The Log: What every software engineer should know about
-#   real-time data's unifying abstraction" (2013, LinkedIn Engineering)
-#   — the log as the backbone of decoupled systems (search the title;
-#   original link has rotted)
-# - Apache Kafka documentation — partitions, consumer groups, offsets,
-#   and delivery guarantees — https://kafka.apache.org/documentation/
+# - Kreps, Narkhede & Rao, "Kafka: a Distributed Messaging System for Log
+#   Processing" (2011, NetDB) — the original partitioned-log design:
+#   partitions, offsets, pull consumers —
+#   https://notes.stephenholiday.com/Kafka.pdf
+# - Apache Kafka docs — "Message Delivery Semantics": at-most-once,
+#   at-least-once, exactly-once and where the offset commit sits —
+#   https://kafka.apache.org/documentation/#semantics
+# - Confluent — "Exactly-Once Semantics Are Possible: Here's How Kafka
+#   Does It": idempotent producer + transactional commit binding write
+#   and offset —
+#   https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/
 # =============================================================================

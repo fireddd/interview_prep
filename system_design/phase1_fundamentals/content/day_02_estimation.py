@@ -305,7 +305,8 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Jeffrey Dean, "Designing, Lessons and Advice from Building Large
-#   Distributed Systems" (2009, LADIS keynote) — the "latency numbers
-#   every engineer should know" for back-of-envelope estimation
+# - Colin Scott, "Latency Numbers Every Programmer Should Know" (interactive)
+#   — Jeff Dean's latency table rendered and projected across hardware years,
+#   so you can sanity-check the numbers this lesson has you memorize —
+#   https://colin-scott.github.io/personal_website/research/interactive_latency.html
 # =============================================================================

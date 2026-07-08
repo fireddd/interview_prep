@@ -266,3 +266,15 @@ if __name__ == "__main__":
 # - Close with compliance: data residency, per-tenant encryption keys, audit logs
 #   (SOC2/GDPR/HIPAA) — table stakes for payroll/HR/enterprise tenants.
 # =============================================================================
+
+# =============================================================================
+# FURTHER READING
+# =============================================================================
+# - AWS Whitepaper — "SaaS Tenant Isolation Strategies: The bridge model":
+#   mixing silo and pool per service (the senior "pool the long tail, silo the
+#   whales" answer) —
+#   https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/the-bridge-model.html
+# - AWS Partner Network — "Explore SaaS Tenant Isolation Strategies": an
+#   overview of silo vs pool vs bridge and enforcing isolation at the data
+#   layer — https://aws.amazon.com/blogs/apn/explore-saas-tenant-isolation-strategies-in-new-saas-whitepaper/
+# =============================================================================

@@ -353,9 +353,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Rajesh Nishtala et al., "Scaling Memcache at Facebook" (2013,
-#   USENIX NSDI) — leases as the production fix for the cache stampede /
-#   thundering herd
-# - Redis docs — caching patterns, TTL, and eviction policies —
-#   https://redis.io/docs/
+# - Rajesh Nishtala et al., "Scaling Memcache at Facebook" (2013, USENIX NSDI)
+#   — leases as the production fix for the cache stampede / thundering herd —
+#   https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf
+# - Vattani, Chierichetti & Lowenstein, "Optimal Probabilistic Cache Stampede
+#   Prevention" (2015, VLDB) — the XFetch algorithm: refresh a hot key at a
+#   random moment just BEFORE it expires so it never goes cold —
+#   https://cseweb.ucsd.edu/~avattani/papers/cache_stampede.pdf
 # =============================================================================

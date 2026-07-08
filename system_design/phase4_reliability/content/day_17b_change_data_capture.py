@@ -342,6 +342,10 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Debezium documentation — log-based Change Data Capture —
-#   https://debezium.io/documentation/
+# - Debezium docs — "Debezium Architecture": connectors as replication
+#   clients tailing the WAL/binlog and emitting ordered change events —
+#   https://debezium.io/documentation/reference/stable/architecture.html
+# - Netflix Tech Blog — "DBLog: A Generic Change-Data-Capture Framework":
+#   log tailing plus watermark-based snapshots, in-order at-least-once —
+#   https://netflixtechblog.com/dblog-a-generic-change-data-capture-framework-69351fb9099b
 # =============================================================================

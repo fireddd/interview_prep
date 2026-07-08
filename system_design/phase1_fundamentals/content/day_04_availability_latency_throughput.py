@@ -289,14 +289,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Jeffrey Dean & Luiz André Barroso, "The Tail at Scale" (2013,
-#   Communications of the ACM 56(2)) — why p99, not the mean, is the
-#   latency users feel
-# - John D. C. Little, "A Proof for the Queuing Formula: L = λW" (1961,
-#   Operations Research 9(3)) — the formal basis of Little's Law
-# - Google SRE Book — availability, SLI/SLO/SLA, error budgets —
-#   https://sre.google/sre-book/table-of-contents/
-# - AWS Well-Architected Framework — the reliability &
-#   performance-efficiency pillars —
-#   https://aws.amazon.com/architecture/well-architected/
+# - Jeffrey Dean & Luiz André Barroso, "The Tail at Scale" (2013, CACM 56(2))
+#   — why the p99, not the mean, is the latency users feel, and how to tolerate
+#   tail variability under fan-out —
+#   https://www.barroso.org/publications/TheTailAtScale.pdf
+# - Google SRE Book, ch.4 "Service Level Objectives" — SLI vs SLO vs SLA and
+#   error budgets, defined precisely —
+#   https://sre.google/sre-book/service-level-objectives/
+# - John D. C. Little, "Little's Law as Viewed on Its 50th Anniversary" (2011,
+#   Operations Research 59(3)) — the formal L = λW, its proof and where it
+#   holds, by Little himself —
+#   https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf
 # =============================================================================

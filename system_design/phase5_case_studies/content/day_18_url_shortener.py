@@ -380,10 +380,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Twitter Snowflake — the distributed, time-ordered unique-ID scheme
-#   (the short-code key generator) —
-#   https://github.com/twitter-archive/snowflake
-# - "The System Design Primer" (Donne Martin) — worked case studies and
-#   estimation references —
-#   https://github.com/donnemartin/system-design-primer
+# - Twitter Snowflake (archived repo) — the distributed, coordination-free
+#   time-ordered 64-bit ID scheme (timestamp|machine|sequence) behind the
+#   short-code key generator — https://github.com/twitter-archive/snowflake
+# - "URL Shortening System Design" (systemdesign.one) — a Key Generation
+#   Service + base62 + counter walkthrough, with Snowflake IDs as the
+#   coordination-free alternative —
+#   https://systemdesign.one/url-shortening-system-design/
 # =============================================================================

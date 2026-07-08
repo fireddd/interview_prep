@@ -391,8 +391,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - AWS Builders' Library — "Workload isolation using shuffle sharding" —
+# - AWS Builders' Library — "Workload isolation using shuffle sharding" — the
+#   1/C(M,k) blast-radius math behind this file's shuffle-sharding demo —
 #   https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/
-# - AWS Builders' Library — cell-based architecture and multi-Region
-#   patterns — https://aws.amazon.com/builders-library/
+# - AWS Well-Architected, "Reducing the Scope of Impact with Cell-Based
+#   Architecture: What is a cell-based architecture?" — the cell pattern, its
+#   thin router, and 1/N blast-radius containment —
+#   https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/what-is-a-cell-based-architecture.html
 # =============================================================================

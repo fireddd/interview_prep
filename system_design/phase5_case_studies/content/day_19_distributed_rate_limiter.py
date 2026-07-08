@@ -367,6 +367,13 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Redis docs — sorted sets and atomic counters (the sliding-window and
-#   token-bucket rate-limit primitives) — https://redis.io/docs/
+# - Stripe — "Scaling your API with rate limiters": the token-bucket +
+#   concurrency-limiter design (and two load shedders) Stripe runs in
+#   production — https://stripe.com/blog/rate-limiters
+# - Cloudflare — "How we built rate limiting capable of scaling to millions of
+#   domains": per-PoP sliding-window counters at the edge —
+#   https://blog.cloudflare.com/counting-things-a-lot-of-different-things/
+# - Figma — "An alternative approach to rate limiting": a homegrown
+#   Redis-backed limiter and the shadow-ban trick against abusive clients —
+#   https://www.figma.com/blog/an-alternative-approach-to-rate-limiting/
 # =============================================================================

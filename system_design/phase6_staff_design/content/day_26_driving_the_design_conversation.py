@@ -199,7 +199,15 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Will Larson, "Staff Engineer: Leadership beyond the management track"
-#   (2021) — the communication / driving skills this phase is about —
-#   https://staffeng.com/
+# - Hello Interview, "5 Keys to Staff-Level System Design Interviews" — the
+#   signals staff+ interviewers actually score: proactiveness, self-selecting
+#   the deep dive, cutting complexity, peer-level communication —
+#   https://www.hellointerview.com/blog/staff-level-system-design
+# - Hello Interview, "Delivery Framework" — the timed sequence for driving a
+#   design round (requirements -> high-level -> deep dive) so you narrate and
+#   hold a plan instead of being led —
+#   https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery
+# - Will Larson, StaffEng "Staff Archetypes" — how the Tech Lead / Architect
+#   roles create and drive technical direction (the leadership this phase
+#   rehearses) — https://staffeng.com/guides/staff-archetypes/
 # =============================================================================

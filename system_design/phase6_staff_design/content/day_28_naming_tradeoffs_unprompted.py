@@ -187,13 +187,11 @@ if __name__ == "__main__":
 # =============================================================================
 # FURTHER READING
 # =============================================================================
-# - Martin Kleppmann, "Designing Data-Intensive Applications" (2017,
-#   O'Reilly) — the single best source for defending storage /
-#   consistency / streaming tradeoffs out loud — https://dataintensive.net/
-# - AWS Well-Architected Framework — a structured checklist of the
-#   tradeoffs interviewers probe —
-#   https://aws.amazon.com/architecture/well-architected/
-# - Papers We Love — curated distributed-systems papers to go deeper on
-#   any citation in this track —
-#   https://github.com/papers-we-love/papers-we-love
+# - Martin Kleppmann, "Please stop calling databases CP or AP" — the discipline
+#   of naming the specific consistency / latency tradeoff instead of defaulting
+#   to a label; Day 28's exact thesis, from the DDIA author —
+#   https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html
+# - Michael Nygard, "Documenting Architecture Decisions" (ADRs) — the
+#   Context -> Decision -> Consequences shape: state each decision AND what it
+#   costs — https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
 # =============================================================================

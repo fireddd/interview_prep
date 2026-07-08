@@ -291,4 +291,8 @@ if __name__ == "__main__":
 #   Store" (2007, ACM SOSP) — production partitioning + replication with
 #   quorum reads/writes —
 #   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# - Notion Engineering, "Herding elephants: lessons learned from sharding
+#   Postgres at Notion" — choosing a shard key and running the cutover in
+#   production, with the hot-shard traps this lesson warns about —
+#   https://www.notion.com/blog/sharding-postgres-at-notion
 # =============================================================================
