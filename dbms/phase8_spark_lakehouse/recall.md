@@ -30,6 +30,29 @@
      dep needs the whole parent stage, so CHECKPOINTING materializes an RDD and
      truncates lineage to cap recovery cost.
 
+- Q: How does the on-disk shuffle also enable partition-level recovery?
+  A: Map tasks write partitioned output to LOCAL DISK as indexed shuffle files;
+     reducers fetch their bucket from every map task (M×R). Those files PERSIST, so
+     a reduce retry doesn't rerun the map stage, and after an executor dies Spark
+     recomputes only the lost partitions from surviving shuffle files. It cascades
+     to recomputing the prior stage only when an executor loss takes its shuffle
+     files with it.
+- Q: Execution vs storage memory, and what is `memoryOverhead`?
+  A: The unified pool splits into EXECUTION (shuffle/sort/agg/join buffers) and
+     STORAGE (cached blocks); they borrow, and execution can evict storage.
+     `spark.executor.memoryOverhead` is OFF-HEAP memory (JVM overhead, netty, Python
+     workers) outside the heap — and it's what YARN/K8s meters; exceed the container
+     total (heap + overhead) → OOM-killed (exit 137). That's why bumping
+     memoryOverhead fixes mysterious executor deaths.
+- Q: Why is `shuffle.partitions=200` usually wrong, and correct "Spark is in-memory
+     so it's fast".
+  A: 200 is fixed regardless of data size: too few → huge partitions spill/OOM and
+     lose parallelism; too many → tiny partitions with scheduling overhead and
+     small-file floods (~128-200MB/partition is the aim; AQE coalesces because 200
+     is wrong). And Spark spills to disk and writes/pulls shuffle files over the
+     network at every wide dep — shuffle-heavy jobs are disk/network-bound; speed
+     comes from shuffling less and evenly, not from RAM.
+
 ## Day 38 — Catalyst & AQE
 - Q: Name the four phases of the Catalyst pipeline and its core trick.
   A: SQL/DataFrame -> LOGICAL plan -> OPTIMIZED logical (rule-based rewrites) ->
@@ -56,6 +79,27 @@
      One-liner: "Catalyst optimizes what it can PROVE; AQE re-optimizes what it can
      only OBSERVE."
 
+- Q: The UDF pathology — three things a UDF does to the optimizer.
+  A: A UDF is an opaque black box: (1) it BLOCKS predicate pushdown / column pruning
+     (Catalyst can't see inside, so it materializes everything and runs the UDF on
+     all rows); (2) it BREAKS whole-stage codegen (the fused loop stops at the UDF);
+     (3) a PYTHON UDF forces per-row serialization to a separate Python worker.
+     Prefer built-in expressions or vectorized (pandas) UDFs.
+- Q: Why does the CBO need ANALYZE TABLE, and what is a broadcast-nested-loop join?
+  A: `ANALYZE TABLE ... COMPUTE STATISTICS` gives row counts + per-column NDV/min/
+     max; without or with stale stats the CBO guesses crudely (wrong join strategy/
+     order, mis-sized shuffles) — AQE corrects some at the shuffle barrier. A
+     broadcast-nested-loop join broadcasts one side and loops over it for every
+     probe row (O(L×R)) — the fallback for a NON-EQUI join (no key to hash/sort), a
+     disaster when both sides are big.
+- Q: Reading a physical plan, and correcting "the optimizer will fix my bad query".
+  A: `PushedFilters` (pruning worked), `BroadcastHashJoin` vs `SortMergeJoin` (join
+     strategy — was the big side shuffled), `WholeStageCodegen` (operators fused),
+     `AdaptiveSparkPlan isFinalPlan=true` (AQE re-planned with runtime stats). The
+     optimizer only rewrites what it can PROVE equivalent and sees only what's
+     transparent — it can't fix an opaque UDF, a non-sargable predicate, a
+     stale-stats join, or a genuinely expensive algorithm you asked for.
+
 ## Day 39 — Vectorized Execution
 - Q: Why is the Volcano iterator model slow on analytics but fine for OLTP?
   A: Every operator's next() returns ONE row, so PER ROW PER OPERATOR you pay a
@@ -80,6 +124,24 @@
      vectorized engine under the same Catalyst plans, falling back to Tungsten per
      operator. Vectorization was chosen for easier adaptivity/profiling/memory
      control than generated code you compile per query.
+
+- Q: Batch-size sweet spot — why ~1-4K values?
+  A: The batch must fit in L1/L2 CACHE so the tight kernel streams from cache, not
+     RAM. Too big → it spills out of L2 and loses locality; too small → per-batch
+     interpretation/dispatch overhead returns (toward the Volcano per-row tax). The
+     sweet spot amortizes interpretation while staying cache-resident.
+- Q: The silent-fallback pathology, and correct "vectorized = parallel/multithreaded".
+  A: One unsupported expression/type makes Photon SILENTLY fall back to the
+     row-based Tungsten path for that node — you pay for the pricey cluster but lose
+     the speedup (sometimes for the whole hot stage); catch it by checking which
+     plan nodes are Photon. Vectorized means one COLUMN BATCH through tight
+     per-column kernels (SIMD within a core) — instruction efficiency per tuple on a
+     SINGLE thread; multi-core parallelism is orthogonal.
+- Q: When does vectorization buy nothing?
+  A: On I/O-bound or SHUFFLE-bound jobs. Vectorization only cuts CPU per tuple in the
+     compute operators; if the job waits on disk/network or a giant shuffle, CPU
+     wasn't the bottleneck. It pays off on scan/filter/aggregate-heavy CPU-bound
+     queries.
 
 ## Day 40 — Delta Lake Internals
 - Q: What IS a Delta table, and what are the five log actions?
@@ -106,6 +168,25 @@
      LISTING/OPENING than scanning). It marks the rewrites dataChange=false — same
      rows, just rearranged bytes — so concurrent readers and the change feed ignore
      it and don't replay old data.
+
+- Q: Z-ORDER vs a plain multi-column ORDER BY — why does sorting only prune the
+     first column?
+  A: A plain ORDER BY sorts lexicographically (col1, then col2...), so per-file
+     min/max is tight only on col1 — each file covers a narrow col1 range but the
+     FULL col2 range, so a col2 predicate prunes nothing. Z-ORDER interleaves the
+     bits of multiple columns (Morton order) so files cover square TILES, making
+     min/max selective on BOTH columns.
+- Q: What are deletion vectors?
+  A: A per-file bitmap sidecar marking logically-deleted rows WITHOUT rewriting the
+     data file — turning Delta's copy-on-write DELETE into merge-on-read: a DELETE/
+     UPDATE writes a tiny DV and readers skip flagged rows on read (cheap writes, a
+     read-time filter until a later OPTIMIZE rewrites the file).
+- Q: The VACUUM/retention pathology.
+  A: VACUUM physically deletes files no CURRENT version references; with a retention
+     shorter than your time-travel window it deletes files older snapshots point to
+     (time travel errors — files missing) AND files a long-running reader pinned to
+     an old snapshot still needs (that reader fails). Keep retention ≥ your max
+     time-travel/read horizon.
 
 ## Day 41 — The Lakehouse Architecture Round
 - Q: Give the one-paragraph history: warehouse vs data lake vs lakehouse.
@@ -135,3 +216,22 @@
      exactly a table's files). Sound bite: "the table format is one source of truth
      for DATA; the catalog is one source of truth for ACCESS" — and the catalog is
      the emerging moat as formats converge.
+- Q: "Object storage is not a filesystem" — three differences and their consequences.
+  A: (1) No atomic rename / conditional write → commits use put-if-absent /
+     catalog-CAS, never rename-to-publish; (2) LIST is O(objects) and rate-limited →
+     a snapshot NAMES its files so the read path never LISTs (manifests/checkpoints
+     keep it compact); (3) high per-request latency (~10-100ms), per-request billed
+     → favor few big files (compaction). Manifests, checkpoints, put-if-absent
+     commits, and compaction each exist because of one of these facts.
+- Q: Correct "the lakehouse is just Parquet on S3."
+  A: Raw Parquet-on-S3 is a data LAKE: no ACID, no atomic multi-file commit, no
+     isolation, no schema enforcement/evolution, no time travel, and reads must
+     LIST. The metadata/transaction layer (Delta/Iceberg/Hudi) adds all of those.
+     The lakehouse is Parquet-on-S3 PLUS that layer — the layer is the whole point.
+- Q: What are the four decoupled layers of a lakehouse stack, and why decouple them?
+  A: STORAGE (object store), TABLE FORMAT (Delta/Iceberg/Hudi — transactional
+     metadata over the files), CATALOG/GOVERNANCE (namespace, ACLs, lineage —
+     Unity/Polaris), COMPUTE ENGINE (Spark/Trino/Photon/Flink). Decoupling lets you
+     swap or scale each independently — many engines over one copy of the data,
+     change the engine without migrating storage, centralize governance regardless
+     of engine.

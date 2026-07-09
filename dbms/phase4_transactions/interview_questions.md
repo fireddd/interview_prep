@@ -32,3 +32,7 @@ _DBMS curriculum — Transactions & Concurrency. Firm-attributed questions are r
 - "Compare pessimistic locking (2PL) with optimistic MVCC/SSI. When would you reach for each?" — DE Shaw (Day 16, 17)
 - "Design the transaction boundaries for a payment that debits one account and credits another across two services. How do you keep it atomic and idempotent?" — Stripe (Day 14, 18)
 - "InnoDB defaults to REPEATABLE READ yet rarely shows phantoms. Explain next-key locking and how it goes beyond the SQL standard." — Amazon (Day 15, 16)
+- "Walk me through two-phase commit and tell me EXACTLY where it blocks. Then convince me why adding a third phase (3PC) doesn't fix it." — Google (Day 18b)
+- "You need an atomic commit across shards that survives a coordinator crash without stalling. How do you build it, and what does the crash cost you?" — DE Shaw (Day 18b)
+- "Design order fulfilment across order, inventory, and payment services with no distributed locks. What pattern, and how do you handle a step that fails after payment succeeded?" — Uber (Day 18b)
+- "A saga's compensation itself fails. What do you do, and how did you order the steps to make that rare? Also — why might you not need a saga or 2PC at all?" — Stripe (Day 18b)

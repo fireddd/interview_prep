@@ -30,6 +30,13 @@
 5. The 1h window shows burn 14.4 but the 5m short window is already back to normal — do you page? Why?
 6. When is Grafana the WRONG tool, and what should you NOT page on?
 7. What should you page on instead, and what belongs on a dashboard or ticket rather than a page?
+8. Walk the alert-rule state machine (rule -> PENDING -> FIRING). What does the `for:` duration do, and how does it suppress flapping?
+9. An alert's IDENTITY is its LABEL SET — why does that matter for dedup/grouping, and what breaks if a label is high-cardinality (instance/pod)?
+10. In Alertmanager, what do `group_by`, `group_wait`, and `repeat_interval` each control?
+11. What is INHIBITION, and how does one `ClusterDown` alert suppress 200 `InstanceDown` pages?
+12. What are the FOUR GOLDEN SIGNALS, and how do they relate to RED and USE?
+13. What is a DEAD MAN'S SWITCH alert, and why do you want one?
+14. Misconception: "more alerts = better coverage." Why is the opposite usually true?
 
 ## OpenTelemetry — `day_16_opentelemetry_tracing.py`
 1. What is a trace vs a span, and what fields does a span carry that let spans form a tree?
@@ -39,6 +46,11 @@
 5. How do the three pillars (metrics, logs, traces) correlate to find WHY p99 doubled?
 6. What is baggage, and what's its risk?
 7. When should tracing NOT be your tool — and what's the headline failure mode that leaves you with a broken trace?
+8. What is the OTel COLLECTOR for — name three jobs it does that the SDK shouldn't.
+9. For TAIL sampling to work, every span of a trace must reach the SAME collector — what does that mean for how you route/load-balance spans (why not round-robin)?
+10. THE pathology: a trace crosses an async QUEUE boundary and the consumer's spans are orphaned. What broke, and why is the later consumer modeled as a span LINK rather than a child?
+11. What is `tracestate` (vs `traceparent`), and why are high-cardinality span attributes a cost bomb?
+12. Misconception: "tracing replaces logs and metrics." What question does each of the three signals actually answer?
 
 ## Envoy & Service Mesh — `day_17_envoy_service_mesh.py`
 1. What is a service mesh, and what is the difference between its data plane and control plane?
@@ -48,6 +60,11 @@
 5. What does mTLS in a mesh give you, and what's the trust unit?
 6. API gateway vs service mesh — where does each sit, and when should you NOT deploy a mesh?
 7. What do you monitor on a mesh, and why is an expired mTLS cert a classic 3am page?
+8. Name Envoy's core objects — listener, filter chain, route, cluster, endpoint — and what the xDS APIs do with them.
+9. Retry amplification: with 3 service hops each retrying 3x, what load multiplier hits the deepest service exactly when it's already failing, and what caps it?
+10. You push a bad xDS config. What does Envoy do — and why is "keep running the last good config" both a feature and a trap?
+11. LEAST_REQUEST (with power-of-two-choices) vs ROUND ROBIN — when does least-request win?
+12. Misconception: "a service mesh gives you reliability for free." What does it actually cost and not solve?
 
 ## Kubernetes — `day_18_kubernetes.py`
 1. What single idea explains most of Kubernetes, and how does it make a service self-heal?
@@ -57,6 +74,11 @@
 5. How does a rolling update achieve zero-downtime, and how do you roll back?
 6. When should you NOT run Kubernetes, and what do you use instead?
 7. What do you monitor, and what does a CrashLoopBackOff or a stuck rollout tell you?
+8. Walk the `kubectl apply` path from your YAML to a running container — name the components it flows through.
+9. THE pathology: average CPU looks low but p99 is terrible. What is CFS quota throttling, why does a CPU LIMIT cause it, and what metric proves it?
+10. Why is memory INCOMPRESSIBLE while CPU is compressible — and what differs in what happens when you exceed each limit?
+11. What are the three QoS classes, and how do `requests`/`limits` determine them and the eviction order?
+12. THE pathology: explain the liveness-probe cascade under load, and how a BAD readiness probe can "roll out successfully" straight into an outage.
 
 ---
 
@@ -150,6 +172,40 @@
    and slow leaks belong on DASHBOARDS or as lower-urgency TICKETS, not pages. The
    dashboard every service needs shows the SLI vs the SLO line plus remaining
    error budget and a burn-down chart.
+8. A rule evaluates on a schedule: when its condition first becomes true it goes
+   PENDING, and only after it stays true for the `for:` duration does it become
+   FIRING (and page). `for:` requires a SUSTAINED breach, so a single bad scrape
+   or a blip that clears inside the window never fires — that's how it suppresses
+   flapping (and why a too-long `for:` also delays real pages).
+9. An alert instance is identified by its full LABEL SET (alertname + all labels):
+   two firing alerts with identical labels are the SAME alert (dedup), and
+   Alertmanager groups/routes by label values. If a label is high-cardinality
+   (instance/pod/request_id), every value is a DISTINCT alert — you get a page per
+   pod instead of one per incident, defeating grouping and drowning on-call. Keep
+   alert labels low-cardinality.
+10. `group_by` = which labels define a group (one notification per group, e.g. by
+   cluster+alertname). `group_wait` = how long to wait after the FIRST alert in a
+   new group before sending, so related alerts batch into one notification.
+   `repeat_interval` = how often to RE-send a still-firing group you were already
+   notified about (a reminder, not spam).
+11. INHIBITION suppresses one alert while a more severe one fires: you declare that
+   if `ClusterDown` (source) is firing, `InstanceDown` (target) alerts sharing the
+   cluster label are muted. So one `ClusterDown` silences the 200 `InstanceDown`
+   pages it obviously causes — you get the root-cause page, not 200 symptom pages.
+12. LATENCY, TRAFFIC, ERRORS, SATURATION (Google SRE). RED (Rate/Errors/Duration)
+   is essentially the request-side three (traffic/errors/latency) for a service;
+   USE (Utilization/Saturation/Errors) is the resource side. Golden signals unify
+   both: watch user-facing latency/traffic/errors AND resource saturation.
+13. An alert that fires when a signal you expect to ALWAYS be present goes SILENT —
+   e.g. an always-firing test alert whose ABSENCE at the receiver means the
+   alerting pipeline itself broke. You want one because a dead Prometheus/
+   Alertmanager/rule stops paging silently; the dead man's switch inverts that — no
+   signal is itself the page.
+14. More alerts add NOISE, not coverage. Non-actionable, cause-based alerts bury
+   the few actionable ones, on-call learns to ignore pages (alert fatigue), and the
+   real incident is missed in the flood. Coverage comes from a FEW symptom/SLO-burn
+   alerts each actionable with a runbook — every added noisy alert makes the whole
+   system less reliable.
 
 ## OpenTelemetry
 1. A TRACE is one end-to-end request; a SPAN is a single timed operation within
@@ -190,6 +246,37 @@
    requests), and not for a single monolith with no network hops (a profiler is
    enough). The headline failure mode: forget to forward the `traceparent` header
    on one hop and the trace SPLITS into disconnected partial traces.
+8. The Collector is a standalone pipeline (receivers -> processors -> exporters)
+   between your apps and the backend. Three jobs the SDK shouldn't do: TAIL
+   SAMPLING (buffer whole traces to keep errors/slow ones — needs cross-request
+   state the SDK lacks), PII SCRUBBING / attribute processing (redact sensitive
+   fields centrally), and FAN-OUT/export with batching + retry (apps speak OTLP
+   once; the Collector routes to Jaeger/Tempo/Datadog and absorbs backpressure).
+   It decouples apps from the backend.
+9. All spans of a trace share a trace_id but arrive from many services, and tail
+   sampling must see the WHOLE trace to decide — so every span of a given trace
+   must land on the SAME collector. That means routing spans by trace_id
+   (consistent hashing), NOT round-robin: round-robin scatters a trace's spans
+   across collectors so none has the complete trace, breaking both the sampling
+   decision and trace assembly. Hence a trace-id-aware load-balancing tier.
+10. Context propagation broke across the async boundary: the producer didn't inject
+   the traceparent into the message (or the consumer didn't extract it), so the
+   consumer starts a NEW trace and its spans are orphaned. Even when propagated, a
+   much-later async consumer is modeled as a span LINK (a reference between
+   spans/traces) rather than a parent-child, because it's not a synchronous call
+   in the same request timeline — a link says "caused by / related to" without
+   implying nested timing.
+11. `traceparent` carries the core context (trace_id, parent span_id, sampled
+   flag); `tracestate` is a separate, vendor-extensible key=value header for extra
+   per-vendor trace state riding alongside it. High-cardinality span ATTRIBUTES
+   (user_id, request_id, full URLs) are a cost bomb because the trace backend
+   indexes/stores every attribute value — unbounded values explode storage/index
+   cost, the same cardinality trap as metrics labels.
+12. It doesn't — the three signals answer DIFFERENT questions. METRICS = "is it
+   broken / how much / how fast" (cheap aggregates, alerting); TRACES = "WHERE did
+   the time go / which hop failed" (per-request causal path, sampled); LOGS = "WHY
+   — what exactly happened" (detailed discrete events). You alert on metrics,
+   localize with traces, and read logs for detail; each is irreplaceable.
 
 ## Envoy & Service Mesh
 1. A service mesh deploys an Envoy L7 proxy as a SIDECAR next to every service
@@ -236,6 +323,39 @@
    health (xDS push latency/staleness, cert issuance/expiry). An expired mTLS cert
    is a classic 3am page because identity is the trust unit — an expired cert
    silently BLACKHOLES traffic, so calls just fail with no obvious cause.
+8. LISTENER = a bound address/port Envoy accepts on; FILTER CHAIN = the ordered
+   L4/L7 filters applied to that listener's connections (e.g. the HTTP connection
+   manager); ROUTE = rules mapping a request (host/path/headers) to an upstream
+   cluster; CLUSTER = a named upstream service (a group of endpoints) with its
+   LB/health/circuit-breaking policy; ENDPOINT = one concrete host:port in a
+   cluster. The xDS APIs (LDS/RDS/CDS/EDS) let the control plane PUSH each of these
+   to Envoy dynamically — config without restarts, which is why Envoy became the
+   mesh data plane.
+9. ~27x. Each hop turns 1 request into up to 3 (retries), and three hops compound:
+   3 × 3 × 3 = 27 requests hit the deepest service — exactly when it's already
+   failing, so retries pile load onto the sick dependency and turn a partial
+   failure into a full retry storm / cascading outage. A RETRY BUDGET (cap retries
+   as a fraction of live requests) plus a circuit breaker caps the amplification
+   and sheds load instead.
+10. Envoy VALIDATES a pushed xDS config; if it's rejected (invalid/inconsistent) it
+   KEEPS RUNNING THE LAST GOOD CONFIG instead of crashing — so traffic keeps
+   flowing (feature: a bad push can't take down the mesh). The trap: the rejection
+   can be SILENT to you — the mesh looks healthy but is ignoring your change, so
+   the route/policy you "deployed" never took effect. Watch xDS
+   rejection/staleness metrics or you'll debug a change that never applied.
+11. ROUND ROBIN cycles hosts blindly, ignoring that some are slow/overloaded.
+   LEAST_REQUEST routes to the host with the fewest in-flight requests, using
+   POWER-OF-TWO-CHOICES (sample two random hosts, pick the less-loaded) to
+   approximate least-loaded cheaply without global state. It wins when request
+   costs or host capacities are UNEVEN — a slow/degraded host accumulates in-flight
+   requests and least-request steers away from it, whereas round-robin keeps
+   feeding the straggler.
+12. It costs extra proxy HOPS (latency + CPU per call), the SIDECAR TAX (a proxy's
+   memory/CPU beside every pod), and a whole distributed system to operate (control
+   plane, cert rotation, xDS). And it doesn't SOLVE reliability by itself —
+   retries/timeouts/circuit-breaking are only as good as their config (bad retry
+   config amplifies outages; an expired cert blackholes traffic). The mesh gives
+   uniform KNOBS, not automatic reliability — you still set them right.
 
 ## Kubernetes
 1. RECONCILIATION: Kubernetes is a set of control loops (controllers) that
@@ -277,3 +397,35 @@
    STUCK rollout means the new Pods never pass readiness, so the update can't
    advance — and readiness gating is what makes that safe (the old Pods keep
    serving until you roll back).
+8. `kubectl apply` sends the object to the API SERVER, which runs ADMISSION
+   (authn/authz + validating/mutating webhooks) and persists desired state to
+   ETCD. The relevant CONTROLLER (Deployment -> ReplicaSet) reconciles and creates
+   Pod objects; the SCHEDULER FILTERS nodes by requests/constraints, SCORES them,
+   and BINDS the Pod to a node; that node's KUBELET sees the binding, pulls images,
+   starts the container via the runtime, and runs its probes. Declarative all the
+   way — you wrote desired state, the loops did the rest.
+9. Linux CFS enforces a CPU LIMIT as a QUOTA per ~100ms period; a container that
+   uses its whole quota is THROTTLED (paused) until the next period — even if the
+   node has idle CPU. So a bursty latency-sensitive app looks low on AVERAGE CPU
+   but stalls mid-request in bursts, wrecking p99. The proof is
+   `container_cpu_cfs_throttled_seconds_total` (and throttled_periods) rising; the
+   fix is often raising/removing the CPU limit (keep the request for scheduling).
+10. CPU is COMPRESSIBLE: exceed the limit and the kernel just THROTTLES you (slows
+   you, reclaimable). Memory is INCOMPRESSIBLE: you can't "slow down" allocated
+   bytes, so exceeding the memory LIMIT means the kernel OOM-kills the container
+   (exit 137) — killed and restarted, not throttled. That asymmetry is why a
+   too-low CPU limit hurts latency while a too-low memory limit crashes the Pod.
+11. GUARANTEED (every container has requests == limits for BOTH cpu and memory),
+   BURSTABLE (has some requests but not all == limits), BESTEFFORT (no
+   requests/limits at all). Under node memory pressure the kubelet EVICTS in
+   reverse order — BestEffort first, then Burstable over its requests, Guaranteed
+   last — so the QoS class (set implicitly by how you configure requests/limits)
+   decides who dies when the node is squeezed.
+12. Liveness cascade: under load an app slows, its LIVENESS probe times out, the
+   kubelet RESTARTS the healthy-but-busy container, which drops in-flight work and
+   dumps MORE load on its peers, whose probes then also fail — a restart storm that
+   deepens the outage. Bad readiness probe: if readiness doesn't actually check
+   serve-ability (too lax / no dependency check), new Pods report READY before they
+   can serve, the rolling update "succeeds," old Pods are torn down, and traffic
+   hits Pods that 500 — a green rollout straight into an outage. Fix: readiness
+   must reflect true serve-ability; loosen/space out liveness.

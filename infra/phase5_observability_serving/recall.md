@@ -65,6 +65,26 @@
      `for:` to require sustained breach, group by incident (one page per outage),
      and measure page volume + actionable-ratio every rotation.
 
+- Q: The alert-rule state machine, and what `for:` does.
+  A: A rule evaluates on a schedule: true → PENDING, and only after staying true for
+     the `for:` duration → FIRING (page). `for:` requires a SUSTAINED breach, so a
+     single bad scrape or a blip that clears within the window never fires — that's
+     how it suppresses flapping (a too-long `for:` also delays real pages).
+- Q: Alert identity = label set, and what is inhibition?
+  A: An alert instance IS its full LABEL SET (alertname + labels): identical labels
+     = the same alert (dedup), and Alertmanager groups/routes by label values. A
+     high-cardinality label (pod/instance) makes each value a distinct alert → a
+     page per pod, defeating grouping. INHIBITION mutes a target alert while a
+     more-severe source fires — one `ClusterDown` suppresses the 200 `InstanceDown`
+     pages sharing its cluster label.
+- Q: Four golden signals, the dead man's switch, and "more alerts = better coverage"?
+  A: Golden signals: LATENCY, TRAFFIC, ERRORS, SATURATION (RED ≈ request side, USE ≈
+     resource side). A dead man's switch fires when an always-present signal goes
+     SILENT (an always-firing test alert whose absence means the alerting pipeline
+     broke). More alerts add NOISE, not coverage — non-actionable/cause-based alerts
+     bury the actionable ones and cause fatigue; a few symptom/SLO-burn alerts with
+     runbooks is the real coverage.
+
 ## Day 16 — OpenTelemetry & distributed tracing: spans, propagation, sampling
 - Q: What makes a trace "distributed" — how does it stay connected across
      services?
@@ -95,6 +115,25 @@
      a separate `baggage` header. Risk: it rides EVERY hop and header, so large or
      sensitive baggage costs bandwidth and can leak — keep it tiny.
 
+- Q: What is the OTel Collector for?
+  A: A standalone pipeline (receivers → processors → exporters) between apps and
+     backend. Jobs the SDK shouldn't do: TAIL SAMPLING (buffer whole traces, keep
+     errors/slow — needs cross-request state), PII SCRUBBING (redact centrally), and
+     FAN-OUT/export with batching + retry. Apps speak OTLP once; the Collector
+     routes and absorbs backpressure.
+- Q: Why must tail sampling route spans by trace_id, not round-robin?
+  A: Tail sampling must see the WHOLE trace to decide, so every span of a trace must
+     land on the SAME collector — route by trace_id (consistent hashing).
+     Round-robin scatters a trace's spans across collectors so none has the complete
+     trace, breaking both the sampling decision and trace assembly.
+- Q: The async-boundary pathology, and correcting "tracing replaces logs & metrics".
+  A: Across an async QUEUE the producer didn't inject traceparent (or the consumer
+     didn't extract it), so the consumer starts a NEW trace and its spans are
+     orphaned; even when propagated, a much-later async consumer is a span LINK
+     (a reference), not a child, since it's not synchronous in the same timeline.
+     The three signals answer different questions: metrics = is it broken/how much,
+     traces = WHERE, logs = WHY — each irreplaceable.
+
 ## Day 17 — Envoy & the service mesh: sidecars, resilience, mTLS
 - Q: Data plane vs control plane in a service mesh?
   A: The DATA PLANE is the fleet of Envoy SIDECARS that actually carry request
@@ -123,6 +162,28 @@
      — calls just fail with no obvious cause. Monitor cert issuance/expiry and
      xDS config push staleness.
 
+- Q: Envoy's core objects and what xDS does.
+  A: LISTENER (bound address/port), FILTER CHAIN (ordered L4/L7 filters, e.g. the
+     HTTP connection manager), ROUTE (request → cluster rules), CLUSTER (an upstream
+     service = a group of endpoints with LB/health/circuit-breaking policy),
+     ENDPOINT (one host:port). The xDS APIs (LDS/RDS/CDS/EDS) PUSH each dynamically
+     from the control plane — config without restarts, which made Envoy the mesh
+     data plane.
+- Q: Retry amplification, and the bad-xDS-config trap.
+  A: 3 hops each retrying 3x = 3×3×3 = 27x load on the deepest service exactly when
+     it's failing — a retry storm; a retry BUDGET (retries as a fraction of live
+     requests) + circuit breaker caps it. A REJECTED xDS config: Envoy keeps running
+     the LAST GOOD config (feature — a bad push can't down the mesh), but the
+     rejection can be SILENT, so your change never applied — watch xDS
+     rejection/staleness metrics.
+- Q: Least-request vs round robin, and "a mesh gives reliability for free"?
+  A: Round robin cycles blindly; LEAST_REQUEST (power-of-two-choices: sample two,
+     pick the less-loaded) steers away from a slow/overloaded host — wins when
+     request costs/host capacities are uneven. A mesh isn't free reliability: it
+     costs proxy hops (latency/CPU), the sidecar tax, and a control plane to operate
+     — and retries/timeouts/CB are only as good as their config (bad config
+     amplifies outages). It gives uniform KNOBS, not automatic reliability.
+
 ## Day 18 — Kubernetes essentials: reconciliation, probes, autoscaling
 - Q: What single idea explains most of Kubernetes, and how does it self-heal?
   A: RECONCILIATION: controllers run continuous control loops driving ACTUAL
@@ -148,3 +209,29 @@
      maxSurge/maxUnavailable and GATED on readiness — only ready new Pods take
      traffic and only then does the rollout advance. Rollback is just scaling the
      old ReplicaSet back up.
+- Q: Walk the `kubectl apply` path from YAML to a running container.
+  A: object → API SERVER → ADMISSION (authn/authz + validating/mutating webhooks) →
+     persisted to ETCD → the CONTROLLER (Deployment→ReplicaSet) reconciles and
+     creates Pods → the SCHEDULER filters nodes by requests/constraints, scores, and
+     BINDS → the node's KUBELET pulls images, starts the container via the runtime,
+     runs probes. Declarative: you wrote desired state, the loops did the rest.
+- Q: CFS throttling — why is p99 terrible while average CPU looks low?
+  A: A CPU LIMIT is enforced as a CFS QUOTA per ~100ms period; a container using its
+     whole quota is THROTTLED (paused) until the next period even if the node is
+     idle. A bursty app looks low on AVERAGE CPU but stalls mid-request, wrecking
+     p99. Proof: `container_cpu_cfs_throttled_seconds_total` rising; fix by
+     raising/removing the CPU limit (keep the request for scheduling).
+- Q: Compressible vs incompressible resources, and the three QoS classes.
+  A: CPU is compressible — over the limit you're THROTTLED (slowed, reclaimable).
+     Memory is INCOMPRESSIBLE — over the limit the container is OOM-killed (exit
+     137), killed not slowed. QoS: GUARANTEED (requests==limits for both cpu+mem),
+     BURSTABLE (some requests, not all==limits), BESTEFFORT (none); under memory
+     pressure the kubelet evicts BestEffort → Burstable → Guaranteed last.
+- Q: The liveness cascade and the bad-readiness "successful rollout into an outage".
+  A: Under load an app slows, its LIVENESS probe times out, the kubelet restarts the
+     healthy-but-busy container, dropping in-flight work and dumping load on peers
+     whose probes then also fail — a restart storm. A bad readiness probe (too lax /
+     no dependency check) reports READY before the Pod can serve, so the rollout
+     "succeeds," old Pods are torn down, and traffic hits Pods that 500 — a green
+     rollout straight into an outage. Readiness must reflect true serve-ability;
+     loosen/space out liveness.

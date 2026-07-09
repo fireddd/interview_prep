@@ -50,6 +50,25 @@
      (~80% for 4->5 shards). Consistent hashing or a large fixed set of virtual
      partitions mapped to physical shards bounds movement to ~1/N when you add
      capacity.
+- Q: What does a SALTED shard key trade, and when should you use one? (deepened)
+  A: Prefix a small random salt to a hot key (`{salt}#{product_id}`, salt in
+     [0,S)); reads query all S salts and MERGE. You trade ONE hot shard for S
+     PARALLEL reads — bigger S spreads writes further but makes every read S× more
+     expensive. Salt ONLY the keys that are actually hot; a global salt taxes every
+     read in the system.
+- Q: You need time-ordered writes but a timestamp shard key makes a hot shard.
+     What key design fixes it? (deepened)
+  A: Shard on `hash(user_id) : timestamp` — the hash prefix scatters writes across
+     shards, the timestamp orders rows locally, so a per-user time-range scan is
+     still ONE shard and one sequential read. (Exactly why Cassandra splits a key
+     into a PARTITION key and a CLUSTERING key.)
+- Q: Why "pre-split generously," and when do you reach for a composite key?
+     (deepened)
+  A: Start with far more partitions than nodes (e.g. 1024 on 4 nodes) so growth
+     REASSIGNS partitions instead of rehashing keys — Kafka/Aerospike(4096)/Redis
+     Cluster(16384) all do this. Use a COMPOSITE key `(user_id, session_id)` when
+     one attribute's cardinality is too low; the cost is that queries knowing only
+     the first attribute must fan out across shards.
 
 ## Day 21 — CAP, Consistency Models, SQL vs NoSQL
 - Q: State CAP precisely — when does the tradeoff actually bite?
@@ -129,6 +148,35 @@
      node (pruning/VACUUM/drop wins, not write scale-out). CITUS distributes shards
      across worker nodes via a coordinator for real write scale-out — paying with
      cross-shard joins/txns and hot-key/resharding cost.
+- Q: In the WAL write path, where does a committed transaction's durability come
+     from — and what are full_page_writes for? (deepened)
+  A: The heap page dirties in shared_buffers, a WAL record appends to wal_buffers,
+     and at COMMIT the WAL is fsync'd; dirty pages are flushed LAZILY later, so
+     durability is the WAL fsync, NOT the page write. `full_page_writes` logs the
+     FULL 8KB image on the first change to a page after a checkpoint, so torn
+     (half-written) pages can be rebuilt from the WAL — which is why WAL volume
+     spikes right after each checkpoint.
+- Q: Postgres MVCC — what do xmin/xmax track, why do UPDATEs get expensive, and
+     what's a HOT update? (deepened)
+  A: Each tuple carries xmin (creator xid) / xmax (deleter xid); UPDATEs write a
+     NEW tuple and leave DEAD tuples for VACUUM to reclaim. Postgres has NO
+     clustered index — indexes point at a `ctid` (physical page/offset), so a
+     non-HOT UPDATE must touch EVERY index. A HOT (Heap-Only Tuple) update avoids
+     that when no INDEXED column changed and the new version fits on the same page.
+- Q: Explain transaction-ID wraparound and what pins the freeze horizon.
+     (deepened)
+  A: XIDs are 32-bit compared mod 2^31; VACUUM must FREEZE old tuples before their
+     xid gets ~2^31 old. A long transaction, an idle-in-transaction session, an
+     abandoned replication slot, or an idle prepared txn pins the oldest xmin so
+     nothing newer can be frozen — `age(datfrozenxid)` climbs and Postgres WARNS,
+     then REFUSES writes, then needs a single-user-mode VACUUM. Alert on
+     age(datfrozenxid) well before 200M.
+- Q: Name the five synchronous_commit levels and which wait on a standby.
+     (deepened)
+  A: off (before local fsync) → local (local fsync only) → remote_write (standby
+     RECEIVED into OS) → on/default (standby FLUSHED to disk) → remote_apply
+     (standby APPLIED it). off/local never wait on a standby; remote_write/on/
+     remote_apply do — and only remote_apply gives read-your-writes on that replica.
 
 ## Day 22c — MariaDB: single node → Galera cluster
 - Q: What are MariaDB's two clustering models, and how do they differ at the core?
@@ -156,3 +204,64 @@
      HA and synchronous consistency, but hot-key rollbacks and slowest-node pacing.
      Postgres+Patroni: a clean single-primary write path where you accept an
      orchestrated failover. The write shape decides, not hype.
+- Q: What is the crisp difference between Galera certification and two-phase
+     commit? (deepened)
+  A: 2PC broadcasts PREPARE, collects a ROUND OF VOTES, then broadcasts the
+     decision — a round trip plus a coordinator that blocks if it dies. Galera has
+     NO vote: the group communication layer delivers writesets in TOTAL ORDER and
+     every node runs the IDENTICAL deterministic certification function locally,
+     reaching the same verdict with zero extra messages. A computation over an
+     agreed sequence, not a vote.
+- Q: What does a Galera writeset carry, and how is its GTID different from MySQL
+     async replication's? (deepened)
+  A: Three things: the GTID `<cluster_uuid>:<seqno>` (a CLUSTER-WIDE totally-ordered
+     position, NOT MySQL async's per-server `<server_uuid>:<n>`), a KEY IMAGE (row
+     hashes for conflict detection), and the ROW CHANGES to apply on peers.
+- Q: "Virtually synchronous" — what's the delivered-vs-applied consequence, and
+     what fixes it? (deepened)
+  A: Writesets are DELIVERED (and certified) everywhere before commit returns, but
+     APPLIED asynchronously by peer applier threads — so a read on another node
+     right after your commit can be STALE. `wsrep_sync_wait` makes that node drain
+     its apply queue to the current cluster position first — read-your-writes at a
+     latency cost (same gap as Postgres remote_apply).
+- Q: Big ALTER TABLE on a live cluster: TOI vs RSU? (deepened)
+  A: TOI (default) runs the DDL in total order on ALL nodes but holds a
+     cluster-wide lock for the WHOLE ALTER (freezes writes for its duration). RSU
+     desyncs one node, runs the DDL locally, resyncs, node-by-node — cluster stays
+     writable, but the schema is temporarily different so the change MUST be
+     backward compatible (add a nullable column; never drop/rename mid-roll).
+
+## Day 22d — Connection Pools & Client-Side Failover
+- Q: The database failed over in 5 seconds but the service was down for 4 minutes.
+     Why?
+  A: The pool's existing connections are live TCP sockets still terminating on the
+     OLD node (a VIP move only affects NEW connections). With no `socketTimeout`,
+     each thread that borrowed one blocked in `recv()` for the OS default (minutes),
+     never returned it, the pool exhausted, and new borrows failed. Observed RTO
+     was set by the CLIENT's blindness, not the DB's promotion time.
+- Q: What is socketTimeout, and why is it the highest-leverage knob?
+  A: The max quiet time allowed on an established connection between packets. It
+     turns an unbounded hang on a dead peer into a fast, bounded failure instead of
+     waiting for the OS default. It's highest-leverage because it's the difference
+     between "unbounded hang" and "bounded window"; maxConnectionAge/
+     validationInterval/connectionTimeout only narrow the blast radius further.
+- Q: Why not validate every connection on every borrow, and what do you do
+     instead?
+  A: Validate-on-borrow adds a network round trip to EVERY query forever to guard
+     against a RARE failover. Better: a bounded `maxConnectionAge` (nothing survives
+     too long unchecked) plus a periodic `validationInterval` (re-check only
+     connections gone quiet longer than the interval) — bounded staleness paid in
+     the common case, not a permanent per-query tax.
+- Q: What does the pool sweeper do?
+  A: A background sweep that evicts idle-too-long connections, retires + replaces
+     ones past maxConnectionAge, tops the pool back to minSize / caps at maxSize,
+     and reclaims borrowed-and-never-returned (leaked) connections past a
+     threshold. It's what makes the pool self-healing instead of decaying.
+- Q: Server-side VIP failover vs client-side service discovery — how do they find
+     the new primary, and the trade?
+  A: Server-side (LVS/IPVS L4 + keepalived) floats one stable VIP via VRRP to the
+     standby — transparent, no special driver, but adds a hop and is exactly why
+     STALE SOCKETS are a risk (the client is never told). Client-side (Redis
+     Sentinel, Kafka metadata, ZK/etcd watches) asks "who's primary now?" and
+     reconnects — needs a topology-aware driver but skips the hop and can route
+     reads to replicas.

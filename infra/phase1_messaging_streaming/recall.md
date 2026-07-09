@@ -34,6 +34,54 @@
      — exactly what Kafka Streams state stores and Connect rely on to rebuild
      state from the topic.
 
+## Day 01 — Apache Kafka: the partitioned log (deepened)
+- Q: Name the three offsets for a partition-consumer pair and the high watermark;
+     which does a consumer resume from, and which bounds what it can read?
+  A: LOG-END OFFSET (LEO) = next offset to be written (leader-owned). CURRENT
+     POSITION = next offset to read, in-memory, advances on poll(). COMMITTED
+     OFFSET = last offset durably saved for the GROUP in __consumer_offsets. A
+     crash resumes from COMMITTED (not the in-memory position); the gap is the
+     reprocessing window. The HIGH WATERMARK = highest offset replicated to all
+     ISR members, and a consumer can only read up to it — so LEO can run ahead
+     of what any consumer can see.
+- Q: Does the broker advance a consumer group's offset when it delivers records?
+  A: No. Delivery and commit are separate. Auto-commit is a CLIENT-side periodic
+     commit that runs INSIDE poll() — the client checks whether
+     auto.commit.interval.ms elapsed and commits the last-returned position. The
+     offset moves only when something (auto-commit or your commit()) writes to
+     __consumer_offsets; a delivered-but-uncommitted batch can sit forever.
+- Q: Who drives partition/replica state transitions, and give one illegal move
+     each?
+  A: The CONTROLLER (a broker, KRaft or ex-ZooKeeper) drives them all — brokers
+     don't change their own state. Partition: NonExistent -> New -> Online <->
+     Offline; NonExistent -> Online (skipping New) is illegal. Replica: New ->
+     Online -> Offline -> NonExistent; New -> NonExistent is illegal — a
+     NewReplica can only become a follower first.
+- Q: Coordinator vs leader — which is a broker, which is a consumer, and where
+     does assignment run?
+  A: The COORDINATOR is a BROKER (group.id hashed to a __consumer_offsets
+     partition): tracks membership/heartbeats/offsets and triggers rebalances.
+     The LEADER is the FIRST CONSUMER to JoinGroup and runs the assignment
+     strategy CLIENT-side. Handshake: FindCoordinator -> JoinGroup (first joiner
+     named leader, gets the member list) -> SyncGroup (leader computes + uploads,
+     coordinator fans out) -> Heartbeat. Client-side assignment = custom assignor
+     with no broker change.
+- Q: max.in.flight > 1 with retries — what breaks, and how do you keep order?
+     Then contrast retriable vs non-retriable errors.
+  A: In-flight > 1 can REORDER records on a retry; set enable.idempotence=true
+     (caps in-flight at 5, uses PID+sequence to preserve order despite retries).
+     RETRIABLE errors are retried internally until delivery.timeout.ms
+     (NotEnoughReplicas, NotLeaderForPartition, RequestTimedOut); NON-RETRIABLE
+     fail fast (RecordTooLarge, Authorization, Serialization) — retrying won't help.
+- Q: With acks=all, RF=N, min.insync.replicas=M: failure tolerance, and why is
+     adding partitions not free?
+  A: Tolerate N-M failures and stay WRITABLE (ISR < M => leader rejects writes
+     with NotEnoughReplicas, a CP choice), N-1 and stay READABLE. Canonical
+     N=3, M=2. Each partition is a directory of segments; every broker holds OPEN
+     FILE HANDLES for the .log/.index/.timeindex of every segment of every
+     partition it hosts, so open files scale with partitions x segments — that
+     drives your ulimit -n (plus slower leader elections, more replication fetches).
+
 ## Day 02 — Apache Pulsar: broker/storage separation
 - Q: What is Pulsar's headline architectural difference from Kafka, and what
      three things does it buy?
@@ -89,6 +137,43 @@
   A: A memory or disk high-watermark alarm: RabbitMQ BLOCKS publishers to
      protect the node. Check queue depth, node memory/disk free, and the
      connection blocked/blocking state.
+
+## Day 03 — RabbitMQ: the AMQP broker (deepened)
+- Q: Is a channel a TCP connection? Explain the relationship and the one hard
+     rule about channels and threads.
+  A: No. A CONNECTION is one TCP socket; a CHANNEL is a lightweight LOGICAL
+     connection multiplexed over it — many channels share one socket, each with
+     its own AMQP method stream. Open a channel per task (cheap); don't open a
+     TCP connection per operation (expensive, one Erlang process each). Hard rule:
+     a channel is NOT thread-safe — never share one across threads.
+- Q: What does an exchange store, and what happens to an unroutable message?
+  A: Nothing — an exchange is a stateless routing function (key + type + bindings
+     in, queues out). A message matching no binding is SILENTLY DROPPED by
+     default. Surface/avoid that with mandatory=true (returned via basic.return)
+     or an ALTERNATE EXCHANGE (republished there). Durability lives in the QUEUE,
+     never the exchange.
+- Q: How do you know a publish actually landed, and when does a quorum queue send
+     the confirm?
+  A: Plain basic.publish is fire-and-forget (a missing queue, a crash before
+     persist, or a reset can drop it silently). PUBLISHER CONFIRMS are an async
+     per-message broker ack, sent only once the message is persisted — and for a
+     QUORUM queue, only after replication to a MAJORITY of members. Batch confirms
+     (wait for the Nth) for throughput.
+- Q: How does RabbitMQ throttle a fast publisher — by withholding TCP ACKs?
+  A: No. Flow control is CREDIT-BASED across queue -> channel -> connection
+     reader: a slow queue stops granting credit up the chain until the connection
+     reader STOPS READING THE SOCKET. Then TCP does the throttling — the receive
+     buffer fills, the receive WINDOW closes, and the publisher's send() blocks.
+     A RESOURCE ALARM (memory/disk high-watermark) is separate: a hard stop that
+     blocks every publishing connection outright.
+- Q: Why can one noisy publisher stall an unrelated consumer, and how do you get
+     past a single queue's throughput ceiling?
+  A: If a publisher and consumer share one TCP connection, blocking it stalls the
+     consumer too — its queue stops draining, a feedback loop. Fix: dedicate
+     connections to high-traffic queues and never share a connection between
+     publishers and consumers. A single queue is ONE Erlang process on one core
+     (a hard ceiling); SHARD it — bind N queues to the exchange (consistent-hash /
+     sharding plugin) to spread across N queue processes on N nodes.
 
 ## Day 04 — Cloud queues: Kinesis vs SQS vs SNS
 - Q: Give the one-line identity of Kinesis, SQS, and SNS and how their storage

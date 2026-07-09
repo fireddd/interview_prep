@@ -51,6 +51,59 @@
      are compact and restart fast but lose everything since the last dump; AOF
      logs every write for durability at the cost of file size and slower restart.
      Production runs BOTH.
+- Q: Redis is single-threaded — what does that mean since 6.0, and what outage
+     does it cause? (deepened)
+  A: There are I/O threads (sockets) and background threads (RDB fork, AOF fsync,
+     lazy free) since 6.0, but still ONE command loop running each command to
+     completion serially. One slow command (KEYS *, a big ZUNIONSTORE, an
+     unbounded SMEMBERS, a long Lua, a synchronous DEL of a huge key) freezes the
+     server and spikes p99 for every client. Use SCAN (a cursor that yields),
+     UNLINK (background free), and short Lua; find it in the SLOWLOG.
+- Q: Why a skip list + hashtable for a sorted set, and why no B+/LSM tree in
+     Redis? (deepened)
+  A: B+/LSM trees exist to minimize disk I/O; Redis never hits disk on the data
+     path, so it optimizes RAM density + cache locality (listpack/quicklist/
+     intset). A ZSET is a skip list (ordered ranges, no rotations, cache-friendly
+     forward-pointer walk — chosen over a balanced BST) plus a hashtable for O(1)
+     ZSCORE.
+- Q: Why is Redis eviction "approximate," and what is the default policy?
+     (deepened)
+  A: A true LRU list costs a pointer pair per key (too much RAM), so Redis samples
+     maxmemory-samples keys (default 5) and evicts the oldest of the sample; LFU
+     adds an 8-bit logarithmic counter that saturates slowly and DECAYS. The
+     DEFAULT policy is noeviction — a full instance FAILS writes rather than
+     evicting, which surprises people.
+
+## Day 24b — Redis Replication, Sentinel & Cluster
+- Q: Can Redis lose an acknowledged write, and what bounds the window?
+  A: Yes — replication is ASYNCHRONOUS: the master replies +OK before streaming to
+     replicas, so if it dies with unreplicated writes and Sentinel promotes a
+     replica, those acked writes are gone. min-replicas-to-write and WAIT bound the
+     loss window but never make replication synchronous. Redis isn't your ledger.
+- Q: Partial vs full resync — what decides which one a reconnecting replica gets?
+  A: The replication backlog: an in-memory ring buffer (default 1MB) of recent
+     commands + a global offset. If the replica's offset is still in the backlog,
+     PSYNC streams just the missing bytes (partial); if it aged out, the master
+     forks an RDB and ships the whole dataset (full). Size the backlog as
+     write_throughput × tolerable_disconnect.
+- Q: Walk the Sentinel failover and say why you run ≥3 odd Sentinels.
+  A: Master dies → each Sentinel marks SDOWN past down-after-milliseconds → a
+     QUORUM agreeing makes it ODOWN → Sentinels elect a leader (Raft-like) → the
+     leader promotes the replica with the LARGEST offset (least loss) and publishes
+     +switch-master for clients. A MAJORITY of all Sentinels must authorize the
+     failover, so with 2 the survivor can never reach a majority — run ≥3 odd. The
+     ODOWN quorum and the failover majority are different thresholds.
+- Q: How does a key route in Redis Cluster, and MOVED vs ASK?
+  A: slot = CRC16(key) % 16384; each master owns a slot range and the smart client
+     caches the slot→node map and connects directly (no proxy). Multi-key commands
+     need one slot (else CROSSSLOT); hash tags {user:42} co-locate keys. MOVED =
+     permanent (refresh the cached map); ASK = transient mid-migration (send ASKING
+     + command to the target for this one key, don't update the cache).
+- Q: MULTI/EXEC vs WATCH vs Lua — which is truly atomic?
+  A: MULTI/EXEC gives isolation but NOT rollback (a failing command doesn't undo
+     its siblings). WATCH+MULTI is optimistic CAS (EXEC returns nil on a concurrent
+     change; you retry). Lua/FUNCTION is the only true check-then-act atomicity —
+     one indivisible unit — but it blocks the single command loop, so keep it short.
 
 ## Day 25 — Aerospike & Cassandra: Quorum, LSM
 - Q: In Cassandra, what do the partition key and clustering key each decide, and
@@ -78,6 +131,52 @@
      stores. Aerospike: PRIMARY INDEX in RAM, DATA on SSD => exactly one device
      read per get, single-digit-ms predictable latency at scale — "index in RAM,
      data on flash, one hop."
+- Q: STCS vs LCS vs TWCS — when do you pick each? (deepened)
+  A: STCS (size-tiered): write-friendly, high space amp — the default for
+     write-heavy whole-partition reads. LCS (leveled): non-overlapping levels so
+     reads touch few SSTables — read-friendly, high write amp, for read/update-heavy
+     tables. TWCS (time-window): compact only within a window so whole windows age
+     out and DROP with no tombstone churn — for time-series / TTL data.
+- Q: Explain tombstone resurrection and how to prevent it. (deepened)
+  A: A delete writes a tombstone kept gc_grace_seconds (default 10 days). A replica
+     down longer than gc_grace with no repair keeps the old value; meanwhile the
+     live replicas purge the tombstone by compaction, so on rejoin the deleted row
+     resurrects and read repair spreads it back. Prevent it by running nodetool
+     repair on every table WITHIN gc_grace_seconds.
+- Q: Why is "R + W > N gives linearizability" wrong? (deepened)
+  A: It gives strong consistency for a SINGLE key under non-concurrent writes (the
+     quorum read overlaps the last quorum write), not linearizability and no
+     isolation. Concurrent writes resolve last-write-wins by (skewable) timestamp,
+     so one silently overwrites the other; the escape hatch is an LWT (Paxos CAS),
+     correct but several times slower. And never use Cassandra as a queue —
+     tombstone-heavy reads blow the threshold and fail.
+
+## Day 25b — Aerospike Internals
+- Q: How does a key get to a partition, and what's the common garble?
+  A: Hash the full (namespace, set, key) into a 20-byte digest FIRST (RIPEMD-160),
+     THEN take 12 bits of the digest to pick one of 4096 partitions. Hash-then-slice,
+     never slice-then-hash — slicing the raw key would throw away the uniform
+     distribution the hash exists for.
+- Q: Is the primary index a B-tree? What are sprigs?
+  A: No — it's a hash (digest → one of 4096 partitions) then a red-black tree (a
+     SPRIG) within the partition; several sprigs per partition give shallower trees,
+     one lock per sprig (finer locking), and parallel scans. Secondary indexes ARE
+     B-trees; geo uses geohash/cell decomposition, not an R-tree.
+- Q: Who becomes master when a node dies, and what is Paxos for?
+  A: Nobody is elected — the succession list is computed deterministically
+     (hash(partition_id, node_id), sorted) by every node/client, so the next node
+     in the already-known list is promoted mechanically. Paxos runs once per
+     membership change, only to agree on CLUSTER MEMBERSHIP, never per partition.
+- Q: Why did a deleted record come back after a restart, and how do you prevent it?
+  A: A non-durable delete only cleared the in-RAM index; a cold start rebuilding the
+     index from disk resurrected the "zombie record." A durable delete writes a
+     tombstone (digest + LUT + generation, no bins) that wins conflict resolution
+     and survives cold start — SC namespaces require durable deletes.
+- Q: What separates AP from SC under a network split?
+  A: AP keeps every sub-cluster writable and reconciles last-write-wins on heal
+     (dropping the losing write). SC uses a ROSTER (intended membership) + REGIME
+     numbers so only the sub-cluster holding master+replicas per the roster serves a
+     partition; everyone else returns "partition unavailable" instead of diverging.
 
 ## Day 26 — DynamoDB
 - Q: What mental flip does DynamoDB force, and what do PK and SK each unlock?
@@ -102,6 +201,22 @@
      traffic on one partition that throttles while others idle. Adaptive capacity
      smooths but does NOT excuse a bad key; the cure is a high-cardinality or
      WRITE-SHARDED key (suffix a shard id) with reads fanning out across shards.
+- Q: You're throttled but the table is 90% idle — why, and what's the fix?
+     (deepened)
+  A: Per-partition throughput is capped (~3000 RCU / ~1000 WCU) regardless of the
+     table dial, so a skewed key throttles at its partition's cap while the table
+     idles. "Provision more" raises a ceiling you aren't hitting. Fix the KEY:
+     high-cardinality or write-sharded PK (reads fan in); adaptive capacity isolates
+     a hot partition but isn't instant and doesn't excuse a bad key.
+- Q: Can you strong-read a GSI, and what does a throttled GSI do? (deepened)
+  A: Never — a GSI is maintained asynchronously and is always eventually consistent
+     (query the base table for read-your-writes). A throttled/under-provisioned GSI
+     backpressures the BASE-table writes, because Dynamo won't let the base run far
+     ahead of an index it can't update.
+- Q: Give the RCU/WCU arithmetic. (deepened)
+  A: 1 WCU = one 1KB write/sec (round up per KB — a 3.5KB write = 4 WCU). 1 RCU =
+     one 4KB strongly-consistent read/sec, OR two 4KB eventually-consistent reads
+     (eventual is half price). Transactions double both.
 
 ## Day 27 — MongoDB
 - Q: State the embed-vs-reference rule of thumb and what drives it.
@@ -125,6 +240,22 @@
   A: They're the escape hatch, not the design. If you find yourself joining
      constantly, your document model is fighting the database — reshape the
      documents to match your reads instead.
+- Q: Can MongoDB lose an acknowledged write — precisely? (deepened)
+  A: With w:1 (acked once the primary has it) a failover can roll it back — a
+     majority-elected new primary never saw it and the old primary discards the
+     diverged writes on rejoin. With w:majority + readConcern:majority the write
+     survives and you never read a soon-to-be-rolled-back write; j:true adds on-disk
+     journal durability (WiredTiger fsyncs ~every 100ms).
+- Q: What is the oplog and its 3am page? (deepened)
+  A: A capped (fixed-size ring) collection of IDEMPOTENT ops the primary records and
+     secondaries tail and replay (an $inc rewritten as an absolute $set). Capped →
+     a bounded window; the page is replication lag approaching the oplog window — a
+     secondary offline longer than it falls off and needs a full initial resync.
+- Q: Why is a monotonic shard key dangerous? (deepened)
+  A: Ranged sharding on a timestamp/ObjectId sends every insert to the TOP chunk (a
+     hot shard). If one shard-key value exceeds the chunk size it becomes a JUMBO
+     CHUNK the balancer can't split or move, permanently pinning load. Prefer a
+     high-cardinality / hashed key.
 
 ## Day 28 — Time-Series Databases
 - Q: What's the difference between a tag and a field, and what is a series?
@@ -148,6 +279,20 @@
      O(1)) instead of a scanning DELETE that bloats. DOWNSAMPLING/ROLLUPS pre-
      aggregate raw points into coarse buckets (per-second -> per-minute mean/max)
      so you keep cheap long-term history and drop expensive raw data early.
+- Q: How does a TSDB reach ~1-2 bytes per point? (deepened)
+  A: Columnar per-column compression: delta-of-delta on near-constant-interval
+     timestamps (mostly zeros, ~1 bit/point), XOR/Gorilla on slowly-changing floats
+     (only the differing bits), run-length/dictionary on repeating tags. Jitter or
+     noisy values degrade the ratio.
+- Q: Why must retention and downsampling be designed up front? (deepened)
+  A: Rollups aggregate as data arrives (continuous aggregates / recording rules), so
+     backfilling them over historical raw data later is an expensive reprocessing
+     job — you can't cheaply reconstruct a year of per-minute rollups you forgot to
+     configure. Design the tiers (raw 7d, 1-min 30d, 1-hr 2y) up front.
+- Q: What happens to out-of-order / too-old samples? (deepened)
+  A: Many TSDBs historically REFUSE samples older than the head block (or accept
+     only within a bounded lateness window), so a backfill or a lagging agent
+     SILENTLY DROPS the rejected samples. Watch rejected/dropped-sample counts.
 
 ## Day 29 — Elasticsearch
 - Q: What is an inverted index and why does it make search fast?
@@ -170,3 +315,50 @@
      consistent, and non-transactional. Keep authoritative data in Postgres/Dynamo
      and INDEX INTO ES via CDC/a pipeline; on disagreement the primary wins and
      you reindex — treat ES as a derived, rebuildable read model.
+- Q: Why does a term query on a text field return nothing? (deepened)
+  A: A text field is analyzed at index time (it stored "fox"); term does NOT analyze
+     its input, so it looks up the raw "Foxes" and misses silently. Use match (which
+     analyzes) on text; reserve term for keyword/numeric/date. Almost every field
+     wants BOTH a text and a keyword via a multi-field.
+- Q: Query context vs filter context — why does it matter? (deepened)
+  A: Query context computes a BM25 score (the relevance match); filter context is a
+     yes/no boolean with no score, so it's cacheable in the node query cache and
+     reused. Put date ranges / status flags / tenant ids in a filter — it skips
+     scoring AND gets cached.
+- Q: Do search and aggregations use the same structure? (deepened)
+  A: No. Search reads the INVERTED index (term → docs); aggregations and sorts read
+     DOC_VALUES (columnar doc → value). A keyword has doc_values (aggregates
+     cheaply); aggregating a text field forces FIELDDATA (un-invert into heap) — a
+     heap bomb now caught by a circuit breaker.
+
+## Day 29b — Elasticsearch: Shards, Segments & Cluster Health
+- Q: What is a shard, and why can't you change the primary shard count of a live
+     index?
+  A: An index is N primary shards (fixed at creation), each literally one Lucene
+     index (its own segments + translog); a replica is a full copy for HA/read
+     scaling. Routing is hash(routing) % num_primary_shards, so changing N remaps
+     almost every doc — you add replicas live but resize via _split/_shrink/reindex.
+- Q: Why is ES "near-real-time," and how does a GET differ from a SEARCH before a
+     refresh?
+  A: A write is durable in the translog immediately but only SEARCHABLE after the
+     next REFRESH (~1s) turns the buffer into an immutable segment. A GET by _id
+     reads the buffer/translog and sees the write instantly; a SEARCH only sees
+     refreshed segments. A FLUSH fsyncs the commit point and truncates the translog.
+- Q: Index a document — what are the stages, and what if a replica vs the primary
+     fails?
+  A: Coordinating (hash routing % primaries → primary) → primary (apply, forward to
+     in-sync replicas) → replica (apply, ack); the client is acked after all
+     remaining in-sync replicas ack. A failed REPLICA is dropped from the in-sync
+     set and the write STILL acks; a failed PRIMARY means the write is NOT acked —
+     the master promotes a replica and the client retries.
+- Q: Define cluster health and correct the "adding a node turns it yellow" myth.
+  A: Green = all primaries AND replicas assigned; yellow = a replica unassigned;
+     red = a primary unassigned (data unqueryable). Health depends on assignment,
+     not node count — adding a node relocates shards but the source serves until the
+     target initializes, so it stays green. Yellow = an unassigned replica (e.g. a
+     single-node cluster with number_of_replicas ≥ 1).
+- Q: Why is deep from/size pagination expensive, and what do you use instead?
+  A: Query-then-fetch makes EVERY shard compute and return from+size hits so the
+     coordinator can globally sort and slice — cost grows with `from`, not `size`
+     (page 1000 × size 10 = 10,010 hits per shard). Use search_after or a
+     Point-In-Time (PIT) instead.

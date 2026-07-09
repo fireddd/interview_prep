@@ -72,6 +72,18 @@
 7. In the grid, where does SNAPSHOT sit relative to REPEATABLE READ — what's the one difference?
 8. What's the right way to PICK an isolation level (rather than "always serializable")?
 
+## Distributed Transactions — `day_18b_distributed_transactions.py`
+1. Describe 2PC's two phases. What does a YES vote commit a participant to, and which single action IS the commit decision?
+2. Exactly where does 2PC block? Walk the failure and say why a stuck participant can neither commit nor abort.
+3. What is cooperative termination, and when does it fail to rescue a blocked participant?
+4. 3PC adds a PRE-COMMIT phase to make termination non-blocking. Under what assumptions is that guarantee actually valid?
+5. Why is 3PC a trap in practice? Describe precisely what goes wrong under a network partition and why that's worse than blocking.
+6. What does production actually do to get a non-blocking atomic commit, and what does a coordinator crash cost then?
+7. What does the FLP result say, and how does consensus-based commit live with it?
+8. What is a Saga? Why is it described as ACD rather than ACID, and what do you add to buy back the missing property?
+9. Two rules govern saga compensations — one about repeated delivery, one about ordering. State both and the reason for each.
+10. Orchestration vs choreography — when do you pick each? And what boring pattern usually beats 2PC entirely?
+
 ---
 
 # ANSWERS
@@ -137,3 +149,15 @@
 6. SERIALIZABLE — Postgres SSI detects the read-write dependency cycle and aborts a txn; or take an explicit lock (`SELECT ... FOR UPDATE` on the read set) / materialize the conflict onto a shared row.
 7. SNAPSHOT prevents phantoms too (one step stronger than the bare-standard REPEATABLE READ, which permits phantoms via open gaps), but SNAPSHOT STILL permits write skew — the one anomaly only SERIALIZABLE kills. (MVCC engines' "RR" is really SNAPSHOT; both grid rows are shown so you can speak to either.)
 8. Default to your engine's default level and go UP only where an invariant demands it — stronger costs concurrency and adds serialization-failure retries. Read-modify-write on one row → prevent lost update (atomic increment / FOR UPDATE / RR). Invariant spanning MULTIPLE rows (on-call count, double-booking, cross-account overdraft) → SERIALIZABLE or an explicit lock; SI is not enough. Stable point-in-time reporting → SNAPSHOT/REPEATABLE READ.
+
+## Distributed Transactions
+1. PREPARE (voting): the coordinator asks each participant "can you commit?"; a participant answering YES must first make its changes DURABLE and keep its locks, surrendering the right to abort unilaterally. COMMIT (decision): if all voted YES, the coordinator writes a COMMIT record to its OWN log — that log write IS the decision, the instant the transaction is committed — then tells everyone to apply.
+2. It blocks when the coordinator crashes AFTER collecting all YES votes but BEFORE the decision reaches anyone. A PREPARED participant can't abort (the coordinator may have decided commit) and can't commit (some peer may have voted NO), so it must WAIT holding its locks until the coordinator returns. Blocking your lock table is the cost.
+3. Stuck participants gossip: if any LIVE peer already heard the phase-2 decision (or unilaterally aborted), it can relay it and unblock the rest. It fails when the coordinator and every participant that heard the decision are all down — then no live node knows the outcome and everyone genuinely stays blocked.
+4. Only under a SYNCHRONOUS network with FAIL-STOP crashes and a perfect failure detector. A timed-out participant then infers safely: PRECOMMITTED means everyone voted yes → commit; only PREPARED means nobody pre-committed → abort.
+5. Drop synchrony and a partition splits pre-committed participants from merely-prepared ones. Each side times out: the pre-committed side COMMITS, the prepared side ABORTS — the transaction both committed and aborted. That's an ATOMICITY (safety) violation, whereas blocking is only a liveness bug. A protocol that makes you WAIT beats one that makes you WRONG, and partitions are the one failure you're guaranteed to get.
+6. Keep 2PC but stop running one coordinator: replicate its decision log through a consensus group (Paxos/Raft) so any replica can recover the outcome — Gray & Lamport's "Consensus on Transaction Commit," which is what Spanner does (2PC across shards, each shard AND the coordinator a Paxos group). A coordinator crash then costs a leader election (ms); losing quorum costs AVAILABILITY, never atomicity.
+7. FLP (Fischer-Lynch-Paterson): on an asynchronous network, with even one crash-faulty process, no consensus protocol can guarantee it always terminates. Atomic commit IS consensus, so it can't dodge this — consensus-based commit keeps SAFETY always and gives up only LIVENESS, and only while a quorum is unreachable, while making the common case fast.
+8. Break the long transaction into a sequence of LOCAL transactions T1..Tn, each with a semantic COMPENSATION C1..Cn; run forward, and on failure at Ti run C(i-1)..C1 backwards. It's ACD not ACID because there is NO ISOLATION — intermediate state (stock reserved for an unpaid order) is visible to others. You buy back isolation with COUNTERMEASURES: a semantic lock (an explicit PENDING status readers respect), commutative updates (`balance += x`), or reread-and-verify.
+9. (1) Compensations must be IDEMPOTENT because retries are guaranteed — running one twice must equal running it once (use an idempotency key). (2) Order the steps so irreversible work (charge the card, send the email) goes LAST and retriable/reversible work first, because a compensation is semantic (you send an apology, you can't un-send the email) and one that permanently fails is an operator page, not a rollback.
+10. Choreography (each service reacts to the previous one's event, no central component) for ~2-3 steps; ORCHESTRATION (a central coordinator drives each step) beyond that, so the flow lives in one readable/queryable place instead of everyone's event handlers. The boring pattern that usually beats 2PC: an OUTBOX — write your DB row and an outbox row in ONE local transaction and relay the event asynchronously; reach for it before any distributed atomic commit.
