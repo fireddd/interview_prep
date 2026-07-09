@@ -471,6 +471,90 @@ def say_hello(name):
 # say_hello.call_count → 2
 
 
+"""
+WHAT IF SEVERAL FUNCTIONS ARE DECORATED WITH @CountCalls?
+Each one gets its OWN counter. They never interfere. To see why, desugar the
+decorator — `@CountCalls` above a `def` is *exactly* this:
+
+    def say_hello(name): ...
+    say_hello = CountCalls(say_hello)      # rebinds the name to an instance
+
+So every `@CountCalls` runs `CountCalls(...)` once, at import time, and that
+constructor call builds a fresh object with its own `self.call_count = 0`.
+Two decorated functions are two unrelated instances that happen to share a
+class. `say_hello` is no longer a function at all — it's a CountCalls object
+that is callable.
+
+    @CountCalls
+    def greet(name): return f"Hi {name}"
+
+    @CountCalls
+    def farewell(name): return f"Bye {name}"
+
+    greet("A"); greet("B"); farewell("A")
+    # greet.call_count     → 2
+    # farewell.call_count  → 1
+    # greet is farewell    → False   (different objects)
+    # type(greet)          → <class 'CountCalls'>   (not <class 'function'>)
+
+The rule underneath: `call_count` is set in `__init__` as `self.call_count`,
+so it's INSTANCE state — one slot per object. Nothing about the class is
+shared between them except the code of the methods.
+
+WANT A COUNTER SHARED ACROSS ALL DECORATED FUNCTIONS?
+Then deliberately put it on the class, not the instance:
+
+    class CountCalls:
+        total_calls = 0                       # class attribute — one copy
+
+        def __init__(self, func):
+            self.func = func
+            self.call_count = 0               # instance attribute — per object
+
+        def __call__(self, *args, **kwargs):
+            self.call_count += 1
+            CountCalls.total_calls += 1       # note: CountCalls.…, not self.…
+            return self.func(*args, **kwargs)
+
+Write `CountCalls.total_calls += 1`, never `self.total_calls += 1`. The latter
+reads the class value, adds one, and then *creates an instance attribute* that
+shadows the class one — so each object silently drifts off with its own copy.
+
+TWO GOTCHAS WORTH KNOWING (both bite in interviews)
+
+1. Metadata is lost. The name `say_hello` now points at a CountCalls object,
+   and that object has no `__name__` or `__doc__`:
+       say_hello.__name__   → AttributeError
+   Inside `__call__` we print `self.func.__name__`, which works because the
+   *wrapped function* still has it. Fix the outer object with
+   `functools.update_wrapper(self, func)` in `__init__` (the class-decorator
+   equivalent of `@functools.wraps`).
+
+2. It breaks on methods. Decorate a method and calls lose `self`:
+
+       class Svc:
+           @CountCalls
+           def greet(self, name): ...
+
+       Svc().greet("x")   → TypeError: greet() missing 1 required
+                            positional argument: 'name'
+
+   Why: `Svc.greet` is a CountCalls *instance*, not a function. Functions are
+   descriptors — `obj.method` triggers `function.__get__` which binds `obj` as
+   the first argument. Our class implements `__call__` but not `__get__`, so
+   no binding happens and `"x"` lands in the `self` slot. The fix is to make
+   it a descriptor too:
+
+       def __get__(self, obj, objtype=None):
+           from functools import partial
+           return partial(self.__call__, obj)   # re-attach the instance
+
+   (Which is also why function-based decorators — a plain closure returning a
+   plain function — are the safer default. The returned wrapper *is* a
+   function, so descriptor binding just works.)
+"""
+
+
 import time
 
 
