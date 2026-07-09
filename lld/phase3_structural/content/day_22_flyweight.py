@@ -130,6 +130,18 @@ def get_font(family: str, size: int, bold: bool):
 =============================================================================
 
 __slots__ is Python's tool for reducing per-object memory overhead:
+
+WHY DO WE NEED THIS?
+Every ordinary Python instance keeps its attributes in a per-instance __dict__ —
+a little hash table that costs ~100+ bytes just to hold three small fields.
+You never notice it for a handful of objects, but Flyweight exists precisely for
+the case where you have MILLIONS of them (particles, grid cells, tree
+instances), and there that __dict__ overhead, paid a million times over, is what
+actually dominates your memory footprint. __slots__ lets you declare the fixed
+attribute names up front so Python packs them into a compact C-level layout with
+no per-instance dict — you trade the freedom to tack on arbitrary attributes for
+a large memory win. The ParticleRegular vs ParticleSlotted pair below is the
+same three fields, once with that hidden dict and once without it.
 """
 
 import sys

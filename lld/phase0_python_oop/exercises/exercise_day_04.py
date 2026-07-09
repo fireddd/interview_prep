@@ -15,13 +15,13 @@ Exercises & Solutions
 
 # Q2: What is a closure?
 # A) A function that closes a file
-# B) A nested function that captures variables from its enclosing scope X
+# B) A nested function that captures variables from its enclosing scope
 # C) A function that cannot be called
 # D) A function that runs only once
 
 # Q3: What does functools.partial do?
 # A) Runs a function partially
-# B) Creates a new function with some arguments pre-filled X
+# B) Creates a new function with some arguments pre-filled
 # C) Splits a function into parts
 # D) Executes only part of a function
 
@@ -35,7 +35,7 @@ Exercises & Solutions
 #
 # A) 5
 # B) 3
-# C) 8 X
+# C) 8
 # D) Error
 
 # Q5: What does a Python decorator fundamentally do?

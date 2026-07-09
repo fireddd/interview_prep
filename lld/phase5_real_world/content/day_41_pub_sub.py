@@ -54,6 +54,19 @@ class Message:
 
 
 class Subscriber(ABC):
+    """
+    WHY DO WE NEED THIS?
+    Decoupling publishers from subscribers is the entire point of pub-sub, and
+    this interface is where that decoupling actually lives. The broker must fan a
+    message out to "anything that can handle one" — a plain function, a stateful
+    consumer, a DB writer — without knowing or importing any of them. One method
+    is all it needs. The bool return is doing real work too: it's the ACK, so the
+    broker can tell "handled" from "failed" and drive the retry/redelivery the
+    at-least-once guarantee above promises — a raw callable gives you nowhere to
+    put that signal. FunctionSubscriber below is an Adapter that lets an ordinary
+    function satisfy this contract, so callers get both styles for free.
+    """
+
     @abstractmethod
     def on_message(self, message: Message) -> bool:
         """Process message. Return True if acknowledged."""

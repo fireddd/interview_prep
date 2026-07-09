@@ -2,6 +2,8 @@
 Module 0.2: Dunder (Magic) Methods
 Exercises & Solutions
 """
+from operator import and_
+
 
 # ============================================================================
 # QUIZ SECTION
@@ -9,20 +11,20 @@ Exercises & Solutions
 
 # Q1: What is the difference between __str__ and __repr__?
 # A) __str__ is for developers, __repr__ is for users
-# B) __str__ is for users, __repr__ is for developers/debugging X
+# B) __str__ is for users, __repr__ is for developers/debugging
 # C) They are identical
 # D) __repr__ cannot be overridden
 
 # Q2: If you define __eq__, what else should you typically define?
 # A) __ne__
-# B) __hash__ X
+# B) __hash__
 # C) __lt__
 # D) __str__
 
 # Q3: What does __call__ allow you to do?
 # A) Call a class like a function to create instances
 # B) Call an instance like a function
-# C) Call a method without parentheses X
+# C) Call a method without parentheses
 # D) Override the constructor
 
 # Q4: What does __enter__ and __exit__ enable?
@@ -60,7 +62,25 @@ Exercises & Solutions
 #   - Raises ValueError when comparing different currencies
 
 # --- YOUR CODE HERE ---
+from functools import total_ordering
+@total_ordering
+class Money:
+    def __init__(self, amount, currency):
+        self.amount = amount
+        self.currency = currency
 
+    def __eq__(self, other):
+        if not isinstance(other, Money):
+            raise NotImplemented
+        return (self.amount == other.amount and self.currency == other.currency)
+    def __hash__(self):
+        return hash((self.currency, self.amount))
+    def __lt__(self, other):
+        if not isinstance(other, Money):
+            raise NotImplemented
+        if other.currency != self.currency:
+            raise ValueError
+        return self.amount < other.amount
 
 # ============================================================================
 # SOLUTION 1
@@ -217,6 +237,15 @@ except ZeroDivisionError:
 #   - Supports reset()
 
 # --- YOUR CODE HERE ---
+
+class Counter:
+    def __init__(self):
+        self.count = 0
+    def __call__(self):
+        self.count = self.count + 1
+        return self.count
+    def reset(self):
+        self.count = 0
 
 
 # ============================================================================

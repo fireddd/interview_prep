@@ -59,6 +59,18 @@ WHY THIS IS BETTER THAN JAVA:
 2. DATACLASSES — Python's Lombok / Java Records
 =============================================================================
 
+WHY DO WE NEED THIS?
+Any "data holder" class needs the same three methods to be usable: __init__ to
+accept the fields, __repr__ so it prints readably when you debug, and __eq__ so
+two objects with the same data compare equal. Skip __eq__ and == silently falls
+back to identity — Point(1, 2) != Point(1, 2), which quietly breaks sets, dict
+keys, and test assertions. Writing those three by hand for every value object is
+tedious and easy to get subtly wrong. @dataclass GENERATES them from the field
+declarations, so you write the fields once and get correct boilerplate for free.
+Reach for it whenever a class is mostly "a bundle of fields with a little
+behavior" (DTOs, config objects, value objects) — which is exactly what we build
+below.
+
 @dataclass auto-generates: __init__, __repr__, __eq__
 Optionally: __hash__, __lt__ (ordering), __post_init__ (validation)
 """

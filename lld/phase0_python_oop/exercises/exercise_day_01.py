@@ -21,7 +21,7 @@ Exercises & Solutions
 #
 # Options:
 # A) Canis familiaris Canis familiaris
-# B) Wolf Wolf X
+# B) Wolf Wolf
 # C) Wolf Canis familiaris
 # D) Error
 
@@ -33,7 +33,7 @@ Exercises & Solutions
 
 # Q3: What is Python's convention for indicating a "private" attribute?
 # A) Using the `private` keyword
-# B) Prefixing with a single underscore _ X
+# B) Prefixing with a single underscore _
 # C) Prefixing with the keyword `protected`
 # D) Using @private decorator
 
@@ -44,7 +44,7 @@ Exercises & Solutions
 # D) Encrypts the attribute value
 
 # Q5: Which of these is true about Python's `self`?
-# A) It's a keyword like Java's `this` X
+# A) It's a keyword like Java's `this`
 # B) It must always be named `self`
 # C) It's explicitly passed as the first parameter to instance methods
 # D) It's automatically injected and doesn't appear in method signatures
@@ -84,39 +84,39 @@ Exercises & Solutions
 from abc import ABC, abstractmethod
 import math
 class Shape(ABC):
-	@abstractmethod
-	def area(self):
-		pass
+    @abstractmethod
+    def area(self):
+        pass
 
 class Circle(Shape):
-	def __init__(self, radius):
-		self._radius = radius
-	def area(self):
-		return math.pi*self._radius*self._radius
+    def __init__(self, radius):
+        self._radius = radius
+    def area(self):
+        return math.pi*self._radius*self._radius
 
-	@classmethod
-	def init2(cls, diameter):
-		return cls(diameter/2)
+    @classmethod
+    def init2(cls, diameter):
+        return cls(diameter/2)
 
-	@staticmethod
-	def is_valid_radius(radius):
-		return isinstance(radius, (int, float)) and radius > 0
+    @staticmethod
+    def is_valid_radius(radius):
+        return isinstance(radius, (int, float)) and radius > 0
 
 class Rectangle(Shape):
-	def __init__(self, l, b):
-		self._l = l
-		self._b = b
+    def __init__(self, l, b):
+        self._l = l
+        self._b = b
 
-	def area(self):
-		return self._l*self._b	
+    def area(self):
+        return self._l*self._b
 
-	@classmethod
-	def init2(cls, l, b):
-		return cls(l, b)
+    @classmethod
+    def init2(cls, l, b):
+        return cls(l, b)
 
-	@staticmethod
-	def is_valid_dimensions(l, b):
-		return isinstance(l, (int, float)) and isinstance(b, (int, float)) and l > 0 and b > 0
+    @staticmethod
+    def is_valid_dimensions(l, b):
+        return isinstance(l, (int, float)) and isinstance(b, (int, float)) and l > 0 and b > 0
 
 c = Circle(2)
 print(c.area())
@@ -198,23 +198,23 @@ class Rectangle(Shape):
 # --- YOUR CODE HERE ---
 
 class Employee:
-	employee_count = 0
-	def __init__(self, name, salary):
-		self.name = name
-		self.salary = salary
-		Employee.employee_count += 1
+    employee_count = 0
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+        Employee.employee_count += 1
 
-	@classmethod
-	def from_string(cls, string):
-		values = string.split("-")
-		return cls(values[0], int(values[1]))
+    @classmethod
+    def from_string(cls, string):
+        values = string.split("-")
+        return cls(values[0], int(values[1]))
 
-	@staticmethod
-	def is_valid_salary(salary):
-		return isinstance(salary, (int, float)) and salary > 0
+    @staticmethod
+    def is_valid_salary(salary):
+        return isinstance(salary, (int, float)) and salary > 0
 
-	def get_email(self):
-		return self.name+ "@company.com"
+    def get_email(self):
+        return self.name+ "@company.com"
 
 e = Employee("abc", "123")
 print(e.get_email())
@@ -256,19 +256,19 @@ class Employee:
 # --- YOUR CODE HERE ---
 
 class Duck:
-	def quack(self):
-		print("duck quack")
+    def quack(self):
+        print("duck quack")
 
 class Person:
-	def quack(self):
-		print("Person quack")
+    def quack(self):
+        print("Person quack")
 
 class RubberDuck:
-	def quack(self):
-		print("RubberDuck quack")
+    def quack(self):
+        print("RubberDuck quack")
 
 def make_it_quack(thing):
-	thing.quack()
+    thing.quack()
 
 d = Duck()
 p = Person()

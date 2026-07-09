@@ -9,7 +9,7 @@ Exercises & Solutions
 
 # Q1: What does the `yield` keyword turn a function into?
 # A) A coroutine
-# B) A generator X
+# B) A generator
 # C) A closure
 # D) An async function
 
@@ -20,7 +20,7 @@ Exercises & Solutions
 # D) Overriding the parent constructor
 
 # Q3: How does __new__ differ from __init__?
-# A) __new__ creates the instance, __init__ initializes it X
+# A) __new__ creates the instance, __init__ initializes it
 # B) They are the same
 # C) __init__ creates the instance, __new__ initializes it
 # D) __new__ is only for metaclasses

@@ -630,6 +630,15 @@ def demo_leak_detection_pattern():
 
 A reusable decorator that wraps any function with tracemalloc measurement.
 Reports current, peak, and per-line top allocations.
+
+WHY THIS MATTERS —
+The sections above showed the raw tracemalloc calls, but wiring start /
+reset_peak / take_snapshot / statistics / stop by hand around every suspect
+function is tedious and easy to get wrong — forgetting stop() leaves tracing
+overhead running for the rest of the process. When you're hunting a leak across
+a dozen functions you want to profile any one of them by dropping a single
+@memory_profile line on top: no boilerplate, no tracer state to manage. That is
+exactly what packaging the pattern as a decorator buys you.
 """
 
 import functools

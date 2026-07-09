@@ -9,25 +9,25 @@ Exercises & Solutions
 
 # Q1: What problem does Factory Method solve?
 # A) Creating only one instance
-# B) Delegating object creation to subclasses/methods, decoupling from concrete types X
+# B) Delegating object creation to subclasses/methods, decoupling from concrete types
 # C) Building complex objects step by step
 # D) Cloning existing objects
 
 # Q2: In Python, what often replaces a full Factory Method pattern?
 # A) A metaclass
-# B) A @classmethod alternative constructor  X
+# B) A @classmethod alternative constructor
 # C) A generator
 # D) A decorator
 
 # Q3: Which is an example of Factory Method in the Python stdlib?
 # A) list.append()
-# B) datetime.fromtimestamp() X
+# B) datetime.fromtimestamp()
 # C) print()
 # D) len()
 
 # Q4: When should you use Factory Method over direct instantiation?
 # A) Always
-# B) When the exact type to create depends on runtime conditions X
+# B) When the exact type to create depends on runtime conditions
 # C) Only in Java
 # D) When you have one concrete class
 

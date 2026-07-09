@@ -122,6 +122,15 @@ class Catalog:
 # --- Fine Calculator (Strategy) ---
 
 class FineStrategy(ABC):
+    """
+    WHY DO WE NEED THIS?
+    Overdue fines are a business policy, not a fixed library rule: a flat daily
+    rate now, but weekend/holiday waivers, per-member caps, or escalating tiers
+    later. Baking the arithmetic into return_book() forces every fine-policy
+    change into the borrowing flow. Behind this interface BorrowingService just
+    calls calculate(days_overdue); DailyFine below is one implementation, and a
+    new policy drops in without touching borrow/return logic.
+    """
     @abstractmethod
     def calculate(self, days_overdue: int) -> float:
         pass

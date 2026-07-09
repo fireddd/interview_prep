@@ -190,12 +190,9 @@ _"Design a thread-safe X." Verify each build under contention: run many threads,
 | Can design 3 systems out loud in < 45 min each | ⬜ | |
 | **Interview ready** | ⬜ | |
 
-## Weekly Check-In Template
+## Personal progress lives in `/shubhransh`
 
-```
-### Week of [DATE]
-Completed: Days X-Y
-Weak spots: [patterns/problems to revisit]
-Aha moments: [things that clicked]
-Next week: Days Z-W
-```
+This file is the **curriculum checklist only**. My completion status, weekly
+reviews, and personal notes live in the top-level `shubhransh/` folder
+(`PROGRESS.md` = running log, `WEEKLY_REVIEW.md` = weekly planned-vs-done) — not
+here.

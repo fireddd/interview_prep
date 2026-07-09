@@ -38,6 +38,25 @@ class Product:
 # print uses __str__, falling back to __repr__
 # f-strings use __str__ by default, __repr__ with !r
 
+"""
+THE !r CONVERSION FLAG (used above in __repr__):
+  In an f-string, {value} formats with str(); {value!r} formats with repr().
+  Three flags exist:  !s -> str() (default)   !r -> repr()   !a -> ascii()
+
+  Why !r matters inside __repr__ — it quotes strings:
+      name = "Laptop"
+      f"{name}"    -> Laptop     (str: bare characters, NO quotes)
+      f"{name!r}"  -> 'Laptop'   (repr: WITH quotes)
+
+  So f"Product({self.name!r}, {self.price})" produces:
+      Product('Laptop', 999)      <- name is quoted, price (a number) is not
+
+  This serves __repr__'s goal (line 16): eval(repr(obj)) should recreate the
+  object. Product('Laptop', 999) is valid Python you could paste back; without
+  !r you'd get Product(Laptop, 999), where `Laptop` is an undefined name.
+  RULE OF THUMB: use !r for every field you interpolate into a __repr__.
+"""
+
 
 """
 =============================================================================
@@ -52,7 +71,49 @@ CRITICAL RULES:
   - You MUST define __hash__ if you want objects in sets/dict keys
   - Equal objects MUST have equal hashes
   - Unequal objects SHOULD have different hashes (for performance)
+
+PRECISE RULE (the "= None" is NOT unconditional — common confusion):
+  Defining __eq__ sets that class's __hash__ to None ONLY IF you don't also
+  define __hash__ yourself. Writing your own __hash__ overwrites that None.
+  Three outcomes:
+    | What you define         | __hash__ becomes      | Hashable? |
+    |-------------------------|-----------------------|-----------|
+    | neither (object default)| identity-based hash   | yes       |
+    | __eq__ only             | None  (Python sets it)| NO        |
+    | __eq__ AND __hash__     | your __hash__         | yes       |
+
+WHY Python does this (it's a guardrail, not a punishment):
+  The invariant "equal objects MUST have equal hashes" powers sets/dicts (hash
+  picks the bucket, == confirms). When you redefine __eq__ you change what
+  "equal" means — but the inherited default __hash__ is IDENTITY-based (memory
+  address), so two "equal" objects would get DIFFERENT default hashes and
+  silently corrupt any set/dict. Rather than ship that bug, Python makes the
+  type unhashable until you supply a consistent __hash__.
+
+  STANDARD FIX (see Money.__hash__ below): hash a TUPLE of the SAME fields you
+  compare in __eq__ -> "equal implies equal hash" comes for free.
 """
+
+
+class BrokenMoney:
+    """__eq__ WITHOUT __hash__ -> Python sets __hash__ = None -> unhashable."""
+    def __init__(self, amount, currency):
+        self.amount = amount
+        self.currency = currency
+
+    def __eq__(self, other):
+        return (isinstance(other, BrokenMoney)
+                and self.amount == other.amount
+                and self.currency == other.currency)
+    # NOTE: no __hash__ defined on purpose to show the failure.
+
+
+# BrokenMoney(10, "USD") == BrokenMoney(10, "USD")  → True  (equality still works)
+# hash(BrokenMoney(10, "USD"))   → TypeError: unhashable type: 'BrokenMoney'
+# {BrokenMoney(10, "USD")}       → TypeError  (can't go in a set / dict key)
+# BrokenMoney.__hash__           → None       (Python set it for us)
+#
+# Fix = add a __hash__, exactly what Money (below) does.
 
 
 class Money:
@@ -224,7 +285,23 @@ class Deck:
 Java:  try-with-resources → AutoCloseable.close()
 Python: with statement → __enter__ + __exit__
 
-The `with` block guarantees __exit__ is called, even on exception.
+The `with` block guarantees __exit__ is called, even on exception — that
+guarantee is the whole point. Acquire the resource (file, DB connection,
+lock) in __enter__, release it in __exit__, and the release happens no matter
+how the block exits (normal return, `break`, or a raised exception).
+
+The two hooks:
+  __enter__(self):
+    Runs on entry. Whatever it returns is bound to the `as` variable.
+
+  __exit__(self, exc_type, exc_val, exc_tb):
+    Runs on exit — always. Its three parameters describe HOW the block exited:
+      exc_type  — the exception class, or None if the block finished normally
+      exc_val   — the exception instance (None if there was no exception)
+      exc_tb    — the traceback         (None if there was no exception)
+    Return True to SUPPRESS the exception; return False/None to let it
+    propagate. Watch the code below: it inspects exc_type, then returns False
+    so the caller still sees the error.
 """
 
 
@@ -258,18 +335,29 @@ class DatabaseConnection:
 # → Disconnecting...  (guaranteed, even if exception)
 
 """
-__exit__ parameters:
-  exc_type  — exception class (or None if no exception)
-  exc_val   — exception instance
-  exc_tb    — traceback
-  Return True to suppress the exception, False to propagate it.
-
-
 =============================================================================
 7. CALLABLE OBJECTS: __call__
 =============================================================================
 
-Make instances callable like functions. No Java equivalent.
+Make instances callable like functions — write `obj()` and Python runs
+obj.__call__(...) under the hood. No Java equivalent.
+
+WHY DO WE NEED THIS?
+A plain function has no memory between calls and carries no configuration.
+When you need something that is called like a function but ALSO holds state or
+config, a __call__ object is the clean answer:
+  - State across calls: a running average, a retry counter, a rate limiter —
+    each call updates internal state. A bare function would have to reach for a
+    global or a closure; __call__ keeps the state on the object, where you can
+    still inspect it (avg.count, retry.attempts).
+  - Configured behaviour: build `PercentageDiscount(10)` once, then call it
+    like a function as many times as you want — the config (10%) lives on the
+    instance instead of being passed on every call.
+  - Callable AND object: it keeps everything a class gives you (attributes,
+    methods, repr) while being callable, so it slots straight into the Strategy
+    pattern — pass it anywhere a function is expected.
+In short: reach for __call__ when the thing is conceptually "a function with
+memory or configuration." The examples below are exactly those three cases.
 """
 
 
@@ -383,6 +471,90 @@ def say_hello(name):
 # say_hello.call_count → 2
 
 
+"""
+WHAT IF SEVERAL FUNCTIONS ARE DECORATED WITH @CountCalls?
+Each one gets its OWN counter. They never interfere. To see why, desugar the
+decorator — `@CountCalls` above a `def` is *exactly* this:
+
+    def say_hello(name): ...
+    say_hello = CountCalls(say_hello)      # rebinds the name to an instance
+
+So every `@CountCalls` runs `CountCalls(...)` once, at import time, and that
+constructor call builds a fresh object with its own `self.call_count = 0`.
+Two decorated functions are two unrelated instances that happen to share a
+class. `say_hello` is no longer a function at all — it's a CountCalls object
+that is callable.
+
+    @CountCalls
+    def greet(name): return f"Hi {name}"
+
+    @CountCalls
+    def farewell(name): return f"Bye {name}"
+
+    greet("A"); greet("B"); farewell("A")
+    # greet.call_count     → 2
+    # farewell.call_count  → 1
+    # greet is farewell    → False   (different objects)
+    # type(greet)          → <class 'CountCalls'>   (not <class 'function'>)
+
+The rule underneath: `call_count` is set in `__init__` as `self.call_count`,
+so it's INSTANCE state — one slot per object. Nothing about the class is
+shared between them except the code of the methods.
+
+WANT A COUNTER SHARED ACROSS ALL DECORATED FUNCTIONS?
+Then deliberately put it on the class, not the instance:
+
+    class CountCalls:
+        total_calls = 0                       # class attribute — one copy
+
+        def __init__(self, func):
+            self.func = func
+            self.call_count = 0               # instance attribute — per object
+
+        def __call__(self, *args, **kwargs):
+            self.call_count += 1
+            CountCalls.total_calls += 1       # note: CountCalls.…, not self.…
+            return self.func(*args, **kwargs)
+
+Write `CountCalls.total_calls += 1`, never `self.total_calls += 1`. The latter
+reads the class value, adds one, and then *creates an instance attribute* that
+shadows the class one — so each object silently drifts off with its own copy.
+
+TWO GOTCHAS WORTH KNOWING (both bite in interviews)
+
+1. Metadata is lost. The name `say_hello` now points at a CountCalls object,
+   and that object has no `__name__` or `__doc__`:
+       say_hello.__name__   → AttributeError
+   Inside `__call__` we print `self.func.__name__`, which works because the
+   *wrapped function* still has it. Fix the outer object with
+   `functools.update_wrapper(self, func)` in `__init__` (the class-decorator
+   equivalent of `@functools.wraps`).
+
+2. It breaks on methods. Decorate a method and calls lose `self`:
+
+       class Svc:
+           @CountCalls
+           def greet(self, name): ...
+
+       Svc().greet("x")   → TypeError: greet() missing 1 required
+                            positional argument: 'name'
+
+   Why: `Svc.greet` is a CountCalls *instance*, not a function. Functions are
+   descriptors — `obj.method` triggers `function.__get__` which binds `obj` as
+   the first argument. Our class implements `__call__` but not `__get__`, so
+   no binding happens and `"x"` lands in the `self` slot. The fix is to make
+   it a descriptor too:
+
+       def __get__(self, obj, objtype=None):
+           from functools import partial
+           return partial(self.__call__, obj)   # re-attach the instance
+
+   (Which is also why function-based decorators — a plain closure returning a
+   plain function — are the safer default. The returned wrapper *is* a
+   function, so descriptor binding just works.)
+"""
+
+
 import time
 
 
@@ -415,6 +587,61 @@ def call_api(endpoint):
 
 
 """
+HOW THIS __call__-AS-A-DECORATOR WORKS (read once, the confusion disappears)
+
+The PARENTHESES matter. `@RateLimiter(min_interval_seconds=2)` has `(...)`, so it
+is a PARAMETERIZED decorator (a decorator that takes config). That forces one
+extra layer compared to a bare `@SomeClass`. Desugar the `@` line completely —
+give every object its own name, nothing hidden:
+
+    # A: RateLimiter          -> the CLASS object itself
+    # B: original_call_api     -> the function you wrote (def call_api)
+
+    rl       = RateLimiter(min_interval_seconds=2)   # C: creates ONE new object
+    wrapper  = rl.__call__(original_call_api)         # D: rl builds & returns a func
+    call_api = wrapper                               # the name now points at D
+
+FOUR DISTINCT OBJECTS — and "the instance" means exactly ONE of them:
+
+    | Tag | Name              | type(...)   | What it is                        |
+    |-----|-------------------|-------------|-----------------------------------|
+    |  A  | RateLimiter       | type        | the CLASS (a factory/blueprint)   |
+    |  B  | original_call_api | function    | your untouched def call_api       |
+    |  C  | rl                | RateLimiter | THE INSTANCE  (state lives here)  |
+    |  D  | wrapper           | function    | the closure that replaces call_api|
+
+"The instance" = object C = `rl`, the single object that
+`RateLimiter(min_interval_seconds=2)` returns.
+  - type(rl) is RateLimiter  -> True   (it is an instance OF the class)
+  - it is NOT the class A, NOT the wrapper D, NOT the original function B
+  - it holds the state: rl.min_interval == 2, rl.last_called == 0
+  - it is built exactly ONCE, at decoration/import time; each separate
+    @RateLimiter(...) you write makes its own separate rl.
+
+WHERE `self` FITS: inside __call__, `self` IS object C (rl). The inner `wrapper`
+closes over that same `self`, so all three are the SAME object:
+    the rl returned by RateLimiter(2)   ==   self in __call__   ==   self in wrapper
+    (rl is self  ->  True; they share one id()).
+That identity is the whole mechanism: state lives on C (rl); the wrapper D reads
+it back via the closed-over self (self.last_called) on every real call.
+
+THREE LAYERS OF "CALLABLE", stated without ambiguity:
+    1. factory : A `RateLimiter` (the class)  — called as RateLimiter(2)      -> produces C
+    2. decorator: C `rl`  (instance of the class) — called as rl(B) i.e. rl.__call__(B) -> produces D
+    3. stand-in : D `wrapper` (a function)    — called as call_api("/users") -> runs the check, calls B or returns None
+
+Contrast with the earlier `@CountCalls` (no parens): there __init__ received the
+FUNCTION and __call__ was the per-call logic (2 layers). With parens here,
+__init__ receives the CONFIG and __call__ receives the FUNCTION and returns a
+wrapper (3 layers). Rule of thumb: parentheses on a decorator = one more layer.
+
+NOTE — this is teaching plumbing, not a production limiter: it isn't thread-safe
+(check-then-set race on last_called), it DROPS calls (returns None) instead of
+blocking/raising, and uses wall-clock time.time() (time.monotonic() is safer).
+The real algorithms (token bucket / sliding window) and thread-safe versions are
+built in day_40_rate_limiter.py and day_87_thread_safe_rate_limiter.py.
+
+
 =============================================================================
 COMPLETE DUNDER REFERENCE TABLE
 =============================================================================

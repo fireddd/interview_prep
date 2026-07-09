@@ -107,6 +107,14 @@ class SimpleShippingCalculator:
 =============================================================================
 4. STRATEGY WITH DICT — Most Pythonic
 =============================================================================
+
+WHY THIS MATTERS —
+Sections 2–3 still hand you a strategy object; SOMETHING upstream must pick
+it. But the choice usually arrives as DATA — a "ground"/"air" string from a
+form, a config value, a DB column. A dict maps that key straight to the
+algorithm, so the whole "if method == ... elif ..." dispatch from section 1
+collapses to a single lookup, and registering a new method is one assignment
+(see "drone" below) — no context class, no branch to touch.
 """
 
 SHIPPING_STRATEGIES: dict[str, ShippingFn] = {

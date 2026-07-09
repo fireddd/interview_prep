@@ -106,7 +106,22 @@ class DepositResult:
 # =============================================================================
 
 class ATMState(ABC):
-    """Base for ATM states. Each state allows different operations."""
+    """Base for ATM states. Each state allows different operations.
+
+    WHY DO WE NEED THIS?
+    Which operations are legal depends entirely on where the ATM is in its
+    lifecycle: you cannot withdraw before entering a PIN, or insert a card while
+    one is already in. The naive build tracks a `self.status` string and opens
+    every single method with `if status == "idle": ... elif ...` — so adding one
+    state means editing EVERY method, and any branch you forget silently permits
+    an illegal operation (withdrawing without authentication).
+
+    The State pattern inverts that. Notice the defaults below: the base rejects
+    every operation with "Invalid in current state", and each concrete state
+    overrides ONLY the operations it actually permits. Illegal transitions become
+    impossible by construction rather than by remembering to guard them, and a
+    new state is one new subclass — the ATM core never changes (OCP).
+    """
 
     @abstractmethod
     def name(self) -> str:
