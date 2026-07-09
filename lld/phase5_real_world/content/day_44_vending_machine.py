@@ -111,7 +111,20 @@ class DispenseResult:
 # --- Change-making strategy --------------------------------------------------
 
 class ChangeMaker(ABC):
-    """Policy for turning an amount of change into physical coins."""
+    """Policy for turning an amount of change into physical coins.
+
+    WHY DO WE NEED THIS?
+    Change-making looks trivial and isn't, which is exactly why it belongs behind
+    a seam. Greedy (largest coin first) is optimal only for CANONICAL coin systems
+    like US coins; give it a set such as {1, 3, 4} and asking for 6 it takes 4+1+1
+    (three coins) when 3+3 (two) is better — and a real machine that has RUN OUT
+    of a denomination can make greedy fail outright even when exact change is
+    possible. Fixing that means a different algorithm (dynamic programming), not a
+    tweak. Keeping the policy behind make_change() lets the machine swap greedy
+    for DP without touching the coin inventory or the state machine, and lets you
+    unit-test the algorithm on its own. GreedyChangeMaker below is the simple
+    default; note the contract returns None when it cannot make exact change.
+    """
 
     @abstractmethod
     def make_change(self, amount: int, float_counts: dict) -> Optional[dict]:

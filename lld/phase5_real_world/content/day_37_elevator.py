@@ -111,6 +111,20 @@ class Elevator:
 # --- Scheduling Strategy ---
 
 class SchedulingStrategy(ABC):
+    """
+    WHY DO WE NEED THIS?
+    "Which elevator serves this request?" is the one decision that genuinely
+    varies — nearest-elevator today, SCAN tomorrow, an energy-saving policy at
+    night, VIP-priority in a hotel. Bake that choice into ElevatorSystem and
+    every new algorithm means editing the core dispatcher, re-testing the moving
+    and door logic that never changed. It's also the hardest part to unit-test
+    when it's tangled with real elevators. Behind this interface the system only
+    calls assign(request, elevators) and takes back an Elevator; the algorithm is
+    injected at construction. That's why "extensible scheduling strategies" is a
+    stated requirement above — NearestElevatorStrategy below is just the first
+    implementation, and a new one is a new subclass, not a system rewrite.
+    """
+
     @abstractmethod
     def assign(self, request: Request, elevators: list[Elevator]) -> Elevator:
         pass

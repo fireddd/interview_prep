@@ -156,6 +156,19 @@ class Board:
 # --- Move strategies ---------------------------------------------------------
 
 class MoveStrategy(ABC):
+    """
+    WHY DO WE NEED THIS?
+    How a player chooses a move is the one thing that varies — a human typing at
+    a prompt, a trivial bot, a minimax AI, or a fixed script. The game engine
+    cares about none of that: it only needs "given this board, where do you play?"
+    Bake input() into Game and you've welded the rules to the console, which also
+    makes the engine untestable — you'd have to stub stdin to play a single game.
+    Behind this interface Game just calls next_move(board, symbol), so a human and
+    a bot are interchangeable, and ScriptedStrategy below makes an entire game
+    DETERMINISTIC: you replay a fixed move list and assert the winner, no I/O
+    involved. That testability is the real payoff, not just AI extensibility.
+    """
+
     @abstractmethod
     def next_move(self, board: Board, symbol: Symbol) -> tuple:
         """Return (row, col) for the next move."""

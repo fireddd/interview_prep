@@ -42,6 +42,20 @@ from collections import defaultdict, deque
 # --- Strategy Interface ---
 
 class RateLimitStrategy(ABC):
+    """
+    WHY DO WE NEED THIS?
+    There is no single "right" rate-limiting algorithm — each trades accuracy for
+    memory and burst behaviour. Token bucket tolerates bursts up to a capacity;
+    fixed window is cheapest but lets 2x the limit through at a window boundary;
+    sliding window is accurate but stores per-request timestamps. Real systems
+    pick different ones per route (a burst-friendly bucket on a public API, a
+    strict window on login), and you want to swap or A/B them without touching
+    the code that enforces the decision. Behind this interface every caller just
+    asks is_allowed(key) / get_remaining(key), so the three algorithms below are
+    drop-in interchangeable — which is exactly what the "multiple algorithms"
+    requirement above demands.
+    """
+
     @abstractmethod
     def is_allowed(self, key: str) -> bool:
         """Returns True if request is allowed."""

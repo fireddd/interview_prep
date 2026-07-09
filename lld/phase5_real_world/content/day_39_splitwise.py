@@ -46,6 +46,20 @@ class User:
 # --- Split Strategies ---
 
 class SplitStrategy(ABC):
+    """
+    WHY DO WE NEED THIS?
+    How an expense divides is the varying part of this system — equal today,
+    exact amounts and percentages now, shares/adjustments later. The naive build
+    puts `if split_type == "equal": ... elif "exact": ...` inside Expense, so
+    every new split type edits the one function all the others depend on. Worse,
+    each split has its OWN validation and rounding rules — percentages must sum
+    to 100, exact amounts must sum to the total, equal splits must park the
+    leftover cent somewhere — and in an if-ladder those rules pile into a single
+    branchy method. Behind this interface each rule set lives with the strategy
+    that owns it, and the app just calls calculate_shares(...) and gets back
+    {user_id: amount_owed}. The three implementations below are exactly that.
+    """
+
     @abstractmethod
     def calculate_shares(self, amount: float, participants: list[User],
                         split_data: dict = None) -> dict[str, float]:

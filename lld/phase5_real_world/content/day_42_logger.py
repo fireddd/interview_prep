@@ -76,7 +76,20 @@ class Message:
 
 
 class Sink(ABC):
-    """Destination for log messages. Tied to one or more levels (configured externally)."""
+    """Destination for log messages. Tied to one or more levels (configured externally).
+
+    WHY DO WE NEED THIS?
+    Where a log line ends up is chosen at CONFIG time, not compile time — console
+    while developing, a file in production, a database for audit, syslog/HTTP
+    later. The logging core must not import file or DB machinery just to route a
+    message, and one level may fan out to several destinations at once. This
+    single write() contract is the seam that makes both true: the router simply
+    hands the line to whichever sinks the config bound to that level, and a new
+    destination is a new subclass with ZERO changes to routing or formatting.
+    Note it receives BOTH the formatted string and the original Message — text
+    sinks write the line, structured sinks (DB) read the fields. ConsoleSink and
+    FileSink below are just the first two implementations.
+    """
 
     @abstractmethod
     def write(self, formatted: str, message: Message) -> None:
