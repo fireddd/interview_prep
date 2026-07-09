@@ -9,20 +9,20 @@ Exercises & Solutions
 
 # Q1: What is the difference between __str__ and __repr__?
 # A) __str__ is for developers, __repr__ is for users
-# B) __str__ is for users, __repr__ is for developers/debugging X
+# B) __str__ is for users, __repr__ is for developers/debugging
 # C) They are identical
 # D) __repr__ cannot be overridden
 
 # Q2: If you define __eq__, what else should you typically define?
 # A) __ne__
-# B) __hash__ X
+# B) __hash__
 # C) __lt__
 # D) __str__
 
 # Q3: What does __call__ allow you to do?
 # A) Call a class like a function to create instances
 # B) Call an instance like a function
-# C) Call a method without parentheses X
+# C) Call a method without parentheses
 # D) Override the constructor
 
 # Q4: What does __enter__ and __exit__ enable?
