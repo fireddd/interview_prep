@@ -26,6 +26,9 @@ breaks when you don't.
 
 ## Layout
 
+Each phase folder has `content/`, `exercises/`, `capstone/`,
+`interview_questions.md`, `pop_quiz.md`, and `recall.md`:
+
 ```
 auth/
   phase1_foundations_passwords/   # Days 1-3   — authn vs authz & threat model, password hashing, reset & attacks
@@ -45,6 +48,8 @@ Per lesson:
   2. Do exercises/exercise_day_NN.py — implement the verify/sign/validate step
      before revealing the reference; break the insecure version, then fix it.
   3. At the end of a phase, answer interview_questions.md from cold memory.
+  4. Run capstone/capstone_*.py — the phase's ideas working together, end to end.
+  5. Drill pop_quiz.md and recall.md out loud (see cross_curriculum/verbal_rehearsal/).
 ```
 
 ## Why auth for the loop

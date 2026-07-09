@@ -31,6 +31,9 @@ Kafka or Flink, but it can run the *idea* so it sticks.
 
 ## Layout
 
+Each phase folder has `content/`, `exercises/`, `capstone/`,
+`interview_questions.md`, `pop_quiz.md`, and `recall.md`:
+
 ```
 infra/
   phase1_messaging_streaming/   # Days 1-4  — Kafka, Pulsar, RabbitMQ, cloud queues (Kinesis/SQS/SNS)
@@ -50,6 +53,8 @@ Per lesson:
   2. Do exercises/exercise_day_NN.py — answer the "when would you (not) use this"
      and the "what would you monitor" prompts before revealing the reference.
   3. At the end of a phase, answer interview_questions.md from cold memory.
+  4. Run capstone/capstone_*.py — the phase's ideas working together, end to end.
+  5. Drill pop_quiz.md and recall.md out loud (see cross_curriculum/verbal_rehearsal/).
 ```
 
 ## Why this matters for the loop
