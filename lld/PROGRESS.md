@@ -18,7 +18,7 @@
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
 | 1 | Classes vs Java Classes | ✅ | ✅ | Deep-dived __new__/__init__ order, *args/**kwargs, classmethod alt-constructors, class variables |
-| 2 | Dunder (Magic) Methods | 🟡 | ⬜ | Studied §1-4 (2026-07-07): __repr__/__str__ (+!r), __eq__/__hash__ (BrokenMoney → unhashable ex.), ordering, arithmetic (__add__/__sub__/__mul__); next: container protocol, context manager, callable |
+| 2 | Dunder (Magic) Methods | ✅ | ✅ | Completed 2026-07-09: all 7 sections (repr/str +!r, eq/hash, ordering, arithmetic, container, context manager, callable/decorator flow) + exercises (Money/Playlist/Timer/Counter) |
 | 3 | Python-Specific OOP | ⬜ | ⬜ | |
 | 4 | First-Class Functions & Closures | ⬜ | ⬜ | |
 | 5 | Idioms That Replace Patterns | ⬜ | ⬜ | |
