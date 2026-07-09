@@ -25,6 +25,37 @@
      A covering index contains every column the query reads, so it answers from
      the index alone — no second hop.
 
+## Day 10 — B+-Tree Internals: storage layout & the LSM alternative (deepened)
+- Q: Heap storage vs clustered storage — how are rows laid out, and the insert
+     trade-off?
+  A: HEAP: rows dumped wherever there's free space, each with a physical address
+     `(file, page, slot)`; inserts are cheap appends but range scans/ORDER BY must
+     sort. CLUSTERED: the table IS the leaf level of the PK B+-tree, physically
+     sorted by key, so range scans are sequential — but random-key inserts cause
+     page splits, so a monotonic PK is the friendly case.
+- Q: What does a secondary index leaf point AT in Postgres vs InnoDB, and why the
+     difference?
+  A: Postgres (heap) stores the row's physical address, the `ctid`. InnoDB
+     (clustered) stores the PRIMARY KEY VALUE, because rows move as pages split, so
+     a physical pointer would need fixing up on every move — the PK stays valid and
+     reaches the row via a second descent of the clustered tree.
+- Q: Consequence of InnoDB putting the PK in every secondary index?
+  A: The PK value is duplicated into EVERY secondary index, so a wide PK bloats all
+     of them. A `UUIDv4` is doubly bad — wide AND random, so it also causes constant
+     page splits — hence prefer a narrow, monotonic `BIGINT` id.
+- Q: B+-tree vs LSM tree — the write-path difference and the three amplifications?
+  A: B+-tree updates pages IN PLACE (random I/O, page splits): low read amp (one
+     root-to-leaf path) and low space amp, higher per-write cost. LSM buffers
+     writes in a memtable and flushes immutable sorted SSTables compacted in the
+     background (sequential appends): low write amp but higher READ amp (check
+     memtable + N SSTables) and higher SPACE amp (old versions live until
+     compaction).
+- Q: An LSM never updates in place — how does it read fast, and how does it delete?
+  A: Reads check the memtable then SSTables newest-first; each SSTable carries a
+     BLOOM FILTER ("definitely absent / maybe present") to skip SSTables lacking
+     the key. Deletes write a TOMBSTONE marker that shadows older values and is
+     reclaimed only at compaction.
+
 ## Day 11 — Composite Indexes & the Leftmost-Prefix Rule
 - Q: State the leftmost-prefix rule for a composite index (a, b, c).
   A: The index is sorted by a, then b within equal a, then c within equal (a,b).
@@ -136,3 +167,42 @@
   A: A LEADING wildcard `LIKE '%foo'` can't seek (unknown prefix) while
      `LIKE 'foo%'` can; and implicit type coercion (`WHERE phone = 5551234` on a
      TEXT column) can defeat the index too.
+
+## Day 13b — Spatial Indexes: the R-Tree
+- Q: Why can't a B+-tree answer "points inside this 2-D box," and what does an
+     R-tree index instead?
+  A: A B+-tree totally orders keys on ONE axis; a 2-D box constrains two axes at
+     once and no ordering makes both contiguous, so you seek one axis into a strip
+     and filter the rest — O(n) worst case. An R-tree indexes REGIONS: every entry
+     is (MBR → subtree/object), so a box query prunes subtrees by rectangle
+     overlap.
+- Q: The one structural property that separates an R-tree from a quadtree/k-d
+     tree, and its cost?
+  A: Sibling MBRs may OVERLAP — it's an object grouping, not a space partition. A
+     point can fall inside two sibling MBRs, so the search may descend SEVERAL
+     subtrees (unlike a B+-tree, where one child holds a key). With long/skewed
+     geometry a query over an EMPTY region can be forced to visit the whole tree.
+- Q: On insert, how does ChooseLeaf pick a subtree, and why that metric?
+  A: It descends into the child whose MBR needs the LEAST ENLARGEMENT to swallow
+     the new rectangle, tie-broken by smallest area. Least enlargement keeps MBRs
+     tight (less future overlap); smallest-area stops one big rectangle becoming
+     everyone's favourite parent.
+- Q: On delete, what happens on underflow and why reinsert instead of merging with
+     a sibling?
+  A: CondenseTree evicts any node left with < m entries, holds its leaf entries as
+     ORPHANS, and RE-INSERTS them from the root. Reinsertion lets them re-cluster
+     into tight MBRs; a 1-D B+-tree can merge because siblings are genuinely
+     adjacent, but an R-tree's orphans may now belong under a different parent, so
+     merging would cement bad grouping.
+- Q: How does best-first k-NN work, and why does popping an object prove it's
+     nearest?
+  A: A priority queue of nodes and objects keyed by MINDIST (the closest any point
+     in an MBR could be; 0 if inside). Pop the head; internal nodes push children,
+     and a popped OBJECT is the next-nearest because every remaining entry's MINDIST
+     lower bound is ≥ its real distance — nothing left can be closer.
+- Q: Uber wants nearby drivers — R-tree or something else, and why?
+  A: Not an R-tree — for high-churn moving POINTS each update is a delete+reinsert
+     with contention on shared upper nodes. Snap positions to a geohash/S2/H3 CELL
+     ID (a 1-D sortable key in any B+-tree/LSM/sorted set); "nearby" is the cell
+     plus its neighbour ring. Keep the R-tree for static SHAPES (geofences) and
+     mixed range/containment/k-NN queries.

@@ -14,6 +14,10 @@ _Infrastructure & data-platform curriculum, Phase 2 (Stream & Batch Processing: 
 - "Windows stopped firing even though data is flowing. What's your first hypothesis?" — Netflix (Day 05)
 - "When would you NOT reach for Flink, and what would you use instead? What are the top three things on your Flink dashboard?" — Databricks (Day 05)
 - "Design real-time fraud/feature computation over a keyed event stream with sub-second latency and exactly-once. How do you key it, window it, and recover from failure?" — Stripe (Day 05)
+- "Trace how the watermark propagates through a parallel source — partition to subtask to downstream operator. Why is the effective global watermark a min-of-mins, and why must a fast partition never set the pace?" — Ververica (Day 05)
+- "Your Flink job is green — consumer lag ~0, no restarts, no errors — but downstream windows haven't emitted in an hour. What's your first hypothesis, and how do you confirm and fix an idle source partition?" — Uber (Day 05)
+- "Compare `withIdleness()`, heartbeat/keep-alive records, and matching source parallelism to partition count as fixes for a starved partition. What correctness risk does idleness introduce?" — Netflix (Day 05)
+- "Besides event and processing time, Flink has a third time notion. Name it, say when the timestamp is assigned, and explain why it's more stable than processing time but still not event-time-correct." — DE Shaw (Day 05)
 
 ## Day 06 — Apache Spark
 

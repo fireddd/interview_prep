@@ -21,6 +21,11 @@
 6. What is a "bookmark lookup" (second hop), and which kind of query forces it?
 7. Where does the clustered key live in SQLite, MySQL/InnoDB, and Postgres? Name the Postgres caveat.
 8. What does `WITHOUT ROWID` do in SQLite?
+9. HEAP storage vs CLUSTERED storage — how are rows physically laid out in each, and what's the insert trade-off?
+10. A secondary index leaf holds `(key, ?)`. What is that pointer in Postgres vs in InnoDB, and why the difference?
+11. InnoDB copies the PRIMARY KEY into every secondary index. What's the consequence, and why prefer a narrow monotonic `BIGINT` over a `UUIDv4` string PK?
+12. B+-tree vs LSM tree — the core write-path difference, and the three amplifications (read / write / space) each pays.
+13. An LSM tree never updates in place. How does it serve reads fast, and how does it delete?
 
 ## Composite Indexes & the Leftmost-Prefix Rule — `day_11_index_types_leftmost_prefix.py`
 1. How is a composite index on `(a, b, c)` physically ordered? Give the phone-book analogy.
@@ -72,6 +77,17 @@
 6. Composite column order: which columns go first, which last?
 7. How can implicit type coercion silently defeat an index?
 
+## R-Tree Spatial Indexes — `day_13b_spatial_indexes_rtree.py`
+1. Why can't a B+-tree answer "which points fall inside this 2-D box"? What does an R-tree index instead of points-on-a-line?
+2. What is an MBR, and what does an entry look like at an internal node vs a leaf?
+3. What is the ONE structural property that separates an R-tree from a quadtree or k-d tree, and what does it cost you at query time?
+4. Given that property, how can a range query over an EMPTY region end up visiting the ENTIRE tree?
+5. On insert, ChooseLeaf descends by picking which child? State the metric and the tie-breaker, and why each.
+6. Guttman's QUADRATIC split — what does PickSeeds pick, and what is the split trying to minimize?
+7. On delete, what happens when a node underflows, and why RE-INSERT its orphans from the root instead of merging with a sibling the way a B+-tree does?
+8. k-NN is best-first branch-and-bound. What is the priority queue keyed on, and why does popping an OBJECT off the heap prove it's the next-nearest neighbour?
+9. Uber wants "drivers near me." Would you reach for an R-tree? What do you use, and why?
+
 ---
 
 # ANSWERS
@@ -87,6 +103,11 @@
 6. Reading a secondary index gives you the rowid; fetching columns NOT in that index needs a second lookup into the clustered structure — the bookmark lookup. It happens when you SELECT columns the secondary index doesn't contain (a non-covering query).
 7. SQLite: the hidden `rowid` (or your PK under `WITHOUT ROWID`). InnoDB: the PRIMARY KEY is always clustered. Postgres: heap tables are NOT clustered (rows live in an unordered heap) — name that difference.
 8. `WITHOUT ROWID` drops the hidden rowid heap and makes YOUR declared PRIMARY KEY the clustered key, so rows are stored in PK order with no separate rowid table.
+9. HEAP: rows are dumped wherever there's free space, in no order, each with a physical address `(file, page, slot)`; inserts are cheap appends but range scans/ORDER BY must sort. CLUSTERED: the table IS the leaf level of the PK B+-tree, physically sorted by the key, so range scans are sequential — but random-key inserts cause page splits (so a monotonic PK is the friendly case).
+10. Postgres (heap) stores the row's physical address, the `ctid`. InnoDB (clustered) stores the PRIMARY KEY VALUE, because in a clustered table rows move as pages split, so pointing at a physical address would require fixing up every secondary index on every move — pointing at the PK stays valid.
+11. Because the PK value is duplicated into EVERY secondary index, a wide PK bloats all of them (storage + buffer cache). A `UUIDv4` is doubly bad: it's wide AND random, so besides bloating the indexes its random order also causes constant page splits in the clustered table — a narrow, monotonic `BIGINT` avoids both.
+12. A B+-tree updates pages IN PLACE (random I/O, read-modify-write, page splits), which caps write throughput; an LSM buffers writes in an in-memory memtable, flushes immutable sorted SSTables, and compacts in the background, so all writes are sequential appends. Trade: the B+-tree has low read amp (one root-to-leaf path) and low space amp but higher per-write cost; the LSM has low write amp (sequential) but higher READ amp (check memtable + N SSTables) and higher SPACE amp (old versions + tombstones until compaction).
+13. Reads check the memtable then each SSTable newest-first; to avoid touching SSTables that lack the key, each SSTable carries a BLOOM FILTER that answers "definitely absent / maybe present." Deletes can't erase from an immutable file, so they write a TOMBSTONE marker that shadows older values and is reclaimed only at compaction.
 
 ## Composite Indexes & the Leftmost-Prefix Rule
 1. Sorted by `a`, then by `b` within equal `a`, then by `c` within equal `(a, b)` — like a phone book sorted by (last, first, middle).
@@ -137,3 +158,14 @@
 5. Fetch a list (1 query), then loop and fetch each item's children one-by-one (N queries) = 1 + N round trips. Fix: issue ONE query — a JOIN or `WHERE id IN (...)`. An index does NOT save you; the fix is FEWER queries, not faster ones.
 6. Equality / most-selective columns FIRST, the range or `ORDER BY` column LAST (Day 11's rule applied). The wrong order silently degrades to a partial scan.
 7. Comparing a TEXT column to a number (`WHERE phone = 5551234`) forces an implicit type conversion, which is effectively a function on the column — non-sargable, so the index is skipped and you get a SCAN.
+
+## R-Tree Spatial Indexes
+1. A B+-tree totally orders keys on ONE axis; a 2-D box constrains two axes at once and no single ordering makes both contiguous, so you'd index one axis, scan the resulting strip, and filter — O(n) worst case. An R-tree indexes REGIONS instead of points-on-a-line: every key is a rectangle, so a box query prunes by rectangle overlap.
+2. An MBR is the Minimum Bounding Rectangle — the tightest axis-aligned box around something. Every entry is `(MBR, pointer)`: at an internal node the MBR covers the whole child subtree and the pointer is the child; at a leaf the MBR is the object's own box and the pointer is the object. A parent's MBR is exactly the union of its children's.
+3. Sibling MBRs may OVERLAP — it's an object grouping, not a space partition (quadtrees/k-d trees carve space into disjoint cells). The cost: a query point can fall inside two overlapping MBRs, so unlike a B+-tree (where exactly one child can hold a key) the search may have to descend SEVERAL subtrees.
+4. With long/skewed geometries (e.g. roads spanning the map), every group's MBR is huge and they overlap massively, so each MBR claims the empty region "might be inside me." The search can't prune any subtree and descends all of them, visiting the whole tree only to return zero rows — the R-tree's overlap pathology, which disjoint-cell structures avoid.
+5. It picks the child whose MBR needs the LEAST ENLARGEMENT to swallow the new rectangle, breaking ties by smallest area. Least enlargement keeps MBRs tight (minimizing future overlap); the smallest-area tie-break stops one big rectangle from becoming everything's favourite parent.
+6. PickSeeds picks the PAIR of entries that would waste the most dead area if placed in the same group (`area(union) − area_i − area_j`) and forces them into separate groups as seeds. The split then assigns the rest to minimize the total area (and overlap) of the two resulting MBRs.
+7. CondenseTree: walk up, and any node left with fewer than `m` entries is evicted from its parent, its leaf entries held aside as ORPHANS, which are then RE-INSERTED from the root. You reinsert (not merge) because an R-tree's underflowing node holds objects that may now belong under a completely different parent; reinsertion lets them re-cluster into tight MBRs, whereas a mechanical sibling merge (fine for a 1-D B+-tree where siblings are genuinely adjacent) would just cement bad grouping.
+8. It's keyed on MINDIST — the shortest possible distance from the query point to anywhere inside that MBR (0 if the point is inside). When you pop an OBJECT, every remaining item in the queue has a MINDIST lower bound ≥ this object's actual distance, so nothing left could be closer — it's provably the next-nearest neighbour (Dijkstra's shape, optimal in nodes visited).
+9. No — for moving POINTS at that write rate (every driver pings every few seconds), an R-tree's delete+reinsert per update plus write contention on shared upper nodes is the wrong shape. Snap each point to a geohash/S2/H3 CELL ID: a plain 1-D sortable key that goes in any B+-tree/LSM/Redis sorted set, where "nearby" is the cell plus its ring of neighbours and you shard by cell prefix. Keep the R-tree for the static-ish SHAPES (geofences/zones) and mixed range/containment/k-NN queries.

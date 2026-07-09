@@ -10,38 +10,60 @@ execution, Delta log); this day is the ARCHITECTURE VOCABULARY round — mostly
 prose you should be able to whiteboard cold, plus one runnable medallion
 pipeline over Day 40's mini-Delta.
 
------------------------------------------------------------------------------
-1. WAREHOUSE vs DATA LAKE vs LAKEHOUSE (the one-paragraph history)
------------------------------------------------------------------------------
-WAREHOUSE (Day 34): closed columnar storage + coupled engine. ACID, fast BI,
-    great governance — but proprietary format, expensive, and bad at
-    unstructured data / ML (your training job can't mmap Snowflake).
-DATA LAKE (Day 32): open files (Parquet) on cheap object storage; any engine
-    can read them. Cheap, ML-friendly — but no ACID, no isolation, torn
-    writes, schema drift: the "data swamp." Classic consequence: a two-tier
-    architecture (lake for ML + warehouse for BI) with a fragile ETL bridge,
-    two copies of the truth, and a reconciliation on-call rotation.
-LAKEHOUSE: keep the open files and cheap storage; add a TRANSACTIONAL METADATA
-    LAYER (Delta/Iceberg/Hudi, Days 36+40) so the lake itself gives ACID,
-    time travel, schema enforcement — then point warehouse-grade engines
-    (Photon, Trino, ...) at it. One copy, open format, both workloads.
-    The catch to volunteer: object-store latency, eventual small-files pain
-    (OPTIMIZE, Day 40), and metadata scale become YOUR problems.
+The one thing someone who has actually run a lakehouse says that a reader
+doesn't: OBJECT STORAGE IS NOT A FILESYSTEM. There is no atomic rename, LIST is
+slow and rate-limited, and every request costs 10-100ms — so metadata-heavy
+operations dominate and the small-files problem is fatal, not cosmetic. Every
+clever thing in the stack (manifests, checkpoints, put-if-absent commits,
+compaction) exists to work around that one fact. The second thing they say: the
+FILE FORMAT is the easy part; GOVERNANCE and concurrent-writer coordination are
+the hard parts.
+
+This is a CLEARLY-LABELED IN-PROCESS SIMULATION: the runnable part is a
+medallion pipeline over Day 40's mini-Delta, plus small models of the
+object-store commit race and small-file planning cost. The prose sections are
+the architecture round itself — they carry most of the weight this day.
 
 -----------------------------------------------------------------------------
-2. PARQUET RECAP IN LAKEHOUSE TERMS (ties Day 31 -> Day 40)
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
-Row groups + column chunks + footer min/max stats (Day 31) are the FILE-level
-skipping unit; the table format's add-action stats (Day 40) are the FILE-SET
-level unit. Two-level pruning: the log prunes FILES, the footer prunes ROW
-GROUPS inside survivors. And because object stores charge per request and
-LIST is slow (Day 36's Hive listing problem), the log also replaces directory
-listing: a snapshot NAMES its files — no LIST on the read path at all.
+THE FOUR DECOUPLED LAYERS. A lakehouse is not one product; it is four layers
+that were fused in a warehouse and are now independently swappable:
+  1. object STORAGE — S3 / ADLS / GCS: cheap, durable, infinitely scalable
+     bytes, addressed by key. NOT a POSIX filesystem (see the pathology below).
+  2. open FILE FORMAT — Parquet / ORC: columnar, compressed, self-describing
+     files with footer min/max stats (Day 31).
+  3. open TABLE FORMAT — Delta / Iceberg / Hudi: the ACID + METADATA layer that
+     turns a directory of files into a transactional table (snapshots, commit
+     log, per-file stats, schema). This is the layer that makes it a lakehouse.
+  4. pluggable ENGINES — Spark, Trino, Flink, DuckDB — reading and writing that
+     table format over ONE CATALOG (Hive Metastore / Glue / Unity / Polaris).
 
------------------------------------------------------------------------------
-3. TABLE-FORMAT LANDSCAPE — commit protocols compared (Day 36 built these)
------------------------------------------------------------------------------
-All three = "snapshot log + optimistic commit," differing in WHERE the atomic
+WHAT IT REPLACES. Compare the two things it fuses:
+  DATA WAREHOUSE (Day 34): storage + compute + catalog FUSED, proprietary
+     format. Great SQL, great governance, mature — but expensive and CLOSED
+     (your ML training job can't mmap Snowflake; one vendor owns the bytes).
+  DATA LAKE (Day 32): cheap OPEN storage, any engine can read — but NO ACID, NO
+     schema enforcement, torn writes, schema drift: the "data swamp." Classic
+     consequence: a two-tier architecture (lake for ML + warehouse for BI) with
+     a fragile ETL bridge, two copies of the truth, and a reconciliation
+     on-call rotation.
+  LAKEHOUSE: keep the open files and cheap storage; add the transactional table
+     format so the lake itself gives ACID, time travel, and schema enforcement;
+     then point warehouse-grade engines at it. One copy, open format, both
+     workloads. The catch to volunteer: object-store latency, small-files pain
+     (OPTIMIZE, Day 40), metadata scale, and governance become YOUR problems.
+
+PARQUET RECAP IN LAKEHOUSE TERMS (ties Day 31 -> Day 40). Row groups + column
+chunks + footer min/max stats are the FILE-level skipping unit; the table
+format's add-action stats are the FILE-SET level unit. Two-level pruning: the
+log prunes FILES, the footer prunes ROW GROUPS inside survivors. And because
+object stores charge per request and LIST is slow, the log also REPLACES
+directory listing — a snapshot NAMES its files, so there is no LIST on the read
+path at all.
+
+TABLE-FORMAT LANDSCAPE — commit protocols compared (Day 36 built these). All
+three are "snapshot log + optimistic commit," differing in WHERE the atomic
 swap lives and what metadata shape feeds pruning:
   DELTA:   commit = atomically CREATE _delta_log/N+1.json (Day 40). Metadata =
            flat action log + Parquet checkpoints. Tightest Spark/Databricks fit.
@@ -57,38 +79,62 @@ Convergence note worth saying: Delta gained deletion vectors (merge-on-read),
 Iceberg v3 grew them too, everyone speaks everyone's catalog — expect "which
 format" to matter less than "which CATALOG/governance layer" going forward.
 
------------------------------------------------------------------------------
-4. MEDALLION ARCHITECTURE (bronze / silver / gold)
------------------------------------------------------------------------------
-A CONVENTION for staging quality, not a technology:
-  BRONZE: raw ingested facts, append-only, schema-on-read-ish, KEEP EVERYTHING
-          (reprocessing insurance; "replay from bronze" saves incidents).
-  SILVER: validated, deduplicated, conformed entities; enforced schema;
-          bad records QUARANTINED (not dropped — you'll be asked where they go).
-  GOLD:   business aggregates/serving marts, often per team, BI-facing.
+MEDALLION ARCHITECTURE (bronze / silver / gold) is a LAYERING CONVENTION for
+staging quality, not a technology, and each layer GUARANTEES something
+different:
+  BRONZE: RAW ingested facts, APPEND-ONLY, schema-on-read-ish, KEEP EVERYTHING —
+          the guarantee is REPLAYABILITY ("replay from bronze" saves incidents).
+  SILVER: CLEANED, DEDUPED, CONFORMED entities with an enforced schema; bad
+          records QUARANTINED, not dropped (you'll be asked where they go). The
+          guarantee is that everything in silver is valid and unique.
+  GOLD:   AGGREGATED, serving-shaped business marts, often per team, BI-facing.
+          The guarantee is that it is derived and reproducible from silver.
 Each hop is idempotent + incremental (Day 40's change feed) so a crashed job
 re-runs safely. The demo below runs the whole thing on mini-Delta and PROVES
 conservation: bronze rows == silver + quarantine (nothing silently dropped).
 
------------------------------------------------------------------------------
-5. GOVERNANCE / CATALOG (Unity-style, prose level)
------------------------------------------------------------------------------
-Once the lake is transactional, the remaining chaos is ORGANIZATIONAL: who may
-read which table/column, where did this number come from? A lakehouse catalog
-(Unity Catalog, Polaris/Glue for Iceberg) adds: a 3-level namespace
-(catalog.schema.table), centralized ACLs enforced by every engine (not per-
-engine grants), column/row-level security + masking, LINEAGE capture, and
-credential vending (engines get short-lived tokens to exactly the files
-backing a table — nobody holds bucket-wide keys). Interview sound bite: "the
-table format gives one source of truth for DATA; the catalog gives one source
-of truth for ACCESS."
+STREAMING + BATCH ON ONE TABLE (the "one copy of data" pitch). A streaming job
+can append micro-batches to the same table a batch job reads and a BI dashboard
+queries — no separate speed layer, no Lambda-architecture double-code. This
+ONLY works because the table format gives ATOMIC COMMITS (a reader never sees a
+half-written batch) and SNAPSHOT ISOLATION (a long query reads one consistent
+version while writers append new ones). Without the table format it is a data
+lake and this pitch is a lie.
 
------------------------------------------------------------------------------
-6. THE DATABRICKS DESIGN QUESTION, WALKED (assemble Days 37-40)
------------------------------------------------------------------------------
-"Design ingestion + analytics for ride-hailing events (1M events/min): raw
-events to BI dashboards, with late/bad data handled."  A senior answer, in
-this phase's vocabulary:
+GOVERNANCE / CATALOG (Unity-style). Once the lake is transactional, the
+remaining chaos is ORGANIZATIONAL: who may read which table/column, where did
+this number come from? A lakehouse catalog (Unity Catalog, Polaris/Glue for
+Iceberg) adds a 3-level namespace (catalog.schema.table), centralized ACLs
+enforced by EVERY engine (not per-engine grants), column/row-level security +
+masking, LINEAGE capture, and credential vending (engines get short-lived
+tokens to exactly the files backing a table — nobody holds bucket-wide keys).
+Sound bite: "the table format is one source of truth for DATA; the catalog is
+one source of truth for ACCESS."
+
+THE NAMED PATHOLOGY — OBJECT STORAGE IS NOT A FILESYSTEM. S3/ADLS/GCS give you
+durable bytes by key, but: there is NO ATOMIC RENAME (a rename is copy + delete
+with last-write-wins, so a rename-based "commit" races and silently clobbers);
+consistency was historically EVENTUAL (a just-written key might 404 for a
+moment); LIST is O(number of objects) and RATE-LIMITED; and per-request latency
+is 10-100ms. So metadata-heavy operations DOMINATE runtime and the small-files
+problem is fatal: 100k tiny files means 100k latency-bound requests just to plan
+a query. EVERY design choice in the lakehouse — Iceberg manifests, Delta
+checkpoints, put-if-absent commits, OPTIMIZE compaction — exists to work around
+this one fact. If you can only say one sophisticated thing in this round, say
+this.
+
+A SECOND PATHOLOGY — GOVERNANCE AND CONCURRENT-WRITER COORDINATION are the hard
+parts, not the file format. Who is allowed to delete files? Who runs VACUUM,
+and against what retention (Day 40's foot-gun)? And crucially: two engines
+running DIFFERENT table-format versions (the `protocol` / reader-writer version)
+can corrupt a table or refuse to read it — an old Spark writing a table a new
+feature (deletion vectors, column mapping) has upgraded will either error out
+or, worse, write in a way that violates the newer reader's assumptions. The
+matrix of engine versions across a company is a real operational burden.
+
+THE DATABRICKS DESIGN QUESTION, WALKED (assemble Days 37-40). "Design ingestion
++ analytics for ride-hailing events (1M events/min): raw events to BI
+dashboards, with late/bad data handled." A senior answer in this phase's vocab:
   LANDING:  events -> object storage via streaming ingest in ~1-min micro-
             batches; each batch = an APPEND commit to bronze (Day 40 OCC —
             multiple ingest tasks race safely; blind appends never conflict).
@@ -102,9 +148,109 @@ this phase's vocabulary:
             (pushdown/pruning, Day 38) executed vectorized (Photon, Day 39);
             AQE covers the stats you don't have on fresh data.
   OPS:      time travel for incident forensics + reprocessing from bronze;
-            VACUUM old versions; catalog ACLs per layer (analysts: gold only).
+            VACUUM old versions (retention-aware); catalog ACLs per layer
+            (analysts: gold only).
 Every noun above is a thing you BUILT this phase — say it that way.
+
+-----------------------------------------------------------------------------
+2. WHEN TO USE IT
+-----------------------------------------------------------------------------
+Large-scale analytics where you want ONE open copy of data serving BOTH BI/SQL
+AND ML/data-science, on cheap storage, with ACID and time travel: multi-team
+data platforms, streaming + batch on one table, regulatory/GDPR delete
+requirements, and any shop tired of maintaining a lake-plus-warehouse two-tier
+architecture with two copies of the truth. If your data is big, your engines are
+many, and you value open formats over vendor lock-in, this is the fit.
+
+-----------------------------------------------------------------------------
+3. WHEN NOT TO USE IT
+-----------------------------------------------------------------------------
+This section earns its keep — be honest:
+- SUB-SECOND SERVING (dashboards backing a live product, low-latency lookups):
+  the log-fold + object-store latency floor is tens-to-hundreds of ms. Use
+  Pinot / ClickHouse / Druid for real-time OLAP, or a KV store for lookups.
+- HEAVY OLTP (many small transactional writes/updates): use Postgres/MySQL; the
+  lakehouse's every-change-is-new-files model drowns in small files.
+- SMALL DATA: if it fits comfortably on one box, a single Postgres or DuckDB
+  beats an entire lakehouse and its operational surface, full stop.
+- TEAMS WITHOUT THE PLATFORM ENGINEERING to run compaction, VACUUM, and catalog
+  governance: a MANAGED WAREHOUSE (Snowflake/BigQuery) is genuinely cheaper in
+  TOTAL cost of ownership than a half-operated lakehouse. Don't build a lakehouse
+  to save money if you'll spend three engineers operating it.
+
+-----------------------------------------------------------------------------
+4. WHAT TO MONITOR
+-----------------------------------------------------------------------------
+- FILE COUNTS / SIZES PER PARTITION: the leading small-files indicator; target
+  ~128MB-1GB files. Climbing file counts predict the planning-time blowup.
+- COMPACTION and VACUUM job SUCCESS: if these fall behind, the small-files and
+  storage-cost problems compound silently.
+- COMMIT CONFLICT / RETRY RATE: rising retries mean a hot-table write storm.
+- QUERY PLANNING TIME (vs execution): planning dominating is the 3am page — the
+  metadata layer, not the data, is your bottleneck.
+- STORAGE COST BY LAYER: bronze retention and un-VACUUMed history are the usual
+  runaway line items.
+- CATALOG LATENCY: the catalog is on the commit/plan path for Iceberg; a slow
+  catalog slows everyone.
+- TABLE-FORMAT PROTOCOL VERSIONS across engines: a version mismatch is a
+  corruption/outage waiting to happen.
+
+-----------------------------------------------------------------------------
+5. INTERVIEW FRAMING
+-----------------------------------------------------------------------------
+Q: Lakehouse vs warehouse — when would you STILL pick the warehouse?
+   When you're a pure-BI shop with no ML, want sub-second high-concurrency SQL,
+   have small-to-medium data, or lack the platform team to operate compaction /
+   vacuum / catalog governance. A managed warehouse's total cost of ownership
+   beats a half-operated lakehouse. One-sided "lakehouse always wins" answers
+   read as junior.
+
+Q: Isn't a lakehouse just Parquet files on S3? (COMMON MISCONCEPTION.) No —
+   that's a DATA LAKE, and it's exactly the swamp the lakehouse fixes. The whole
+   point is the TABLE FORMAT (Delta/Iceberg/Hudi): the transactional metadata
+   layer that adds ACID, snapshot isolation, schema enforcement, and time
+   travel on top of those Parquet files. Parquet-on-S3 without it has no ACID
+   and no concurrency safety.
+
+Q: Why can't two engines just write to the same directory?
+   Because object storage has no atomic rename and no cross-engine lock; two
+   naive writers clobber each other. Safe concurrent writes require the table
+   format's commit protocol (put-if-absent on the next log/metadata file) AND a
+   shared catalog as arbiter — AND both engines speaking a compatible protocol
+   version. Mismatched writers corrupt the table.
+
+Q: What actually makes it ACID on object storage?
+   The table format's atomic commit primitive — put-if-absent on the next log
+   file name (Delta) or a catalog pointer CAS (Iceberg) — plus snapshot
+   isolation from immutable data files. No rename, no lock, no coordinator.
+
+Q: Streaming and batch on one table — how, and what's the catch?
+   Atomic commits + snapshot isolation let a streaming writer append while batch
+   readers see consistent versions; no separate speed layer. The catch is the
+   small files streaming creates — you must run OPTIMIZE/auto-compaction or
+   planning degrades.
+
+Q: Delta vs Iceberg vs Hudi — how do you choose?
+   By ecosystem and workload, not features (they're converging). Delta for a
+   Spark/Databricks-centric shop; Iceberg for engine-neutrality and heavy
+   partition evolution; Hudi for record-level upsert/CDC-first pipelines.
+   Increasingly the CATALOG/governance choice matters more than the format.
+
+Q: Where do bad records go?
+   To a QUARANTINE table at the silver hop — never silently dropped. Conservation
+   (bronze == silver + quarantine) is provable and is a thing interviewers probe.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+The runnable part models the ACCESS PATTERN under examination: a medallion
+bronze -> silver (+quarantine) -> gold pipeline over Day 40's mini-Delta with a
+quality gate and conservation asserts, plus (1) a model of the object-store
+commit race showing why rename-based commits clobber and put-if-absent doesn't,
+(2) a small-files planning-cost model, and (3) a check that each medallion layer
+enforces a different guarantee. We deliberately omit real object storage,
+network, catalogs, credential vending, multiple real engines, and Parquet — the
+architecture VOCABULARY in the prose above is the actual deliverable of this day.
 """
 
 from __future__ import annotations
@@ -255,8 +401,110 @@ def demo_medallion_pipeline() -> None:
     print("  [ok] conservation, dedup, quarantine, incremental hops — all asserted")
 
 
+def demo_object_store_has_no_atomic_rename() -> None:
+    print("\nDemo 2: object storage has no atomic rename — why commits use put-if-absent")
+    # A RENAME-BASED commit (what a filesystem-era engine assumes): write a temp
+    # file, then rename it to the target commit name. On object storage a
+    # "rename" is copy + put with LAST-WRITE-WINS, so two writers aiming at the
+    # same commit name BOTH believe they succeeded and one silently clobbers.
+    fake_fs: dict = {}
+
+    def rename_commit(name: str, data: bytes) -> None:      # no atomicity
+        fake_fs[name] = data                                # unconditional overwrite
+
+    rename_commit("_log/1.json", b"writer-A")
+    rename_commit("_log/1.json", b"writer-B")               # clobbers A, no error
+    assert fake_fs["_log/1.json"] == b"writer-B", "writer A's commit was LOST"
+    print("  rename-based commit: writer B silently clobbered A (lost update, no error)")
+
+    # A PUT-IF-ABSENT commit (what Delta/Iceberg actually do): create-if-absent
+    # on the next log name. Exactly one writer wins; the other is TOLD it lost.
+    store = d40.ObjectStore()
+    assert store.put_if_absent("_log/1.json", b"writer-A") is True
+    assert store.put_if_absent("_log/1.json", b"writer-B") is False
+    assert store.get("_log/1.json") == b"writer-A", "A won; B must retry at N+1"
+    print("  put-if-absent commit: A wins, B is rejected and retries — no lost update")
+    print("  [ok] the whole commit protocol exists because rename isn't atomic on S3")
+
+
+def demo_small_files_dominate_planning_cost() -> None:
+    print("\nDemo 3: small files make PLANNING (not scanning) dominate query cost")
+    store = d40.ObjectStore()
+    t = d40.DeltaTable.create(store, "events", {"id": "int", "v": "int"})
+    for b in range(200):                          # chatty streaming: 1 file/commit
+        t.append([{"id": b, "v": b * 7}])
+    small_files = len(t.snapshot().files)
+    per_object_ms = 15                            # object-store request latency (10-100ms)
+    plan_small = small_files * per_object_ms      # planning is request-latency-bound
+
+    rows_before = sorted(r["id"] for r in t.read())
+    t.optimize()                                  # compaction -> few big files
+    big_files = len(t.snapshot().files)
+    plan_big = big_files * per_object_ms
+
+    assert small_files == 200 and big_files == 1
+    assert sorted(r["id"] for r in t.read()) == rows_before, "same data after compaction"
+    print(f"  200 micro-batches -> {small_files} tiny files: ~{plan_small}ms just to "
+          f"open/list before scanning a byte")
+    print(f"  after OPTIMIZE -> {big_files} file: ~{plan_big}ms planning")
+    assert plan_big < plan_small / 50
+    print("  [ok] metadata/latency-bound planning is the small-files tax; compaction is the cure")
+
+
+def demo_medallion_layers_have_different_guarantees() -> None:
+    print("\nDemo 4: bronze / silver / gold each enforce a DIFFERENT guarantee")
+    store = d40.ObjectStore()
+    bronze = d40.DeltaTable.create(store, "b", BRONZE_SCHEMA)
+    silver = d40.DeltaTable.create(store, "s", SILVER_SCHEMA)
+    quarantine = d40.DeltaTable.create(store, "q", QUARANTINE_SCHEMA)
+    gold = d40.DeltaTable.create(store, "g", GOLD_SCHEMA)
+
+    bronze.append(make_raw_events(100))
+    # BRONZE guarantee: raw + append-only + replayable — it KEEPS the dirt.
+    assert len(bronze.read()) == 100
+    assert any(validate(r) is not None for r in bronze.read()), \
+        "bronze keeps invalid rows for replay; it does not clean"
+
+    # SILVER guarantee: cleaned + deduped + conformed.
+    seen: set = set()
+    bronze_to_silver(bronze, silver, quarantine, 0, seen)
+    assert all(validate(r) is None for r in silver.read()), "silver is all-valid"
+    assert len({r["event_id"] for r in silver.read()}) == len(silver.read()), \
+        "silver is deduped"
+    assert len(silver.read()) + len(quarantine.read()) == 100, "nothing dropped"
+
+    # GOLD guarantee: aggregated / serving-shaped, reproducible from silver.
+    silver_to_gold(silver, gold)
+    assert len(gold.read()) == len({r["city"] for r in silver.read()}), \
+        "gold is one row per city (aggregated)"
+    assert sum(g["rides"] for g in gold.read()) == len(silver.read()), \
+        "gold totals reconcile with silver"
+    print(f"  bronze {len(bronze.read())} raw (dirt kept) -> silver "
+          f"{len(silver.read())} clean+deduped -> gold {len(gold.read())} city aggregates")
+    print("  [ok] raw+replayable / valid+unique / aggregated+reproducible — three contracts")
+
+
+def demo_how_real_lakehouses_differ() -> None:
+    print("\nDemo 5: how real lakehouses differ from this model")
+    print("  [note] How the real system differs: real storage is S3/ADLS/GCS with "
+          "10-100ms per-request latency, rate-limited O(objects) LIST, and (until "
+          "S3 conditional writes in late 2024) no put-if-absent — so Delta-on-S3 "
+          "used a DynamoDB commit coordinator and Iceberg leans on a catalog "
+          "(REST/Glue/Nessie) as the atomic arbiter. Data files are Parquet with "
+          "footer stats; a real catalog (Unity/Polaris) adds engine-independent "
+          "ACLs, lineage, and credential vending. Multiple real engines (Spark, "
+          "Trino, Flink, DuckDB) read the same table only when their table-format "
+          "PROTOCOL versions are compatible. Our medallion pipeline is single-"
+          "process and synchronous; production hops are separate scheduled/"
+          "streaming jobs with their own retries, backfills, and SLAs.")
+
+
 def main() -> None:
     demo_medallion_pipeline()
+    demo_object_store_has_no_atomic_rename()
+    demo_small_files_dominate_planning_cost()
+    demo_medallion_layers_have_different_guarantees()
+    demo_how_real_lakehouses_differ()
     print("\nDemo passed (medallion over mini-Delta; the prose above is the round).")
 
 

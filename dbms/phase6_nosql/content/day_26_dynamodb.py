@@ -8,82 +8,250 @@ Stripe, Airbnb. This is the highest-yield NoSQL topic in a modern SWE loop:
 DynamoDB forces you to design the DATA MODEL AROUND THE ACCESS PATTERNS, which is
 the exact mental flip an interviewer wants to see.
 
+The one thing a candidate who has actually run DynamoDB says: "provisioning more
+table capacity does NOT fix throttling." Per-partition throughput is capped
+(~3000 RCU / ~1000 WCU) no matter how much you provision at the table level, so a
+skewed key throttles while the table sits 90% idle. Someone who has only read the
+marketing thinks capacity is a single table-wide dial; someone who has been paged
+at 3am knows the dial is per-partition and the fix is the KEY, not the number.
+
 This is a CLEARLY-LABELED IN-PROCESS SIMULATION. There is NO AWS, NO network, NO
-real DynamoDB. We build a tiny partitioned table — `DynamoTable` — that models
-the parts that matter: partition key (PK) routing, sort key (SK) range queries
-within a partition, item collections, a Global Secondary Index (GSI), hot-
-partition detection, and consistent-vs-eventual reads.
+real DynamoDB. We build a tiny partitioned table — `DynamoTable` — plus a
+per-partition throughput model and an asynchronously-maintained GSI. We model the
+parts that matter: partition key (PK) routing, sort key (SK) range queries within
+a partition, item collections, secondary indexes, hot-partition throttling, and
+consistent-vs-eventual reads — which is the part being examined.
 
 -----------------------------------------------------------------------------
-THE KEY MODEL — everything flows from this
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
+a) THE KEY MODEL — everything flows from this
+
 Every item has a PRIMARY KEY, which is either:
   - just a PARTITION KEY (PK)  -> a pure key-value get, OR
   - PARTITION KEY + SORT KEY (SK)  -> a "composite" key.
 
-  PARTITION KEY: hash(PK) picks the physical PARTITION. Determines WHERE the item
-      lives and how load is spread. get by PK is O(1).
+  PARTITION KEY: an internal hash of the PK picks the physical PARTITION.
+      Determines WHERE the item lives and how load is spread. get by PK is O(1).
   SORT KEY: within a partition, items are stored SORTED by SK. This unlocks
       RANGE QUERIES: "all items with PK=X and SK between A and B", "SK begins_with
       'ORDER#'", "the latest N". A Query hits ONE partition and scans a contiguous
       SK range — cheap and fast. (A Scan reads the WHOLE table — avoid it.)
 
 An ITEM COLLECTION = all items sharing the same partition key (different SKs).
-That is how you model one-to-many and store MULTIPLE ENTITY TYPES together.
+That is how you model one-to-many and store MULTIPLE ENTITY TYPES together. There
+is a HARD LIMIT: an item collection can grow to at most 10GB if the table has a
+Local Secondary Index (LSI). Without an LSI the collection is unbounded (it can
+span partition splits); with one, all its items must fit in a single partition's
+10GB, and once you hit that ceiling further writes to that collection FAIL
+PERMANENTLY. An unbounded one-to-many under an LSI is a design bug that detonates
+in production, not in the demo.
 
------------------------------------------------------------------------------
-SINGLE-TABLE DESIGN (the thing that confuses everyone)
------------------------------------------------------------------------------
+b) STORAGE, THE WRITE PATH, AND THE READ PATH
+
+Each partition's data is replicated 3x across Availability Zones. One replica per
+partition is the LEADER. Paxos is used to elect that leader. The write path:
+
+    client -> request router: PutItem
+    router hashes the PK -> the owning partition -> its LEADER replica
+    leader applies the write and replicates to the other 2 AZ replicas
+    once a QUORUM of replicas has the write, the leader ACKs the client
+    the write is durable across AZs at the moment of the ack
+
+The read path has two modes, and the difference is a real interview question:
+  - EVENTUALLY CONSISTENT read (the DEFAULT): may be served by ANY replica,
+    including one that has not yet caught up, so it can return a stale value.
+    Costs HALF of a strongly-consistent read.
+  - STRONGLY CONSISTENT read: always goes to the LEADER, so it reflects every
+    acked write. Costs 2x an eventually-consistent read. NOT available on a GSI
+    (a GSI has no leader you can pin — it is maintained asynchronously).
+
+TRANSACTIONS: `TransactWriteItems` / `TransactGetItems` give all-or-nothing
+across up to 100 items, but only within a SINGLE REGION, and each transactional
+operation costs 2x the normal capacity. They are not a substitute for modeling.
+
+c) SINGLE-TABLE DESIGN (the thing that confuses everyone)
+
 Relational instinct: one table per entity, join at read time. DynamoDB has NO
 JOINS. So you do the OPPOSITE: put MANY entity types in ONE table and pre-join
 them into the same item collection, keyed so that ONE Query returns everything a
-screen needs. Generic key names (PK, SK) hold different meanings per row type:
+screen needs. You OVERLOAD the partition/sort keys — generic names (PK, SK) hold
+different meanings per row type:
 
     PK              SK                 attributes...
-    USER#42         PROFILE            name=alice, email=...
-    USER#42         ORDER#1001         total=30, status=SHIPPED   <- same
-    USER#42         ORDER#1002         total=12, status=NEW       <- partition
+    USER#123        PROFILE            name=alice, email=...
+    USER#123        ORDER#2024-01-02   total=30, status=SHIPPED   <- same
+    USER#123        ORDER#2024-01-05   total=12, status=NEW       <- partition
     ORDER#1001      ITEM#sku9          qty=2, price=15
 
-  Query(PK="USER#42") -> the user's profile AND all their orders in ONE request.
-  Query(PK="USER#42", SK begins_with "ORDER#") -> just the orders, sorted.
+  Query(PK="USER#123") -> the user's profile AND all their orders in ONE request,
+      returning a HETEROGENEOUS item collection.
+  Query(PK="USER#123", SK begins_with "ORDER#") -> just the orders, sorted by
+      date because the SK embeds the date.
 
 You design the keys by writing down the ACCESS PATTERNS first, then choosing
-PK/SK (and GSIs) so each pattern is a single-partition Query. This is the whole
-game and the #1 thing Amazon interviewers probe.
+PK/SK (and GSIs) so each pattern is a single-partition Query. For a SECOND access
+path you OVERLOAD A GSI the same way (a generic `GSI1PK`/`GSI1SK` that different
+row types populate differently). This key-overloading idiom is the whole game and
+the #1 thing Amazon interviewers probe.
 
------------------------------------------------------------------------------
-SECONDARY INDEXES: GSI vs LSI
------------------------------------------------------------------------------
+d) SECONDARY INDEXES: GSI vs LSI
+
   LSI (Local Secondary Index): SAME partition key, DIFFERENT sort key. Lets you
-      re-sort/query WITHIN a partition by another attribute. Must be created at
-      table creation; shares the partition's throughput; strongly-consistent
-      reads possible. Rarely the answer.
+      re-sort/query WITHIN a partition by another attribute. Must be created AT
+      TABLE CREATION; shares the base partition's throughput; counts against the
+      10GB item-collection limit; supports STRONGLY-CONSISTENT reads. Rarely the
+      answer, and the 10GB coupling is a real trap.
   GSI (Global Secondary Index): a WHOLE NEW partition key + sort key over the same
       items — effectively a reshaped copy of the table maintained for you. Lets
       you query by a completely different attribute (e.g. "all orders with
-      status=SHIPPED"). Has its OWN capacity; reads are EVENTUALLY consistent
-      only; can be added anytime. This is the workhorse for extra access patterns.
+      status=SHIPPED"). Can be ADDED ANYTIME. Has its OWN capacity. Is replicated
+      ASYNCHRONOUSLY, so a GSI read is ALWAYS eventually consistent — there is no
+      strong-read option. And the sharp edge: if a GSI is under-provisioned and
+      throttles, the WRITE to the BASE TABLE is eventually throttled too, because
+      DynamoDB will not let the base table run arbitrarily far ahead of an index
+      it cannot update.
 
-Mnemonic: LSI = same PK, new SK (local re-sort). GSI = new PK entirely (global
-re-partition). When in doubt, it's a GSI.
+  PROJECTIONS control what a GSI copies: KEYS_ONLY (just the keys — smallest,
+  but any other attribute needs a fetch back to the base table), INCLUDE (keys +
+  a named subset), or ALL (the whole item — largest index, no fetch-back). This
+  trades index storage/write cost against an extra base-table read.
 
------------------------------------------------------------------------------
-HOT PARTITIONS, ADAPTIVE CAPACITY, CAPACITY MODES
------------------------------------------------------------------------------
-- A HOT PARTITION = one partition key taking a disproportionate share of traffic
-  (celebrity user, monotonic date key, low-cardinality PK). It gets throttled
-  while others sit idle. Fixes: pick a high-cardinality PK; add a WRITE-SHARDING
-  suffix (PK = "DATE#2026-07-03#" + shard) and fan reads across shards.
-- ADAPTIVE CAPACITY: DynamoDB automatically shifts throughput toward hot
-  partitions and isolates a heavy key — smooths, but does NOT excuse a bad key.
+Mnemonic: LSI = same PK, new SK (local re-sort, strong reads, create-time only).
+GSI = new PK entirely (global re-partition, eventual only, add anytime). When in
+doubt, it's a GSI.
+
+e) HOT PARTITIONS, ADAPTIVE CAPACITY, CAPACITY MODES — the named pathology
+
+THE PATHOLOGY IS HOT-PARTITION THROTTLING. Per-partition throughput is capped at
+roughly 3000 RCU and 1000 WCU REGARDLESS of what you provision at the table
+level. So if one partition key takes a disproportionate share of traffic (a
+celebrity user, a monotonic date key like "METRICS#2026-07-03", a low-cardinality
+PK), that single partition throttles at its cap while the rest of the table sits
+idle — the table looks massively under-utilised on the dashboard and requests
+still fail. This is the same skew problem as sharding on a monotonic key (Day 20).
+
+Fixes, in order of preference:
+  - Pick a HIGH-CARDINALITY / composite partition key so traffic spreads.
+  - WRITE-SHARDING: append a deterministic suffix (PK = "DATE#2026-07-03#" +
+    shard) so writes fan out across N synthetic partitions; reads must fan IN
+    across all shards and merge.
+  - ADAPTIVE CAPACITY: DynamoDB now automatically isolates a hot partition onto
+    its own physical partition and shifts unused table capacity toward it. It
+    smooths real skew but it is NOT INSTANTANEOUS and does NOT excuse a bad key —
+    a sudden viral spike still throttles before adaptive capacity reacts.
+
+Capacity modes:
 - PROVISIONED vs ON-DEMAND: provisioned = you set RCU/WCU (cheaper at steady,
-  predictable load; can autoscale but throttles on spikes). On-demand = pay per
-  request, instant scale for spiky/unknown load, more expensive per unit.
-- READS: EVENTUALLY consistent (default, cheaper, may miss a very recent write)
-  vs STRONGLY consistent (reads the leader replica, sees latest, 2x cost, not
-  available on GSIs).
+  predictable load; can autoscale but throttles on spikes). BURST CAPACITY lets a
+  partition briefly borrow unused capacity from the last ~5 minutes. On-demand =
+  pay per request, instant scale for spiky/unknown load, more expensive per unit.
+- RCU/WCU ARITHMETIC: 1 WCU = one 1KB write per second (a 3.5KB write costs 4
+  WCU — rounded up per KB). 1 RCU = one 4KB STRONGLY-consistent read per second,
+  OR two 4KB EVENTUALLY-consistent reads (eventual is half price). Transactions
+  double both.
+
+f) DYNAMODB STREAMS AND TTL
+
+STREAMS: an ordered change log PER ITEM (ordering is guaranteed within a partition
+key, not globally), retained 24h. This is the CDC / outbox mechanism — you trigger
+a Lambda, replicate to another store, or fan out events. TTL: set a timestamp
+attribute and DynamoDB deletes expired items in the BACKGROUND — it is best-effort
+and can lag hours behind the expiry time, so never rely on TTL for immediate
+deletion or for hiding a value from a read.
+
+-----------------------------------------------------------------------------
+2. WHEN TO USE IT
+-----------------------------------------------------------------------------
+- Known access patterns at massive scale with predictable single-digit-ms latency:
+  user sessions, shopping carts, device/IoT state, event sourcing, leaderboards.
+- Key-value and one-to-many lookups you can express as a single-partition Query.
+- Serverless stacks where you want zero servers to operate and per-request billing.
+- Anything that fits the single-table idiom: a handful of access patterns you can
+  enumerate up front and satisfy with the base table plus one or two GSIs.
+
+-----------------------------------------------------------------------------
+3. WHEN NOT TO USE IT
+-----------------------------------------------------------------------------
+- Ad-hoc or ANALYTICAL queries: no joins, no arbitrary WHERE, no aggregation. If
+  you need those, stream the table to S3 and query with Athena, or ETL into a
+  warehouse (Redshift/Snowflake). Do NOT Scan a big table to answer a report.
+- Access patterns you do NOT know up front. DynamoDB punishes late-discovered
+  query needs; a relational database (Postgres) keeps you flexible. Reach for
+  Dynamo only once the patterns are stable.
+- Workloads needing MULTI-REGION STRONG consistency. Global Tables are
+  multi-region but LAST-WRITER-WINS and eventually consistent across regions.
+- Anything where cost is dominated by Scans or by huge items — you are paying
+  DynamoDB prices for a workload a columnar store does for pennies.
+
+-----------------------------------------------------------------------------
+4. WHAT TO MONITOR
+-----------------------------------------------------------------------------
+- `ThrottledRequests`, `ReadThrottleEvents`, `WriteThrottleEvents` — THE 3AM PAGE.
+  Non-zero throttling on an under-utilised table is the hot-partition signature.
+- `ConsumedReadCapacityUnits` / `ConsumedWriteCapacityUnits` vs the provisioned
+  ceiling — the LEADING indicator; watch the ratio climb toward 1.0 per partition,
+  not just table-wide (table-wide hides the skew).
+- `SuccessfulRequestLatency` (p99) — the lagging indicator that a customer felt it.
+- `UserErrors` (client 4xx: bad request, conditional-check failure) vs
+  `SystemErrors` (DynamoDB 5xx) — different root causes, do not conflate them.
+- GSI `OnlineIndexThrottleEvents` — a throttled GSI backpressures base writes.
+- Streams `IteratorAge` — a RISING iterator age means your consumer is falling
+  behind; once it exceeds the 24h retention you PERMANENTLY LOSE change records.
+
+-----------------------------------------------------------------------------
+5. INTERVIEW FRAMING
+-----------------------------------------------------------------------------
+Q: "You're throttled. Just provision more table capacity, right?" (MISCONCEPTION)
+   No — this is the classic wrong answer. Per-partition throughput is capped
+   (~3000 RCU / ~1000 WCU) independent of the table total, so a skewed key
+   throttles while the table is 90% idle. Provisioning more raises a ceiling you
+   are not hitting. The fix is a higher-cardinality or write-sharded KEY (or let
+   adaptive capacity isolate the hot partition), not a bigger number.
+
+Q: "Can I do a strongly-consistent read on a GSI?" (MISCONCEPTION)
+   Never. A GSI is maintained asynchronously and is ALWAYS eventually consistent;
+   there is no strong-read option. If you need read-your-writes on that access
+   path, query the base table (which supports strong reads) or accept the lag.
+
+Q: "How do you model a user with their orders in one table?"
+   Single-table design: overload PK/SK. PK="USER#123" with SK="PROFILE" for the
+   profile and SK="ORDER#<date>" for each order. One Query on PK returns the whole
+   heterogeneous item collection; a begins_with("ORDER#") narrows to orders,
+   already sorted by date. A second access path gets an overloaded GSI.
+
+Q: "GSI vs LSI — when does the difference bite?"
+   LSI shares the partition key and must exist at table creation, supports strong
+   reads, and drags the item collection into the 10GB limit. GSI has its own key
+   and capacity, can be added later, is eventual-only, and can backpressure base
+   writes if it throttles. Default to a GSI; reach for an LSI only when you need a
+   strongly-consistent alternate sort within a bounded partition.
+
+Q: "When would you NOT pick DynamoDB?"
+   When the access patterns aren't known yet, when you need joins/ad-hoc
+   analytics (use Postgres, or export to Athena/a warehouse), or when the workload
+   is Scan-heavy. DynamoDB rewards a small, fixed set of key-based patterns and
+   punishes flexibility.
+
+Q: "How do you fan a change out to another system?"
+   DynamoDB Streams: an ordered-per-item, 24h-retention change log. Trigger a
+   Lambda for CDC / an outbox / cross-store replication. Watch `IteratorAge` — if
+   the consumer lags past 24h you lose records.
+
+Q: "Is TTL immediate?"
+   No. TTL deletes are a best-effort BACKGROUND process that can lag hours. Never
+   rely on it to hide a value promptly; filter expired items on read if it matters.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+The code models: PK hashing to a partition; SK-sorted item collections and range
+Queries; single-table key overloading; a GSI as a reshaped view; a PER-PARTITION
+throughput cap that throttles a hot key while the table has headroom; an
+asynchronously-maintained index that a strong read cannot fix; and write-sharding
+that spreads a hot key back under the cap. It deliberately omits the network, the
+3x-AZ Paxos replication, real byte-level capacity accounting, item-size math,
+pagination tokens, and the Streams/TTL background machinery.
 """
 
 from __future__ import annotations
@@ -305,6 +473,84 @@ def write_sharded_pk(base: str, shard_count: int, value: str) -> str:
     return f"{base}#{shard}"
 
 
+# --- Per-partition throughput (the named pathology) -------------------------
+
+# Real DynamoDB caps a single physical partition at roughly these rates no matter
+# how much you provision table-wide. They are the reason "provision more" does not
+# fix a hot key.
+MAX_WCU_PER_PARTITION = 1000
+MAX_RCU_PER_PARTITION = 3000
+
+
+@dataclass
+class PartitionedThroughput:
+    """Table-level provisioned capacity spread across N partitions, WITH the
+    hard per-partition cap that table-level provisioning cannot exceed.
+
+    This is the model an interviewer wants: `table_wcu` is your dial, but each
+    partition serves at most `min(table_wcu / num_partitions, cap)` per second, so
+    a partition every write lands on throttles at the cap while the rest idle.
+    """
+    table_wcu: int
+    num_partitions: int
+    per_partition_consumed: dict[int, float] = field(default_factory=dict)
+    total_consumed: float = 0.0
+
+    def _fair_share(self) -> float:
+        # Even split of the table dial across partitions (ignoring adaptive
+        # capacity, which we model separately as an explicit isolation step).
+        return self.table_wcu / self.num_partitions
+
+    def partition_wcu_cap(self) -> float:
+        """The effective per-partition ceiling: the smaller of the fair share of
+        the table dial and the hard physical cap."""
+        return min(self._fair_share(), MAX_WCU_PER_PARTITION)
+
+    def write(self, partition_index: int, units: float = 1.0) -> bool:
+        """Spend WCU on one partition. Returns False (THROTTLED) once that single
+        partition exceeds its own ceiling — even if the table has headroom."""
+        used = self.per_partition_consumed.get(partition_index, 0.0)
+        if used + units > self.partition_wcu_cap():
+            return False                        # THROTTLED on this partition
+        self.per_partition_consumed[partition_index] = used + units
+        self.total_consumed += units
+        return True
+
+    def headroom_fraction(self) -> float:
+        """Fraction of the TABLE dial still unused — the dashboard number that
+        looks fine while a single partition is on fire."""
+        return 1.0 - (self.total_consumed / self.table_wcu)
+
+
+@dataclass
+class AsyncReplicatedGSI:
+    """A GSI maintained ASYNCHRONOUSLY: base-table writes land in a pending queue
+    and only appear in the index once `propagate()` runs. There is deliberately
+    NO strongly-consistent read path — a GSI cannot be made read-your-writes.
+    """
+    pk_attr: str
+    _index: dict[str, list[Item]] = field(default_factory=lambda: defaultdict(list))
+    _pending: list[Item] = field(default_factory=list)
+
+    def on_base_write(self, item: Item) -> None:
+        self._pending.append(dict(item))        # not yet visible to index reads
+
+    def propagate(self) -> int:
+        """Apply buffered base-table writes to the index (the async catch-up)."""
+        n = len(self._pending)
+        for item in self._pending:
+            if self.pk_attr in item:
+                self._index[str(item[self.pk_attr])].append(item)
+        self._pending.clear()
+        return n
+
+    def query(self, gpk: str, strongly_consistent: bool = False) -> list[Item]:
+        if strongly_consistent:
+            raise ValueError(
+                "a GSI is ALWAYS eventually consistent — no strong read exists")
+        return [dict(it) for it in self._index.get(gpk, [])]
+
+
 # --- Demos ------------------------------------------------------------------
 
 def build_single_table() -> DynamoTable:
@@ -416,6 +662,85 @@ def demo_capacity_and_consistency() -> None:
     print("  [ok] strong reads cost 2x and can be throttled; GSIs are eventual-only")
 
 
+def demo_hot_partition_throttles_despite_headroom() -> None:
+    print("\nDemo 7: a hot partition throttles while the table is mostly idle")
+    # Provision 10,000 WCU across 10 partitions -> a 1,000 WCU fair share each,
+    # which happens to equal the hard per-partition cap.
+    cap = PartitionedThroughput(table_wcu=10_000, num_partitions=10)
+    assert cap.partition_wcu_cap() == 1000
+
+    # Every write targets the SAME partition (a monotonic/celebrity key).
+    served = sum(1 for _ in range(2000) if cap.write(partition_index=3))
+    # It serves exactly its own 1,000-WCU ceiling, then throttles the rest...
+    assert served == 1000
+    # ...even though 90% of the TABLE's provisioned capacity is untouched.
+    assert cap.headroom_fraction() == 0.9
+    print(f"  one partition served {served} writes then throttled, with "
+          f"{cap.headroom_fraction():.0%} of the table dial still free")
+    print("  [ok] throttling is PER-PARTITION; 'provision more' does not fix a "
+          "skewed key")
+
+
+def demo_write_sharding_spreads_a_hot_key() -> None:
+    print("\nDemo 8: write-sharding spreads the hot key back under the cap")
+    cap = PartitionedThroughput(table_wcu=10_000, num_partitions=10)
+    # Same 2,000 writes, but a shard suffix fans them across synthetic partitions.
+    served = 0
+    for i in range(2000):
+        pk = write_sharded_pk("METRICS#2026-07-03", 10, f"EVT#{i:04d}")
+        # Map the synthetic PK onto one of the 10 physical partitions.
+        part = _partition_of(pk, 10)
+        if cap.write(partition_index=part):
+            served += 1
+    # With load spread across partitions we serve far more than the single-key 1000
+    # and touch multiple partitions.
+    assert served > 1000
+    assert len(cap.per_partition_consumed) > 1
+    print(f"  sharded writes served {served} across "
+          f"{len(cap.per_partition_consumed)} partitions (vs 1000 on one hot key)")
+    print("  [ok] a write-sharding suffix is the hot-partition cure; read side "
+          "must fan in and merge (Day 20's sharding trade-off)")
+
+
+def demo_gsi_is_eventually_consistent() -> None:
+    print("\nDemo 9: a GSI lags the base table and cannot be read strongly")
+    gsi = AsyncReplicatedGSI(pk_attr="status")
+    # A base-table write is buffered, NOT yet visible to a GSI query.
+    gsi.on_base_write({"PK": "USER#7", "SK": "ORDER#2002", "status": "SHIPPED"})
+    assert gsi.query("SHIPPED") == []            # stale: propagation hasn't run
+
+    # There is no strong-read escape hatch on a GSI.
+    strong_read_available = True
+    try:
+        gsi.query("SHIPPED", strongly_consistent=True)
+    except ValueError:
+        strong_read_available = False
+    assert not strong_read_available
+
+    # After async propagation the write shows up.
+    assert gsi.propagate() == 1
+    assert len(gsi.query("SHIPPED")) == 1
+    print("  base write invisible to the GSI until propagation; strong read "
+          "rejected; visible only after catch-up")
+    print("  [ok] a GSI is ALWAYS eventually consistent (own capacity, async "
+          "maintenance) — never a read-your-writes path")
+
+
+def demo_how_real_dynamodb_differs() -> None:
+    print(
+        "\n[note] How the real system differs: real DynamoDB routes through a "
+        "request router to partitions replicated 3x across AZs, with a Paxos-"
+        "elected leader per partition and a quorum ack; capacity is metered in "
+        "real RCU/WCU with burst buckets, autoscaling, and adaptive capacity that "
+        "isolates a hot partition onto its own hardware (not instantly); GSIs "
+        "replicate asynchronously with their own throughput and can backpressure "
+        "base writes when throttled; Streams, TTL, transactions, and 1MB query "
+        "pages are real background/limit machinery. This file models the key "
+        "routing, the per-partition throttle, and the eventual-consistency "
+        "semantics — the parts an interview actually examines."
+    )
+
+
 def main() -> None:
     demo_point_get_and_item_collection()
     demo_sort_key_range_query()
@@ -423,6 +748,10 @@ def main() -> None:
     demo_sparse_gsi()
     demo_hot_partition_and_sharding()
     demo_capacity_and_consistency()
+    demo_hot_partition_throttles_despite_headroom()
+    demo_write_sharding_spreads_a_hot_key()
+    demo_gsi_is_eventually_consistent()
+    demo_how_real_dynamodb_differs()
     print("\nAll demos passed (in-process simulation — not real DynamoDB/AWS).")
 
 
@@ -460,12 +789,21 @@ if __name__ == "__main__":
 #   only). GSI = a brand-new PK/SK over the same items (new access pattern, own
 #   capacity, eventually consistent, add anytime). When in doubt it's a GSI; a
 #   sparse GSI only indexes items that have the key attribute — a cheap filter.
-# - HOT PARTITIONS come from low-cardinality/monotonic keys (a date, a celebrity).
-#   Adaptive capacity smooths but does not excuse it; the fix is a high-cardinality
-#   or WRITE-SHARDED key, with reads fanning out across shards.
-# - Capacity: provisioned (cheap, steady, can throttle on spikes) vs on-demand
-#   (spiky, instant scale, pricier). Reads: eventual (default, half-cost, may miss
-#   a just-written value) vs strong (leader read, 2x cost, not on GSIs).
+# - THE PATHOLOGY IS HOT-PARTITION THROTTLING. Per-partition throughput is capped
+#   (~3000 RCU / ~1000 WCU) regardless of the table dial, so a skewed key throttles
+#   while the table sits idle. "Provision more" is the wrong answer — the fix is a
+#   high-cardinality or WRITE-SHARDED key (reads fan in), or adaptive capacity
+#   isolating the partition (not instant). Same skew as monotonic sharding (Day 20).
+# - A GSI is ALWAYS eventually consistent (async maintenance, own capacity); there
+#   is no strong-read option, and a throttled GSI can backpressure base writes.
+#   An LSI shares the PK, is create-time only, allows strong reads, and drags the
+#   item collection into the 10GB cap — an unbounded collection under an LSI fails.
+# - Capacity: provisioned (cheap, steady, throttles on spikes, has burst) vs
+#   on-demand (spiky, instant scale, pricier). 1 WCU = one 1KB write/s; 1 RCU =
+#   one 4KB strong read/s or two eventual reads; transactions cost 2x.
+# - Streams give an ordered-per-item 24h change log for CDC/outbox (watch
+#   IteratorAge); TTL deletes in the background (best-effort, can lag hours). The
+#   3am page is ThrottledRequests/ReadThrottleEvents/WriteThrottleEvents.
 # =============================================================================
 
 # =============================================================================
@@ -483,4 +821,11 @@ if __name__ == "__main__":
 #   Store" (2007, SOSP) — the ancestor paper; consistent hashing and
 #   quorums that DynamoDB's partitioning inherits —
 #   https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf
+# - AWS docs — "Best practices for designing and using partition keys
+#   effectively" — the per-partition throughput cap, adaptive capacity, and
+#   write-sharding, straight from the source —
+#   https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html
+# - AWS docs — "Change data capture with DynamoDB Streams" — ordering
+#   guarantees, 24h retention, and the IteratorAge you page on —
+#   https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html
 # =============================================================================

@@ -36,6 +36,47 @@
      slows. SUSTAINED backpressure means a bottleneck operator, and it drags
      watermark lag and consumer lag up with it.
 
+## Day 05 — Watermarks & Idle Sources (deepened)
+- Q: There's a third time notion between event and processing time — name it, say
+     when it's stamped, and why it's not event-time-correct.
+  A: INGESTION TIME. The timestamp is stamped ONCE when the record enters the Flink
+     source. That makes it more STABLE than processing time — a replay reproduces
+     the same downstream windowed result — but it can't reorder an event that was
+     already late arriving at the source (it's stamped with its late arrival time,
+     not its true event time), so it is NOT event-time-correct. A middle ground for
+     when you don't control the producer's clock and mild staleness is tolerable.
+- Q: How does the watermark propagate through a parallel source, and why is it a
+     min-of-mins?
+  A: Each Kafka PARTITION has its own watermark (max_ts_in_partition -
+     out_of_orderness); a SUBTASK emits the MIN of its partitions' watermarks; a
+     downstream operator emits the MIN across its input channels (one per upstream
+     subtask). So the global watermark is a MIN-OF-MINS — the slowest partition, on
+     the slowest subtask, on the slowest channel sets the pace for the whole job.
+- Q: Why track a watermark PER partition and take the min, instead of one running
+     max across all partitions a subtask owns?
+  A: A subtask usually reads several partitions progressing at different rates. A
+     single running max would let the FAST partition pull the watermark ahead, and
+     Flink would then wrongly mark still-arriving records on a SLOWER partition of
+     the same subtask as late. Per-partition + min makes the subtask reflect its
+     SLOWEST partition, not its fastest.
+- Q: The job is healthy (lag ~0, no errors) but no window has fired in an hour.
+     What's the idle-source problem?
+  A: A partition with NO traffic contributes -infinity (or a FROZEN watermark) to
+     the min-of-mins forever, so the global minimum never advances and NO window
+     fires anywhere — not just that partition's keys, ALL of them. Lag stays ~0
+     because there's nothing to lag behind, so throughput dashboards look fine and
+     results silently stop. Signature: currentWatermark stuck at Long.MIN_VALUE on
+     one subtask while its Kafka lag is ~0.
+- Q: Three fixes for an idle/starved partition — and the correctness cost of the
+     first one?
+  A: (a) withIdleness(Duration) — after a quiet period mark the partition IDLE so
+     it's excluded from the min; (b) keep partitions non-idle by design — better
+     key distribution, or producers emit periodic heartbeat records with advancing
+     timestamps; (c) match source parallelism to partition count so no subtask owns
+     a partition nobody writes to. Cost of withIdleness(): if the excluded
+     partition later wakes up with buffered OLD-timestamp records, they're now late
+     against a watermark that already advanced past them.
+
 ## Day 06 — Apache Spark: lineage, lazy evaluation, the shuffle
 - Q: What is lazy evaluation in Spark and why does the engine do it?
   A: Transformations (map/filter/reduceByKey) only RECORD a lineage DAG; nothing

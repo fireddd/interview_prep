@@ -13,72 +13,285 @@ persistence models. Knowing WHICH structure solves WHICH problem (leaderboard =>
 ZSET, rate limit => counter+TTL, queue => list/stream) is the tell of someone
 who has actually used it.
 
+The one thing a candidate who has run Redis says that a reader doesn't: Redis
+executes every command on ONE thread, so its entire performance model — and its
+single most common outage — flows from that. It never touches disk on the data
+path, so it optimizes for memory density and cache-line locality rather than for
+minimizing disk seeks, which is why it uses none of the B+ trees or LSM trees
+you would expect from a database. This file is the "single node, in RAM" half of
+Redis; Day 24b is the "what happens when it dies / doesn't fit" half.
+
 This is a CLEARLY-LABELED IN-PROCESS SIMULATION. We build a tiny Redis-like
 store — `MiniRedis` — in one Python process. There is NO network, NO real Redis
-server, NO RESP protocol. We model the DATA MODEL and ACCESS PATTERN so the
-semantics (per-key TTL, LRU eviction, ZADD/ZRANGE ordering, cache-aside,
+server, NO RESP protocol, NO fork. We model the DATA MODEL and ACCESS PATTERN so
+the semantics (per-key TTL, LRU eviction, ZADD/ZRANGE ordering, cache-aside,
 pub/sub fan-out, RDB-vs-AOF) are concrete and testable against an injected clock.
 
 -----------------------------------------------------------------------------
-THE STRUCTURES AND THEIR KILLER USE-CASE
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
-  STRING    SET/GET/INCR         -> cache values, counters, rate limits, flags
-  HASH      HSET/HGET            -> an object's fields ("user:1" -> {name,age})
-  LIST      LPUSH/RPOP           -> queues, recent-activity, simple job pipes
-  SET       SADD/SISMEMBER       -> unique membership, tags, dedup, intersections
-  ZSET      ZADD/ZRANGE by score -> LEADERBOARDS, priority queues, rate windows
-  STREAM    XADD/XRANGE          -> append-only event log with consumer groups
+a) THE SINGLE-THREADED COMMAND LOOP
+
+   Redis processes commands one at a time on a single thread: it dequeues a
+   command, runs it to completion, then takes the next. This is why every
+   individual command is atomic and why you rarely need locks inside one command.
+   Since 6.0 there ARE other threads — I/O threads that parse and write bytes on
+   client sockets, and background threads for the RDB fork, the AOF fsync, and
+   lazy freeing of large objects — but there is still exactly ONE command loop.
+   Consequence: the cost of the command currently executing is added to the
+   latency of every command queued behind it. Hold that thought for the
+   pathology below.
+
+b) THE DATA STRUCTURES AND THEIR KILLER USE-CASE
+
+     STRING  SET/GET/INCR         -> cache values, counters, rate limits, flags
+     HASH    HSET/HGET            -> an object's fields ("user:1" -> {name,age})
+     LIST    LPUSH/RPOP           -> queues, recent-activity, simple job pipes
+     SET     SADD/SISMEMBER       -> unique membership, tags, dedup, intersect
+     ZSET    ZADD/ZRANGE by score -> LEADERBOARDS, priority queues, rate windows
+     STREAM  XADD/XRANGE          -> append-only event log with consumer groups
+
+c) THE DUAL-ENCODING SCHEME (why Redis is memory-dense)
+
+   Every type has TWO encodings: a compact one for small collections and a full
+   structure once it crosses a threshold. Small collections are stored as a
+   LISTPACK — a flat, contiguous run of bytes. A listpack has no per-element
+   pointers, so it is O(N) to scan, but for a handful of entries that scan stays
+   inside L1/L2 cache and beats a pointer-chasing structure that thrashes cache
+   lines. The defaults (roughly 128 entries, 64-byte values) are where Redis
+   upgrades:
+     - hash / small zset / small set -> listpack, then hashtable (or skiplist).
+     - list  -> QUICKLIST: a linked list of listpack nodes, so a huge list is
+       many cache-friendly chunks rather than one giant array or N tiny nodes.
+     - all-integer set -> INTSET: a sorted array of ints, binary-searched.
+     - large sorted set -> a SKIP LIST *and* a hashtable kept in sync: the skip
+       list gives ordered range operations, the hashtable gives O(1) ZSCORE.
+     - stream -> a radix tree of listpacks, so range-by-id stays compact.
+
+   WHY none of B+ trees or LSM trees? Those structures exist to minimize DISK
+   I/O — B+ trees pack many keys per disk page; LSM trees turn random writes into
+   sequential ones. Redis never touches disk on the data path, so it has no seeks
+   to amortize. It optimizes the two things that actually cost it: bytes of RAM
+   and CPU cache-line locality. Hence listpacks and skip lists, not trees of
+   disk pages.
+
+d) SORTED SET INTERNALS (the most-asked structure)
+
+   A large ZSET is a SKIP LIST plus a hashtable. A skip list is a linked list
+   with extra "express-lane" forward pointers at higher, probabilistically
+   assigned levels: about half the nodes have a level-2 pointer, a quarter a
+   level-3, and so on. A search drops down levels, giving expected O(log N).
+   Why a skip list rather than a balanced BST (red-black / AVL)? Three reasons an
+   interviewer wants to hear: (1) no rotations — insert/delete just relink a few
+   pointers, so the code is far simpler and there is no rebalancing storm; (2)
+   the levels are probabilistic, not maintained invariants, so no bookkeeping;
+   (3) a range query is "find the start node once, then walk the bottom-level
+   forward pointers" — sequential and cache-friendly — whereas a BST range scan
+   is an in-order traversal that jumps all over memory. The paired hashtable is
+   what makes ZSCORE O(1): the skip list alone would be O(log N) to find a
+   member's score.
+
+e) GEO IS JUST A SORTED SET
+
+   GEOADD stores each member in a ZSET whose SCORE is a 52-bit geohash (the 2D
+   lat/long interleaved into one integer so that nearby points have nearby
+   scores). GEOSEARCH computes the set of geohash ranges that COVER the query
+   circle/box, runs a ZRANGEBYSCORE on each range, then post-filters the
+   candidates by exact haversine distance to drop the corners the ranges
+   over-covered. No special index — it is the ZSET machinery with a clever score.
+
+f) EXPIRY AND EVICTION MECHANICS
+
+   TTL is per-key (EXPIRE / SET ... EX). Redis removes an expired key two ways:
+     - LAZY: on access, if the key is past its TTL it is deleted then and there.
+       (This is the path we model against an injected clock.)
+     - ACTIVE: a background cycle samples 20 random keys that have a TTL, deletes
+       the expired ones, and if MORE THAN 25% of the sample was expired it
+       immediately repeats — so a burst of expirations gets cleaned quickly
+       without a full keyspace scan.
+
+   When memory hits `maxmemory`, the `maxmemory-policy` decides what to drop:
+     noeviction            -> reject writes with an error (THE DEFAULT)
+     allkeys-lru           -> approximate LRU over all keys
+     allkeys-lfu           -> approximate LFU over all keys
+     volatile-lru/-lfu/-ttl-> same, but only among keys that carry a TTL
+     allkeys-random / volatile-random
+   The word APPROXIMATE matters. Redis does NOT keep a true LRU list, because a
+   real doubly-linked LRU list costs a pointer pair PER KEY. Instead it samples
+   `maxmemory-samples` keys (default 5) and evicts the oldest-accessed among that
+   sample — a small, bounded amount of work that is usually close to true LRU.
+   LFU is similar but each key carries an 8-bit LOGARITHMIC counter that
+   increments probabilistically (so it saturates slowly) and DECAYS over time, so
+   a key that was hot last week but cold today loses its protection.
+
+g) CACHE-ASIDE (the default caching pattern)
+
+       read(key):
+           v = cache.get(key)
+           if v is None:                 # MISS
+               v = db.load(key)          # go to the slow source of truth
+               cache.set(key, v, ttl)    # populate for next time
+           return v
+   The app owns the cache. The gotchas an interviewer probes: STALENESS (fix with
+   TTL or write-through/invalidation), the THUNDERING HERD on a hot miss (fix with
+   a lock / single-flight), and cache PENETRATION on keys that don't exist (cache
+   the negative result). Write patterns: write-through (write cache+db together)
+   and write-behind (queue the db write) trade freshness for latency.
+
+h) PUB/SUB
+
+   PUBLISH to a channel fans out to every CURRENT subscriber. It is
+   FIRE-AND-FORGET (at-most-once, no persistence) — a subscriber that is offline
+   misses the message. When you need durability/replay, use a STREAM (XADD +
+   consumer groups) instead.
+
+i) PERSISTENCE: RDB vs AOF (summary — Day 24b has the fork/fsync depth)
+
+     RDB (snapshot): fork + dump the whole dataset to disk every N minutes.
+         Compact, fast restart, but you LOSE everything since the last snapshot
+         on a crash.
+     AOF (append-only file): log every write command; replay on restart. Far more
+         durable (fsync every second, or every write) but a bigger file and
+         slower restart. Rewritten/compacted periodically.
+   In practice run BOTH — AOF for durability, RDB for fast restarts/backups. The
+   COW memory spike of the RDB fork and the AOF fsync policies live in Day 24b.
+
+j) THE NAMED PATHOLOGIES
+
+   Pathology #1 — ONE SLOW COMMAND STALLS EVERYBODY. Because there is one command
+   loop, a single expensive command freezes the whole server for its entire
+   duration and every other client's latency is that duration. The usual culprits:
+   `KEYS *` (scans the entire keyspace), a big `ZUNIONSTORE`, an unbounded
+   `SMEMBERS` on a million-element set, a long Lua script, or a synchronous `DEL`
+   of a 10M-element collection (freeing all that memory is itself the slow part).
+   The fixes: use `SCAN` (a cursor that returns a few keys per call and lets other
+   commands run in between), `UNLINK` instead of `DEL` (frees the object on a
+   background thread), and keep Lua scripts short. The SLOWLOG is where you find
+   the offending command after the fact.
+
+   Pathology #2 — THE BGSAVE FORK MEMORY SPIKE. On a write-heavy instance the
+   copy-on-write pages touched during an RDB snapshot can push RSS toward ~2x, and
+   the `fork()` call itself pauses the process for a time that scales with the
+   page-table size (large on a big instance). Cross-reference Day 24b for the COW
+   mechanics and how `save`/AOF-rewrite triggers interact.
 
 -----------------------------------------------------------------------------
-TTL & EVICTION
+2. WHEN TO USE IT
 -----------------------------------------------------------------------------
-- Per-key TTL (EXPIRE / SET ... EX). Redis expires keys LAZILY (on access) plus
-  a background sampler; we model the lazy path against an injected clock.
-- When memory is full, an EVICTION POLICY decides what to drop. The famous ones:
-    noeviction            -> reject writes (fail closed)
-    allkeys-lru           -> evict least-recently-used key (our demo)
-    allkeys-lfu           -> evict least-frequently-used
-    volatile-ttl / -lru   -> only among keys that have a TTL
-  Real Redis uses SAMPLED (approximate) LRU for memory reasons; we implement
-  exact LRU via access order — the semantics an interviewer wants, simpler impl.
+- A cache in front of a slower store (cache-aside), where a miss is cheap to
+  recompute and staleness is bounded by a TTL. This is the bread-and-butter use.
+- Ephemeral shared state that is a natural fit for one of the built-in types:
+  leaderboards and priority queues (ZSET), rate limiters and counters
+  (INCR + TTL), session stores, feature flags, dedup sets, recent-activity lists.
+- Cross-process coordination where the primitive is a single command: distributed
+  locks (`SET NX EX`), atomic counters, one-shot claims — the atomicity ladder is
+  in Day 24b.
+- Fan-out messaging where losing a message is acceptable (pub/sub), or a durable
+  append log with consumer groups when it is not (streams).
+- Anything latency-critical whose working set fits comfortably in RAM.
 
 -----------------------------------------------------------------------------
-CACHING PATTERN: CACHE-ASIDE (lazy loading)
+3. WHEN NOT TO USE IT
 -----------------------------------------------------------------------------
-    read(key):
-        v = cache.get(key)
-        if v is None:                 # MISS
-            v = db.load(key)          # go to the slow source of truth
-            cache.set(key, v, ttl)    # populate for next time
-        return v
-The app owns the cache. The gotchas an interviewer probes: STALENESS (fix with
-TTL or write-through/invalidation), the THUNDERING HERD on a hot miss (fix with a
-lock / single-flight), and cache PENETRATION on keys that don't exist (cache the
-negative result). Write patterns: write-through (write cache+db together) and
-write-behind (queue the db write) trade freshness for latency.
+- As the PRIMARY store for data you cannot lose. Replication is asynchronous and
+  failover is lossy by design (Day 24b): an acked write can vanish. Keep the
+  durable copy in a real database and treat Redis as a derived view.
+- When the dataset is bigger than RAM. Redis is not a disk store; once you exceed
+  memory you are evicting or failing writes. Reach for a disk-based KV/LSM store
+  (Cassandra, RocksDB) or a database with a buffer cache.
+- When you need to query by an arbitrary field. Redis has no secondary indexes —
+  you must pre-structure the data for the exact access path, maintain your own
+  index keys, or run the RediSearch module. Ad-hoc queries belong in a database.
+- Relational joins or aggregation across entities. Compute them in the app or use
+  a real SQL/analytical database; do not emulate joins with round-trips.
+- Long-term archival or anything needing strict ACID with rollback. Redis
+  transactions (MULTI/EXEC) have isolation but no rollback (Day 24b); use an OLTP
+  database for money-movement semantics.
 
 -----------------------------------------------------------------------------
-PUB/SUB
+4. WHAT TO MONITOR
 -----------------------------------------------------------------------------
-PUBLISH to a channel fans out to every current SUBSCRIBER. It is FIRE-AND-FORGET
-(at-most-once, no persistence) — a subscriber that is offline misses the message.
-When you need durability/replay, use a STREAM (XADD + consumer groups) instead.
+- MEMORY: `used_memory` vs `maxmemory` (headroom), and `mem_fragmentation_ratio`
+  (RSS / used_memory). A ratio rising past ~1.5 means the allocator is holding
+  memory it isn't using — turn on `activedefrag`.
+- `evicted_keys` and `expired_keys`. On a pure cache, evictions are normal. On a
+  DATA store, a NONZERO `evicted_keys` is DATA LOSS — alert on it.
+- `instantaneous_ops_per_sec` for load, and `blocked_clients` (clients parked on
+  a blocking command such as BLPOP).
+- THE 3AM PAGE: `latency_percentiles_usec` plus the SLOWLOG. On a single-threaded
+  server one slow command is a latency incident for EVERY client, so a p99 spike
+  correlated with a SLOWLOG entry is the smoking gun.
+- `rdb_last_bgsave_status` and `aof_last_bgrewrite_status` — a failed background
+  save is silent until the moment you need the file, so treat "err" as a page.
+- `connected_clients` vs `maxclients` (connection exhaustion), and
+  `keyspace_hits` / `keyspace_misses` for the cache hit ratio (a collapsing hit
+  ratio is the LEADING indicator of a cache problem before latency moves).
 
 -----------------------------------------------------------------------------
-PERSISTENCE: RDB vs AOF (know the trade cold)
+5. INTERVIEW FRAMING
 -----------------------------------------------------------------------------
-  RDB (snapshot): fork + dump the whole dataset to disk every N minutes. Compact,
-      fast restart, but you LOSE everything since the last snapshot on a crash.
-  AOF (append-only file): log every write command; replay on restart. Far more
-      durable (fsync every second or every write) but a bigger file and slower
-      restart. Rewritten/compacted periodically.
-  In practice: run BOTH — AOF for durability, RDB for fast restarts/backups.
+Q: "Redis is single-threaded, so my multi-command logic is atomic. Right?"
+   The classic misconception. Each COMMAND is atomic; a sequence of commands you
+   issue is not — another connection's command runs in between. To make a
+   check-then-act atomic, collapse it into ONE command (`SET NX`) or ONE Lua
+   script/FUNCTION. The full atomicity ladder (MULTI/EXEC, WATCH, Lua) is Day 24b.
+
+Q: "Why doesn't Redis use a B+ tree or an LSM tree like a database?"
+   Those structures exist to minimize disk I/O — pack keys per page, turn random
+   writes sequential. Redis never touches disk on the data path, so it has no
+   seeks to amortize. It optimizes RAM density and cache-line locality instead:
+   listpacks for small collections, skip lists for ordered ones.
+
+Q: "How does a sorted set give both O(log N) ranges and O(1) score lookup?"
+   Two structures kept in sync: a skip list ordered by (score, member) for range
+   operations, and a hashtable from member to score for O(1) ZSCORE. The skip
+   list is chosen over a balanced BST because it needs no rotations and its range
+   scan is a sequential walk of forward pointers rather than a scattered in-order
+   traversal.
+
+Q: "What breaks first when Redis is under memory pressure?"
+   Depends on `maxmemory-policy`. With the DEFAULT (`noeviction`) writes start
+   FAILING with an OOM error while reads keep working — which surprises people who
+   assumed Redis would just evict. With an `allkeys-lru`/`-lfu` policy it evicts
+   (approximately, by sampling), and on a data store those evictions are silent
+   data loss. Separately, an RDB fork on a write-heavy box can spike RSS toward
+   ~2x and OOM the process outright.
+
+Q: "Why is eviction 'approximate'?"
+   A true LRU needs a doubly-linked list threaded through every key — a pointer
+   pair per key, which is a lot of RAM. Redis instead samples `maxmemory-samples`
+   keys (default 5) and evicts the oldest-accessed of that sample. Raising the
+   sample size gets closer to true LRU at more CPU per eviction.
+
+Q: "When would you NOT pick Redis?"
+   When losing data is unacceptable (async replication is lossy — use a durable
+   DB), when the dataset exceeds RAM, when you need queries by arbitrary fields or
+   joins (no secondary indexes), or when you need real transactions with rollback.
+
+Q: "What's the one outage you'd expect from Redis?"
+   A single slow command — `KEYS *`, a giant `ZUNIONSTORE`, an unbounded
+   `SMEMBERS`, a long Lua, or a synchronous `DEL` of a huge key — stalling the one
+   command loop and spiking latency for every client. Fix with `SCAN`, `UNLINK`,
+   short scripts; find it in the SLOWLOG.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+The code below models the DATA MODEL and ACCESS SEMANTICS: typed values with
+per-key TTL expired lazily against an injected clock, ZADD/ZRANGE ordering,
+cache-aside, pub/sub fan-out, and RDB-vs-AOF restore. It ALSO models the two
+things that make Redis's operational behaviour distinctive: a single command
+loop where one slow command delays every queued client (contrasted with SCAN's
+incremental cursor), and sampled/approximate LRU next to the exact LRU the store
+uses internally. It deliberately omits the network, the RESP protocol, the fork,
+real encodings (listpack/quicklist/skiplist), and replication/Cluster — those are
+Day 24b.
 """
 
 from __future__ import annotations
 
 import bisect
+import random
 from collections import OrderedDict, defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
@@ -412,6 +625,63 @@ class AOF:
             getattr(into, op)(*args)
 
 
+# --- The single command loop (why one slow command stalls everybody) --------
+
+@dataclass
+class Command:
+    """One queued command: which client issued it and how long it runs.
+
+    `cost` is in abstract time units; a command occupies the single command loop
+    for exactly that long, and everything queued behind it waits.
+    """
+    client: str
+    cost: int
+
+
+class SingleCommandLoop:
+    """Models Redis's one command loop: commands run to completion, one at a
+    time, in arrival order. There is no pre-emption — a command's whole `cost` is
+    added to the completion time of every command queued behind it.
+    """
+
+    def run(self, commands: list[Command]) -> dict[str, int]:
+        """Return {client: completion_time}. The loop is busy until `t`; each
+        command finishes at the running total of costs so far."""
+        completion: dict[str, int] = {}
+        t = 0
+        for cmd in commands:
+            t += cmd.cost           # the loop is occupied for the whole command
+            completion[cmd.client] = t
+        return completion
+
+
+def scan_as_chunks(total_cost: int, chunk_cost: int, client: str) -> list[Command]:
+    """Model SCAN: one big traversal expressed as many small commands so OTHER
+    clients' commands can run in the gaps. Each chunk is a separate trip through
+    the loop, i.e. a cursor step — the loop is never held for the whole scan.
+    """
+    n_chunks = total_cost // chunk_cost
+    return [Command(client, chunk_cost) for _ in range(n_chunks)]
+
+
+# --- Sampled (approximate) LRU — the eviction Redis actually uses ------------
+
+def sampled_lru_victim(access_order: list[str], sample_size: int,
+                       rng: "random.Random") -> str:
+    """Pick an eviction victim the way real Redis does: sample `sample_size`
+    keys uniformly, then evict the OLDEST-accessed among the sample.
+
+    `access_order` is oldest-first, so `access_order[0]` is the true-LRU key and
+    the closer the returned key is to the front, the better the choice. A small
+    sample can miss the true-LRU key entirely; a sample as large as the keyspace
+    always finds it.
+    """
+    k = min(sample_size, len(access_order))
+    sample = rng.sample(access_order, k)
+    rank = {key: i for i, key in enumerate(access_order)}     # smaller = older
+    return min(sample, key=lambda key: rank[key])
+
+
 # --- Demos ------------------------------------------------------------------
 
 def demo_data_structures() -> None:
@@ -538,6 +808,102 @@ def demo_persistence() -> None:
     print("  [ok] RDB=compact/lossy-on-crash, AOF=durable/replayable")
 
 
+def demo_slow_command_blocks_the_loop() -> None:
+    print("\nDemo 8: one slow command stalls every client on the single loop")
+    loop = SingleCommandLoop()
+    # Baseline: three cheap commands from clients A, B, C behind a fast op.
+    fast = [Command("A", 1), Command("B", 1), Command("C", 1)]
+    base = loop.run(fast)
+    assert base == {"A": 1, "B": 2, "C": 3}
+
+    # Now a KEYS * (cost 100) jumps the queue ahead of B and C.
+    slow = [Command("A", 1), Command("KEYS*", 100), Command("B", 1), Command("C", 1)]
+    with_slow = loop.run(slow)
+    # Every client queued AFTER the slow command is delayed by its full cost.
+    assert with_slow["B"] == base["B"] + 100
+    assert with_slow["C"] == base["C"] + 100
+
+    # SCAN does the SAME total work (100 chunks of 1), but as a cursor it yields
+    # the loop between chunks, so B's command can run after just ONE chunk. The
+    # blocking KEYS* forces B to wait for all 100; the interleaved SCAN does not.
+    chunks = scan_as_chunks(100, 1, "SCAN")
+    assert len(chunks) == 100 and all(c.cost == 1 for c in chunks)
+    interleaved = [chunks[0], Command("B", 1)]      # one chunk, then B runs
+    assert loop.run(interleaved)["B"] == 2          # t=2, not t=101
+    print("  KEYS* (cost 100) delays B and C by 100; between SCAN chunks B "
+          "finishes at t=2, not t=101")
+    print("  [ok] blocking op freezes the loop; SCAN's cursor yields between steps")
+
+
+def demo_approximate_lru_samples() -> None:
+    print("\nDemo 9: sampled (approximate) LRU can miss the true-LRU key")
+    # Oldest-first: 'a' is the true-LRU victim; 'j' is the hottest.
+    keys = list("abcdefghij")
+    rng = random.Random(7)   # fixed seed -> deterministic sample
+
+    # Small sample of 3: it does NOT contain 'a', so it evicts a sub-optimal key.
+    victim_small = sampled_lru_victim(keys, sample_size=3, rng=random.Random(7))
+    assert victim_small != "a", "small sample happened to miss the true LRU"
+
+    # Sampling the whole keyspace always finds the true LRU.
+    victim_full = sampled_lru_victim(keys, sample_size=len(keys), rng=random.Random(7))
+    assert victim_full == "a"
+
+    # Raising the sample size improves (never worsens) the choice, measured by
+    # how close the victim is to the front (position 0 = perfect).
+    pos = {k: i for i, k in enumerate(keys)}
+    best_seen = len(keys)
+    ranks = []
+    for s in (1, 3, 5, 10):
+        v = sampled_lru_victim(keys, sample_size=s, rng=random.Random(7))
+        best_seen = min(best_seen, pos[v])
+        ranks.append(pos[v])
+    assert best_seen == 0, "with a large enough sample we reach the true LRU"
+    assert ranks[-1] <= ranks[0], "full-keyspace sample is at least as good as size 1"
+    _ = rng  # documents that real Redis re-samples per eviction
+    print(f"  sample=3 evicted {victim_small!r} (not true-LRU 'a'); "
+          f"sample={len(keys)} evicted {victim_full!r}")
+    print("  [ok] approximate LRU trades accuracy for a fixed pointer-free cost")
+
+
+def demo_noeviction_fails_writes() -> None:
+    print("\nDemo 10: the DEFAULT policy (noeviction) fails writes when full")
+    r = MiniRedis(maxkeys=2, policy="noeviction")
+    r.set("a", 1)
+    r.set("b", 2)                    # now at capacity
+    failed = False
+    try:
+        r.set("c", 3)                # a NEW key over capacity -> OOM, not evict
+    except MemoryError:
+        failed = True
+    assert failed, "noeviction must reject the write, not evict"
+    assert r.exists("a") and r.exists("b") and not r.exists("c")
+    assert r.evictions == 0          # nothing was dropped
+    # Overwriting an EXISTING key is still fine (no new key admitted).
+    r.set("a", 99)
+    assert r.get("a") == 99
+    print("  set('c') raised MemoryError; nothing evicted; overwrite of 'a' still ok")
+    print("  [ok] noeviction fails writes rather than dropping data — the default")
+
+
+def demo_how_real_redis_differs() -> None:
+    print(
+        "\n[note] How the real system differs: real Redis is a server reached over "
+        "TCP with the RESP protocol; commands run on ONE command loop (with 6.0+ "
+        "I/O threads for sockets and background threads for RDB fork / AOF fsync / "
+        "lazy free). Values use specialized encodings — LISTPACK for small "
+        "collections, QUICKLIST for lists, INTSET for integer sets, a SKIP LIST + "
+        "hashtable for large sorted sets, a radix tree of listpacks for streams — "
+        "all of which we approximate with plain Python containers. Eviction is "
+        "SAMPLED (default maxmemory-samples=5), not the exact OrderedDict LRU our "
+        "MiniRedis keeps; expiry is lazy PLUS an active 20-key sampling cycle. "
+        "Persistence forks a real child with copy-on-write memory pressure. "
+        "Replication, Sentinel, Cluster and the MULTI/WATCH/Lua atomicity ladder "
+        "are Day 24b. This file models the data model and the access/latency "
+        "semantics, not the protocol, the fork, or the encodings."
+    )
+
+
 def main() -> None:
     demo_data_structures()
     demo_zset_leaderboard()
@@ -546,6 +912,10 @@ def main() -> None:
     demo_cache_aside()
     demo_pubsub()
     demo_persistence()
+    demo_slow_command_blocks_the_loop()
+    demo_approximate_lru_samples()
+    demo_noeviction_fails_writes()
+    demo_how_real_redis_differs()
     print("\nAll demos passed (in-process MiniRedis — not a real Redis server).")
 
 
@@ -593,6 +963,17 @@ if __name__ == "__main__":
 # - Persistence is a trade: RDB snapshots are compact and restart fast but lose
 #   everything since the last dump; AOF logs every write for durability at the
 #   cost of file size and slower restart. Production usually runs BOTH.
+# - ONE COMMAND LOOP: every command runs to completion on a single thread, so a
+#   single slow command (KEYS *, big ZUNIONSTORE, unbounded SMEMBERS, long Lua,
+#   synchronous DEL of a huge key) freezes the server and spikes p99 for every
+#   client. Use SCAN, UNLINK, and short scripts; find the culprit in the SLOWLOG.
+# - Eviction is APPROXIMATE by design: no true LRU list (a pointer pair per key is
+#   too much RAM), just a sample of maxmemory-samples (default 5) keys with the
+#   oldest evicted. And the DEFAULT policy is noeviction — a full instance FAILS
+#   writes rather than evicting, which surprises people.
+# - No B+/LSM trees because Redis never hits disk on the data path: it optimizes
+#   RAM density and cache locality (listpack/quicklist/intset) instead. A sorted
+#   set is a skip list (ordered ranges) plus a hashtable (O(1) ZSCORE).
 # =============================================================================
 
 # =============================================================================
@@ -610,4 +991,7 @@ if __name__ == "__main__":
 # - Redis docs — Pub/sub — the fire-and-forget messaging model, SUBSCRIBE/
 #   PUBLISH, and why undelivered messages are simply lost —
 #   https://redis.io/docs/latest/develop/pubsub/
+# - Redis docs — SCAN — the cursor that iterates the keyspace incrementally so it
+#   never blocks the command loop the way KEYS * does —
+#   https://redis.io/docs/latest/commands/scan/
 # =============================================================================

@@ -12,6 +12,13 @@ two writers race on version N+1, how time travel is just a log fold, why
 checkpoints exist, what OPTIMIZE and Z-ORDER physically do, and how schema
 enforcement/evolution ride the same log.
 
+The one thing someone who has actually operated Delta says that a reader
+doesn't: the transaction log IS the table, so almost every production incident
+is a LOG/METADATA problem, not a data problem — too many tiny commits make
+planning (folding the log) dominate query time, and a careless `VACUUM` deletes
+data files that time travel and in-flight readers still need. The format is
+easy; operating the log is the job.
+
 This is a CLEARLY-LABELED IN-PROCESS SIMULATION: the "object store" is a dict
 of IMMUTABLE blobs with one atomic primitive — put-if-absent. That primitive
 is the entire concurrency story. (Fun fact worth saying: S3 lacked it until
@@ -19,8 +26,10 @@ conditional writes shipped in late 2024, which is why Delta-on-S3 needed a
 DynamoDB-based commit coordinator while ADLS/GCS worked natively.)
 
 -----------------------------------------------------------------------------
-THE LAYOUT (what `ls` shows on a real Delta table)
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
+THE LAYOUT (what `ls` shows on a real Delta table):
+
     my_table/
       part-00000-....parquet          <- data files: immutable, never edited
       part-00001-....parquet
@@ -31,9 +40,12 @@ THE LAYOUT (what `ls` shows on a real Delta table)
         00000000000000000010.checkpoint.parquet   <- folded state every N commits
         _last_checkpoint                          <- pointer to newest checkpoint
 
-    THE TABLE = the result of FOLDING the log:  files you've ADDed minus files
-    you've REMOVEd, plus the latest metaData.  Data files are never mutated —
-    every change is new files + a new log entry.
+The `_delta_log/` directory is an ORDERED SEQUENCE of JSON commit files named by
+a zero-padded, monotonically increasing version (`00000000000000000000.json`,
+`...01.json`, ...). Each commit file holds a list of ACTIONS. THE TABLE STATE AT
+VERSION N = replay (fold) the actions from 0 through N: files you have ADDed
+minus files you have REMOVEd, plus the latest metaData. Data files are never
+mutated — every change is new files plus a new log entry.
 
 THE ACTIONS (know these five):
     protocol    minReaderVersion/minWriterVersion — clients too old must refuse
@@ -43,30 +55,155 @@ THE ACTIONS (know these five):
     remove      path, deletionTimestamp, dataChange
     commitInfo  operation ('WRITE'/'DELETE'/'OPTIMIZE'...), who, when — audit + AQE
 
------------------------------------------------------------------------------
-OPTIMISTIC CONCURRENCY: version N+1 is a put-if-absent race
------------------------------------------------------------------------------
-A writer: (1) reads the table at version N, (2) writes its DATA files (safe —
-nobody references them yet), (3) tries to CREATE _delta_log/N+1.json. Exactly
-one creator wins — that atomic create IS the commit point. The loser re-reads
-the winner's commit and asks "does what they did invalidate what I did?" by
-OPERATION TYPE:
+READ PATH: a reader LISTs the log directory, finds the NEWEST CHECKPOINT (a
+Parquet snapshot of the folded state written every ~10 commits), loads it, and
+replays only the JSON commits AFTER it. Without checkpoints a reader would
+replay the entire history on every query; checkpoints keep replay O(tail), not
+O(history).
+
+WRITE PATH / OPTIMISTIC CONCURRENCY: version N+1 is a put-if-absent race. A
+writer (1) reads the table at version N, (2) writes its DATA files (safe —
+nobody references them yet), (3) tries to CREATE _delta_log/N+1.json. The commit
+is an ATOMIC PUT-IF-ABSENT of `N+1.json`: whoever creates that file first wins
+version N+1, and that atomic create IS the commit point. That is the WHOLE
+concurrency protocol. The loser re-reads the winner's commit and runs a CONFLICT
+CHECK — did the winner touch files/partitions my read set depends on? — and if
+it is a FALSE conflict (disjoint files), it retries at N+2. By operation type:
     blind APPEND  vs  anything that didn't change schema  -> safe, retry at N+2
     my DELETE/OPTIMIZE read files the winner REMOVED       -> ConcurrentDelete, abort
     my DELETE     vs  winner APPENDed rows my predicate might hit -> ConcurrentAppend
-No locks, no coordinator (given atomic create) — ACID from a filesystem primitive.
+No locks, no coordinator (given atomic create) — ACID from a filesystem
+primitive. That answers the interviewer's "how is this ACID on object storage
+with no atomic rename?": the store must give you PUT-IF-ABSENT on the next log
+file name, and everything else is a fold.
+
+DATA SKIPPING: each `add` action carries per-file STATISTICS (min/max/nullCount
+for the first ~32 columns). The scan planner PRUNES files whose min/max cannot
+contain a predicate's range, without ever opening the file. Z-ORDERING
+(`OPTIMIZE ZORDER BY`) clusters data MULTI-DIMENSIONALLY along a space-filling
+(Morton) curve so that per-file min/max are selective on SEVERAL columns at
+once. Why does plain sorting (`ORDER BY`) only help the FIRST sort column? Sort
+by (city, ts) and files are tight ranges of city but each spans nearly the whole
+ts domain, so a ts predicate prunes almost nothing; Z-order interleaves the bits
+of both columns so a file covers a small TILE of (city, ts) space and min/max
+prunes on either axis.
+
+DELETION VECTORS / MERGE-ON-READ: instead of rewriting a whole Parquet file to
+delete 3 rows (copy-on-write), a modern Delta write can store a BITMAP of
+deleted row positions in a sidecar beside the file. Reads apply the vector to
+skip those positions; a later OPTIMIZE materializes it by actually rewriting.
+This is the copy-on-write -> merge-on-read shift (cross-ref Day 36): cheap
+deletes/updates now, deferred rewrite cost later.
+
+THE NAMED PATHOLOGY — `VACUUM` WITH A SHORT RETENTION. `VACUUM` physically
+deletes data files no longer referenced by the current snapshot. If retention is
+too short it deletes files that concurrent LONG-RUNNING READERS and TIME TRAVEL
+still need, and those queries fail with "file not found." The default retention
+is 7 DAYS for exactly this reason, and the API makes you override a safety check
+to go lower. Second pathology — LOG/METADATA BLOAT and the SMALL-FILE PROBLEM:
+streaming micro-batches that commit every few seconds produce thousands of tiny
+commits and tiny files; with no checkpoint the reader folds the whole log and
+planning dominates execution. The cure is `OPTIMIZE` (compaction) plus
+checkpointing plus auto-compaction. Third — CONCURRENT-WRITER CONFLICT STORMS on
+a hot table: many writers racing the same version retry repeatedly, and
+throughput collapses; partition the write space or serialize through one writer.
 
 -----------------------------------------------------------------------------
-WAR STORIES THIS FILE ENCODES
+2. WHEN TO USE IT
 -----------------------------------------------------------------------------
-CONCURRENT WRITERS: two nightly jobs pointed at one Hive-style dir used to
-either double-write or silently clobber; on Delta one wins version N+1 and the
-other retries or aborts LOUDLY. Demo 2 is that incident, deterministically.
-SMALL FILES: a streaming job committing every 30s wrote ~100k tiny files;
-queries spent longer LISTING and OPENING than scanning. OPTIMIZE (compaction)
-rewrites them into few big files with dataChange=false — same rows, so
-concurrent readers and the change feed are undisturbed. Demo 4.
+Analytical tables on cheap object storage that need ACID, time travel, schema
+enforcement, and multi-writer safety: append-heavy ingest with periodic
+compaction, slowly-changing dimensions, GDPR/regulatory deletes, CDC/streaming
+sinks, and any lake table that multiple jobs write concurrently and expect not
+to clobber each other. It is the transactional-metadata layer that turns a data
+lake into a lakehouse (Day 41).
+
+-----------------------------------------------------------------------------
+3. WHEN NOT TO USE IT
+-----------------------------------------------------------------------------
+- OLTP ROW-LEVEL CHURN (many small updates/deletes per second): every change is
+  new files plus a commit; you'll drown in tiny files and conflict retries. Use
+  a real OLTP database (Postgres/MySQL) or an LSM store.
+- SUB-SECOND SERVING: folding the log and opening Parquet has latency floors in
+  the tens-to-hundreds of ms. Reach for a KV store, Pinot/ClickHouse/Druid.
+- A SINGLE-WRITER, APPEND-ONLY table where you never time-travel, never delete,
+  and never have concurrent writers: plain Parquet in a directory is simpler and
+  the transaction log buys you nothing.
+
+-----------------------------------------------------------------------------
+4. WHAT TO MONITOR
+-----------------------------------------------------------------------------
+- COMMIT RATE and LOG ENTRIES SINCE LAST CHECKPOINT: the LEADING indicator of
+  small-file/log-bloat pain. If commits-since-checkpoint climbs, planning is
+  about to dominate.
+- NUMBER OF FILES and AVERAGE FILE SIZE PER PARTITION: the classic small-files
+  gauge; target ~128MB-1GB files.
+- CONFLICT / RETRY RATE: rising retries mean a hot-table write storm.
+- TIME SPENT IN QUERY PLANNING vs EXECUTION: planning >> execution is the 3am
+  page — it means the log fold (metadata) is the bottleneck, not the data.
+- STORAGE HELD BY FILES BEYOND RETENTION: what `VACUUM` will reclaim; also the
+  cost of keeping long time-travel history.
+
+-----------------------------------------------------------------------------
+5. INTERVIEW FRAMING
+-----------------------------------------------------------------------------
+Q: How is this ACID on object storage when S3 has no atomic rename?
+   You never rename. The commit is an atomic PUT-IF-ABSENT of the next log file
+   name (`N+1.json`); exactly one writer creates it and wins version N+1. The
+   only primitive the store must provide is create-if-not-exists on that key.
+   (S3 gained conditional writes in late 2024; before that Delta used a
+   DynamoDB commit coordinator on S3.)
+
+Q: Is time travel free? (COMMON MISCONCEPTION.) No. Every version you can travel
+   to is DATA FILES you must keep on storage — old files can't be VACUUMed while
+   history references them. Long retention means real ongoing storage cost, and
+   VACUUM is the knob that trades history for money. "Time travel" is retained
+   garbage you chose not to collect.
+
+Q: Why is Z-ORDER better than ORDER BY for skipping?
+   ORDER BY sorts by the first column, so files are tight on that column but
+   span the whole domain of the others — a predicate on a second column prunes
+   nothing. Z-ORDER interleaves the bits of multiple columns (a space-filling
+   curve) so each file covers a small TILE of the multi-column space and min/max
+   stats prune on every z-ordered column at once.
+
+Q: Two nightly jobs write the same table — what stops a lost update?
+   The put-if-absent commit. One wins version N+1; the loser re-reads and runs
+   the conflict check. Blind appends both land (retry at N+2); a delete/optimize
+   whose read set was invalidated aborts LOUDLY rather than silently clobbering.
+
+Q: My streaming job made the table slow to query — why?
+   Micro-batch commits created thousands of tiny files and a long log with no
+   checkpoint, so planning (listing + folding + opening) dominates. Run OPTIMIZE
+   to compact, enable auto-compaction, and let checkpoints cap the fold.
+
+Q: When would you NOT use Delta?
+   OLTP row-level churn, sub-second serving, or a single-writer append-only
+   table — plain Parquet or an OLTP/KV store beats it there.
+
+Q: Deletion vectors vs copy-on-write?
+   CoW rewrites a whole file to delete a few rows; a deletion vector writes a
+   bitmap of dead row positions and defers the rewrite (merge-on-read). Cheaper
+   deletes, slightly costlier reads, compaction pays the rewrite later.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+We model the STATE MACHINE that is the part under examination: a `_delta_log`
+of JSON action lists, folded to a snapshot; put-if-absent commits with an
+op-type conflict check; checkpoints that shorten replay; time travel as a fold
+to version V; OPTIMIZE/compaction and Z-order data skipping; schema enforcement
+and evolution; a change feed; and a VACUUM with a retention window. We
+deliberately omit real Parquet (data files are JSON blobs), real object-store
+latency and LIST cost, Parquet-format checkpoints and multi-part sidecars, the
+finer partition/stats-aware conflict resolution real Delta does, and true
+concurrency (races are played out with explicit interleavings, not threads).
+
+WAR STORIES THIS FILE ENCODES: CONCURRENT WRITERS — two nightly jobs on one dir
+used to double-write or silently clobber; on Delta one wins N+1 and the other
+retries or aborts loudly (demo 2). SMALL FILES — a 30s-interval streaming job
+wrote ~100k tiny files and queries spent longer LISTING than scanning; OPTIMIZE
+compacts with dataChange=false so readers/streams are undisturbed (demo 4).
 """
 
 from __future__ import annotations
@@ -103,6 +240,12 @@ class ObjectStore:
     def get(self, path: str) -> bytes:
         self.get_count += 1
         return self._blobs[path]
+
+    def delete_blob(self, path: str) -> None:
+        """VACUUM / garbage collection ONLY — physically remove a data blob.
+        The whole reason a retention window exists is to bound WHEN this is
+        allowed to run, so it can't yank a file out from under a live reader."""
+        self._blobs.pop(path, None)
 
     def exists(self, path: str) -> bool:
         return path in self._blobs
@@ -378,6 +521,37 @@ class DeltaTable:
             out.append((v, op, new_rows))
         return out
 
+    # -------------------------------------------------------------- vacuum/GC
+    def _tombstones(self) -> dict:
+        """path -> version at which the file was REMOVEd (last remove wins).
+        A tombstoned file is no longer in the current snapshot but may still be
+        referenced by an OLD version (time travel) or a long-running reader."""
+        out: dict = {}
+        for v in range(0, self.latest_version() + 1):
+            for a in self._decode(self.store.get(self._log_path(v))):
+                if "remove" in a:
+                    out[a["remove"]["path"]] = v
+        return out
+
+    def vacuum(self, retention: int = 7, now_version: int | None = None) -> list:
+        """Physically delete data files tombstoned at a version OLDER than
+        `now_version - retention`. Live files are always kept. Retention exists
+        precisely so time travel and in-flight readers that still reference a
+        now-tombstoned file keep working; `retention=0` is the classic foot-gun
+        that deletes files a long reader or `read(version=...)` still needs.
+        Returns the paths actually deleted."""
+        if now_version is None:
+            now_version = self.latest_version()
+        live = set(self.snapshot().files)
+        deleted: list = []
+        for path, removed_at in self._tombstones().items():
+            if path in live:
+                continue
+            if removed_at <= now_version - retention:
+                self.store.delete_blob(path)
+                deleted.append(path)
+        return sorted(deleted)
+
 
 # =============================================================================
 # 2. Z-ORDER: interleave bits so ONE sort order serves range queries on BOTH
@@ -597,6 +771,130 @@ def demo_change_feed() -> None:
     print("  [ok] a reader checkpoints a VERSION and consumes exactly-once increments")
 
 
+def demo_checkpoint_shortens_log_replay() -> None:
+    print("\nDemo 8: a checkpoint bounds log replay from O(history) to O(tail)")
+    store = ObjectStore()
+    t = DeltaTable.create(store, "sales", SCHEMA)
+    for batch in range(15):                       # 15 commits, no checkpoint yet
+        t.append(make_rows(3, start=batch * 3))
+    cold = t.snapshot().log_files_read            # reader folds the whole log
+    t.checkpoint()                                # snapshot the folded state
+    t.append(make_rows(3, start=900))             # one commit past the checkpoint
+    warm = t.snapshot().log_files_read            # reader = checkpoint + tail
+    print(f"  log files folded per read: before checkpoint {cold}, after {warm}")
+    assert warm < cold, "checkpoint must shorten replay"
+    assert warm <= 3, "checkpoint pointer + checkpoint file + one tail commit"
+    assert len(t.read()) == 15 * 3 + 3
+    print("  [ok] readers replay newest checkpoint + JSON after it, not all history")
+
+
+def demo_conflict_check_distinguishes_false_conflicts() -> None:
+    print("\nDemo 9: the conflict check separates FALSE conflicts from real ones")
+    store = ObjectStore()
+    t = DeltaTable.create(store, "sales", SCHEMA)
+    t.append(make_rows(12), rows_per_file=6)      # v1: two files
+    files = sorted(t.snapshot().files)
+    file_a, file_b = files[0], files[1]
+
+    # (a) two blind APPENDs never conflict — both land, loser retries at N+2.
+    rv = t.latest_version()
+    va = t._commit("append", [t._write_data_file(make_rows(2, start=500), 90, 0, True)], rv)
+    vb = t._commit("append", [t._write_data_file(make_rows(2, start=600), 91, 0, True)], rv)
+    assert (va, vb) == (2, 3), "append vs append is always a false conflict"
+    print("  append vs append: both commit (v2, v3) — no false abort")
+
+    # A winner commit that removed ONLY file_b (a delete/optimize that rewrote it).
+    winner = [{"remove": {"path": file_b, "dataChange": True}},
+              {"commitInfo": {"operation": "delete", "version": 99}}]
+
+    # (b) my op read a DISJOINT file set (file_a) -> FALSE conflict -> safe retry.
+    t._check_conflict("optimize", frozenset({file_a}), winner)     # must NOT raise
+    print("  my read set {file_a} disjoint from winner's removed {file_b} -> safe retry")
+
+    # (c) my op actually READ file_b, which the winner removed -> REAL conflict.
+    try:
+        t._check_conflict("optimize", frozenset({file_b}), winner)
+        raise AssertionError("overlapping read set must raise")
+    except ConcurrentDeleteError:
+        print("  my read set overlaps winner's removed files -> ConcurrentDeleteError")
+    print("  [ok] conflicts are decided by FILE SET overlap, not blanket pessimism")
+
+
+def demo_zorder_beats_single_column_sort_on_two_predicates() -> None:
+    print("\nDemo 10: Z-ORDER prunes on BOTH predicates; ORDER BY only its first col")
+    grid = [{"x": i % 16, "y": i // 16} for i in range(256)]    # full 16x16 grid
+    schema = {"x": "int", "y": "int"}
+
+    def build(sort_key):
+        store = ObjectStore()
+        t = DeltaTable.create(store, "pts", schema)
+        t.append(sorted(grid, key=sort_key), rows_per_file=64)  # 4 files
+        return t
+
+    linear = build(lambda r: (r["x"], r["y"]))                  # ORDER BY x, y
+    zorder = build(lambda r: interleave_bits(r["x"], r["y"]))   # Z-ORDER (x, y)
+
+    lx = files_read_for_range(linear.snapshot(), "x", 0, 3)
+    ly = files_read_for_range(linear.snapshot(), "y", 0, 3)
+    zx = files_read_for_range(zorder.snapshot(), "x", 0, 3)
+    zy = files_read_for_range(zorder.snapshot(), "y", 0, 3)
+    print(f"  linear sort: x in[0,3] read {lx[0]}/4 skip {lx[1]}; "
+          f"y in[0,3] read {ly[0]}/4 skip {ly[1]}")
+    print(f"  z-order:     x in[0,3] read {zx[0]}/4 skip {zx[1]}; "
+          f"y in[0,3] read {zy[0]}/4 skip {zy[1]}")
+    assert ly[1] == 0, "linear layout prunes NOTHING on the non-leading column"
+    assert zx[1] >= 2 and zy[1] >= 2, "z-order prunes files on BOTH columns"
+    print("  [ok] interleaved bits -> files are (x,y) TILES -> min/max prune either axis")
+
+
+def demo_vacuum_below_retention_breaks_a_long_reader() -> None:
+    print("\nDemo 11: VACUUM below retention deletes files time travel still needs")
+    store = ObjectStore()
+    t = DeltaTable.create(store, "sales", SCHEMA)
+    for batch in range(6):                        # v1..v6, one file each
+        t.append(make_rows(5, start=batch * 5))
+    pinned = t.latest_version()                   # a long-running reader pins v6
+    assert len(t.read(version=pinned)) == 30
+    t.delete_where("id", 0, 4)                     # v7: rewrites/tombstones a file
+
+    # Safe VACUUM (default 7-unit retention) keeps the just-tombstoned files.
+    kept = t.vacuum(retention=7)
+    assert kept == [], "nothing is old enough to reclaim yet"
+    assert len(t.read(version=pinned)) == 30, "time travel + long reader still work"
+    print("  vacuum(retention=7): deleted 0 files; time travel to v6 still reads 30 rows")
+
+    # The foot-gun: retention=0 physically deletes the tombstoned file...
+    purged = t.vacuum(retention=0)
+    assert purged, "retention=0 reclaims tombstoned files immediately"
+    print(f"  vacuum(retention=0): physically deleted {len(purged)} tombstoned file(s)")
+
+    # ...and now the pinned old snapshot references a file that is GONE.
+    try:
+        t.read(version=pinned)
+        raise AssertionError("read of a vacuumed version must fail")
+    except KeyError:
+        print("  read(version=6) now raises: the file it needs was VACUUMed away")
+    assert len(t.read()) == 25, "the CURRENT version is unaffected"
+    print("  [ok] default 7-day retention exists precisely to prevent this")
+
+
+def demo_how_real_delta_differs() -> None:
+    print("\nDemo 12: how real Delta Lake differs from this model")
+    print("  [note] How the real system differs: data files are PARQUET (not "
+          "JSON) and stats live as a JSON string in the add action collected on "
+          "the first ~32 columns; checkpoints are Parquet (plus multi-part and "
+          "v2 sidecar forms). Conflict detection is finer than our op-type "
+          "matrix — it re-runs the loser's predicate against the winner's "
+          "added/removed files (partition- and stats-aware), so two DELETEs on "
+          "disjoint partitions both succeed. Deletion vectors (Delta 3.x) mark "
+          "rows dead in a bitmap sidecar (merge-on-read) instead of rewriting; "
+          "the change feed materializes row-level pre/post images under "
+          "_change_data/. Real Z-order uses range-partitioned interleaving on "
+          "column RANKS, and 'liquid clustering' replaces it with incremental "
+          "Hilbert-curve clustering. On S3, commits needed a DynamoDB "
+          "coordinator until conditional writes shipped in late 2024.")
+
+
 def main() -> None:
     demo_log_anatomy()
     demo_optimistic_concurrency()
@@ -605,6 +903,11 @@ def main() -> None:
     demo_zorder_data_skipping()
     demo_schema_enforcement_and_evolution()
     demo_change_feed()
+    demo_checkpoint_shortens_log_replay()
+    demo_conflict_check_distinguishes_false_conflicts()
+    demo_zorder_beats_single_column_sort_on_two_predicates()
+    demo_vacuum_below_retention_breaks_a_long_reader()
+    demo_how_real_delta_differs()
     print("\nAll demos passed (mini-Delta: log, OCC, time travel, OPTIMIZE, Z-order, "
           "schema, change feed).")
 

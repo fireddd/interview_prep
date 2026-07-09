@@ -8,14 +8,47 @@ SRE-adjacent loop. The question behind the question: "you have millions of
 metrics points per second — why not just a Postgres table with a timestamp
 column, and what does a time-series DB do that relational can't?"
 
+The one thing a candidate who has actually run a TSDB says: the number that
+decides whether the database lives or dies is ACTIVE SERIES COUNT, and it is the
+PRODUCT of the distinct values of every label. Add one unbounded label — a user
+id, a request id — and you multiply the series count until the in-memory head
+block OOMs the process. Everyone knows "TSDBs are for metrics"; the person who
+has been paged knows the failure mode is a cardinality explosion, and that you
+never label with an id.
+
 This is a CLEARLY-LABELED IN-PROCESS SIMULATION. There is NO InfluxDB / Prometheus
-/ TimescaleDB, NO network. We build a tiny time-series store — `TSDB` — that
-models the ingest path, the tags-vs-fields data model, a downsampling ROLLUP, and
-retention EVICTION against an injected clock.
+/ TimescaleDB, NO network. We build a tiny time-series store — `TSDB` — plus a
+delta-of-delta timestamp encoder, and model the ingest path, the tags-vs-fields
+data model, cardinality as a product, a downsampling ROLLUP, and retention
+EVICTION against an injected clock — the parts being examined.
 
 -----------------------------------------------------------------------------
-THE DATA MODEL (InfluxDB vocabulary; Prometheus is analogous)
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
+a) THE TIME-SERIES SHAPE
+
+The workload is distinctive: high-cardinality, WRITE-MOSTLY, APPEND-ONLY (points
+arrive roughly in timestamp order and are rarely updated); queries are RANGE-BY-
+TIME plus GROUP-BY-TAG ("p99 latency per region over the last 6 hours"); and old
+data is downsampled or dropped. A general B+ tree is a poor fit: indexing every
+(metric, tags, timestamp) tuple causes massive write amplification and index bloat,
+and a row store spends dozens of bytes per point on values that barely change.
+
+What engines do instead:
+  - TIME-PARTITIONED chunks/shards: data is split into immutable blocks by time
+    window, so a range query touches a few contiguous blocks and retention is a
+    whole-block unlink.
+  - COLUMNAR, PER-COLUMN COMPRESSION that exploits the shape:
+      * TIMESTAMPS are near-monotonic with a near-constant interval, so DELTA-OF-
+        DELTA (double-delta) encoding stores mostly zeros — a 15s scrape interval
+        compresses to about a bit per point.
+      * FLOAT VALUES change slowly, so XOR/GORILLA encoding stores only the
+        differing bits between consecutive values.
+      * TAG values repeat, so run-length / dictionary encoding collapses them.
+    Together these reach roughly 1-2 bytes per point versus dozens in a row store.
+
+b) THE DATA MODEL (InfluxDB vocabulary; Prometheus is analogous)
+
 A POINT is:   measurement , tag-set , field-set , timestamp
   MEASUREMENT: the metric name, e.g. "cpu".
   TAGS:  INDEXED key=value metadata that identify a SERIES: host=web1, region=us.
@@ -25,42 +58,126 @@ A POINT is:   measurement , tag-set , field-set , timestamp
   TIMESTAMP: when it happened.
 
   A SERIES = one unique (measurement + full tag-set) combination. cpu{host=web1}
-  and cpu{host=web2} are two series. The set of all series is the CARDINALITY.
+  and cpu{host=web2} are two series. The set of all series is the CARDINALITY, and
+  it is the PRODUCT of the distinct values of each tag: hosts x regions x statuses.
 
   Golden rule an interviewer probes: put IDENTIFYING, LOW-cardinality data in TAGS
   (host, region, status) and MEASURED values in FIELDS. Never put something
-  unbounded (a request id, a user id, a raw latency value) in a TAG — that is the
-  #1 way to blow up cardinality and kill the database (the "cardinality bomb").
+  unbounded (a request id, a user id, a raw latency value) in a TAG.
 
------------------------------------------------------------------------------
-WHY RELATIONAL STRUGGLES
------------------------------------------------------------------------------
-- HIGH CARDINALITY + HIGH INGEST: millions of series * points/sec. A B-tree index
-  on (metric, tags, ts) suffers massive write amplification and index bloat;
-  vacuum/compaction can't keep up.
-- TIME-ORDERED, APPEND-ONLY, RARELY UPDATED: TSDBs exploit this — columnar,
-  timestamp-partitioned, heavily compressed (delta-of-delta on timestamps,
-  XOR/Gorilla on floats -> ~1-2 bytes/point vs dozens in a row store).
-- LIFECYCLE: metrics are hot for hours, useless-at-full-resolution after weeks.
-  TSDBs make RETENTION and DOWNSAMPLING first-class; in SQL you hand-roll cron
-  jobs and partition drops.
+c) THE NAMED PATHOLOGY: CARDINALITY EXPLOSION
 
------------------------------------------------------------------------------
-RETENTION POLICIES
------------------------------------------------------------------------------
+Because active series count is the PRODUCT of label-value counts, one unbounded
+label is catastrophic. `http_requests{method, status}` might be 5 x 6 = 30 series;
+add `user_id` with a million users and it becomes 30,000,000 series. Each active
+series is tracked in the in-memory HEAD block, so the process RSS grows with
+series count and eventually OOMs — the single defining failure of every time-
+series database. The discipline: BOUND your label values, and NEVER label with an
+id. If you need per-entity breakdown, that belongs in logs/traces or an OLAP store,
+not in a metric label.
+
+d) RETENTION AND DOWNSAMPLING — designed UP FRONT
+
 Raw data is kept for a RETENTION PERIOD, then dropped. Dropping a whole time
-PARTITION is O(1) (unlink a chunk) versus a relational DELETE ... WHERE ts < X
-that scans and bloats. Typical: keep raw 7d, keep 1-min rollups 30d, keep 1-hour
-rollups 2y.
+PARTITION is O(1) (unlink a chunk) versus a relational DELETE ... WHERE ts < X that
+scans and bloats. Typical: keep raw 7d, 1-min rollups 30d, 1-hour rollups 2y.
+
+DOWNSAMPLING / ROLLUPS continuously aggregate raw points into coarser buckets
+(1-second raw -> per-minute mean/max/min/count) via CONTINUOUS AGGREGATES /
+RECORDING RULES that run in the background. You keep cheap low-resolution history
+and drop the expensive raw points early. This MUST be designed up front: because
+rollups aggregate as data arrives, BACKFILLING them over historical raw data later
+is an expensive reprocessing job — you cannot cheaply reconstruct a year of
+per-minute rollups you forgot to configure.
+
+e) OUT-OF-ORDER AND LATE WRITES
+
+Points are assumed to arrive roughly in time order. Many TSDBs historically
+REFUSED samples older than the current head block (Prometheus did until out-of-
+order support was added; others accept within a bounded lateness window). Know
+your engine's behavior: a batch import of old data or a lagging agent can silently
+drop samples the database rejects as too old.
 
 -----------------------------------------------------------------------------
-DOWNSAMPLING / ROLLUPS
+2. WHEN TO USE IT
 -----------------------------------------------------------------------------
-Continuously aggregate raw points into coarser buckets (e.g. 1-second raw -> per-
-minute mean/max/min/count). You keep cheap, low-resolution history for
-dashboards and drop the expensive raw points early. This is what lets you show
-"CPU over the last year" without storing a year of per-second points.
+- Metrics and monitoring: infra/app telemetry, dashboards, alerting — bounded-
+  cardinality series sampled at a regular interval.
+- IoT / sensor / financial tick data: high-ingest, append-only, time-range reads.
+- Any workload dominated by "aggregate this measure over a time window, grouped by
+  a small set of dimensions" where you can afford to downsample old data.
+
+-----------------------------------------------------------------------------
+3. WHEN NOT TO USE IT
+-----------------------------------------------------------------------------
+- As a general EVENT STORE or for HIGH-CARDINALITY per-entity records (per-user,
+  per-request rows). Use a log store (Loki/Elasticsearch) or an OLAP columnar
+  store instead — labeling a metric with an id is the cardinality bomb.
+- For EXACT billing/audit data you cannot downsample or drop. A TSDB's whole model
+  is lossy aggregation over time; use a durable transactional/warehouse store.
+- When you need JOINS across dimensions or ad-hoc analytical queries — that is
+  OLAP (Day 30/31), not a metrics database.
+
+-----------------------------------------------------------------------------
+4. WHAT TO MONITOR
+-----------------------------------------------------------------------------
+- ACTIVE SERIES COUNT and its GROWTH RATE — THE leading indicator and the 3am
+  page. A step-change in series growth is a cardinality bomb someone just shipped.
+- Ingestion rate (samples/sec) and rejected/dropped samples (out-of-order or too-
+  old) — dropped samples mean silent data loss.
+- HEAD BLOCK SIZE and process MEMORY — the resource the series count consumes;
+  climbing head-block memory is the explosion in progress.
+- WAL REPLAY TIME on restart (a big head block means slow recovery) and COMPACTION
+  duration (blocks being merged into larger ones).
+- QUERY DURATION and SAMPLES TOUCHED PER QUERY — a query scanning huge series sets
+  is either a bad query or a symptom of high cardinality.
+
+-----------------------------------------------------------------------------
+5. INTERVIEW FRAMING
+-----------------------------------------------------------------------------
+Q: "I'll just add a user_id label so I can slice per user." (MISCONCEPTION)
+   That is the cardinality explosion. Active series = the PRODUCT of label-value
+   counts, so a million user ids multiplies your series into the tens of millions
+   and OOMs the head block. Per-user breakdown belongs in logs/traces or an OLAP
+   store, never in a metric label. Label only with bounded, low-cardinality values.
+
+Q: "Why not just use Postgres with a timestamp column?" (MISCONCEPTION-adjacent)
+   You can — via TimescaleDB, which turns Postgres into a TSDB with hypertables
+   (automatic time-partitioned chunks) and continuous aggregates. Plain Postgres
+   struggles at metric scale: a B-tree over (metric, tags, ts) has heavy write
+   amplification and no columnar compression, so you pay dozens of bytes per point
+   and vacuum can't keep up. Know the trade rather than reciting "relational bad."
+
+Q: "Tags vs fields — what's the rule?"
+   Tags are indexed, low-cardinality IDENTITY you filter and group by (host,
+   region). Fields are the measured values you aggregate (usage, latency) and are
+   not indexed. Putting a measured or unbounded value in a tag is the classic bug.
+
+Q: "How do you keep a year of history cheaply?"
+   Downsampling/rollups: continuously aggregate raw points into per-minute then
+   per-hour buckets, keep raw only for days, and drop whole time partitions in
+   O(1). Design the rollups UP FRONT — backfilling them later is an expensive
+   reprocessing job.
+
+Q: "How does the compression get to ~1 byte per point?"
+   Delta-of-delta on the near-constant timestamp interval stores mostly zeros, and
+   XOR/Gorilla on the slowly-changing float stores only the differing bits.
+   Irregular timestamps or noisy values defeat it — jitter degrades the ratio.
+
+Q: "When would you NOT reach for a TSDB?"
+   Exact non-lossy data (billing/audit), high-cardinality per-entity records, or
+   anything needing joins/ad-hoc analytics. Use a warehouse/OLAP or a log store.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+The code models: the tags-vs-fields point model and series identity; CARDINALITY
+as the product of label-value counts and how one unbounded label multiplies it; a
+delta-of-delta timestamp encoder whose encoded size collapses for a regular
+interval and degrades under jitter; downsampling rollups that preserve the shape
+of the raw signal; and retention eviction against an injected clock. It omits the
+real columnar storage, XOR float compression, the WAL + head-block + compaction
+machinery, the inverted tag index, and the query language.
 """
 
 from __future__ import annotations
@@ -219,6 +336,65 @@ def _aggregate(values: list[float], agg: str) -> float:
     raise ValueError(f"unsupported aggregation {agg}")
 
 
+# --- Delta-of-delta timestamp compression -----------------------------------
+
+# Real TSDBs (Gorilla/Prometheus) compress timestamps with DELTA-OF-DELTA
+# encoding: store the first timestamp, then the first gap, then only how each gap
+# CHANGES. For a regular scrape interval every change is zero, which costs a single
+# control bit. Jitter makes the changes non-zero and the encoding pays for it.
+
+def delta_of_delta_encode(timestamps: list[int]) -> list[int]:
+    """Encode a timestamp series as [first_ts, first_delta, dod, dod, ...].
+
+    A constant interval yields double-deltas of exactly 0. Pure + importable.
+    """
+    if not timestamps:
+        return []
+    out = [timestamps[0]]                        # first timestamp, stored raw
+    if len(timestamps) == 1:
+        return out
+    prev_delta = timestamps[1] - timestamps[0]
+    out.append(prev_delta)                       # the first gap
+    for i in range(2, len(timestamps)):
+        delta = timestamps[i] - timestamps[i - 1]
+        out.append(delta - prev_delta)           # 0 when the interval is regular
+        prev_delta = delta
+    return out
+
+
+def _zigzag(v: int) -> int:
+    """Map a signed int to an unsigned one so small magnitudes stay small."""
+    return (v << 1) if v >= 0 else ((-v) << 1) - 1
+
+
+def _dod_bits(dod: int) -> int:
+    """Gorilla-style bit cost of one double-delta: a single control bit when it is
+    zero (the regular-interval common case), otherwise a control bit plus the
+    value bits."""
+    if dod == 0:
+        return 1
+    return 1 + 4 + _zigzag(dod).bit_length()     # control + tag + value bits
+
+
+def compressed_bits(timestamps: list[int]) -> int:
+    """Approximate encoded size in BITS: 64 for the first timestamp, 32 for the
+    first gap, then the Gorilla bit cost of each double-delta."""
+    enc = delta_of_delta_encode(timestamps)
+    if not enc:
+        return 0
+    bits = 64                                    # first timestamp, full width
+    if len(enc) >= 2:
+        bits += 32                               # first delta
+    for dod in enc[2:]:
+        bits += _dod_bits(dod)
+    return bits
+
+
+def raw_bits(timestamps: list[int]) -> int:
+    """A row store spends a full 64-bit timestamp per point."""
+    return 64 * len(timestamps)
+
+
 # --- Demos ------------------------------------------------------------------
 
 def demo_tags_vs_fields_and_cardinality() -> None:
@@ -305,12 +481,109 @@ def demo_range_query() -> None:
     print("  [ok] sorted-by-time storage makes range scans a contiguous slice")
 
 
+def demo_cardinality_explosion() -> None:
+    print("\nDemo 6: active series count is the PRODUCT of label-value counts")
+    methods = ["GET", "POST", "PUT", "DELETE", "PATCH"]        # 5
+    statuses = ["200", "301", "404", "500", "503", "418"]      # 6
+    base = TSDB()
+    for m in methods:
+        for s in statuses:
+            base.write("http_requests", {"method": m, "status": s}, 1.0)
+    # 5 methods x 6 statuses = 30 series, exactly the product.
+    assert base.cardinality() == len(methods) * len(statuses) == 30
+
+    # Add ONE unbounded label (user_id) -> multiply by the number of users.
+    users = [f"u{i}" for i in range(50)]
+    bomb = TSDB()
+    for m in methods:
+        for s in statuses:
+            for u in users:
+                bomb.write("http_requests",
+                           {"method": m, "status": s, "user_id": u}, 1.0)
+    assert bomb.cardinality() == len(methods) * len(statuses) * len(users) == 1500
+    # The one label multiplied the series count by the user count.
+    assert bomb.cardinality() == base.cardinality() * len(users)
+    print(f"  {len(methods)}x{len(statuses)} = {base.cardinality()} series; "
+          f"adding user_id (x{len(users)}) -> {bomb.cardinality()} series")
+    print("  [ok] one unbounded label multiplies series until the head block OOMs "
+          "— never label with an id")
+
+
+def demo_delta_of_delta_compresses_regular_timestamps() -> None:
+    print("\nDemo 7: delta-of-delta collapses a regular interval; jitter degrades it")
+    # A regular 15s scrape interval for 500 points.
+    regular = [i * 15 for i in range(500)]
+    enc = delta_of_delta_encode(regular)
+    # Every double-delta after the first gap is exactly zero.
+    assert enc[0] == 0 and enc[1] == 15
+    assert all(dod == 0 for dod in enc[2:])
+
+    reg_bits = compressed_bits(regular)
+    raw = raw_bits(regular)
+    # The encoded series is dramatically smaller than raw 64-bit timestamps.
+    assert reg_bits * 10 < raw, (reg_bits, raw)
+
+    # Jitter (a deterministic wobble) makes the double-deltas non-zero, so the
+    # encoded size grows — irregular timestamps defeat the compression.
+    offsets = [0, 1, -1, 2, -2]
+    jittered = [i * 15 + offsets[i % len(offsets)] for i in range(500)]
+    jit_bits = compressed_bits(jittered)
+    assert jit_bits > reg_bits
+    print(f"  raw={raw}b, regular-15s={reg_bits}b (~{raw // reg_bits}x smaller), "
+          f"jittered={jit_bits}b (degraded)")
+    print("  [ok] delta-of-delta stores mostly zeros for a constant interval; "
+          "jitter costs value bits per point")
+
+
+def demo_downsampling_preserves_the_shape() -> None:
+    print("\nDemo 8: downsampling keeps the shape of the raw signal")
+    db = TSDB()
+    tags = {"host": "web1"}
+    # A rising ramp 0..59, one point per second.
+    values = [float(v) for v in range(60)]
+    for t, v in enumerate(values):
+        db.write("cpu", tags, v, ts=float(t))
+
+    per10_mean = db.downsample("cpu", tags, bucket=10.0, agg="mean")
+    means = [v for _, v in per10_mean]
+    assert len(means) == 6
+    # The rising trend survives downsampling (each bucket mean > the previous).
+    assert means == sorted(means) and len(set(means)) == 6
+    # With equal-size buckets the mean-of-means equals the raw mean (no bias).
+    assert abs(sum(means) / len(means) - sum(values) / len(values)) < 1e-9
+    # A max rollup preserves each window's peak.
+    per10_max = [v for _, v in db.downsample("cpu", tags, bucket=10.0, agg="max")]
+    assert per10_max == [9.0, 19.0, 29.0, 39.0, 49.0, 59.0]
+    print(f"  60 raw points -> 6 buckets; means rising {means}, "
+          f"mean-of-means == raw mean")
+    print("  [ok] rollups keep the trend and peaks while dropping raw resolution")
+
+
+def demo_how_real_tsdb_differs() -> None:
+    print(
+        "\n[note] How the real system differs: real TSDBs store points COLUMNAR "
+        "and compressed — delta-of-delta on timestamps (our bit model approximates "
+        "it) and XOR/Gorilla on float values — reaching ~1-2 bytes/point; ingest "
+        "flows through a WAL and an in-memory HEAD block that is periodically cut "
+        "into immutable, time-partitioned blocks and then compacted, and the active "
+        "series live in an inverted tag index whose RAM footprint is the real thing "
+        "a cardinality bomb blows up (we only count series); downsampling runs as a "
+        "background continuous aggregate / recording rule, not an explicit call. "
+        "This file models the data model, cardinality-as-a-product, timestamp "
+        "compression, and the retention/rollup lifecycle — the parts examined."
+    )
+
+
 def main() -> None:
     demo_tags_vs_fields_and_cardinality()
     demo_cardinality_bomb()
     demo_downsample_rollup()
     demo_retention_eviction()
     demo_range_query()
+    demo_cardinality_explosion()
+    demo_delta_of_delta_compresses_regular_timestamps()
+    demo_downsampling_preserves_the_shape()
+    demo_how_real_tsdb_differs()
     print("\nAll demos passed (in-process TSDB — not a real InfluxDB/Prometheus).")
 
 
@@ -343,17 +616,23 @@ if __name__ == "__main__":
 #   low-cardinality IDENTITY (host, region); FIELDS are the measured values you
 #   aggregate. A SERIES = measurement + full tag-set; the count of series is your
 #   CARDINALITY, the number that makes or breaks the database.
-# - The #1 mistake is putting unbounded data (request id, user id, raw latency) in
-#   a TAG — a cardinality bomb that explodes the index. High-cardinality data goes
-#   in FIELDS.
+# - THE NAMED PATHOLOGY IS CARDINALITY EXPLOSION. Active series count is the
+#   PRODUCT of every label's distinct-value count, so one unbounded label (user id,
+#   request id, raw latency) multiplies series into the millions and OOMs the
+#   in-memory head block. Bound your label values; never label with an id. Active
+#   series count + its growth rate is the leading indicator and the 3am page.
 # - Relational struggles because metrics are high-ingest, high-cardinality,
-#   append-only, and time-ordered; TSDBs exploit that with columnar compression,
-#   time-partitioned chunks, and first-class retention + downsampling.
+#   append-only, and time-ordered; TSDBs exploit that with columnar compression —
+#   DELTA-OF-DELTA on regular timestamps (~1 bit/point; jitter degrades it) and
+#   XOR/Gorilla on slow floats — plus time-partitioned chunks. Postgres can do it
+#   via TimescaleDB hypertables + continuous aggregates; know the trade.
 # - RETENTION ages raw data out (drop a whole time partition in O(1), not a
-#   scanning DELETE). DOWNSAMPLING/ROLLUPS pre-aggregate raw points into coarse
-#   buckets so you keep cheap long-term history and drop expensive raw data early.
-# - Storage is sorted by time, so a range query is a contiguous slice — the same
-#   locality trick that makes append + time-scan the fast path.
+#   scanning DELETE). DOWNSAMPLING/ROLLUPS pre-aggregate into coarse buckets, keep
+#   the shape (trend + peaks), and MUST be designed up front — backfilling them
+#   over historical raw data later is an expensive reprocessing job.
+# - Storage is sorted by time, so a range query is a contiguous slice. Many TSDBs
+#   historically REFUSE out-of-order/too-old samples (silent data loss on a lagging
+#   agent or a backfill) — know your engine's lateness window.
 # =============================================================================
 
 # =============================================================================
@@ -368,4 +647,11 @@ if __name__ == "__main__":
 # - TimescaleDB docs — Continuous aggregates — incrementally refreshed
 #   materialized views, the mechanism behind downsampling/retention —
 #   https://www.tigerdata.com/docs/use-timescale/latest/continuous-aggregates/about-continuous-aggregates
+# - Pelkonen et al., "Gorilla: A Fast, Scalable, In-Memory Time Series
+#   Database" (VLDB 2015) — the delta-of-delta timestamp and XOR float
+#   compression this day models —
+#   https://www.vldb.org/pvldb/vol8/p1816-teller.pdf
+# - Prometheus docs — Storage — the head block, WAL, 2h persisted blocks,
+#   and compaction that a cardinality explosion blows up —
+#   https://prometheus.io/docs/prometheus/latest/storage/
 # =============================================================================
