@@ -21,6 +21,7 @@
 | 2 | Back-of-envelope estimation ⭐ | ⬜ | ⬜ | |
 | 3 | Building blocks catalog | ⬜ | ⬜ | |
 | 4 | Availability, latency & throughput | ⬜ | ⬜ | |
+| — | **Capstone: estimate and frame** | ⬜ | — | |
 
 ## Phase 2: Scaling
 
@@ -32,6 +33,7 @@
 | 8 | Consistent hashing | ⬜ | ⬜ | |
 | 9 | Database scaling | ⬜ | ⬜ | |
 | 9b | Multi-region & cell-based architecture | ⬜ | — | |
+| — | **Capstone: scaling a read-heavy service** | ⬜ | — | |
 
 ## Phase 3: Communication & Data Flow
 
@@ -41,6 +43,7 @@
 | 11 | Message queues & streaming | ⬜ | ⬜ | |
 | 12 | Realtime delivery | ⬜ | ⬜ | |
 | 13 | Rate limiting | ⬜ | ⬜ | |
+| — | **Capstone: API & delivery layer** | ⬜ | — | |
 
 ## Phase 4: Reliability & Consistency
 
@@ -51,6 +54,7 @@
 | 16 | Fault tolerance | ⬜ | ⬜ | |
 | 17 | Data integrity across services | ⬜ | ⬜ | |
 | 17b | Change data capture (CDC) | ⬜ | — | |
+| — | **Capstone: reliable payments pipeline** | ⬜ | — | |
 
 ## Phase 5: Case Studies
 

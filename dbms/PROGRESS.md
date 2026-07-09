@@ -21,6 +21,7 @@
 | 2 | Normalization | ⬜ | ⬜ | |
 | 3 | ER modeling → schema | ⬜ | ⬜ | |
 | 4 | SQL DDL & DML | ⬜ | ⬜ | |
+| — | **Capstone: normalize and model** | ⬜ | — | |
 
 ## Phase 2: Querying
 
@@ -31,6 +32,7 @@
 | 7 | Aggregation | ⬜ | ⬜ | |
 | 8 | Subqueries & CTEs | ⬜ | ⬜ | |
 | 9 | Window functions ⭐ | ⬜ | ⬜ | |
+| — | **Capstone: analytics query lab** | ⬜ | — | |
 
 ## Phase 3: Indexing
 
@@ -42,6 +44,7 @@
 | 12b | Physical join algorithms | ⬜ | — | |
 | 12c | Cost-based optimizer internals | ⬜ | — | |
 | 13 | Index design & pitfalls | ⬜ | ⬜ | |
+| — | **Capstone: index tuning lab** | ⬜ | — | |
 
 ## Phase 4: Transactions & Concurrency
 
@@ -53,6 +56,7 @@
 | 16b | Optimistic vs pessimistic concurrency ⭐ | ⬜ | ⬜ | |
 | 17 | MVCC | ⬜ | ⬜ | |
 | 18 | The anomaly grid | ⬜ | ⬜ | |
+| — | **Capstone: transaction anomaly lab** | ⬜ | — | |
 
 ## Phase 5: Scaling & Operations
 

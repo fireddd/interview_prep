@@ -29,8 +29,8 @@ then run it and watch the queries execute.
 
 ## Layout
 
-Layout is phase-first; each phase folder has `content/`, `exercises/`, and
-`interview_questions.md` (later phases add a `capstone/`):
+Layout is phase-first; each phase folder has `content/`, `exercises/`,
+`capstone/`, `interview_questions.md`, `pop_quiz.md`, and `recall.md`:
 
 ```
 dbms/
