@@ -49,7 +49,8 @@ LSM-TREE vs B-TREE WRITE PATH (why these DBs eat writes)
 -----------------------------------------------------------------------------
   B-TREE (Postgres/MySQL): a write updates a page IN PLACE -> random disk I/O,
       read-modify-write. Great for reads, caps write throughput.
-  LSM-TREE (Cassandra, RocksDB, Aerospike's index structures):
+  LSM-TREE (Cassandra, RocksDB; and Aerospike's *data storage layer*, whose
+  primary INDEX is instead an in-RAM red-black tree per partition — see Day 25b):
       write -> append to a commit log + insert into an in-memory MEMTABLE (sorted
       map). O(1)-ish, sequential, no disk seek. When the memtable is full it is
       FLUSHED to an immutable, sorted SSTABLE on disk (sequential write). Reads

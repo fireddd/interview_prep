@@ -8,9 +8,11 @@ the industry), and anyone who asks "how is multi-primary different from Postgres
 
 Day 22b scaled Postgres: SINGLE primary + streaming replicas + orchestrated
 failover. MariaDB can be run the same async way — but it also ships a genuinely
-different clustering model, GALERA, that is SYNCHRONOUS and MULTI-PRIMARY: every
-node accepts writes and there is no failover step at all. Knowing *why* you'd
-pick one over the other is the interview payoff.
+different clustering model, GALERA, that is VIRTUALLY SYNCHRONOUS and
+MULTI-PRIMARY: every node accepts writes and there is no failover step at all.
+("Virtually", not fully, synchronous — see STEP 2; the distinction is the single
+most common Galera interview trap.) Knowing *why* you'd pick one over the other
+is the interview payoff.
 
 Same rules as the rest of the phase: this is a clearly-labeled IN-PROCESS
 SIMULATION. "write-sets", "certification", and "quorum" are Python objects;
@@ -89,9 +91,74 @@ STEP 4 — THE COSTS (say these or you sound like a brochure)
 - SLOWEST NODE SETS THE PACE: FLOW CONTROL pauses the whole cluster when any
   node's apply (receive) queue grows, so one slow node throttles everyone.
 - BIG/LONG TRANSACTIONS replicate as one large write-set and hurt; keep them small.
-- Contrast with Day 22b: Galera = no failover, synchronous, any-node writes, but
-  hot-key rollbacks + slowest-node pacing. Postgres = single primary + Patroni
-  failover, but a clean uncontended write path. Pick by write pattern, not hype.
+- STALE READS ON A PEER: writesets are DELIVERED in total order synchronously but
+  APPLIED asynchronously. Commit on node A, read immediately from node B, and you
+  may not see your own write. `wsrep_sync_wait=1` makes B drain its apply queue
+  before serving the read — read-your-writes, paid for in latency.
+- Contrast with Day 22b: Galera = no failover, virtually synchronous, any-node
+  writes, but hot-key rollbacks + slowest-node pacing. Postgres = single primary
+  + Patroni failover, but a clean uncontended write path. Pick by write pattern,
+  not hype.
+
+-----------------------------------------------------------------------------
+STEP 5 — HOW A NODE REJOINS: GCACHE, IST vs SST
+-----------------------------------------------------------------------------
+A node that was down missed some writesets. On rejoin, Galera picks one of two
+paths — and which one it picks is an operational cliff, not a detail.
+
+  GCACHE   Each node keeps recent writesets in a fixed-size ring buffer (a
+           memory-mapped file, `gcache.size`, default 128M).
+  IST      Incremental State Transfer. The joiner's last seqno is still in a
+           donor's GCache -> stream just the missing writesets. Seconds.
+  SST      State Snapshot Transfer. The joiner is new, or its seqno has aged out
+           of every GCache -> copy the ENTIRE database from a donor
+           (mariabackup/rsync/mysqldump). Minutes to hours, and the donor is
+           degraded while it serves the transfer.
+
+The rule: size `gcache.size` >= write throughput x your worst expected node
+downtime (a reboot, a deploy, a long GC). Undersize it and a two-minute restart
+turns into an hour-long SST that also slows the donor. This is exactly the
+Redis replication-backlog trade in Day 24b — partial sync vs full RDB resync —
+and the Aerospike XDR retry queue in Day 25b. Same idea, three systems.
+
+-----------------------------------------------------------------------------
+STEP 6 — SCHEMA CHANGES: TOI vs RSU  (`wsrep_OSU_method`)
+-----------------------------------------------------------------------------
+DDL cannot be certified like a row write, so Galera gives you two Online Schema
+Upgrade methods — and neither is free:
+
+  TOI  Total Order Isolation (default). The DDL is injected into the SAME total
+       order as every writeset and runs on ALL nodes at the same position.
+       Consistent and simple — but it holds a cluster-wide lock for the whole
+       ALTER. A 40-minute ALTER TABLE freezes writes cluster-wide for 40 minutes.
+  RSU  Rolling Schema Upgrade. You desync one node from the cluster, run the DDL
+       locally, resync it, then repeat node by node. The cluster stays writable
+       — but the schema is temporarily DIFFERENT across nodes, so the change must
+       be backward compatible (add a nullable column, never drop/rename one).
+
+TOI for fast, safe DDL. RSU for long ALTERs on a live cluster. Note TOI is *not*
+the same thing as the total order broadcast used for writesets — it is the name
+of the DDL execution mode that reuses it.
+
+-----------------------------------------------------------------------------
+STEP 7 — WHAT TO MONITOR (the `wsrep_*` counters that page you)
+-----------------------------------------------------------------------------
+- wsrep_local_recv_queue_avg   apply queue on this node. Rising = this node is
+                               the slow one and is about to throttle the cluster.
+- wsrep_flow_control_paused    fraction of time replication was paused by flow
+                               control. Must be ~0. This is THE Galera SLI.
+- wsrep_flow_control_sent      how often WE asked the cluster to slow down.
+                               Non-zero on one node names the culprit.
+- wsrep_local_send_queue_avg   outbound backlog: network or slow peers.
+- wsrep_local_cert_failures    certification conflicts = hot rows being written
+  + wsrep_local_bf_aborts      on multiple nodes. Route those writes to one node.
+- wsrep_cert_deps_distance     how much apply parallelism is available. Low =
+                               applier threads underutilized (`wsrep_slave_threads`).
+- wsrep_cluster_size /         membership and quorum. `_status` must be Primary;
+  wsrep_cluster_status         Non-Primary means this partition lost quorum.
+- wsrep_ready                  ON, or the node refuses queries.
+Plus the ordinary MySQL set: Threads_running, Slow_queries, Aborted_connects,
+InnoDB row lock waits, and disk headroom for the binlogs and GCache.
 =============================================================================
 """
 
@@ -242,10 +309,14 @@ if __name__ == "__main__":
 # - MariaDB (MySQL family, InnoDB engine) scales two ways. ASYNC primary/replica
 #   via the BINLOG + GTID is Day 19/22b all over again: fast, lagging replicas,
 #   split-brain-prone failover needing external orchestration (semi-sync bounds loss).
-# - GALERA is the differentiator: SYNCHRONOUS, MULTI-PRIMARY, certification-based.
-#   Every node takes writes; on commit a WRITE-SET (rows+keys) is broadcast with a
-#   global seqno and every node CERTIFIES it identically. No committed txn is lost
-#   and there is NO failover step — any surviving node already serves writes.
+# - GALERA is the differentiator: VIRTUALLY SYNCHRONOUS, MULTI-PRIMARY,
+#   certification-based. Every node takes writes; on commit a WRITE-SET
+#   (rows+keys) is broadcast with a global seqno and every node CERTIFIES it
+#   identically. No committed txn is lost and there is NO failover step — any
+#   surviving node already serves writes. But writesets are DELIVERED
+#   synchronously and APPLIED asynchronously, so a read on another node right
+#   after your commit can still be stale; set `wsrep_sync_wait` to force that
+#   node to drain its apply queue first (read-your-writes, at a latency cost).
 # - Certification = optimistic concurrency cluster-wide (cf. Day 16b): concurrent
 #   writes to the SAME key -> lower seqno commits, the other ABORTS with a deadlock
 #   error and the app RETRIES. Unrelated writes never conflict, so they scale out.

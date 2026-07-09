@@ -563,11 +563,17 @@ if __name__ == "__main__":
 #   than tracking exact access order (memory cost); we do exact LRU via an
 #   OrderedDict. Same intent, different precision.
 # - Expiry is lazy + a background sampler in real Redis; we only model the lazy-
-#   on-access path. Structures are backed by specialized encodings (ziplist,
-#   intset, skiplist, listpack, radix tree for streams) we approximate with
-#   plain Python containers.
+#   on-access path. Structures are backed by specialized encodings — LISTPACK
+#   (the compact flat-array encoding that superseded ziplist) for small hashes/
+#   zsets/sets, QUICKLIST (a linked list of listpacks) for lists, INTSET for
+#   all-integer sets, SKIP LIST + hashtable for large zsets, and a radix tree of
+#   listpacks for streams — all of which we approximate with plain Python
+#   containers.
 # - Single-threaded command loop, replication, Cluster (hash-slot sharding),
-#   Lua/functions, and real persistence fsync policies are all out of scope.
+#   Lua/functions, and real persistence fsync policies are all out of scope here.
+#   Day 24b covers persistence (RDB fork/COW, AOF rewrite), async replication and
+#   PSYNC, Sentinel failover, Cluster hash slots with MOVED/ASK, and the
+#   MULTI/EXEC vs WATCH vs Lua atomicity ladder.
 #   The SEMANTICS you'd design against are what this file captures.
 #
 # =============================================================================

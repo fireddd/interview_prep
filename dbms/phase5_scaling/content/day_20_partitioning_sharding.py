@@ -43,12 +43,63 @@ THE TWO PAINS INTERVIEWERS PROBE
 - HOT SHARD / HOT KEY: even a perfect hash cannot save you when the SKEW is in
   the workload, not the keyspace. If 90% of reads are for user "celeb", that
   one key's shard is hot. Fixes: split the hot key (append a random suffix and
-  fan out), cache it, or give it its own shard.
+  fan out), cache it, or give it its own shard. See the design menu below.
 - RESHARDING with `hash(key) % N`: change N (add a shard) and the modulus
   changes for almost EVERY key -> a near-total data reshuffle. This is why real
   systems use CONSISTENT HASHING or a fixed large number of virtual partitions
   mapped to physical shards (see lld Day 68) — adding a shard then moves only
   ~1/N of the keys, not ~all of them.
+
+-----------------------------------------------------------------------------
+DESIGNING THE SHARD KEY (avoid the hot shard before it exists)
+-----------------------------------------------------------------------------
+1. HIGH CARDINALITY, UNIFORM DISTRIBUTION. Cardinality caps your shard count: a
+   `country` key with 8 real values cannot use 64 shards, ever.
+
+2. COMPOSITE KEYS raise cardinality when one attribute is too coarse. Instead of
+   `user_id`, shard on `(user_id, session_id)` or `(tenant_id, bucket)`. The
+   cost: any query that knows only `user_id` must now fan out across shards, so
+   only do this when the extra attribute is present on the read path too.
+
+3. SALTED KEYS for a known hot key. Prefix a small random salt:
+       write: shard_key = f"{salt}#{product_id}"   salt in [0, S)
+       read : query all S salts and MERGE the results
+   You have traded ONE hot shard for S parallel reads. The salt cardinality S is
+   the dial: bigger S spreads writes further and makes every read S times more
+   expensive. Salt only the keys that are actually hot; a global salt taxes every
+   read in the system.
+
+4. AVOID MONOTONIC WRITE KEYS (timestamps, auto-increment ids, ULIDs) under RANGE
+   sharding — every insert lands on the newest shard. If you need time ordering,
+   prefix with something that scatters:
+       shard_key = hash(user_id) : timestamp        # scatter, then order locally
+   Now writes spread across shards while each shard's rows stay time-ordered, so
+   a per-user time-range scan is still one shard and one sequential read. (This
+   is exactly why Cassandra splits a primary key into a PARTITION key and a
+   CLUSTERING key.)
+
+5. PRE-SPLIT GENEROUSLY. Start with far more partitions than nodes — say 1024
+   virtual partitions on 4 nodes — and map many partitions to each node. Growing
+   then means REASSIGNING partitions, not rehashing keys. Kafka fixes partition
+   count per topic, Aerospike fixes 4096, Redis Cluster fixes 16384: all the same
+   idea. Splitting later is painful; over-provisioning partitions is cheap.
+
+-----------------------------------------------------------------------------
+WHEN THE HOT SHARD ALREADY EXISTS (mitigation, in escalation order)
+-----------------------------------------------------------------------------
+- READ path: put a cache in front (Day 22). On a miss, use a single-flight lock
+  so one request repopulates it instead of a thundering herd (Day 07 of
+  system_design). Add read replicas for that shard specifically.
+- WRITE path: absorb the spike in a log (Kafka) and let consumers drain into the
+  store at a rate it can sustain. This decouples ingress rate from storage
+  capacity — the hot shard is now backpressured, not overwhelmed.
+- REBALANCE: move or split the hot partition onto a less loaded node. This
+  requires spare capacity, which is why you keep headroom.
+- SHED: rate-limit per client/key (429) and put a circuit breaker in front of the
+  shard so a slow shard fails fast instead of consuming every caller's threads
+  and cascading (system_design Days 13 and 16).
+- Watch for the metric that finds it: per-partition request rate and p99, not
+  cluster averages. A cluster at 40% CPU can have one shard pinned at 100%.
 =============================================================================
 """
 

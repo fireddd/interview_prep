@@ -204,6 +204,72 @@ def demo_multi_key_group(conn: sqlite3.Connection) -> None:
     assert ("books", "US", 2, 50) in rows
 
 
+def refresh_revenue_mv(conn: sqlite3.Connection) -> None:
+    """Recompute the materialized view from the base table.
+
+    Postgres spells this `REFRESH MATERIALIZED VIEW revenue_mv;` (and
+    `... CONCURRENTLY` to avoid taking an exclusive lock, at the cost of needing
+    a unique index and doing more work). SQLite has no materialized views, so we
+    do what every such implementation does underneath: truncate and recompute.
+    """
+    conn.execute("DELETE FROM revenue_mv")
+    conn.execute(
+        """
+        INSERT INTO revenue_mv (cat, rev)
+        SELECT cat, SUM(amount) FROM sales GROUP BY cat
+        """
+    )
+    conn.commit()
+
+
+def demo_view_vs_materialized_view(conn: sqlite3.Connection) -> None:
+    """A VIEW stores the QUERY. A MATERIALIZED VIEW stores the RESULT.
+
+    That one difference is the whole trade: a view is always fresh and pays the
+    aggregation cost on every read; a materialized view is a precomputed answer
+    that is fast to read, can carry its own indexes, and is STALE the moment the
+    base table changes. You refresh it on a schedule (or on write) and you accept
+    a staleness window in exchange for read latency.
+
+    Use one when the aggregate is expensive, read often, and changes rarely — the
+    nightly-refreshed reporting rollup. It is a cache with SQL semantics, and it
+    has a cache's problem: invalidation.
+    """
+    print("Demo 7: VIEW (stores the query) vs MATERIALIZED VIEW (stores the result)")
+
+    conn.execute(
+        "CREATE VIEW IF NOT EXISTS revenue_v AS "
+        "SELECT cat, SUM(amount) AS rev FROM sales GROUP BY cat"
+    )
+    conn.execute("CREATE TABLE IF NOT EXISTS revenue_mv (cat TEXT, rev INTEGER)")
+    refresh_revenue_mv(conn)
+
+    def books(sql: str) -> int:
+        row = conn.execute(sql).fetchone()
+        return row[0] if row else 0
+
+    v_sql = "SELECT rev FROM revenue_v WHERE cat = 'books'"
+    mv_sql = "SELECT rev FROM revenue_mv WHERE cat = 'books'"
+    assert books(v_sql) == books(mv_sql) == 90       # 30 + 20 + 40
+    print(f"  after refresh: view={books(v_sql)}  matview={books(mv_sql)}  (agree)")
+
+    # A new sale lands. The view re-runs the query; the matview is frozen.
+    conn.execute("INSERT INTO sales (cat, region, amount) VALUES ('books','US',7)")
+    conn.commit()
+    assert books(v_sql) == 97, "a plain VIEW always re-reads the base table"
+    assert books(mv_sql) == 90, "a MATERIALIZED VIEW is stale until refreshed"
+    print(f"  after INSERT:  view={books(v_sql)}  matview={books(mv_sql)}  "
+          f"<- the staleness window")
+
+    refresh_revenue_mv(conn)
+    assert books(mv_sql) == 97
+    print(f"  after REFRESH: view={books(v_sql)}  matview={books(mv_sql)}  (agree again)")
+
+    # Clean up so re-running main() twice is idempotent.
+    conn.execute("DELETE FROM sales WHERE amount = 7")
+    conn.commit()
+
+
 def main() -> None:
     conn = build_sales_db()
     demo_group_by_basic(conn)
@@ -217,6 +283,8 @@ def main() -> None:
     demo_having_with_helper(conn)
     print()
     demo_multi_key_group(conn)
+    print()
+    demo_view_vs_materialized_view(conn)
     conn.close()
     print("\nAll demos ran (real SQL via sqlite3).")
 
@@ -240,6 +308,12 @@ if __name__ == "__main__":
 # - Standard SQL requires every bare SELECT column to be in GROUP BY; SQLite/old
 #   MySQL return an arbitrary row's value instead of erroring — Postgres rejects
 #   it. Don't depend on the leniency.
+# - A VIEW stores the QUERY (always fresh, pays the cost on every read). A
+#   MATERIALIZED VIEW stores the RESULT (fast to read, can be indexed, STALE
+#   until refreshed). Reach for a matview when an expensive aggregate is read
+#   often and changes rarely — and remember you have just bought a cache, with a
+#   cache's invalidation problem. `REFRESH MATERIALIZED VIEW CONCURRENTLY` avoids
+#   the exclusive lock but needs a unique index and does more work.
 # =============================================================================
 
 # =============================================================================
