@@ -190,12 +190,25 @@ _"Design a thread-safe X." Verify each build under contention: run many threads,
 | Can design 3 systems out loud in < 45 min each | ⬜ | |
 | **Interview ready** | ⬜ | |
 
-## Weekly Check-In Template
+## Weekly Check-Ins
+
+_Newest first. Pace target (STUDY_PLAN Stage 1): ~2 lessons/weekend. Add a new
+entry each week; copy the blank template at the bottom._
+
+### Week of 2026-07-06  — Stage 1 (Python / LLD phase 0)
+- **Completed:** Days 1–2 — D1 Classes vs Java (self, class/static methods, `_private`, duck typing); D2 Dunder Methods (all 7 sections + Money/Playlist/Timer/Counter exercises).
+- **Weak spots:** `__eq__`/`__lt__` NotImplemented protocol — my Money attempt used `raise NotImplemented` (should be `return NotImplemented`) and an inverted `isinstance` guard. Revisit the "return NotImplemented → Python tries the reflected op" rule.
+- **Aha moments:** `__call__`-as-decorator flow (class → instance → wrapper, 3 layers / 4 named objects); class decorators lose `__name__`/`__doc__` unless you call `functools.update_wrapper` (the class-form of `@wraps`); a *parameterized* decorator needs one extra layer because `Name(args)` is evaluated first.
+- **Next week:** Days 3–4 — Python-Specific OOP (`@property`, `@dataclass`, ABC/`Protocol`, MRO) + First-Class Functions & Closures.
+
+---
+
+**Blank template (copy for a new week):**
 
 ```
-### Week of [DATE]
-Completed: Days X-Y
-Weak spots: [patterns/problems to revisit]
-Aha moments: [things that clicked]
-Next week: Days Z-W
+### Week of [YYYY-MM-DD Monday] — [Stage / phase]
+- Completed: Days X–Y — [topics]
+- Weak spots: [patterns/problems to revisit]
+- Aha moments: [things that clicked]
+- Next week: Days Z–W
 ```
