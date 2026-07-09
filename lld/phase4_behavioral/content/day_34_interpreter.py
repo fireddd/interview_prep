@@ -66,6 +66,30 @@ over a variable context. Grammar (informal, with precedence low -> high):
 Each rule becomes an AbstractExpression subclass whose interpret(context)
 returns a value. Numbers evaluate to floats; comparisons/boolean ops
 evaluate to bools. That single tree of interpret() calls IS the pattern.
+
+WHY ONE CLASS PER RULE, RATHER THAN ONE RECURSIVE eval() FUNCTION?
+You could write a single recursive function that walks the source text and
+returns a number, never building a tree at all. For a one-shot calculation
+that is genuinely simpler. Three things push you toward node objects.
+
+  1. Compile once, run many. A rule like "age > 18 and country == 'IN'" is
+     read from config at startup and evaluated on every request. A tree is
+     parsed once and then evaluated thousands of times with different
+     contexts; a string-walking evaluator re-parses on every single call.
+
+  2. The tree is a value you can hold. Because Add and Multiply are objects,
+     the parsed rule can be printed back (see __repr__ below), cached,
+     compared, serialized, or optimized — constant-folding Add(Number(2),
+     Number(3)) into Number(5) is a tree rewrite. A function that computes
+     as it parses leaves nothing behind to inspect.
+
+  3. New operations without touching interpret(). Once the grammar is a
+     class hierarchy, a Visitor can walk it to pretty-print, type-check, or
+     compile it to bytecode — the exact move day_33 argues for, and the
+     reason real engines pair Interpreter with Visitor.
+
+So the tree earns its keep when the expression outlives its evaluation. When
+it does not, a plain recursive-descent evaluator is the right call.
 """
 
 from abc import ABC, abstractmethod

@@ -25,6 +25,29 @@ Imagine a UI toolkit with two themes:
 
 These are FAMILIES — you don't want LightButton with DarkTextField.
 Abstract Factory ensures consistent families.
+
+WHY DO WE NEED THIS?
+Nothing stops you from calling the constructors directly — and that's exactly
+the problem. Each call site picks each product on its own, so the theme choice
+gets re-decided in a dozen places (`LightButton() if theme == "light" else
+DarkButton()`, then again for the text field, then again for the menu). Two
+things go wrong. A new theme means editing every one of those sites. And
+nothing in the type system prevents `LightButton()` sitting next to
+`DarkTextField()` — the inconsistent UI is a perfectly legal program that
+fails only when someone looks at it.
+
+Abstract Factory makes the FAMILY the unit of choice instead of the product.
+You pick a UIFactory once, and it is the single object that decides all three
+products; a mismatched pair becomes unrepresentable rather than merely
+discouraged. Client code drops to `factory.create_button()` and never names a
+concrete class at all.
+
+Know the price, because it's the standard follow-up question: this trade is
+asymmetric. A new FAMILY is cheap — one new UIFactory subclass, nothing else
+moves. A new PRODUCT is expensive — adding a Checkbox to the family means a
+new `create_checkbox()` on UIFactory and on *every* existing factory. Easy to
+add families, hard to add products. Reach for this only when the family axis
+is the one that actually grows.
 """
 
 from abc import ABC, abstractmethod

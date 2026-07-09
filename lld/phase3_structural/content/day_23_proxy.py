@@ -19,6 +19,35 @@ WHEN TO USE:
 =============================================================================
 1. TYPES OF PROXIES
 =============================================================================
+
+WHY DO WE NEED THIS?
+Look at RealDatabase below: constructing it opens a connection, which is slow.
+Around that one class you eventually want four things — don't connect until
+someone actually queries; reject callers who lack permission; log every query;
+cache repeated ones. The question is where that code goes.
+
+Put it inside RealDatabase and the class that was supposed to talk to a
+database is now also doing connection lifecycle, authorization, logging, and
+cache invalidation. It has four reasons to change, you cannot test the query
+path without a permission system, and you cannot get the plain uncached
+version back when you need it. Push it out to the callers instead and every
+call site repeats the same `if self._db is None` dance, with one of them
+inevitably forgetting the permission check.
+
+A Proxy is a third object that implements the SAME interface as the thing it
+wraps. Because LazyDatabaseProxy is a Database, callers are handed one and
+cannot tell the difference — that substitutability is the whole trick, and
+it's LSP doing the work. RealDatabase stays a class that only queries. Each
+concern becomes a proxy you can add, remove, test, or stack independently.
+
+PROXY vs DECORATOR — they have identical structure, and the distinction is a
+favourite interview question. Both wrap an object behind its own interface.
+The difference is intent and lifecycle. A Decorator ADDS behaviour a caller
+opted into, and is designed to stack (you choose to wrap a stream in
+compression, then encryption). A Proxy CONTROLS ACCESS to one specific
+subject, usually transparently, and typically owns that subject's creation —
+LazyDatabaseProxy decides *whether the RealDatabase gets built at all*. A
+decorator is handed the thing it decorates; a proxy often manufactures it.
 """
 '''
 from abc import ABC, abstractmethod

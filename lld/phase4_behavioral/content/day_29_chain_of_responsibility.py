@@ -20,6 +20,40 @@ WHEN TO USE:
 =============================================================================
 1. CLASSIC CHAIN OF RESPONSIBILITY
 =============================================================================
+
+WHY DO WE NEED THIS?
+Start where everyone starts — one function with the checks in a row:
+
+    def validate(request):
+        if "spam" in request["body"]: return "blocked: spam"
+        if not request["authenticated"]: return "blocked: auth"
+        if count > MAX: return "blocked: rate limit"
+
+It works, and it is rigid in three specific ways. The ORDER is compiled in, so
+running auth before spam means editing the function. The SET is compiled in,
+so an internal route that should skip rate limiting has no way to say so
+except another flag. And there is nowhere to keep per-check state —
+RateLimitFilter below needs a counter of its own, and a shared function has to
+smuggle it in via a global or a closure.
+
+Chain of Responsibility makes each check an object. It owns its own state
+(look at RateLimitFilter._count), and the order becomes data you assemble at
+runtime rather than text in a source file: `spam.set_next(auth).set_next(rate)`
+builds one pipeline, and a different route builds a different one from the same
+parts.
+
+The convention that makes it work is in process()'s return type, and it is the
+whole contract: return None to mean "not mine — pass it along", return
+non-None to mean "handled — stop here." Because every handler obeys that,
+handle() in the base class can be written exactly once and no subclass ever
+touches traversal again.
+
+Now the sharp edge. Follow handle() to the end: if no handler claims the
+request and there is no next link, it returns None. A caller that reads None
+as "nothing objected, therefore allow" has just built a filter chain that
+FAILS OPEN — misconfigure the chain, or drop the auth link, and everything
+sails through. Decide default-allow versus default-deny on purpose, and if it
+is a security chain, terminate it with a handler that denies.
 """
 
 from abc import ABC, abstractmethod
