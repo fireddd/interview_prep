@@ -300,6 +300,27 @@ def say_hello():
 # say_hello.count  → 2
 
 """
+GOOD TO KNOW (depth, not something to chase):
+
+- Why update_wrapper is here: `@CountCalls` rebinds the name `say_hello` to a
+  CountCalls *instance*, and an instance is not a function — so without help,
+  `say_hello.__name__` / `__doc__` would be gone (AttributeError), because those
+  live on function objects, not on arbitrary instances. `update_wrapper(self,
+  func)` copies __name__/__doc__/__qualname__/etc. from func onto the instance so
+  it impersonates the original. It's just the class-based equivalent of
+  `@functools.wraps` (which does the same copy onto a wrapper function).
+
+- Why `self.func.__name__` still works regardless: the decoration only changed
+  what the *name* say_hello points to. The original function object is untouched
+  and still lives on as self.func, metadata intact.
+
+- Gotcha if you ever use a class-decorator on a METHOD: `c.method` won't bind
+  `self` correctly, because functions are descriptors (they define __get__) and a
+  plain instance isn't. You'd have to implement __get__ too. This is the main
+  reason decorators are usually written as functions/closures — reach for a class
+  only when you need inspectable state like `.count`.
+
+
 DECORATOR CHAINING — decorators stack bottom-up:
 
   @decorator_a
