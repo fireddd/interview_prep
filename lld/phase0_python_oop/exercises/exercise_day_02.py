@@ -2,6 +2,8 @@
 Module 0.2: Dunder (Magic) Methods
 Exercises & Solutions
 """
+from operator import and_
+
 
 # ============================================================================
 # QUIZ SECTION
@@ -60,7 +62,25 @@ Exercises & Solutions
 #   - Raises ValueError when comparing different currencies
 
 # --- YOUR CODE HERE ---
+from functools import total_ordering
+@total_ordering
+class Money:
+    def __init__(self, amount, currency):
+        self.amount = amount
+        self.currency = currency
 
+    def __eq__(self, other):
+        if not isinstance(other, Money):
+            raise NotImplemented
+        return (self.amount == other.amount and self.currency == other.currency)
+    def __hash__(self):
+        return hash((self.currency, self.amount))
+    def __lt__(self, other):
+        if not isinstance(other, Money):
+            raise NotImplemented
+        if other.currency != self.currency:
+            raise ValueError
+        return self.amount < other.amount
 
 # ============================================================================
 # SOLUTION 1
@@ -217,6 +237,15 @@ except ZeroDivisionError:
 #   - Supports reset()
 
 # --- YOUR CODE HERE ---
+
+class Counter:
+    def __init__(self):
+        self.count = 0
+    def __call__(self):
+        self.count = self.count + 1
+        return self.count
+    def reset(self):
+        self.count = 0
 
 
 # ============================================================================
