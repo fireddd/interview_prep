@@ -587,6 +587,61 @@ def call_api(endpoint):
 
 
 """
+HOW THIS __call__-AS-A-DECORATOR WORKS (read once, the confusion disappears)
+
+The PARENTHESES matter. `@RateLimiter(min_interval_seconds=2)` has `(...)`, so it
+is a PARAMETERIZED decorator (a decorator that takes config). That forces one
+extra layer compared to a bare `@SomeClass`. Desugar the `@` line completely —
+give every object its own name, nothing hidden:
+
+    # A: RateLimiter          -> the CLASS object itself
+    # B: original_call_api     -> the function you wrote (def call_api)
+
+    rl       = RateLimiter(min_interval_seconds=2)   # C: creates ONE new object
+    wrapper  = rl.__call__(original_call_api)         # D: rl builds & returns a func
+    call_api = wrapper                               # the name now points at D
+
+FOUR DISTINCT OBJECTS — and "the instance" means exactly ONE of them:
+
+    | Tag | Name              | type(...)   | What it is                        |
+    |-----|-------------------|-------------|-----------------------------------|
+    |  A  | RateLimiter       | type        | the CLASS (a factory/blueprint)   |
+    |  B  | original_call_api | function    | your untouched def call_api       |
+    |  C  | rl                | RateLimiter | THE INSTANCE  (state lives here)  |
+    |  D  | wrapper           | function    | the closure that replaces call_api|
+
+"The instance" = object C = `rl`, the single object that
+`RateLimiter(min_interval_seconds=2)` returns.
+  - type(rl) is RateLimiter  -> True   (it is an instance OF the class)
+  - it is NOT the class A, NOT the wrapper D, NOT the original function B
+  - it holds the state: rl.min_interval == 2, rl.last_called == 0
+  - it is built exactly ONCE, at decoration/import time; each separate
+    @RateLimiter(...) you write makes its own separate rl.
+
+WHERE `self` FITS: inside __call__, `self` IS object C (rl). The inner `wrapper`
+closes over that same `self`, so all three are the SAME object:
+    the rl returned by RateLimiter(2)   ==   self in __call__   ==   self in wrapper
+    (rl is self  ->  True; they share one id()).
+That identity is the whole mechanism: state lives on C (rl); the wrapper D reads
+it back via the closed-over self (self.last_called) on every real call.
+
+THREE LAYERS OF "CALLABLE", stated without ambiguity:
+    1. factory : A `RateLimiter` (the class)  — called as RateLimiter(2)      -> produces C
+    2. decorator: C `rl`  (instance of the class) — called as rl(B) i.e. rl.__call__(B) -> produces D
+    3. stand-in : D `wrapper` (a function)    — called as call_api("/users") -> runs the check, calls B or returns None
+
+Contrast with the earlier `@CountCalls` (no parens): there __init__ received the
+FUNCTION and __call__ was the per-call logic (2 layers). With parens here,
+__init__ receives the CONFIG and __call__ receives the FUNCTION and returns a
+wrapper (3 layers). Rule of thumb: parentheses on a decorator = one more layer.
+
+NOTE — this is teaching plumbing, not a production limiter: it isn't thread-safe
+(check-then-set race on last_called), it DROPS calls (returns None) instead of
+blocking/raising, and uses wall-clock time.time() (time.monotonic() is safer).
+The real algorithms (token bucket / sliding window) and thread-safe versions are
+built in day_40_rate_limiter.py and day_87_thread_safe_rate_limiter.py.
+
+
 =============================================================================
 COMPLETE DUNDER REFERENCE TABLE
 =============================================================================
