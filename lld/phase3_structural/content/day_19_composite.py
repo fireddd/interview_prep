@@ -23,6 +23,32 @@ Components:
   Component  → common interface for leaves and composites
   Leaf       → end object, no children
   Composite  → has children (both leaves and other composites)
+
+WHY DO WE NEED THIS?
+Without a common interface, every caller has to ask what it's holding:
+
+    if isinstance(item, File):   total += item.size
+    else:                        total += sum(walk(c) for c in item.children)
+
+That isinstance ladder is not written once — it reappears in get_size(), in
+display(), in a count(), in a search(). Each one re-implements the recursion,
+and each one is a place to forget a case. Add a SymLink node and you edit all
+of them.
+
+Composite removes the question by making the tree answer it. Directory.
+get_size() below just calls get_size() on each child and sums — it never
+learns whether a child is a File or another Directory, because both are
+FileSystemItem and both know their own size. The recursion lives in the
+structure, once, and every new operation gets it for free.
+
+The real design tension — worth naming, since interviewers push on it: where
+do add() and remove() belong? Put them on the Component and every Leaf
+inherits methods that make no sense (what does file.add(x) do?), but callers
+can treat everything uniformly — GoF's "transparent" variant. Put them only
+on the Composite, as this file does, and Leaf stays honest, but a caller
+holding a FileSystemItem must narrow to Directory before it can add — "safe"
+variant. There is no free option: you are choosing which lie to tell, uniform
+interface or accurate interface.
 """
 
 from abc import ABC, abstractmethod

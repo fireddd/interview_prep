@@ -13,6 +13,36 @@ ANALOGY: A recipe template — "1. Prepare ingredients, 2. Cook, 3. Serve"
 =============================================================================
 1. CLASSIC TEMPLATE METHOD (GoF)
 =============================================================================
+
+WHY DO WE NEED THIS?
+CSVProcessor and JSONProcessor below differ in how they extract and how they
+transform. They do NOT differ in the order those things happen: extract, then
+transform, then load, then notify. Write each processor standalone and that
+order gets copy-pasted into every one of them. Now the sequence is an
+invariant that lives nowhere — it is merely a coincidence repeated N times.
+Insert a validation step between extract and transform and you must remember
+to edit all N; the one you forget still runs, silently skipping validation.
+
+Template Method makes the sequence the thing you cannot override. process()
+below is concrete, not abstract: it owns the order, and it is the only place
+the order is written. The steps that genuinely vary are the abstract ones.
+Control inverts — the subclass no longer calls the framework, the framework
+calls the subclass (the Hollywood principle: don't call us, we'll call you).
+
+Read the four step declarations closely, because the distinction is the lesson
+and it is easy to skim past:
+  - extract / transform are @abstractmethod → subclass MUST supply them.
+    Forget one and Python refuses to instantiate the class.
+  - load has a real default → subclass MAY override.
+  - notify does nothing at all → a HOOK. It exists purely so a subclass can
+    optionally hang behaviour off that point in the algorithm.
+Choosing which of the three a step should be *is* the design work here.
+
+The catch: this is inheritance, so the guarantee is softer than it looks.
+Nothing stops a subclass from overriding process() itself and throwing the
+invariant away. When the varying part is a whole algorithm rather than a step,
+and especially when you want to swap it at runtime, use Strategy —
+composition holds the line where inheritance only asks politely.
 """
 
 from abc import ABC, abstractmethod

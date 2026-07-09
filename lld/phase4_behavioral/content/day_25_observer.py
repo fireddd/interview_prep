@@ -18,6 +18,37 @@ WHEN TO USE:
 =============================================================================
 1. CLASSIC OBSERVER (GoF)
 =============================================================================
+
+WHY DO WE NEED THIS?
+The naive UserService.create_user() reaches out and calls everyone itself:
+
+    email_service.send_welcome(user)
+    logger.log("user_created", user)
+    analytics.track(user)
+
+Creating a user is now coupled to three unrelated subsystems. UserService
+imports all of them, so you cannot unit-test user creation without standing up
+an email stub. Every new reaction — a Slack ping, a CRM sync — edits
+create_user(), a method that has nothing to do with Slack. And the set of
+reactions is frozen at import time; you cannot turn one off for a test or add
+one for a single tenant.
+
+Observer inverts who knows whom. UserService below announces a fact —
+`self.notify("user_created", user)` — and knows nothing about who listens.
+EmailObserver and LogObserver register themselves against the event name, at
+runtime, and can unregister. The dependency arrow now points from the
+reactions to the event, which is why you can add the fifth one without opening
+this file.
+
+What you give up, and it is not small: control flow becomes invisible. Reading
+create_user() no longer tells you what happens when a user is created — you
+have to find the subscribers. notify() below iterates a plain list, so
+observers run in registration order (an ordering nobody declared and everyone
+will eventually depend on), and there is no try/except, so ONE observer
+raising kills the loop and starves every observer after it. That is fine for a
+teaching example and wrong for production, where the fix is to isolate
+failures per observer, or to hand the event to a queue and let subscribers
+fail on their own time.
 """
 
 from abc import ABC, abstractmethod

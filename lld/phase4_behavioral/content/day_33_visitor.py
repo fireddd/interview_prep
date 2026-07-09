@@ -19,6 +19,41 @@ WHEN TO USE:
 =============================================================================
 1. CLASSIC VISITOR (GoF — Double Dispatch)
 =============================================================================
+
+WHY DO WE NEED THIS?
+Put area() on Shape and it works fine. Then perimeter() arrives, then render(),
+then to_json(), then a tax calculation. Each one edits all three shape classes,
+so Circle slowly accumulates geometry, drawing, serialization, and finance —
+four unrelated reasons to change in one class, and an import of your JSON
+library inside a class about radii. The shapes are STABLE; the operations are
+what keep coming. Yet the shapes are what you keep editing.
+
+Visitor flips the axis. An operation becomes one class — AreaCalculator below
+holds every shape's area rule together, and adding PerimeterCalculator touches
+no shape at all. Related logic that was scattered across the hierarchy is now
+co-located, which also means it can share private helpers and state.
+
+Now, why the odd accept() dance instead of a single visitor.visit(shape)?
+Because Python — like Java and C++ — dispatches on the RECEIVER only.
+Inside one visit() the visitor would have to ask `isinstance(shape, Circle)`,
+which is the type-switch we were trying to delete. So we spend two dispatches
+to buy static type-based selection:
+
+    shape.accept(visitor)        # dispatch 1: on the shape's runtime type
+    return visitor.visit_circle(self)   # dispatch 2: on the visitor's type
+
+That is double dispatch. accept() carries no logic; its only job is to know
+its own type and name the matching visit_* method. The behaviour is selected by
+the pair (shape type, visitor type) — something neither object could pick on
+its own.
+
+The price is precisely the mirror image of the benefit, and it is why Visitor
+is a bet on which axis grows. Adding an operation is cheap: one new visitor.
+Adding a Hexagon is expensive: a visit_hexagon() on ShapeVisitor and on EVERY
+visitor that already exists. Cheap operations, expensive types. This is the
+"expression problem": you get to make one axis cheap, and the other becomes
+the one that hurts. Ordinary methods on Shape make the opposite bet. Take
+Visitor when the hierarchy has stopped moving and the operations have not.
 """
 
 from abc import ABC, abstractmethod
