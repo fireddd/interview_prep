@@ -208,6 +208,17 @@ error = partial(log_message, "ERROR")
 A decorator wraps a function to modify its behavior.
 Syntax:  @decorator  is sugar for  func = decorator(func)
 
+WHY DO WE NEED THIS?
+Some behavior is CROSS-CUTTING — timing, retrying, caching, logging, access
+checks. It's the same wrapper logic you'd want around many different functions,
+and it has nothing to do with what any one function actually computes. Without
+decorators you'd paste that timing/retry code into every function body (or wrap
+each call site by hand) — repetitive and easy to make inconsistent. A decorator
+lets you write the wrapper ONCE and attach it with a single @line, keeping each
+function's own code focused on its real job. It's the same "wrap to add behavior"
+idea as the GoF Decorator pattern (Module 0.5), applied to functions. The three
+levels below build up from the simplest form to a stateful, class-based one.
+
 THREE LEVELS:
   1. Simple decorator (no arguments)
   2. Decorator with arguments

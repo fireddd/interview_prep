@@ -247,6 +247,18 @@ REAL-WORLD STDLIB EXAMPLES:
 Java: public, private, protected, default(package)
 Python: NOTHING enforced. Everything is public.
 
+WHY THIS MATTERS — if nothing is enforced, why care about the conventions?
+You'll use them every day for two concrete reasons:
+  - To communicate intent. A leading underscore (_balance) is a sign that reads
+    "internal — don't depend on this from outside." It's the only encapsulation
+    signal Python gives you, so teams rely on it to mark public API vs private
+    detail. Your reviewer and linter both read it; the interpreter ignores it.
+  - To prevent a real bug. Double-underscore name mangling (__pin) isn't about
+    secrecy — it's about avoiding accidental collisions. If a subclass defines
+    its OWN __pin, mangling keeps the two from clobbering each other, so a base
+    class's private state stays private to that class. That's the one case where
+    the "convention" actually has teeth — watch it happen in the example below.
+
 CONVENTIONS:
   name          — public (use freely)
   _name         — "internal" / "protected" (don't touch from outside)
