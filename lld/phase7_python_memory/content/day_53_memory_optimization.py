@@ -425,6 +425,15 @@ def demo_struct():
 
 sys.getsizeof(obj) calls obj.__sizeof__() + garbage collector overhead.
 You can implement __sizeof__ on your own classes to report accurate sizes.
+
+WHY THIS MATTERS —
+sys.getsizeof only counts the bytes of the object handed to it, so for a wrapper
+class it reports the tiny Python shell (~40-56 bytes) while completely missing
+the megabyte array.array or buffer the object actually owns. A profiler that
+trusts the default getsizeof will then undercount your heaviest objects by 100x
+and steer you at the wrong allocation. Overriding __sizeof__ to add the
+referenced buffer's size makes getsizeof — and every tool built on it — tell the
+truth about what your object really costs.
 """
 
 

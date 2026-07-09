@@ -80,6 +80,18 @@ RULES:
 =============================================================================
 
 Override __copy__ and __deepcopy__ to control cloning:
+
+WHY DO WE NEED THIS?
+Plain copy.deepcopy() duplicates EVERY field verbatim — which is often wrong.
+In the GameCharacter below, each character carries a unique auto-incremented
+id; a naive clone would copy that id too, so you'd have two "different"
+characters that collide on identity. You also frequently want field-by-field
+control: a SHALLOW clone should SHARE the inventory list (a squad drawing from
+one common stash), while a DEEP clone needs its OWN inventory so looting one
+copy doesn't mutate the others. Overriding __copy__/__deepcopy__ is Python's
+hook to inject that logic — mint a fresh id, deep-copy some fields, share
+others — much like Java's clone() lets you fix up a field after super.clone().
+The two methods below build exactly that split.
 """
 
 

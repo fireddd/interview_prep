@@ -138,6 +138,15 @@ class Light:
 =============================================================================
 3. MACRO COMMAND — Composite of Commands
 =============================================================================
+
+WHY DO WE NEED THIS?
+Real actions are often GROUPS: "format paragraph" is really set-font +
+set-size + set-color, and the transfer below is withdraw + deposit. You want
+the group to behave as ONE command — execute all of it, and undo all of it in
+a single step (in reverse order) so a half-applied batch never lingers.
+Because MacroCommand implements the same execute()/undo() interface, the
+invoker treats a bundle exactly like one command — that's the Composite
+pattern riding on top of Command.
 """
 
 

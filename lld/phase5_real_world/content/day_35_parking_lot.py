@@ -136,6 +136,15 @@ class Ticket:
 # --- Pricing Strategy ---
 
 class PricingStrategy(ABC):
+    """
+    WHY DO WE NEED THIS?
+    Pricing is a policy that changes independently of parking: hourly today, a
+    flat weekend rate tomorrow, event surge pricing later. Bake the formula into
+    ParkingLot and every new scheme edits the core class and risks breaking
+    unpark(). Behind this interface the lot only calls calculate(ticket); the
+    HourlyPricing and FlatRatePricing below are swapped in at construction, so a
+    new policy is a new subclass, not a lot rewrite.
+    """
     @abstractmethod
     def calculate(self, ticket: Ticket) -> float:
         pass

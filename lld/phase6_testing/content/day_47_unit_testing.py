@@ -61,6 +61,15 @@ def test_divide_by_zero():
 =============================================================================
 
 Fixtures replace setUp/tearDown with dependency injection.
+
+WHY DO WE NEED THIS?
+Classic setUp/tearDown runs before EVERY test in a class whether that test
+needs the setup or not, and everything lands in shared self.* attributes, so
+tests silently depend on state they never asked for. Fixtures invert this: a
+test declares exactly the resources it wants as parameters, and pytest builds
+only those, freshly, per test. You get isolated tests with no hidden coupling,
+setup that's reused across files instead of copy-pasted, and teardown that runs
+automatically after the yield.
 """
 
 import pytest
@@ -97,6 +106,14 @@ Fixture scopes:
 =============================================================================
 3. PARAMETRIZE — Test Many Cases Concisely
 =============================================================================
+
+WHY DO WE NEED THIS?
+Without it you copy-paste the same test body once per input row — a dozen
+near-identical functions that all rot together when the logic changes, and every
+new edge case is another paste. @parametrize keeps ONE test body and feeds it a
+table of (input, expected) rows; pytest runs each row as its own named test, so
+a failure points at the exact case instead of one lumped assert. Adding a case
+becomes adding a line to the list.
 """
 
 
@@ -125,6 +142,14 @@ def test_divide_parametrized(calculator, a, b, expected):
 =============================================================================
 
 Mock: replace real dependencies with fake ones for testing.
+
+WHY DO WE NEED THIS?
+The unit under test usually depends on things you don't want to run for real:
+a payment API that charges money, a network call that's slow and flaky, a clock,
+a database. Hitting them for real makes tests slow, nondeterministic, and reliant
+on the outside world being up. A test double stands in for the collaborator so
+you can drive the unit in isolation — control what the dependency returns, force
+error paths on demand, and assert HOW your code called it, all in-process.
 
 Types of test doubles:
   Stub  → returns pre-configured responses
@@ -186,6 +211,14 @@ def test_place_order_notification_fails():
 =============================================================================
 
 patch replaces an object at a specific location for the duration of a test.
+
+WHY DO WE NEED THIS?
+Constructor injection lets you hand in a mock — but only when the dependency is
+actually injected. Plenty of code creates its collaborators internally (WeatherApp
+does WeatherService() in __init__) or reaches for a module-level function or global
+you never got to pass in. There's no seam to swap through. patch reaches into the
+namespace where the name is looked up, substitutes it for the duration of the test,
+and restores it afterward — giving you a mock even when the design left you no hook.
 """
 
 
