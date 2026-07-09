@@ -10,31 +10,31 @@ Exercises & Solutions
 # Q1: What does @property allow you to do?
 # A) Make an attribute read-only
 # B) Access a method like an attribute (without parentheses) 
-# C) Both A and B X
+# C) Both A and B
 # D) Neither
 
 # Q2: What does @dataclass automatically generate?
 # A) __init__ and __repr__
-# B) __init__, __repr__, and __eq__ X
+# B) __init__, __repr__, and __eq__
 # C) Only __init__
 # D) __init__, __repr__, __eq__, and __hash__
 
 # Q3: How do you create an abstract method in Python?
 # A) Using the `abstract` keyword
-# B) Using @abstractmethod from abc module X
+# B) Using @abstractmethod from abc module
 # C) Raising NotImplementedError
 # D) Both B and C work, but B is the proper way
 
 # Q4: What is a Protocol (typing.Protocol)?
 # A) A network protocol implementation
-# B) Structural subtyping — matches if methods exist, no inheritance needed X
+# B) Structural subtyping — matches if methods exist, no inheritance needed
 # C) Same as ABC
 # D) An interface that must be explicitly implemented
 
 # Q5: In Python's MRO (Method Resolution Order), which algorithm is used?
 # A) Depth-first search
 # B) Breadth-first search
-# C) C3 linearization X
+# C) C3 linearization
 # D) Random order
 
 # ============================================================================

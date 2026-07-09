@@ -21,7 +21,7 @@ Exercises & Solutions
 #
 # Options:
 # A) Canis familiaris Canis familiaris
-# B) Wolf Wolf X
+# B) Wolf Wolf
 # C) Wolf Canis familiaris
 # D) Error
 
@@ -33,7 +33,7 @@ Exercises & Solutions
 
 # Q3: What is Python's convention for indicating a "private" attribute?
 # A) Using the `private` keyword
-# B) Prefixing with a single underscore _ X
+# B) Prefixing with a single underscore _
 # C) Prefixing with the keyword `protected`
 # D) Using @private decorator
 
@@ -44,7 +44,7 @@ Exercises & Solutions
 # D) Encrypts the attribute value
 
 # Q5: Which of these is true about Python's `self`?
-# A) It's a keyword like Java's `this` X
+# A) It's a keyword like Java's `this`
 # B) It must always be named `self`
 # C) It's explicitly passed as the first parameter to instance methods
 # D) It's automatically injected and doesn't appear in method signatures

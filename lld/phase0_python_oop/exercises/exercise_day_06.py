@@ -17,7 +17,7 @@ and tear the modules back out of sys.modules so nothing leaks.
 
 # Q1: `import` in Python is best described as...
 # A) A compile-time directive that only creates a namespace alias
-# B) A runtime statement that finds, executes, and caches a module X
+# B) A runtime statement that finds, executes, and caches a module
 # C) A macro expanded before the file runs
 # D) A no-op unless the module is on PYTHONPATH
 
@@ -25,12 +25,12 @@ and tear the modules back out of sys.modules so nothing leaks.
 #     json's top-level module code actually execute?
 # A) Three times
 # B) Zero times
-# C) Once — subsequent imports return the sys.modules cache X
+# C) Once — subsequent imports return the sys.modules cache
 # D) Once per thread
 
 # Q3: A file uses `from .helpers import fmt`. When does that relative import work?
 # A) Always, in any script
-# B) Only when the file is imported AS PART OF A PACKAGE (not run directly) X
+# B) Only when the file is imported AS PART OF A PACKAGE (not run directly)
 # C) Only inside if __name__ == "__main__"
 # D) Only on Python 2
 
@@ -38,13 +38,13 @@ and tear the modules back out of sys.modules so nothing leaks.
 #     Which is NOT a valid way to break the cycle?
 # A) Move the import inside the function that needs it (deferred import)
 # B) Import the module object, not the name, and dereference later
-# C) Add `from module import *` at the top of both files X
+# C) Add `from module import *` at the top of both files
 # D) Extract the shared code into a third module both depend on
 
 # Q5: What is the value of __name__ inside a file that another module imported
 #     (as opposed to running it directly)?
 # A) "__main__"
-# B) The module's dotted name, e.g. "shop.order" X
+# B) The module's dotted name, e.g. "shop.order"
 # C) None
 # D) "" (empty string)
 
