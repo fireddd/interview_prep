@@ -1,9 +1,10 @@
-# Progress Log
+ca# Progress Log
 
 Running log of what I've done. I append here and push. Newest at the top.
 
 | Date | What I did | Next |
 |------|-----------|------|
+| 2026-07-09 | **Completed Phase 0 Day 2** (Dunder methods) — all 7 sections + exercises (Money/Playlist/Timer/Counter). Deep-dived `__call__`-as-decorator (class→instance→wrapper), class-decorator metadata loss + `functools.update_wrapper`, parameterized-decorator layering. Doc work: `__exit__` params explained before the code, `__call__` "why" + RateLimiter decorator-flow walkthrough. Hygiene: stripped answer-leak `X` markers from LLD quiz options (7 files); removed retired Actions Hub story; synced branch with main. Committed my Money exercise attempt (3 bugs to fix). | Day 3 (Python-Specific OOP: `@property`/`@dataclass`/ABC/`Protocol`/MRO) |
 | 2026-07-04 | Phase 0 **Day 2** (Dunder methods) in progress — studied `__repr__`/`__str__`, the `!r` conversion flag, `__eq__`/`__hash__` consistency. Added to the doc: `!r` explainer + `BrokenMoney` example proving `__eq__`-only → `__hash__ = None` → unhashable. | Finish Day 2 (ordering, container/context dunders) + exercise |
 | 2026-07-04 | Reworked tracking: dropped per-day quiz scores from all 11 track `PROGRESS.md` files; new convention = Claude quizzes me verbally at the end of each phase/week (noted under each tracker's title). | — |
 | 2026-07-04 | Studied Phase 0 **Day 1** (Classes vs Java) — content + exercise done. Expanded the doc with deep-dives: `__new__`/`__init__` ordering, `*args/**kwargs`, classmethod alternative constructors, class variables (`employee_count`); added forward refs to factory (Module 2.x) and MRO (Day 3). | Phase 0 Day 2 (Dunder methods) |
@@ -14,7 +15,7 @@ Running log of what I've done. I append here and push. Newest at the top.
 ## Matching engine — stage tracker
 
 - [ ] **Stage 0** — learn the LLD fundamentals properly (all of phases 0–5 + the `day_59` playbook, every lesson + exercise). Do NOT read `day_67` yet.
-  - [ ] phase0_python_oop (1/6) · [ ] phase1_solid (5) · [ ] phase2_creational (5) · [ ] phase3_structural (7) · [ ] phase4_behavioral (11) · [ ] phase5_real_world (12) · [ ] day_59 playbook
+  - [ ] phase0_python_oop (2/6) · [ ] phase1_solid (5) · [ ] phase2_creational (5) · [ ] phase3_structural (7) · [ ] phase4_behavioral (11) · [ ] phase5_real_world (12) · [ ] day_59 playbook
 - [ ] **Stage 1** — design sketch (classes, interfaces, book data structures, complexity/op) → Claude reviews before coding
 - [ ] **Stage 2** — implement add/cancel/match (LIMIT) + fills
 - [ ] **Stage 3** — tests (partial fill, price-improvement, self-trade, empty book)

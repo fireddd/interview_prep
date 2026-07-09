@@ -28,13 +28,21 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 - Goal: fluency in the object model, not coverage speed. Design sketch comes later,
   after phases 0–5.
 
-**Done**
-- _(fill in at week's end)_
+**Done** _(as of 2026-07-09, week ends 07-10)_
+- **Day 1** (Classes vs Java) — content + exercise ✅
+- **Day 2** (Dunder methods) — all 7 sections + exercises (Money/Playlist/Timer/Counter) ✅
+- Deep-dived beyond the lesson: `__call__`-as-decorator flow (class→instance→wrapper, 3 layers), class-decorator metadata loss + `functools.update_wrapper`, parameterized-decorator layering.
+- Content contributed to the docs: moved `__exit__` param explanation before the code; added `__call__` "why we need it" + full RateLimiter decorator-flow walkthrough.
+- Repo hygiene: stripped answer-leak `X` markers from LLD quiz options (7 exercise files); removed retired Actions Hub story; synced branch with main.
 
-**Rating:** _ /10 — Scope _/Depth _/Ship _
+**Rating (provisional — finalize at week's end):** ~7/10
+- **Scope:** 2 of the planned 6 phase-0 lessons — behind the "all 6" plan, but on the ~2-lessons/weekend pace.
+- **Depth:** strong — went well past the surface on dunders/decorator internals.
+- **Ship:** committed real work (exercise attempt + doc improvements), but the matching-engine build hasn't started (still Stage 0 content).
 
 **Notes / blockers**
-- _(fill in)_
+- My Exercise-1 Money attempt has 3 bugs to fix: `raise NotImplemented` → `return`, inverted `isinstance` guard, stray `from operator import and_`.
+- Next: Day 3 (property/dataclass/ABC/Protocol/MRO).
 
 ---
 
