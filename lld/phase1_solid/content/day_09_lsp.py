@@ -23,6 +23,15 @@ If a subclass:
   ❌ Requires the caller to check the subtype
 Then it VIOLATES LSP.
 
+WHY THIS MATTERS — what a violation actually costs you:
+The whole point of polymorphism is that a function written against the base type
+works for EVERY subtype, forever, without knowing which one it got. Break LSP and
+that promise collapses: the caller starts writing `if isinstance(x, Square): ...`
+to special-case the misbehaving subtype — which defeats the inheritance you
+introduced in the first place and spreads type-checks through code that was meant
+to stay generic. LSP is the rule that keeps subclasses safe to substitute, so
+callers never have to look at the concrete type.
+
 
 =============================================================================
 2. CLASSIC VIOLATION: Rectangle / Square

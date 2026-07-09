@@ -7,6 +7,21 @@ DEFINITION: A class should have only ONE reason to change.
             "Reason to change" = one actor/stakeholder whose requirements
             could cause the class to be modified.
 
+WHY DO WE NEED THIS?
+When one class owns several responsibilities, every stakeholder who touches ANY
+of them is forced through the same file — and that's where the pain starts:
+  - A change for one actor breaks another's feature. Tweak the email wording for
+    marketing and you risk the persistence or auth code living in the same class,
+    so now you must re-test all of it. Unrelated concerns share a blast radius.
+  - The class becomes untestable in isolation. To test pricing you drag in the
+    database, the email server, and the inventory system, because they're welded
+    together.
+  - It's a merge-conflict magnet. Four teams editing one "god class" collide.
+Split by responsibility and each reason to change lives in its own class: a
+marketing change touches only NotificationService, a DBA change only the
+repository. Smaller blast radius, isolated tests, fewer collisions — which is
+exactly what the before/after below demonstrates.
+
 =============================================================================
 1. WHAT IS A "REASON TO CHANGE"?
 =============================================================================
