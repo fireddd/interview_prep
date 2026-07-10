@@ -15,6 +15,7 @@ Run:  cd dbms/tests && python3 -m pytest -q
 import os
 import sys
 import glob
+import math
 import subprocess
 
 import pytest
@@ -499,6 +500,308 @@ def test_optimistic_commit_isolation_and_time_travel():
     # Rollback restores the earlier snapshot's file set.
     t.rollback_to(v1)
     assert t.current_snapshot().data_files == frozenset({"f1.parquet"})
+
+
+# =========================================================================
+# Targeted unit tests — Phase 3, Day 13b (spatial indexes / R-tree)
+# =========================================================================
+from phase3_indexing.content.day_13b_spatial_indexes_rtree import (
+    Rect,
+    RTree,
+)
+
+
+def test_rtree_stays_balanced_and_finds_everything():
+    t = RTree(max_entries=4)
+    placed = {}
+    for i in range(6):
+        for j in range(6):
+            r = Rect(i, j, i + 0.5, j + 0.5)
+            t.insert(r, f"r{i},{j}")
+            placed[f"r{i},{j}"] = r
+    # All leaves at one depth — the B+-tree-style balance invariant.
+    assert len(set(t.leaf_depths())) == 1
+    # Every parent entry's MBR is exactly its child's bounding box.
+    for node in t.all_nodes():
+        if not node.leaf:
+            for e in node.entries:
+                assert e.rect == e.child.mbr()
+    for name, r in placed.items():
+        assert name in t.search(r)
+
+
+def test_rtree_knn_agrees_with_brute_force():
+    t = RTree(max_entries=3)
+    pts = [(1, 1), (4, 9), (7, 2), (9, 9), (5, 5), (2, 8)]
+    for i, (x, y) in enumerate(pts):
+        t.insert(Rect.point(x, y), f"p{i}")
+    px, py = 4.2, 4.4
+    got = t.nearest(px, py, k=3)
+    want = sorted(math.sqrt(Rect.point(x, y).mindist(px, py)) for x, y in pts)[:3]
+    assert [round(d, 9) for d, _ in got] == [round(d, 9) for d in want]
+
+
+def test_rtree_containment_is_stricter_than_intersection():
+    t = RTree(max_entries=4)
+    t.insert(Rect(0, 0, 10, 10), "straddles")
+    t.insert(Rect(1, 1, 2, 2), "inside")
+    q = Rect(0, 0, 5, 5)
+    assert set(t.search(q)) == {"straddles", "inside"}   # overlap
+    assert set(t.contained_in(q)) == {"inside"}          # fully contained
+
+
+def test_rtree_delete_reinserts_orphans_and_shrinks():
+    t = RTree(max_entries=4)
+    for i in range(4):
+        for j in range(4):
+            t.insert(Rect(i, j, i + 0.5, j + 0.5), f"r{i},{j}")
+    for i in range(4):
+        for j in range(4):
+            if (i, j) != (0, 0):
+                assert t.delete(Rect(i, j, i + 0.5, j + 0.5), f"r{i},{j}")
+    assert t.size == 1
+    assert t.search(Rect(0, 0, 0.6, 0.6)) == ["r0,0"]
+    assert len(set(t.leaf_depths())) == 1                # still balanced
+
+
+# =========================================================================
+# Targeted unit tests — Phase 4, Day 18b (distributed transactions)
+# =========================================================================
+from phase4_transactions.content.day_18b_distributed_transactions import (
+    Blocked,
+    Coordinator2PC,
+    Coordinator3PC,
+    Decision,
+    Participant,
+    ReplicatedLog,
+    State,
+    decide_after_timeout_3pc,
+    run_paxos_commit,
+)
+
+
+def test_2pc_blocks_when_coordinator_dies_after_votes():
+    ps = [Participant("a"), Participant("b")]
+    assert Coordinator2PC(ps).run(crash_at="after_votes") is None
+    assert all(p.state is State.PREPARED for p in ps)
+    for p in ps:
+        # A PREPARED participant surrendered its right to abort alone.
+        with pytest.raises(Blocked):
+            p.decide_alone()
+
+
+def test_3pc_violates_atomicity_under_partition():
+    """The reason nobody ships 3PC: blocking is liveness, this is safety."""
+    ps = [Participant("a"), Participant("b")]
+    Coordinator3PC(ps).run(crash_at="after_precommit", precommit_only=["a"])
+    assert decide_after_timeout_3pc(ps[0]) is Decision.COMMIT
+    assert decide_after_timeout_3pc(ps[1]) is Decision.ABORT   # divergence
+
+
+def test_paxos_commit_survives_coordinator_crash_and_loses_only_availability():
+    ps = [Participant("a"), Participant("b")]
+    log = ReplicatedLog(replicas=3)
+    assert run_paxos_commit(ps, log, crash_leader_after_decision=True) is Decision.COMMIT
+    assert all(p.state is State.COMMITTED for p in ps)
+    log.down.add(0)
+    assert log.recover() is Decision.COMMIT     # quorum of 2/3 survives
+    log.down.add(1)
+    assert log.recover() is None                # no quorum -> unavailable, not wrong
+
+
+# =========================================================================
+# Targeted unit tests — Phase 5, Day 22d (connection pools & failover)
+# =========================================================================
+from phase5_scaling.content.day_22d_connection_pools_and_failover import (
+    PoolExhausted,
+)
+
+
+def test_pool_exhaustion_is_its_own_exception_type():
+    assert issubclass(PoolExhausted, Exception)
+
+
+# =========================================================================
+# Targeted unit tests — Phase 6, Day 24b (Redis replication/Sentinel/Cluster)
+# =========================================================================
+from phase6_nosql.content.day_24b_redis_replication_sentinel_cluster import (
+    AsyncReplication,
+    FullSyncRequired,
+    MiniRedis,
+    RedisNode,
+    ReplicationBacklog,
+    Sentinel,
+    SentinelSet,
+    WrongType,
+    crc16,
+    hash_tag,
+    key_slot,
+)
+
+
+def test_crc16_and_slot_match_the_redis_cluster_spec():
+    assert crc16(b"123456789") == 0x31C3      # CRC-16/XMODEM check value
+    assert key_slot("foo") == 12182           # documented in the cluster spec
+
+
+def test_hash_tags_colocate_and_degenerate_forms_fall_back():
+    assert key_slot("{user:42}:a") == key_slot("{user:42}:b") == key_slot("user:42")
+    assert key_slot("a:1") != key_slot("a:2")
+    assert hash_tag("{}foo") == "{}foo"       # empty tag -> hash the whole key
+    assert hash_tag("{u}x") == "u"
+
+
+def test_async_replication_loses_acked_writes_on_failover():
+    m, r = RedisNode("m"), RedisNode("r", is_master=False)
+    repl = AsyncReplication(m, [r], ReplicationBacklog(capacity=10))
+    repl.write("w1", "a")
+    repl.write("w2", "b")
+    repl.replicate(upto=2)
+    repl.write("w3", "c")                     # acked to the client...
+    m.alive = False                           # ...never streamed
+    sset = SentinelSet([Sentinel("s1"), Sentinel("s2"), Sentinel("s3")], quorum=2)
+    assert sset.detect(m) == "ODOWN"
+    assert sset.failover(repl) is r
+    assert "w3" not in r.data                 # the acked write is gone
+
+
+def test_backlog_partial_then_full_sync():
+    m, r = RedisNode("m"), RedisNode("r", is_master=False)
+    repl = AsyncReplication(m, [r], ReplicationBacklog(capacity=3))
+    repl.write("a", "1")
+    repl.replicate()
+    repl.write("b", "2")
+    assert repl.psync(r) == "partial"
+    for i in range(5):                        # overrun the 3-command ring buffer
+        repl.write(f"k{i}", str(i))
+    r.offset = 2
+    assert repl.psync(r) == "full"
+    assert r.data == m.data
+    with pytest.raises(FullSyncRequired):
+        ReplicationBacklog(capacity=1, buffer=[(9, "SET x 1")], master_offset=9).since(2)
+
+
+def test_sentinel_promotes_highest_offset_and_skips_priority_zero():
+    lagging = RedisNode("lag", is_master=False, offset=5)
+    current = RedisNode("cur", is_master=False, offset=9)
+    never = RedisNode("never", is_master=False, offset=99, priority=0)
+    assert SentinelSet.pick_replica([lagging, current, never]) is current
+
+
+def test_multi_exec_has_no_rollback_but_watch_aborts():
+    r = MiniRedis()
+    r.set("counter", "1")                     # a string
+    results = r.exec([
+        lambda s: s.set("a", "1"),
+        lambda s: s.lpush("counter", "x"),    # WRONGTYPE
+        lambda s: s.set("b", "2"),
+    ])
+    assert isinstance(results[1], WrongType)
+    assert r.get("a") == "1" and r.get("b") == "2"   # siblings still applied
+
+    r.set("balance", 500)
+    r.watch("balance")
+    r.set("balance", 300)                     # concurrent write
+    assert r.exec([lambda s: s.set("balance", 400)]) is None   # EXEC -> nil
+    assert r.get("balance") == 300
+
+
+def test_set_nx_prevents_double_assignment():
+    r = MiniRedis()
+    assert r.set_nx("driver:notified:X", "ride1") is True
+    assert r.set_nx("driver:notified:X", "ride2") is False
+
+
+# =========================================================================
+# Targeted unit tests — Phase 6, Day 25b (Aerospike internals)
+# =========================================================================
+from phase6_nosql.content.day_25b_aerospike_internals import (
+    GenerationMismatch,
+    PartitionUnavailable,
+    Record,
+    cas_write,
+    digest,
+    partition_id,
+    sc_write,
+    succession_list,
+)
+
+
+def test_partition_id_is_in_the_4096_space_and_deterministic():
+    d = digest("test", "users", "u1")
+    assert 0 <= partition_id(d) < 4096
+    assert partition_id(digest("test", "users", "u1")) == partition_id(d)
+
+
+def test_succession_list_is_deterministic_and_needs_no_election():
+    nodes = ["n1", "n2", "n3", "n4", "n5"]
+    order = succession_list(7, nodes)
+    assert sorted(order) == sorted(nodes)
+    # Every node computes the same list from the same membership.
+    assert succession_list(7, list(reversed(nodes))) == order
+    # Removing the master promotes exactly the next node — no vote, no consensus.
+    survivors = succession_list(7, [n for n in nodes if n != order[0]])
+    assert survivors == order[1:]
+
+
+def test_generation_cas_rejects_the_lost_update():
+    rec = Record(bins={"v": 1}, generation=5)
+    cas_write(rec, expected_generation=5, new_bins={"v": 2}, now=1)
+    assert rec.generation == 6
+    with pytest.raises(GenerationMismatch):
+        cas_write(rec, expected_generation=5, new_bins={"v": 3}, now=2)
+
+
+def test_sc_mode_refuses_a_minority_subcluster():
+    roster = {"n1", "n2", "n3"}
+    sc_write(roster, {"n1", "n2"}, replication_factor=2, bins={"v": 1})   # majority ok
+    with pytest.raises(PartitionUnavailable):
+        sc_write(roster, {"n3"}, replication_factor=2, bins={"v": 1})
+
+
+# =========================================================================
+# Targeted unit tests — Phase 6, Day 29b (Elasticsearch distributed layer)
+# =========================================================================
+from phase6_nosql.content.day_29b_elasticsearch_distributed import (
+    Cluster,
+    Shard,
+    ShardGroup,
+    route_shard,
+)
+
+
+def test_adding_a_node_does_not_turn_the_cluster_yellow():
+    """The misconception this day exists to correct: yellow means UNASSIGNED
+    REPLICAS, not 'a rebalance is in flight'."""
+    c = Cluster([ShardGroup(0), ShardGroup(1)])
+    assert c.health() == "green"
+    c.add_node("node-2")
+    assert c.health() == "green"
+
+
+def test_cluster_health_reflects_assignment_only():
+    yellow = Cluster([ShardGroup(0, replicas_assigned=0)])
+    assert yellow.health() == "yellow"          # replica missing
+    red = Cluster([ShardGroup(0, primary_assigned=False)])
+    assert red.health() == "red"                # primary missing -> data gone
+
+
+def test_document_is_gettable_before_it_is_searchable():
+    """Near-real-time search: the translog can serve a GET; only a refresh
+    makes the doc visible to SEARCH."""
+    s = Shard()
+    s.index("d1", "hello world")
+    assert s.get("d1") is not None              # served from the buffer/translog
+    assert s.search("hello") == []              # not yet in a searchable segment
+    s.refresh()
+    assert s.search("hello") == ["d1"]
+
+
+def test_routing_is_stable_and_breaks_when_shard_count_changes():
+    assert route_shard("doc-1", 4) == route_shard("doc-1", 4)
+    moved = sum(1 for i in range(200)
+                if route_shard(f"doc-{i}", 4) != route_shard(f"doc-{i}", 5))
+    assert moved > 0    # this is why you cannot add shards to a live index
 
 
 # =========================================================================

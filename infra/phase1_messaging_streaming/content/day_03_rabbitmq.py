@@ -153,6 +153,166 @@ Q: "Producers suddenly can't publish. Why?"
 A: A memory or disk high-watermark alarm — RabbitMQ blocks publishers to protect
    the node. Check queue depth, node memory/disk, and connection blocked state.
 
+-----------------------------------------------------------------------------
+6. CONNECTIONS vs CHANNELS  (a channel is NOT a TCP connection)
+-----------------------------------------------------------------------------
+A CONNECTION is one TCP connection (socket, auth handshake, optional TLS)
+between a client and the broker. A CHANNEL is a lightweight LOGICAL connection
+MULTIPLEXED over a single TCP connection — many channels share one socket,
+each with its own AMQP method stream. A channel is NOT itself a TCP
+connection.
+
+    TCP connection ----+---- channel 1 (publisher A)
+                        +---- channel 2 (consumer B)
+                        +---- channel 3 (publisher C)
+                        (one socket, many logical streams)
+
+Opening a fresh TCP connection per operation is the anti-pattern — connection
+setup is comparatively expensive and each connection costs the broker an
+Erlang process. Opening a CHANNEL is cheap — that's the intended "get a handle
+to talk to the broker" unit per logical task. The hard rule: channels are NOT
+THREAD-SAFE; don't share one channel across threads.
+
+-----------------------------------------------------------------------------
+7. EXCHANGES HOLD NOTHING  (routing is stateless; durability lives in the queue)
+-----------------------------------------------------------------------------
+An EXCHANGE is a stateless ROUTING FUNCTION: routing key + type + bindings in,
+a set of destination queues out. It has no storage and no persistence — it
+never remembers anything it has routed. A message published to an exchange
+that matches NO binding is SILENTLY DROPPED by default; the exchange has
+nowhere to put it, so it simply doesn't.
+
+Two ways to avoid losing an unroutable message silently:
+  - the `mandatory` flag on publish: an unroutable message is returned to the
+    publisher (`basic.return`) instead of vanishing.
+  - an ALTERNATE EXCHANGE configured on the primary exchange: an unroutable
+    message is republished there instead of discarded.
+
+DURABILITY LIVES IN THE QUEUE, not the exchange: a `durable` queue survives a
+broker restart, `delivery_mode=2` marks a message persistent (written to disk),
+and PUBLISHER CONFIRMS (next section) tell the publisher a message actually
+reached a queue. The exchange has none of these knobs — there's nothing there
+to persist.
+
+demo_unroutable_message_dropped() below asserts an unbound message vanishes
+with no trace, and that mandatory=True surfaces the same drop as an
+observable event instead.
+
+-----------------------------------------------------------------------------
+8. PUBLISHER CONFIRMS  (the only way to know a publish actually landed)
+-----------------------------------------------------------------------------
+Plain `basic.publish` is FIRE-AND-FORGET: the broker can drop the message (no
+matching queue, a crash before persistence, a connection reset) and the
+publisher never finds out. PUBLISHER CONFIRMS add an asynchronous broker-side
+ACK per published message, returned only once the message is safely
+persisted — and for quorum queues, replicated to a MAJORITY of the queue's
+members, not just written to one node.
+
+Waiting for each confirm synchronously (publish, block, publish, block, ...)
+costs throughput. The standard pattern BATCHES confirms: publish N messages,
+then wait for the confirm covering the Nth (confirms cover everything up to a
+delivery tag), instead of round-tripping per message.
+
+-----------------------------------------------------------------------------
+9. CONSUMER ACKS  (ack / nack / reject, and requeue vs dead-letter)
+-----------------------------------------------------------------------------
+  - basic.ack: "done" — the broker drops the message for good.
+  - basic.nack / basic.reject: "failed." reject handles exactly ONE message per
+    call; nack can handle MANY at once via multiple=true. nack is a strict
+    superset of reject — prefer it.
+  - Both take requeue:
+      requeue=true  -> back on the queue for redelivery. Risk: a POISON
+        message that always fails creates a hot redelivery loop that never
+        drains.
+      requeue=false -> routed to the queue's DEAD-LETTER EXCHANGE (if
+        configured) instead of coming back — the escape hatch for poison
+        messages.
+
+-----------------------------------------------------------------------------
+10. PREFETCH (basic.qos)  (the single most impactful consumer knob)
+-----------------------------------------------------------------------------
+Prefetch caps how many UNACKED messages the broker will push to one consumer
+before waiting for acks.
+  - prefetch=1: strict fair dispatch — a slow consumer never hoards work while
+    others sit idle. Lowest throughput per consumer, best fairness.
+  - high prefetch: higher per-consumer throughput (fewer round-trips), at the
+    cost of HEAD-OF-LINE BLOCKING (one stuck message blocks everything queued
+    behind it in that consumer's window) and unfair distribution (one
+    consumer can hoard a batch while others starve).
+
+-----------------------------------------------------------------------------
+11. DEAD LETTER QUEUES  (when a message actually gets dead-lettered)
+-----------------------------------------------------------------------------
+Configure `x-dead-letter-exchange` (and optionally `x-dead-letter-routing-key`)
+on the MAIN queue. A message is dead-lettered in exactly three cases:
+  1. it's rejected/nacked with requeue=false,
+  2. its TTL (per-message or per-queue) expires,
+  3. the queue overflows its max-length (or max-length-bytes).
+Use the DLX as a sideline for poison/expired/overflow messages you still want
+to inspect, alert on, or retry — instead of dropping them outright or letting
+a poison message hot-loop on requeue=true forever.
+
+-----------------------------------------------------------------------------
+12. FLOW CONTROL AT THREE LEVELS  (queue, channel, connection — and why)
+-----------------------------------------------------------------------------
+RabbitMQ's internal flow control is CREDIT-BASED: each Erlang process in the
+pipeline — connection reader -> channel -> queue — grants its UPSTREAM
+neighbor a number of CREDITS. Publishing consumes credit; the downstream
+process grants more back as it drains. When a queue process can't keep up, it
+stops granting credit to its channel; the channel, out of credit, stops
+granting to the connection's reader; the reader, out of credit, stops reading
+the socket. Back-pressure propagates OUTWARD, one hop at a time, to the
+publisher.
+
+RESOURCE ALARMS are a cruder, separate mechanism: when memory crosses
+vm_memory_high_watermark (default 0.4 of installed RAM) or free disk drops
+below disk_free_limit, the broker BLOCKS every publishing connection outright
+(a `connection.blocked` notification) until it recovers. Credit flow control
+is a gradual throttle reacting to one slow queue; a resource alarm is a hard
+stop reacting to the whole node being in danger.
+
+TCP BACK-PRESSURE is the last link: because the connection's reader process
+stops reading the socket, the OS receive buffer fills, the TCP receive WINDOW
+closes, and the publisher's send() eventually blocks at the socket level.
+(This corrects the common claim that RabbitMQ "stops sending acks for
+segments" to throttle a publisher — TCP, not withheld application acks, is
+what closes the tap.)
+
+THE INCIDENT: once a connection is blocked (by an alarm, or by credit
+exhaustion propagating all the way back), every publisher THREAD sharing that
+connection blocks on its next send. Blocked threads pile up in the
+application's thread pool, the pool saturates, and unrelated queues whose
+publishers happen to share that connection stall too.
+
+-----------------------------------------------------------------------------
+13. CONNECTION ISOLATION  (don't let one publisher take down a consumer)
+-----------------------------------------------------------------------------
+If producers and consumers for DIFFERENT queues share one TCP connection, a
+single high-volume publisher tripping connection-level flow control blocks
+that whole connection — which also stalls the CONSUMERS multiplexed on it. The
+queue those consumers were draining can no longer drain, backlog grows,
+pressure rises, and the blockage deepens: a feedback loop triggered by one
+unrelated queue.
+
+The fix is structural: give high-traffic queues their OWN connections, and
+never share a connection between publishers and consumers.
+demo_connection_isolation() below models exactly this — a shared connection
+blocks both a publisher and a consumer when flow control trips; separate
+connections don't.
+
+-----------------------------------------------------------------------------
+14. QUEUE SHARDING  (a queue is one Erlang process on one core)
+-----------------------------------------------------------------------------
+A single RabbitMQ queue is one Erlang process, pinned to a single core on a
+single node — a hard ceiling on that queue's throughput no matter how much
+hardware the cluster has. When a queue's own ceiling IS the bottleneck (a
+latent downstream consumer, a queue that keeps growing despite having
+consumers), SHARD it: bind N queues to the same exchange (consistent-hash
+routing, or the sharding plugin) so publishes spread across N independent
+queue processes, potentially on N different nodes. This raises aggregate
+capacity and defers flow control / resource alarms. Use it when a downstream
+consumer is latent and the queue is growing.
+
 =============================================================================
 """
 
@@ -256,6 +416,9 @@ class Broker:
         self.exchanges: dict[str, ExchangeType] = {}
         self.bindings: dict[str, list[Binding]] = {}  # exchange -> bindings
         self.queues: dict[str, Queue] = {}
+        # Messages returned to the publisher via `mandatory=True` when
+        # unroutable (basic.return). See "EXCHANGES HOLD NOTHING".
+        self.returned: list[Message] = []
 
     def declare_exchange(self, name: str, etype: ExchangeType) -> None:
         self.exchanges[name] = etype
@@ -292,10 +455,17 @@ class Broker:
                 matched.append(b.queue_name)
         return matched
 
-    def publish(self, exchange: str, msg: Message) -> list[str]:
+    def publish(self, exchange: str, msg: Message, mandatory: bool = False) -> list[str]:
         """Route + enqueue a copy on each matching queue. Returns the queues it
-        landed on (empty => unroutable, dropped in this model)."""
+        landed on (empty => unroutable).
+
+        The EXCHANGE itself stores nothing: an unroutable message is normally
+        just dropped, silently, with no trace. mandatory=True surfaces that
+        drop instead of hiding it (modeling AMQP's basic.return): the message
+        is recorded on `self.returned` rather than vanishing unobserved."""
         targets = self.route(exchange, msg)
+        if not targets and mandatory:
+            self.returned.append(msg)
         for qname in targets:
             self.queues[qname].enqueue(msg)
         return targets
@@ -334,6 +504,63 @@ class Broker:
         )
         self.publish(q.dlx, dl_msg)
         return "dead-lettered"
+
+
+# --- Credit-based flow control (queue -> channel -> connection reader) ------
+
+class CreditFlowController:
+    """A minimal model of RabbitMQ's CREDIT-BASED internal flow control (see
+    "FLOW CONTROL AT THREE LEVELS"). Publishing consumes credit; the
+    downstream process granting credit back (as it drains) is what lets the
+    publisher keep going. Hitting zero credit blocks the publisher — this is
+    how back-pressure propagates outward, one hop at a time."""
+
+    def __init__(self, initial_credit: int) -> None:
+        self.credit = initial_credit
+        self.blocked = False
+
+    def publish(self) -> bool:
+        """Returns True if the publish proceeds; False if blocked (no credit
+        left downstream) — the publisher must wait."""
+        if self.credit <= 0:
+            self.blocked = True
+            return False
+        self.credit -= 1
+        return True
+
+    def drain(self, n: int = 1) -> None:
+        """Downstream consumes n messages -> grants n credits back upstream."""
+        self.credit += n
+        if self.credit > 0:
+            self.blocked = False
+
+
+# --- Connections vs channels, and connection-level blocking -----------------
+
+class Connection:
+    """Models one TCP connection carrying multiple CHANNELS (see "CONNECTIONS
+    vs CHANNELS"). A resource alarm or credit exhaustion blocks the whole
+    CONNECTION, which stalls every channel multiplexed on it — regardless of
+    that channel's own role or queue. See "CONNECTION ISOLATION"."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.channels: list[str] = []
+        self.blocked = False
+
+    def open_channel(self, role: str) -> str:
+        channel_id = f"{self.name}:{role}:{len(self.channels)}"
+        self.channels.append(channel_id)
+        return channel_id
+
+    def block(self) -> None:
+        self.blocked = True
+
+    def can_publish(self, channel_id: str) -> bool:
+        return channel_id in self.channels and not self.blocked
+
+    def can_consume(self, channel_id: str) -> bool:
+        return channel_id in self.channels and not self.blocked
 
 
 # =============================================================================
@@ -438,6 +665,67 @@ def demo_dead_letter_exchange() -> None:
     print("[ok] DLX: TTL-expired message also routed to parking-lot")
 
 
+def demo_unroutable_message_dropped() -> None:
+    """EXCHANGES HOLD NOTHING: an unroutable message is silently dropped by
+    default, with no trace. mandatory=True surfaces the same drop as an
+    observable event (basic.return) instead of hiding it."""
+    b = Broker()
+    b.declare_exchange("orphan-ex", ExchangeType.DIRECT)
+    # No bindings at all -> nothing can ever match.
+
+    targets = b.publish("orphan-ex", Message("lost", routing_key="nobody-home"))
+    assert targets == [] and b.returned == [], "unroutable, no mandatory -> silent drop"
+    print("[ok] EXCHANGES HOLD NOTHING: unroutable message dropped silently, no trace")
+
+    targets2 = b.publish("orphan-ex", Message("lost2", routing_key="nobody-home"),
+                          mandatory=True)
+    assert targets2 == [] and len(b.returned) == 1 and b.returned[0].body == "lost2"
+    print("[ok] mandatory=True surfaces the same drop instead of silence (basic.return)")
+
+
+def demo_credit_flow_control() -> None:
+    """CREDIT-BASED flow control: publishing decrements credit; a downstream
+    drain grants credit back. Hitting zero blocks the publisher until credit
+    is available again — the mechanism behind queue -> channel -> connection
+    back-pressure."""
+    flow = CreditFlowController(initial_credit=3)
+    assert flow.publish() and flow.publish() and flow.publish()
+    assert flow.credit == 0
+    assert flow.publish() is False, "out of credit -> publish blocked"
+    assert flow.blocked is True
+    print("[ok] credit exhausted -> publish blocked (back-pressure engaged)")
+
+    flow.drain(2)  # downstream queue process drains 2 messages, grants credit back
+    assert flow.blocked is False and flow.credit == 2
+    assert flow.publish() is True
+    print("[ok] downstream drain grants credit back -> publisher unblocked")
+
+
+def demo_connection_isolation() -> None:
+    """A shared connection: blocking it (a resource alarm, or credit
+    exhaustion propagating outward) stalls BOTH a publisher and a consumer
+    multiplexed on it, even though only the publisher misbehaved. Separate
+    connections isolate the blast radius."""
+    shared = Connection("shared")
+    pub_chan = shared.open_channel("publisher")
+    con_chan = shared.open_channel("consumer")
+    assert shared.can_publish(pub_chan) and shared.can_consume(con_chan)
+
+    shared.block()  # e.g. a memory alarm tripped by the high-volume publisher
+    assert not shared.can_publish(pub_chan), "publisher blocked"
+    assert not shared.can_consume(con_chan), "consumer ALSO blocked -- same connection"
+    print("[ok] shared connection: blocking stalls publisher AND consumer together")
+
+    pub_conn = Connection("publisher-only")
+    con_conn = Connection("consumer-only")
+    p_chan = pub_conn.open_channel("publisher")
+    c_chan = con_conn.open_channel("consumer")
+    pub_conn.block()  # only the publisher's own connection is blocked
+    assert not pub_conn.can_publish(p_chan)
+    assert con_conn.can_consume(c_chan), "isolated connection unaffected"
+    print("[ok] separate connections: publisher blockage does NOT stall the consumer")
+
+
 # =============================================================================
 # HOW THE REAL SYSTEM DIFFERS
 # =============================================================================
@@ -460,6 +748,9 @@ def main() -> None:
     demo_topic_routing()
     demo_ack_nack_requeue()
     demo_dead_letter_exchange()
+    demo_unroutable_message_dropped()
+    demo_credit_flow_control()
+    demo_connection_isolation()
 
     # Spot-check the importable topic matcher.
     assert topic_matches("order.*.eu", "order.created.eu")
@@ -492,6 +783,13 @@ if __name__ == "__main__":
 #   consumers and deep retention.
 # - MONITOR queue depth (backlog), unacked count, DLQ depth, publish-vs-ack
 #   rates, and the memory/disk high-watermark alarm that BLOCKS publishers.
+# - An EXCHANGE holds nothing — it's a stateless routing function; durability
+#   lives in the QUEUE. A CHANNEL multiplexes over one TCP CONNECTION and is
+#   cheap to open, but is not thread-safe and is not itself a connection.
+# - FLOW CONTROL is credit-based internally (queue -> channel -> connection
+#   reader), with resource alarms as a hard stop on top; a blocked connection
+#   stalls every channel on it, including consumers — isolate high-traffic
+#   queues onto their own connections.
 # =============================================================================
 
 # =============================================================================
@@ -509,4 +807,13 @@ if __name__ == "__main__":
 # - Kyle Kingsbury (Jepsen), "RabbitMQ" — a partition/failure analysis
 #   showing message loss, and why it isn't a lossless distributed queue —
 #   https://aphyr.com/posts/315-jepsen-rabbitmq
+# - RabbitMQ docs, "Publisher Confirms" — the async per-message broker ack
+#   and why plain basic.publish is fire-and-forget —
+#   https://www.rabbitmq.com/docs/confirms
+# - RabbitMQ docs, "Flow Control" — the credit-based internal mechanism
+#   (queue -> channel -> connection reader) behind sections 12-13 —
+#   https://www.rabbitmq.com/docs/flow-control
+# - RabbitMQ docs, "Consumer Prefetch" — basic.qos and the fairness vs
+#   throughput tradeoff in section 10 —
+#   https://www.rabbitmq.com/docs/consumer-prefetch
 # =============================================================================

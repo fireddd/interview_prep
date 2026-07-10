@@ -44,6 +44,7 @@
 | 12b | Physical join algorithms | ⬜ | — | |
 | 12c | Cost-based optimizer internals | ⬜ | — | |
 | 13 | Index design & pitfalls | ⬜ | ⬜ | |
+| 13b | Spatial indexes: the R-tree | ⬜ | — | MBR, overlap, quadratic split, best-first k-NN; vs geohash/S2/H3 |
 | — | **Capstone: index tuning lab** | ⬜ | — | |
 
 ## Phase 4: Transactions & Concurrency
@@ -56,6 +57,7 @@
 | 16b | Optimistic vs pessimistic concurrency ⭐ | ⬜ | ⬜ | |
 | 17 | MVCC | ⬜ | ⬜ | |
 | 18 | The anomaly grid | ⬜ | ⬜ | |
+| 18b | Distributed transactions: 2PC/3PC/Saga | ⬜ | — | Why 2PC blocks, why 3PC is unsafe, Paxos commit, saga compensation |
 | — | **Capstone: transaction anomaly lab** | ⬜ | — | |
 
 ## Phase 5: Scaling & Operations
@@ -67,7 +69,8 @@
 | 21 | CAP & SQL-vs-NoSQL | ⬜ | ⬜ | |
 | 22 | App-tier data patterns | ⬜ | ⬜ | |
 | 22b | Postgres single node → cluster | ⬜ | — | Streaming repl, slots, quorum commit, Patroni failover, Citus |
-| 22c | MariaDB single node → Galera cluster | ⬜ | — | Async binlog vs synchronous multi-primary certification |
+| 22c | MariaDB single node → Galera cluster | ⬜ | — | Async binlog vs virtually-synchronous multi-primary certification; GCache/IST/SST, TOI vs RSU |
+| 22d | Connection pools & failover | ⬜ | — | Pool sweeper, socketTimeout, the VIP-switch pool-exhaustion incident; LVS/VRRP vs client-side discovery |
 | — | **Capstone: e-commerce schema lab** | ⬜ | — | |
 
 ## Phase 6: NoSQL & Specialized Stores
@@ -76,11 +79,14 @@
 |-----|-------|---------|----------|-------|
 | 23 | NoSQL taxonomy & when to use | ⬜ | ⬜ | |
 | 24 | Key-value & in-memory: Redis | ⬜ | ⬜ | |
+| 24b | Redis in production: persistence, replication, Sentinel, Cluster | ⬜ | — | RDB/COW, AOF rewrite, PSYNC, SDOWN/ODOWN, 16384 hash slots, MOVED vs ASK, MULTI vs WATCH vs Lua |
 | 25 | Low-latency KV: Aerospike & Cassandra | ⬜ | ⬜ | |
+| 25b | Aerospike internals | ⬜ | — | Sprigs, deterministic succession list (no election), roster/regime SC mode, durable deletes, XDR |
 | 26 | Wide-column: DynamoDB ⭐ | ⬜ | ⬜ | |
 | 27 | Document: MongoDB | ⬜ | ⬜ | |
 | 28 | Time-series DBs | ⬜ | ⬜ | |
 | 29 | Search: Elasticsearch ⭐ | ⬜ | ⬜ | |
+| 29b | Elasticsearch: the distributed layer | ⬜ | — | Segments/translog/refresh, coordinating→primary→replica, query-then-fetch, cluster health |
 | — | **Capstone: polyglot persistence** | ⬜ | — | |
 
 ## Phase 7: OLAP / Analytics / Lakehouse & Distributed Query

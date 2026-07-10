@@ -9,67 +9,263 @@ key in single-digit milliseconds at millions of QPS?"
 
 Two systems, one lesson: how to scale writes and hit low, predictable latency by
 PARTITIONING BY KEY, choosing an LSM write path, and dialing CONSISTENCY per
-request with quorums. Cassandra is the wide-column reference; Aerospike is the
-low-latency KV reference with its hybrid RAM-index / SSD-data twist.
+request with quorums. Cassandra is the wide-column reference and the main subject
+of this file; Aerospike is the low-latency KV reference with its hybrid
+RAM-index / SSD-data twist, and its internals (digest, sprigs, hybrid memory,
+AP/SC) live in Day 25b — this file cross-references it rather than repeating it.
+
+The one thing a candidate who has RUN Cassandra says that a reader doesn't: it is
+brilliant at writes and merciless about two things — you must design the table
+around the query (there are no ad-hoc queries and no joins), and you must run
+`nodetool repair` on schedule or DELETED DATA COMES BACK. Everything below orbits
+those two facts.
 
 This is a CLEARLY-LABELED IN-PROCESS SIMULATION. No real cluster, no SSD, no
-network. We model three things concretely: (1) partition-by-key placement,
-(2) an LSM memtable -> SSTable flush + read merge, and (3) a tunable quorum
-read/write with R + W > N giving strong consistency.
+network. We model concretely: (1) partition-by-key placement, (2) an LSM memtable
+-> SSTable flush + read merge with per-table Bloom filters, (3) a tunable quorum
+read/write where R + W > N gives strong consistency, and (4) tombstone lifetime
+with gc_grace_seconds and the zombie-resurrection failure.
 
 -----------------------------------------------------------------------------
-PARTITION BY KEY (both systems)
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
-hash(partition_key) -> a token -> an owning node (consistent hashing). All rows
-sharing a partition key live together on the same node(s) and are stored SORTED
-by the clustering key, so a range scan within a partition is a sequential read.
-Cassandra PRIMARY KEY = (partition_key, clustering_key...). The partition key
-decides WHERE; the clustering key decides ORDER within the partition. Choosing it
-wrong => hot partitions or unbounded partition growth.
+a) PARTITION BY KEY (both systems)
+
+   hash(partition_key) -> a token -> an owning node (consistent hashing). All rows
+   sharing a partition key live together on the same node(s) and are stored SORTED
+   by the clustering key, so a range scan within a partition is a sequential read.
+   Cassandra PRIMARY KEY = (partition_key, clustering_key...). The PARTITION key
+   decides WHICH NODE; the CLUSTERING key decides ORDER within the partition.
+   A query MUST supply the partition key (otherwise the coordinator would have to
+   hit every node). Choosing the key wrong gives hot partitions or unbounded
+   partition growth.
+
+b) THE WRITE PATH (why Cassandra eats writes)
+
+   Compare the baseline first. A B-TREE store (Postgres/MySQL) updates a page IN
+   PLACE: locate the page, read-modify-write, random disk I/O. Great for reads,
+   caps write throughput. Cassandra uses an LSM tree instead, and a write goes:
+     1. Append the mutation to the COMMITLOG (sequential disk append = durability;
+        this is what a restart replays).
+     2. Insert into the MEMTABLE, an in-memory sorted structure. The write is
+        acked once (1) and (2) are done — no random I/O, no seek.
+     3. When the memtable is full it is FLUSHED to an immutable, sorted SSTABLE on
+        disk (one big sequential write). The memtable is never updated in place.
+     4. COMPACTION later merges SSTables in the background, keeping the newest
+        cell per key and dropping superseded rows and expired tombstones.
+
+c) THE READ PATH (and why LSM reads cost more than a B+ tree point read)
+
+   A read for one key may have to consult the memtable AND several SSTables,
+   because the key's history is spread across them (this is READ AMPLIFICATION).
+   The read:
+     1. Check the MEMTABLE (newest data).
+     2. For each SSTable, newest-to-oldest, consult its per-table BLOOM FILTER
+        first. The bloom answers "definitely not here" or "maybe here"; a
+        "definitely not" lets the read SKIP that SSTable without touching it. A
+        false positive costs one wasted lookup but never a wrong answer.
+     3. For an SSTable the bloom didn't rule out, use the PARTITION INDEX (plus a
+        sampled partition SUMMARY held in memory) to seek to the row, and consult
+        the KEY CACHE / ROW CACHE.
+     4. Merge the cells found, newest timestamp wins (last-write-wins).
+   A B+ tree point read is one tree descent to one page; an LSM read is a
+   bloom-gated merge across layers. That is the price LSM pays for cheap writes.
+
+d) COMPACTION STRATEGIES (pick per table; this is a real interview question)
+
+   - STCS (SizeTieredCompactionStrategy): merge SSTables of similar size. WRITE-
+     FRIENDLY (low write amplification) but high SPACE amplification (up to ~2x
+     during a major compaction) and bad for wide rows whose fragments scatter
+     across many tiers. The default; fine for write-heavy, whole-partition reads.
+   - LCS (LeveledCompactionStrategy): SSTables organized in size-tiered LEVELS,
+     each level non-overlapping, so a read touches few SSTables. READ-FRIENDLY,
+     low space amplification, at the cost of HIGH WRITE amplification (data is
+     rewritten as it moves down levels). Use for read-heavy, update-heavy tables.
+   - TWCS (TimeWindowCompactionStrategy): group data into time windows, compact
+     only within a window. The RIGHT answer for time-series / TTL data: an entire
+     window's SSTables age out together and are DROPPED whole when their TTL
+     passes, with no per-row tombstone churn. Cross-reference Day 28 (time-series).
+
+e) DATA MODELLING: ONE TABLE PER QUERY
+
+   You do NOT normalize and join. You decide the queries first, then create one
+   denormalized table per query, writing the same fact to several tables. Every
+   query supplies the partition key and reads a single partition. `ALLOW
+   FILTERING` — which lets you filter on a non-indexed column by scanning — is an
+   ANTI-PATTERN: it turns a query into a cluster-wide scan and is a red flag in a
+   design review. If you need to query by a second attribute, add a table (or a
+   carefully-bounded materialized view / secondary index), don't filter.
+
+f) CONSISTENCY: TUNABLE QUORUMS (Cassandra's headline feature)
+
+   Replication factor N (copies per key). Each read/write names a CONSISTENCY
+   LEVEL — how many replicas must acknowledge: ONE, QUORUM (floor(N/2)+1),
+   LOCAL_QUORUM (a quorum within the local datacenter, the multi-DC default), ALL.
+
+       If  R + W > N   then the read set and the write set OVERLAP by at least one
+       replica, so a QUORUM read is guaranteed to see the latest QUORUM write =>
+       STRONG consistency for that key, while still tolerating some failures.
+
+       N=3: W=QUORUM(2) + R=QUORUM(2) = 4 > 3 -> strong, survives 1 node down.
+       W=ONE + R=ONE = 2, NOT > 3 -> fast but EVENTUALLY consistent (may read stale).
+
+   Conflicts resolve LAST-WRITE-WINS by timestamp. Keeping replicas convergent has
+   three mechanisms: HINTED HANDOFF (a coordinator stores writes destined for a
+   briefly-down replica and replays them when it returns), READ REPAIR (a read
+   that sees divergent replicas pushes the newest cell back to the stale ones),
+   and ANTI-ENTROPY REPAIR (`nodetool repair`, a Merkle-tree comparison run on a
+   schedule). The last one is not optional — see the pathology below.
+
+g) TOMBSTONES AND gc_grace_seconds
+
+   A DELETE does not remove data; it writes a TOMBSTONE — a marker with a
+   timestamp that shadows older cells. Tombstones must outlive any replica that
+   might still hold the pre-delete value, so they are kept for
+   `gc_grace_seconds` (default 864000 = 10 days) before compaction is allowed to
+   purge them. During that window, `nodetool repair` propagates the tombstone to
+   every replica. Purge the tombstone before all replicas learned of it and the
+   delete can be undone — the named pathology below.
+
+h) AEROSPIKE'S HYBRID MEMORY MODEL (the differentiator to name; depth in 25b)
+
+   Aerospike keeps the PRIMARY INDEX (key -> record location) entirely IN RAM
+   (~64 bytes/record) while the DATA lives on SSD/NVMe, read directly with its own
+   I/O path. Result: exactly ONE SSD read per get (the index already knows the
+   location) => single-digit-millisecond, predictable latency at massive scale,
+   without paying to keep all data in RAM like pure in-memory stores. "Index in
+   RAM, data on flash, one hop to the record" is the sentence to say out loud. The
+   digest, sprig structure, deterministic succession (no election), and AP vs SC
+   namespaces are Day 25b.
+
+i) THE NAMED PATHOLOGIES
+
+   Pathology #1 — ZOMBIE / RESURRECTED ROWS. A delete writes a tombstone that
+   lives `gc_grace_seconds`. Suppose a replica is DOWN longer than gc_grace and you
+   never ran repair. On the live replicas the tombstone eventually gets purged by
+   compaction (its job is done, they think). When the down node rejoins it STILL
+   HOLDS THE OLD VALUE and there is no tombstone anywhere to shadow it, so the
+   deleted row is resurrected and read repair happily propagates it back. The rule:
+   run `nodetool repair` on every table WITHIN gc_grace_seconds. This is the 3am
+   page you cannot recover from after the fact.
+
+   Pathology #2 — TOMBSTONE-HEAVY READS. Reads scan live cells AND the tombstones
+   shadowing them. A query that walks thousands of tombstones — classic when
+   Cassandra is abused as a QUEUE (write rows, delete them, repeat, and the
+   partition fills with delete markers) or over a TTL'd wide partition — blows
+   `tombstone_failure_threshold` (default 100000) and the read simply FAILS
+   (`tombstone_warn_threshold`, default 1000, warns first). "Do not use Cassandra
+   as a queue" is the one-liner.
+
+   Pathology #3 — WIDE / HOT PARTITION. An unbounded partition key (one partition
+   per day, and every write today lands in today's partition) makes one node a
+   write hotspot now and leaves an unqueryable multi-GB partition later. The fix is
+   to BUCKET the key (e.g. day + bucket number) so the partition stays bounded and
+   load spreads.
 
 -----------------------------------------------------------------------------
-TUNABLE CONSISTENCY: QUORUMS (Cassandra's headline feature)
+2. WHEN TO USE IT
 -----------------------------------------------------------------------------
-Replication factor N (copies per key). Each read/write specifies how many
-replicas must acknowledge: ONE, QUORUM (floor(N/2)+1), ALL.
-
-    If  R + W > N   then the read set and write set OVERLAP by at least one
-    replica, so a QUORUM read is guaranteed to see the latest QUORUM write =>
-    STRONG consistency, while still tolerating some replica failures.
-
-    N=3: W=QUORUM(2) + R=QUORUM(2) = 4 > 3  -> strong, survives 1 node down.
-    W=ONE + R=ONE = 2, NOT > 3 -> fast but EVENTUALLY consistent (may read stale).
-
-Conflicts are resolved LAST-WRITE-WINS by timestamp. This is the CAP dial: crank
-consistency (ALL) and you lose availability under partition; crank availability
-(ONE) and you may read stale. QUORUM/QUORUM is the balanced default.
+- High, sustained WRITE throughput with predictable latency: event ingestion,
+  time-series (with TWCS), audit logs, IoT/telemetry, messaging history.
+- A known, fixed set of queries you can design tables around, each reading a
+  single partition by its partition key.
+- Horizontal scale and multi-DC replication where you want to tune consistency
+  per query (LOCAL_QUORUM for latency, QUORUM/ALL where you need it) and survive
+  node/DC loss with no single point of failure.
+- Aerospike specifically: single-digit-ms KV lookups at millions of QPS on a
+  dataset far larger than RAM (real-time bidding, user profiles, session stores).
 
 -----------------------------------------------------------------------------
-LSM-TREE vs B-TREE WRITE PATH (why these DBs eat writes)
+3. WHEN NOT TO USE IT
 -----------------------------------------------------------------------------
-  B-TREE (Postgres/MySQL): a write updates a page IN PLACE -> random disk I/O,
-      read-modify-write. Great for reads, caps write throughput.
-  LSM-TREE (Cassandra, RocksDB, Aerospike's index structures):
-      write -> append to a commit log + insert into an in-memory MEMTABLE (sorted
-      map). O(1)-ish, sequential, no disk seek. When the memtable is full it is
-      FLUSHED to an immutable, sorted SSTABLE on disk (sequential write). Reads
-      merge the memtable + newest-to-oldest SSTables (a Bloom filter skips
-      SSTables that can't hold the key). COMPACTION later merges SSTables and
-      drops superseded/"tombstoned" rows.
-  Trade: LSM makes writes cheap and sequential (huge write throughput) at the
-  cost of READ amplification (may touch several SSTables) and background
-  compaction. Deletes are TOMBSTONES (a marker), reclaimed at compaction.
+- As a QUEUE or any delete-heavy, read-the-remainder workload. Tombstones pile up
+  and reads blow the tombstone threshold. Use a real queue/log: Kafka, SQS, or
+  Redis streams.
+- When you need ad-hoc queries, filtering on arbitrary columns, or JOINs. There
+  are none; `ALLOW FILTERING` is a trap. Use a relational or analytical database
+  (Postgres, a warehouse) for exploratory or join-heavy access.
+- When you need strong consistency AND low latency across regions. R+W>N gives
+  strong consistency for a key, but cross-region ALL/QUORUM is slow and there is
+  no cross-row transaction; if you need serializable multi-key transactions reach
+  for a NewSQL store (Spanner, CockroachDB, YugabyteDB).
+- Small datasets. The operational cost (repairs, compaction tuning, multi-node
+  ops) is not worth it below the scale where partitioning pays off — a single
+  Postgres will be simpler and faster.
+- Any workload you cannot model as "query supplies the partition key." If you
+  cannot design the table around the query, Cassandra is the wrong tool.
 
 -----------------------------------------------------------------------------
-AEROSPIKE'S HYBRID MEMORY MODEL (the differentiator to name)
+4. WHAT TO MONITOR
 -----------------------------------------------------------------------------
-Aerospike keeps the PRIMARY INDEX (key -> record location) entirely IN RAM
-(~64 bytes/record) while the DATA lives on SSD (NVMe), read directly with its own
-I/O path. Result: exactly ONE SSD read per get (the index already knows the
-location) => single-digit-millisecond, predictable latency at massive scale,
-without paying to keep all data in RAM like pure in-memory stores. That "index in
-RAM, data on flash, one hop to the record" is the sentence to say out loud.
+- p99 READ / WRITE LATENCY per table (Cassandra exposes per-table histograms).
+  Latency is per-table because compaction health is per-table.
+- PENDING COMPACTIONS. Rising = compaction is falling behind writes; SSTables
+  accumulate and read amplification climbs. A LEADING indicator of latency pain.
+- SSTABLES-PER-READ. Should be low (single digits). High means compaction isn't
+  keeping up and reads are merging too many layers.
+- TOMBSTONES SCANNED PER READ (and warn/failure threshold breaches). A rising
+  count is the tell of queue-like misuse before reads start failing.
+- HINTS STORED and DROPPED MUTATIONS. Dropped mutations mean the cluster is
+  overloaded and silently losing writes to be reconciled later by repair.
+- HEAP USAGE and GC PAUSE (JVM). A long stop-the-world GC looks exactly like a
+  dead node to the rest of the cluster.
+- `nodetool status` for DOWN nodes, and — THE 3AM PAGE — REPAIR AGE per table vs
+  `gc_grace_seconds`. Exceed it and you get resurrected data (Pathology #1);
+  this is the one metric whose breach causes silent, unrecoverable corruption.
+
+-----------------------------------------------------------------------------
+5. INTERVIEW FRAMING
+-----------------------------------------------------------------------------
+Q: "R + W > N gives me linearizability, right?"
+   The common misconception. It gives STRONG consistency for a SINGLE key under
+   non-concurrent writes: a quorum read overlaps the last quorum write, so you see
+   it. It is NOT linearizable and there is NO transaction isolation. Concurrent
+   writes are resolved LAST-WRITE-WINS by timestamp, so one silently overwrites
+   the other, and CLOCK SKEW between coordinators can make an older write win and
+   lose data. The escape hatch is a LIGHTWEIGHT TRANSACTION (LWT), which runs
+   Paxos for compare-and-set — correct, but several times slower, so you use it
+   sparingly.
+
+Q: "Why is Cassandra bad at deletes?"
+   A delete is a WRITE (a tombstone), not a removal, so it adds data and read cost
+   rather than reclaiming it. Tombstones linger for gc_grace_seconds, reads must
+   scan them, and a delete-heavy pattern (a queue) makes reads slow then fail. And
+   if you skip repair, purged tombstones let deleted rows come back.
+
+Q: "Why can't I query by a non-partition column?"
+   Because placement is by hash(partition_key). Without it the coordinator would
+   have to scan every node. Supply the partition key; if you need another access
+   path, make another table. `ALLOW FILTERING` forces the scan and is an
+   anti-pattern.
+
+Q: "STCS vs LCS vs TWCS?"
+   STCS is write-friendly, high space amplification — the default for write-heavy
+   whole-partition reads. LCS is read-friendly, low space amplification, high
+   write amplification — for read/update-heavy tables. TWCS is for time-series /
+   TTL data, where whole time windows age out and drop without tombstone churn.
+
+Q: "What breaks first at scale?"
+   Compaction falling behind (pending compactions and SSTables-per-read climb,
+   latency follows), a hot/wide partition pinning one node, or tombstone buildup
+   from delete-heavy use. All three show up in per-table metrics before an outage.
+
+Q: "When would you NOT pick Cassandra?"
+   Queues, ad-hoc/analytical queries, joins, strong-consistency-with-low-latency
+   across regions, and small datasets. Reach for Kafka, a warehouse, a relational
+   DB, or a NewSQL store respectively.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+The code below models: deterministic partition-by-key placement; an LSM engine
+with a commitlog, memtable, immutable SSTables and read-amplification counting;
+tombstone-and-compaction semantics; a tunable quorum cluster where R+W>N is
+strong and low R/W is eventually consistent, with read repair; per-SSTable BLOOM
+FILTERS that let a read skip layers (with a forced false positive to show it
+never gives a wrong answer); and a gc_grace tombstone model that RESURRECTS a
+deleted row when a replica is down past gc_grace without repair, and prevents it
+when repair runs in time. It omits the network, the JVM, real Murmur3/vnode
+rings, on-disk SSTable formats, and LWT/Paxos.
 """
 
 from __future__ import annotations
@@ -262,6 +458,133 @@ class QuorumCluster:
         return best.value
 
 
+# --- Per-SSTable Bloom filter (lets a read SKIP a table it can't contain) ----
+
+@dataclass
+class BloomFilter:
+    """A tiny, deterministic Bloom filter: a bit set plus `num_hashes` hash
+    functions. `might_contain` answers "definitely absent" (False) or "maybe
+    present" (True). It never says absent for a key that was added, so it never
+    causes a wrong answer; a false positive only costs a wasted lookup.
+    """
+    size: int
+    num_hashes: int
+    bits: set[int] = None   # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        if self.bits is None:
+            self.bits = set()
+
+    def _positions(self, key: str) -> list[int]:
+        out = []
+        for i in range(self.num_hashes):
+            h = hashlib.sha1(f"{i}:{key}".encode()).digest()
+            out.append(int.from_bytes(h[:4], "big") % self.size)
+        return out
+
+    def add(self, key: str) -> None:
+        self.bits.update(self._positions(key))
+
+    def might_contain(self, key: str) -> bool:
+        return all(p in self.bits for p in self._positions(key))
+
+
+@dataclass
+class BloomedSSTable:
+    """An immutable SSTable plus the Bloom filter built over its keys."""
+    data: dict[str, int]
+    bloom: BloomFilter
+
+    @classmethod
+    def build(cls, data: dict[str, int], size: int = 256, num_hashes: int = 3
+              ) -> "BloomedSSTable":
+        bloom = BloomFilter(size=size, num_hashes=num_hashes)
+        for k in data:
+            bloom.add(k)
+        return cls(dict(data), bloom)
+
+
+def read_sstables(tables: list["BloomedSSTable"], key: str,
+                  use_bloom: bool) -> tuple[Optional[int], int]:
+    """Read `key` from a newest->oldest list of SSTables, returning
+    (value, sstables_actually_read). With `use_bloom`, a table whose filter says
+    "definitely absent" is skipped WITHOUT a data lookup.
+    """
+    reads = 0
+    for t in tables:
+        if use_bloom and not t.bloom.might_contain(key):
+            continue                     # bloom ruled it out: no data read
+        reads += 1                       # we open/scan this SSTable
+        if key in t.data:
+            return t.data[key], reads
+    return None, reads
+
+
+# --- Tombstones + gc_grace_seconds (the zombie-resurrection model) ----------
+
+class GcGraceCluster:
+    """Replicas storing value/tombstone cells, with gc_grace_seconds governing
+    when a tombstone may be purged. Models Cassandra's delete lifecycle closely
+    enough to reproduce resurrected rows.
+
+    Time is an injected integer (logical seconds). A node that is `down` misses
+    every write and delete until it comes back up.
+    """
+
+    def __init__(self, node_names: list[str], gc_grace: int):
+        self.gc_grace = gc_grace
+        self.nodes: dict[str, dict[str, _Cell]] = {n: {} for n in node_names}
+        self.down: set[str] = set()
+
+    def _live(self) -> list[str]:
+        return [n for n in self.nodes if n not in self.down]
+
+    def bring_down(self, name: str) -> None:
+        self.down.add(name)
+
+    def bring_up(self, name: str) -> None:
+        self.down.discard(name)
+
+    def write(self, key: str, value: Any, ts: int) -> None:
+        for n in self._live():
+            self.nodes[n][key] = _Cell(value, ts)
+
+    def delete(self, key: str, ts: int) -> None:
+        # A delete is a tombstone WRITE on every currently-live replica.
+        for n in self._live():
+            self.nodes[n][key] = _Cell(_TOMBSTONE, ts)
+
+    def compact(self, name: str, now: int) -> None:
+        """Purge tombstones older than gc_grace on one node (compaction's job)."""
+        store = self.nodes[name]
+        for k in list(store):
+            c = store[k]
+            if c.value is _TOMBSTONE and now - c.ts > self.gc_grace:
+                del store[k]             # tombstone forgotten — the danger point
+
+    def repair(self, key: str) -> None:
+        """Anti-entropy repair: newest cell (by ts) across LIVE replicas wins and
+        is propagated to the others — including a tombstone."""
+        live = self._live()
+        cells = [(n, self.nodes[n].get(key)) for n in live]
+        present = [(n, c) for n, c in cells if c is not None]
+        if not present:
+            return
+        best = max(present, key=lambda nc: nc[1].ts)[1]
+        for n in live:
+            self.nodes[n][key] = _Cell(best.value, best.ts)
+
+    def read(self, key: str) -> Optional[Any]:
+        """Read all live replicas; newest timestamp wins (last-write-wins). A
+        tombstone as the newest cell reads as absent."""
+        cells = [self.nodes[n].get(key) for n in self._live()]
+        cells = [c for c in cells if c is not None]
+        if not cells:
+            return None
+        best = max(cells, key=lambda c: c.ts)
+        return None if best.value is _TOMBSTONE else best.value
+
+
 # --- Demos ------------------------------------------------------------------
 
 def demo_partition_by_key() -> None:
@@ -342,12 +665,89 @@ def demo_eventual_consistency_window() -> None:
     print("  [ok] low R/W is fast but eventually consistent; repair heals it")
 
 
+def demo_bloom_filter_skips_sstables() -> None:
+    print("\nDemo 6: per-SSTable Bloom filters cut the SSTables a read must open")
+    # Three SSTables, newest first; 'target' lives ONLY in the oldest.
+    tables = [
+        BloomedSSTable.build({"a": 1, "b": 2}),        # newest
+        BloomedSSTable.build({"c": 3, "d": 4}),
+        BloomedSSTable.build({"target": 9}),           # oldest
+    ]
+    # Without blooms, a read opens each table newest->oldest until it hits 'target'.
+    val_no, reads_no = read_sstables(tables, "target", use_bloom=False)
+    assert val_no == 9 and reads_no == 3
+
+    # With blooms, the two newer tables say "definitely absent" and are skipped.
+    val_yes, reads_yes = read_sstables(tables, "target", use_bloom=True)
+    assert val_yes == 9
+    assert reads_yes < reads_no, "blooms must reduce the SSTables actually read"
+
+    # A false positive: a saturated 1-bit filter says "maybe" for everything.
+    fp = BloomedSSTable.build({"present": 1}, size=1, num_hashes=1)
+    assert fp.bloom.might_contain("absent")            # false positive
+    # ...yet the answer is still correct: the data lookup finds nothing.
+    val_fp, reads_fp = read_sstables([fp], "absent", use_bloom=True)
+    assert val_fp is None and reads_fp == 1            # one wasted read, right answer
+    print(f"  reads for 'target': no-bloom={reads_no}, bloom={reads_yes}; "
+          f"false positive cost 1 wasted read but returned the correct absent")
+    print("  [ok] bloom filters skip SSTables; a false positive never lies")
+
+
+def demo_tombstone_resurrection() -> None:
+    print("\nDemo 7: a node down past gc_grace resurrects a deleted row")
+    GC = 10
+    # --- Resurrection: delete, node stays down past gc_grace, no repair. ---
+    cl = GcGraceCluster(["n1", "n2"], gc_grace=GC)
+    cl.write("k", "v", ts=1)                 # both replicas hold v
+    cl.bring_down("n2")                      # n2 goes offline (misses the delete)
+    cl.delete("k", ts=2)                     # tombstone on n1 only
+    assert cl.read("k") is None              # from the live view, k is deleted
+    cl.compact("n1", now=2 + GC + 1)         # gc_grace elapsed -> n1 purges the
+    assert cl.nodes["n1"].get("k") is None   #    tombstone; n1 now knows nothing
+    cl.bring_up("n2")                        # n2 rejoins STILL holding ("v", ts=1)
+    assert cl.read("k") == "v", "the deleted row came back — a zombie"
+
+    # --- Prevention: run repair WITHIN gc_grace, before the purge. ---
+    ok = GcGraceCluster(["n1", "n2"], gc_grace=GC)
+    ok.write("k", "v", ts=1)
+    ok.bring_down("n2")
+    ok.delete("k", ts=2)                     # tombstone on n1
+    ok.bring_up("n2")                        # n2 back BEFORE gc_grace elapses
+    ok.repair("k")                           # anti-entropy pushes the tombstone
+    ok.compact("n1", now=2 + GC + 1)         # now safe to purge on both nodes
+    ok.compact("n2", now=2 + GC + 1)
+    assert ok.read("k") is None, "repaired in time -> the delete sticks"
+    print("  no repair: n2 offline past gc_grace -> 'k' resurrected as 'v'; "
+          "repair inside gc_grace -> delete stays deleted")
+    print("  [ok] run nodetool repair within gc_grace_seconds or lose deletes")
+
+
+def demo_how_real_cassandra_differs() -> None:
+    print(
+        "\n[note] How the real system differs: real Cassandra hashes partition "
+        "keys with Murmur3 onto a 64-bit vnode token ring across many nodes and "
+        "datacenters; SSTables are on-disk sorted files with real per-table Bloom "
+        "filters, partition indexes and summaries (we scan dicts). Timestamps are "
+        "client-supplied microsecond clocks, so real clock skew — not our logical "
+        "counter — is what makes last-write-wins lose data. Compaction (STCS/LCS/"
+        "TWCS), hinted handoff, gossip membership, LOCAL_QUORUM per-DC tuning, and "
+        "Paxos-based lightweight transactions are all real subsystems here reduced "
+        "to their decisions. gc_grace_seconds defaults to 10 days, not our small "
+        "integer. Aerospike's digest/sprig/hybrid-memory internals are Day 25b. "
+        "This file models the placement, LSM, quorum, bloom and tombstone "
+        "SEMANTICS, not the wire protocol, the disk format, or the JVM."
+    )
+
+
 def main() -> None:
     demo_partition_by_key()
     demo_lsm_flush_and_merge()
     demo_tombstone_and_compaction()
     demo_quorum_strong_consistency()
     demo_eventual_consistency_window()
+    demo_bloom_filter_skips_sstables()
+    demo_tombstone_resurrection()
+    demo_how_real_cassandra_differs()
     print("\nAll demos passed (in-process simulation — not a real Cassandra/Aerospike).")
 
 
@@ -393,6 +793,20 @@ if __name__ == "__main__":
 # - Aerospike's edge: PRIMARY INDEX in RAM, DATA on SSD => exactly one device
 #   read per get, single-digit-ms predictable latency at massive scale without
 #   holding all data in RAM. "Index in RAM, data on flash, one hop" is the line.
+# - READ PATH is bloom-gated merge: memtable, then SSTables newest->oldest with a
+#   per-table Bloom filter to skip the ones that can't hold the key (a false
+#   positive costs a wasted read, never a wrong answer). That merge is why LSM
+#   point reads cost more than a B+ tree's single tree descent.
+# - COMPACTION strategy is a per-table choice: STCS (write-friendly, high space
+#   amp), LCS (read-friendly, high write amp), TWCS (time-series/TTL — whole
+#   windows age out and drop with no tombstone churn).
+# - ZOMBIE ROWS: a delete is a tombstone kept gc_grace_seconds (default 10 days).
+#   A replica down longer than that with no repair keeps the old value, and once
+#   the tombstone is purged the delete is UNDONE. Run nodetool repair within
+#   gc_grace; repair age vs gc_grace is the metric whose breach corrupts silently.
+# - R+W>N is strong consistency for ONE key, NOT linearizability: no isolation,
+#   concurrent writes resolve last-write-wins by (skewable) timestamp; LWT/Paxos
+#   is the slow escape hatch. And never use Cassandra as a queue.
 # =============================================================================
 
 # =============================================================================
@@ -412,4 +826,10 @@ if __name__ == "__main__":
 # - Apache Cassandra docs — Storage engine — how commit log, memtables and
 #   SSTables map the LSM-tree onto the real implementation —
 #   https://cassandra.apache.org/doc/latest/cassandra/architecture/storage-engine.html
+# - Apache Cassandra docs — Compaction — STCS, LCS and TWCS, their space/write
+#   amplification trade-offs and when each is the right strategy —
+#   https://cassandra.apache.org/doc/latest/cassandra/operating/compaction/
+# - The Last Pickle, "About Deletes and Tombstones in Cassandra" — gc_grace_seconds,
+#   why repair must run within it, and how deleted data resurrects otherwise —
+#   https://thelastpickle.com/blog/2016/07/27/about-deletes-and-tombstones.html
 # =============================================================================

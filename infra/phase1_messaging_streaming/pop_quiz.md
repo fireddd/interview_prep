@@ -21,6 +21,12 @@
 6. What is consumer lag, and why do you alert on its GROWTH rather than an absolute value?
 7. When should you NOT reach for Kafka, and what do you use instead?
 8. What is a rebalance, and why is a "rebalance storm" a classic outage?
+9. Name the THREE offsets in play for a partition-consumer pair, plus the high watermark — which one does a consumer resume from after a crash, and which bounds what it can even read?
+10. Auto-commit sounds like the broker advancing your offset as it delivers. Why is that wrong, and what actually moves a group's committed offset?
+11. Who drives a partition's and a replica's state transitions, and why does that matter? Give one illegal transition each.
+12. Distinguish the group COORDINATOR from the group LEADER, and say where the partition-assignment logic actually runs. Walk the join/sync handshake.
+13. Explain `linger.ms`, `batch.size`, `buffer.memory`, and `max.in.flight.requests.per.connection` — which one can REORDER records on a retry, and how do you keep order? Then: retriable vs non-retriable errors, one example each.
+14. With `acks=all`, `replication.factor=N`, `min.insync.replicas=M`, how many broker failures can you tolerate and stay WRITABLE vs READABLE? And why does raising partition count carry a real per-broker cost (think disk)?
 
 ## Pulsar — `day_02_pulsar.py`
 1. What is Pulsar's headline architectural difference from Kafka, and what three things does it buy?
@@ -40,6 +46,12 @@
 6. What does prefetch (QoS) control, and why does it matter?
 7. When should you NOT use RabbitMQ, and what do you reach for instead?
 8. "Producers suddenly can't publish." What's the classic RabbitMQ-specific cause?
+9. Is a channel a TCP connection? Explain the relationship, and why you open a channel per task but not a connection per operation. What's the one hard rule about channels and threads?
+10. What does an exchange actually store, and what happens to a message that matches no binding? Give the two ways to stop losing it silently.
+11. Plain `basic.publish` is fire-and-forget — what can silently swallow a message, and what mechanism tells the publisher it actually landed? For a quorum queue, when is the confirm sent?
+12. Contrast `basic.ack`, `basic.nack`, and `basic.reject`, and what each `requeue` value does. Why prefer nack over reject?
+13. Walk RabbitMQ's three-level internal flow control. When a publisher is throttled, what physically stops it — withheld application ACKs, or something else? How is a resource alarm different?
+14. Why can one high-volume publisher stall an unrelated CONSUMER, and what's the structural fix? Separately: a single queue's throughput is capped — why, and how do you get past it?
 
 ## Cloud Queues — `day_04_cloud_queues.py`
 1. Give the one-line identity of Kinesis, SQS, and SNS, and how each one's storage model differs.
@@ -97,6 +109,56 @@
    pauses. A "rebalance storm" is repeated rebalances — from crashes, long GC
    pauses, or too-short session timeouts — that stall the group in a loop so it
    never makes progress. Cooperative/incremental rebalancing narrows the stall.
+9. (a) LOG-END OFFSET (LEO) = the next offset to be WRITTEN, owned by the leader,
+   nothing to do with consumers. (b) CURRENT POSITION = where the consumer reads
+   next, in-memory, advances on every `poll()`. (c) COMMITTED OFFSET = the last
+   offset durably saved for the GROUP in `__consumer_offsets`. A crash/rebalance
+   resumes from COMMITTED (never from the in-memory position) — the gap
+   `position - committed` is the reprocessing window. The HIGH WATERMARK is the
+   highest offset replicated to all ISR members; a consumer can only read up to
+   the HW, so the LEO on the leader can run ahead of what any consumer can see.
+10. Delivery and commit are completely separate actions — the BROKER never
+    advances a group's offset just because it handed you records. Auto-commit is
+    a CLIENT-side periodic commit that runs INSIDE `poll()`: on each poll the
+    client checks whether `auto.commit.interval.ms` has elapsed and, if so,
+    commits the last-returned position. The offset only moves when something
+    (auto-commit or your own `commit()`) explicitly writes to `__consumer_offsets`
+    — a batch already handed to your app can sit uncommitted forever if you never
+    poll again.
+11. The CONTROLLER (a broker, elected via KRaft or historically ZooKeeper) drives
+    every transition — brokers don't change their own partition/replica state
+    unilaterally. Partition: `NonExistent -> New -> Online <-> Offline`; an
+    illegal jump like `NonExistent -> Online` (skipping New) is rejected. Replica:
+    `New -> Online -> Offline -> NonExistent`; `New -> NonExistent` is illegal —
+    a NewReplica can only become a follower (Online) first. It matters because
+    the controller owns leader election from the ISR when a partition goes Offline.
+12. The COORDINATOR is a BROKER (chosen by hashing `group.id` to a
+    `__consumer_offsets` partition); it tracks membership, heartbeats, stores
+    committed offsets, and TRIGGERS rebalances. The LEADER is a CONSUMER — the
+    FIRST to JoinGroup — and it runs the partition-assignment strategy CLIENT-side.
+    Handshake: `FindCoordinator -> JoinGroup` (coordinator names the first joiner
+    leader and hands IT the member list) `-> SyncGroup` (leader computes the
+    assignment and uploads it; the coordinator fans each member its slice)
+    `-> Heartbeat`. Because assignment runs on the client, you can ship a custom
+    assignor with no broker change.
+13. `linger.ms` = how long to wait to batch before sending (latency vs
+    throughput); `batch.size` = per-PARTITION batch cap; `buffer.memory` = total
+    producer RAM for un-acked batches — when full, `send()` blocks up to
+    `max.block.ms` then throws (the classic backpressure stall).
+    `max.in.flight.requests.per.connection > 1` can REORDER records on a retry;
+    set `enable.idempotence=true` (caps in-flight at 5 and uses PID+sequence to
+    preserve order even with retries). RETRIABLE errors are retried internally
+    until `delivery.timeout.ms` (e.g. `NotEnoughReplicas`, `NotLeaderForPartition`,
+    `RequestTimedOut`); NON-RETRIABLE fail fast (e.g. `RecordTooLarge`,
+    `AuthorizationException`, `SerializationException`) — retrying can't help.
+14. You tolerate `N-M` failures and stay WRITABLE (the ISR must be >= M or the
+    leader rejects writes with `NotEnoughReplicas` — a deliberate CP choice), and
+    `N-1` failures and stay READABLE (any surviving replica can serve once elected).
+    Canonical: N=3, M=2, acks=all. Partition cost: each partition is a directory
+    of segment files, and every broker holds OPEN FILE HANDLES for the `.log`,
+    `.index`, and `.timeindex` of every segment of every partition it hosts — so
+    total open files scale with partitions x segments, driving the `ulimit -n` you
+    must provision (plus longer leader elections and more replication fetches).
 
 ## Pulsar
 1. It SEPARATES serving from storage: stateless BROKERS handle client traffic
@@ -167,6 +229,52 @@
    the node when it's low on RAM/disk. Check queue depth, node memory/disk free,
    and the connection blocked/blocking state — deep queues (a broker built to
    stay shallow and delete on ack) are the usual root cause.
+9. No. A CONNECTION is one TCP socket (auth handshake, optional TLS). A CHANNEL
+   is a lightweight LOGICAL connection MULTIPLEXED over that one socket — many
+   channels share one TCP connection, each with its own AMQP method stream. You
+   open a channel per logical task because it's cheap; opening a fresh TCP
+   connection per operation is the anti-pattern (setup cost + an Erlang process
+   per connection on the broker). The hard rule: a channel is NOT thread-safe —
+   never share one channel across threads.
+10. Nothing — an exchange is a stateless ROUTING FUNCTION (routing key + type +
+    bindings in, destination queues out); it has no storage and remembers nothing.
+    A message matching NO binding is SILENTLY DROPPED by default. Two ways to stop
+    that: publish with `mandatory=true` (unroutable messages are returned via
+    `basic.return`), or configure an ALTERNATE EXCHANGE (unroutable messages are
+    republished there). Durability lives in the QUEUE (durable queue,
+    `delivery_mode=2`, publisher confirms), never in the exchange.
+11. Plain `basic.publish` is fire-and-forget — no matching queue, a crash before
+    persistence, or a connection reset can drop the message and the publisher
+    never finds out. PUBLISHER CONFIRMS add an async broker-side ack per message,
+    returned only once it's safely persisted. For a QUORUM queue the confirm is
+    sent only after the message is replicated to a MAJORITY of the queue's members,
+    not just written to one node. Batch confirms (publish N, wait for the Nth) for
+    throughput, since a confirm covers everything up to its delivery tag.
+12. `basic.ack` = "done," broker drops it. `basic.reject` fails exactly ONE
+    message; `basic.nack` can fail MANY at once via `multiple=true`, so nack is a
+    strict superset of reject — prefer nack. `requeue=true` puts the message back
+    on the queue for redelivery (risk: a poison message hot-loops forever);
+    `requeue=false` routes it to the queue's DEAD-LETTER EXCHANGE if configured,
+    else discards it.
+13. Flow control is CREDIT-BASED across three Erlang processes: queue -> channel
+    -> connection reader. When the queue can't keep up it stops granting credit to
+    its channel; the channel, out of credit, stops granting to the connection
+    reader; the reader, out of credit, STOPS READING THE SOCKET. So the physical
+    throttle is TCP: the OS receive buffer fills, the TCP receive WINDOW closes,
+    and the publisher's `send()` blocks at the socket level — NOT withheld
+    application ACKs (a common myth). A RESOURCE ALARM is different: crossing
+    `vm_memory_high_watermark` or `disk_free_limit` BLOCKS every publishing
+    connection outright (`connection.blocked`) — a hard stop for the whole node,
+    versus credit control's gradual per-queue throttle.
+14. Because if a publisher and consumer for different queues share one TCP
+    connection, blocking that connection (an alarm, or credit exhaustion
+    propagating outward) stalls the consumer too — the queue it was draining backs
+    up, pressure rises, feedback loop. Structural fix: give high-traffic queues
+    their OWN connections and never share a connection between publishers and
+    consumers. Separately: a single queue is ONE Erlang process pinned to one core
+    on one node — a hard throughput ceiling. SHARD it: bind N queues to the
+    exchange (consistent-hash / sharding plugin) so publishes spread across N
+    independent queue processes, potentially on N nodes.
 
 ## Cloud Queues
 1. KINESIS = a managed sharded LOG (Kafka-shaped): ordered per shard, replayable

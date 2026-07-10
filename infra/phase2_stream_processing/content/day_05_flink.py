@@ -36,13 +36,26 @@ streaming, not micro-batch). The four pillars:
         BoundedOutOfOrderness(b=2) watermark = max_seen_ts - b
         after ts=15 -> watermark = 13 -> any window ending <= 13 may fire
 
-  c) WINDOWING. Group events into finite buckets to aggregate:
+  c) INGESTION TIME — a third time notion, between the two above. The
+     timestamp is stamped once, when the record ENTERS the Flink source (not
+     when it happened, not when each downstream operator processes it). It
+     is more STABLE than processing time: because the timestamp is fixed at
+     the source, replaying the job doesn't change a downstream operator's
+     windowed result. But it still can't reorder events that were already
+     late arriving at the source — an event delayed before Flink ever saw it
+     gets stamped with its late arrival time, not its true event time, so
+     ingestion time is NOT event-time-correct. Reach for it when you don't
+     control the producer's clock (so event time isn't trustworthy) and mild
+     reordering/staleness is tolerable — a middle ground, not a substitute
+     for event time when correctness over out-of-order data actually matters.
+
+  d) WINDOWING. Group events into finite buckets to aggregate:
         TUMBLING  : fixed, non-overlapping [0,5) [5,10) [10,15)
         SLIDING   : fixed size, step < size -> overlapping windows
         SESSION   : dynamic, closed after a gap of inactivity
      A window fires when watermark >= window_end (+ allowed_lateness).
 
-  d) CHECKPOINTS + EXACTLY-ONCE via BARRIERS. Periodically the JobManager
+  e) CHECKPOINTS + EXACTLY-ONCE via BARRIERS. Periodically the JobManager
      injects a CHECKPOINT BARRIER into the source. The barrier flows with the
      records; when an operator has received the barrier on ALL input channels
      (BARRIER ALIGNMENT), it snapshots its state to durable storage. Combined
@@ -55,14 +68,75 @@ streaming, not micro-batch). The four pillars:
                  barrier alignment: opB waits for [bar] on every input,
                  then snapshots -> globally consistent cut of all state.
 
-  e) BACKPRESSURE. Operators exchange data over bounded buffers with
+  f) BACKPRESSURE. Operators exchange data over bounded buffers with
      credit-based flow control. If a sink is slow, its input buffers fill, it
      stops granting credits, the upstream operator blocks, and the pressure
      propagates back to the source, which slows down. Backpressure is normal
      flow control — but SUSTAINED backpressure means a bottleneck.
 
 -----------------------------------------------------------------------------
-2. WHEN TO USE IT
+2. WATERMARK PROPAGATION ACROSS PARALLELISM
+-----------------------------------------------------------------------------
+Section 1's watermark formula (max_seen - out_of_orderness) is for a SINGLE
+stream. A real Flink source is parallel: many subtasks each read one or more
+Kafka partitions, and the watermark propagates through that fan-in as a MIN,
+at every level of the topology:
+
+  - Each Kafka PARTITION gets its OWN watermark:
+        wm(partition) = max_event_ts_seen_in_that_partition - out_of_orderness
+  - A source SUBTASK usually reads several partitions. It emits the MINIMUM
+    of its partitions' watermarks, never the max:
+        wm(subtask) = min(wm(p) for p in partitions_owned_by(subtask))
+    Without per-partition tracking, one FAST partition would drag the whole
+    subtask's watermark ahead and Flink would wrongly declare records on a
+    SLOWER partition of that same subtask "too late."
+  - A downstream operator with several input channels (one per upstream
+    subtask) tracks the watermark PER CHANNEL, and its own watermark is the
+    MINIMUM across all channels:
+        wm(operator) = min(wm(channel) for channel in operator.input_channels)
+
+So the effective GLOBAL watermark a window sees is a MIN-OF-MINS: the
+slowest partition, on the slowest subtask, on the slowest channel, sets the
+pace for the entire job. Windows fire only once that minimum passes their end.
+
+Worked example (out_of_orderness=5): subtask 0 reads p0, p1; subtask 1 reads
+p2, p3.
+  p0 sees max ts 70, p1 sees 85    -> wm(subtask0) = min(70, 85) - 5 = 65
+  p2 sees max ts 100, p3 is EMPTY  -> wm(p3) = -inf -> wm(subtask1) = -inf
+  global = min(65, -inf) = -inf                        -> NOTHING fires
+Once p3 finally sees ts=75:
+  wm(subtask1) = min(75, 100) - 5 = 70
+  global = min(65, 70) = 65                             -> windows up to 65 fire
+See PartitionedWatermarkTracker / demo_watermark_is_min_of_mins below.
+
+-----------------------------------------------------------------------------
+3. THE IDLE-SOURCE PROBLEM
+-----------------------------------------------------------------------------
+The min-of-mins above has a sharp edge: a partition with NO traffic keeps
+contributing -infinity (or, once it has seen data, a FROZEN watermark)
+forever. The global minimum never advances, so NO WINDOW EVER FIRES anywhere
+in the job — not just for that partition's keys, for ALL of it — while
+consumer lag sits at zero and the job looks perfectly healthy. This is one of
+the most common Flink production incidents: results silently stop, no error,
+no restart, no obvious alert.
+
+Three fixes, in order of how often they're reached for:
+  (a) withIdleness(Duration) — after a configurable quiet period, mark the
+      source/partition IDLE so it is EXCLUDED from the min entirely. The
+      correctness cost: if the partition later wakes up with buffered
+      records carrying OLD timestamps, those records are now late against a
+      watermark that has already moved past them.
+  (b) Keep partitions non-idle by design — better key distribution so
+      traffic doesn't concentrate and no partition starves, or have
+      producers emit periodic heartbeat/keep-alive records with advancing
+      timestamps even when there's no real data.
+  (c) Match source parallelism to partition count so no subtask is stuck
+      owning a partition nobody writes to.
+
+See PartitionedWatermarkTracker.mark_idle / demo_idle_partition_stalls_then_idleness_unblocks below.
+
+-----------------------------------------------------------------------------
+4. WHEN TO USE IT
 -----------------------------------------------------------------------------
 - Low-latency (sub-second) stateful stream processing: fraud detection,
   real-time features/ML, dynamic pricing, live dashboards, CEP/pattern match.
@@ -73,7 +147,7 @@ streaming, not micro-batch). The four pillars:
   losing or double-counting.
 
 -----------------------------------------------------------------------------
-3. WHEN NOT TO USE IT
+5. WHEN NOT TO USE IT
 -----------------------------------------------------------------------------
 - Pure high-throughput BATCH over bounded data (nightly reports, big joins,
   ML training on historical data). Reach for SPARK — its micro-batch/DAG model
@@ -89,7 +163,7 @@ streaming, not micro-batch). The four pillars:
   streams, ksqlDB/Kafka Streams is lighter (day_07).
 
 -----------------------------------------------------------------------------
-4. WHAT TO MONITOR
+6. WHAT TO MONITOR
 -----------------------------------------------------------------------------
 The 3am pager, roughly in priority order:
 
@@ -99,9 +173,13 @@ The 3am pager, roughly in priority order:
 - BACKPRESSURE (busyTimeMsPerSecond, backPressuredTimeMsPerSecond, and the web
   UI's backpressure indicator). Sustained backpressure = a bottleneck operator;
   latency and lag climb behind it.
-- WATERMARK LAG / SKEW (currentWatermark vs wall clock; skew across subtasks).
-  A stalled or lagging watermark means windows never fire (results stop) — often
-  one idle/stuck source partition holding the whole watermark back.
+- WATERMARK LAG / SKEW (currentWatermark vs wall clock; skew across subtasks,
+  computed as MAX(subtask watermark) - MIN(subtask watermark)). A stalled or
+  lagging watermark means windows never fire (results stop) — often one idle
+  or stuck source partition holding the whole min-of-mins back (Section 2/3).
+  The signature to grep for is "currentWatermark stuck at Long.MIN_VALUE" (or
+  simply not advancing) on one subtask while its Kafka lag is ~0 — that
+  combination is almost always an idle partition, not a slow one.
 - KAFKA CONSUMER LAG (records-lag-max on the source). The end-to-end "are we
   keeping up?" signal.
 - STATE SIZE / checkpoint size and RocksDB metrics. Unbounded state growth
@@ -110,7 +188,7 @@ The 3am pager, roughly in priority order:
   makes progress). Also heap usage & GC pause time on TaskManagers.
 
 -----------------------------------------------------------------------------
-5. ENGINE COMPARISON MATRIX  (Flink vs Spark Structured Streaming vs
+7. ENGINE COMPARISON MATRIX  (Flink vs Spark Structured Streaming vs
    Kafka Streams)  — the "which stream processor?" grid
 -----------------------------------------------------------------------------
 Legend: WM = watermark; chlog = changelog topic; JM/TM = JobManager/TaskManager.
@@ -133,7 +211,7 @@ STREAMS when the data lives in Kafka and you want a LIBRARY inside your own
 service (no cluster to operate) — see Day 07.
 
 -----------------------------------------------------------------------------
-6. INTERVIEW FRAMING
+8. INTERVIEW FRAMING
 -----------------------------------------------------------------------------
 Q: "Event time vs processing time — why do I care?"
    Processing time is wall-clock at the operator: simple, but results depend on
@@ -171,13 +249,35 @@ Q: "When would you NOT pick Flink?"  (they love this one)
    Streams. Tiny data -> a cron + SQL. Flink's power (event time, large keyed
    state, exactly-once) is overkill and heavy if you don't need it.
 
+Q: "Your windows stopped firing but the job is healthy and consuming. What
+   happened?"
+   The global watermark is a min-of-mins across every partition/subtask/
+   channel; an idle or empty partition contributes -inf (or a frozen value)
+   forever, pinning that minimum and stalling EVERY window in the job, not
+   just that partition's keys. Consumer lag stays near zero because there's
+   nothing to lag behind, so the job looks fine on the dashboards that check
+   throughput. Fix with withIdleness() to exclude the quiet partition from
+   the min, or eliminate the idleness at the source (better key distribution,
+   heartbeat records, or matching parallelism to partition count).
+
+Q: "Why compute a watermark per PARTITION instead of just one per subtask?"
+   Because a single subtask commonly reads several partitions that progress
+   at different rates. If the subtask tracked only one running max across all
+   of them, a fast partition would pull that max ahead, and Flink would
+   wrongly mark still-arriving records on a slower partition of that same
+   subtask as late. Tracking a watermark per partition and taking the MIN
+   across them is what lets the subtask's watermark reflect its slowest
+   partition instead of its fastest.
+
 =============================================================================
 SIMULATION (a model, not the real engine)
 =============================================================================
 Below: a keyed TUMBLING-window aggregator driven by WATERMARKS with bounded
 out-of-orderness, allowed lateness (re-fires on a late event) and a side output
-for too-late events; plus a checkpoint/restore that demonstrates exactly-once
-under replay, a barrier-alignment model, and a backpressure model.
+for too-late events; a partitioned-watermark tracker showing propagation as a
+min-of-mins and the idle-source stall/unblock; plus a checkpoint/restore that
+demonstrates exactly-once under replay, a barrier-alignment model, and a
+backpressure model.
 """
 
 from __future__ import annotations
@@ -230,6 +330,72 @@ class BoundedOutOfOrdernessWatermark:
         if self._max_ts is None:
             return None            # -infinity: nothing seen yet
         return self._max_ts - self.bound
+
+
+# -----------------------------------------------------------------------------
+# Watermark propagation across parallelism: per-partition -> per-subtask (min)
+# -> per-operator-channel (min) = a global min-of-mins. Idle partitions can be
+# excluded from the min instead of stalling the whole job (see demos below).
+# -----------------------------------------------------------------------------
+class PartitionedWatermarkTracker:
+    """Models how a watermark propagates through a PARALLEL Flink source.
+
+    BoundedOutOfOrdernessWatermark above is the single-stream formula. A real
+    source maps many Kafka partitions onto fewer subtasks:
+      - each PARTITION tracks its own max event time and its own watermark
+        (max_seen_in_partition - out_of_orderness);
+      - a SUBTASK emits the MINIMUM of the watermarks of the partitions it
+        owns (never the max — that would let a fast partition make records
+        on a slower partition of the same subtask look late);
+      - a downstream operator's watermark is the MINIMUM across its input
+        channels (one per upstream subtask).
+    So the effective global watermark is a MIN-OF-MINS. A partition that has
+    not produced any event yet contributes NO_EVENTS (-infinity) until its
+    first event; mark_idle() lets it be EXCLUDED from the min instead — the
+    withIdleness() mechanism (see the idle-source demo).
+    """
+
+    NO_EVENTS = float("-inf")
+
+    def __init__(self, out_of_orderness: int, partition_to_subtask: dict[str, int]):
+        self.out_of_orderness = out_of_orderness
+        self.partition_to_subtask = partition_to_subtask
+        self._max_ts: dict[str, int] = {}
+        self._idle: set[str] = set()
+
+    def on_event(self, partition: str, ts: int) -> None:
+        self._idle.discard(partition)          # traffic resumed -> no longer idle
+        self._max_ts[partition] = max(self._max_ts.get(partition, ts), ts)
+
+    def mark_idle(self, partition: str) -> None:
+        """withIdleness(): exclude a quiet partition from every min computed
+        above it, instead of letting its -inf/frozen watermark stall the job."""
+        self._idle.add(partition)
+
+    def partition_watermark(self, partition: str) -> Optional[float]:
+        """None means EXCLUDED (idle) — not a value, so it never enters a min."""
+        if partition in self._idle:
+            return None
+        if partition not in self._max_ts:
+            return self.NO_EVENTS
+        return self._max_ts[partition] - self.out_of_orderness
+
+    def subtask_watermark(self, subtask: int) -> float:
+        """A subtask emits the MINIMUM of its (non-excluded) partitions."""
+        owned = [p for p, s in self.partition_to_subtask.items() if s == subtask]
+        active = [wm for p in owned
+                  if (wm := self.partition_watermark(p)) is not None]
+        if not active:
+            return self.NO_EVENTS
+        return min(active)
+
+    def global_watermark(self) -> float:
+        """A downstream operator's watermark is the MIN across all channels —
+        here, one channel per subtask. Min-of-mins all the way down."""
+        subtasks = set(self.partition_to_subtask.values())
+        if not subtasks:
+            return self.NO_EVENTS
+        return min(self.subtask_watermark(s) for s in subtasks)
 
 
 @dataclass
@@ -405,6 +571,46 @@ def demo_watermark_progress() -> None:
     print("[ok] watermark trails max event time by the out-of-orderness bound")
 
 
+def demo_watermark_is_min_of_mins() -> None:
+    """Per-partition watermarks propagate as a MIN-OF-MINS: subtask, then
+    operator. Numbers match the worked example in the module docstring."""
+    mapping = {"p0": 0, "p1": 0, "p2": 1, "p3": 1}   # subtask0: p0,p1  subtask1: p2,p3
+    wm = PartitionedWatermarkTracker(out_of_orderness=5, partition_to_subtask=mapping)
+
+    wm.on_event("p0", 70)
+    wm.on_event("p1", 85)
+    assert wm.subtask_watermark(0) == 65                      # min(70, 85) - 5
+
+    wm.on_event("p2", 100)
+    # p3 has seen NOTHING yet -> its watermark is -inf -> subtask1 is -inf too.
+    assert wm.subtask_watermark(1) == float("-inf")
+    assert wm.global_watermark() == float("-inf")             # min(65, -inf)
+    print("[ok] empty partition p3 pins subtask1 AND the global watermark at -inf")
+
+    wm.on_event("p3", 75)
+    assert wm.subtask_watermark(1) == 70                      # min(75, 100) - 5
+    assert wm.global_watermark() == 65                        # min(65, 70)
+    print("[ok] once p3 has data, global watermark = min-of-mins = 65 "
+          "-> windows ending <= 65 may fire")
+
+
+def demo_idle_partition_stalls_then_idleness_unblocks() -> None:
+    """An idle partition stalls the global watermark forever; withIdleness()
+    (mark_idle) excludes it and lets progress resume."""
+    mapping = {"p0": 0, "p1": 0}
+    wm = PartitionedWatermarkTracker(out_of_orderness=5, partition_to_subtask=mapping)
+    wm.on_event("p0", 100)
+    # p1 gets no traffic at all -> stuck at -inf -> stalls the WHOLE subtask,
+    # even though p0 is happily advancing.
+    assert wm.subtask_watermark(0) == float("-inf")
+    assert wm.global_watermark() == float("-inf")
+    print("[ok] idle partition p1 stalls the global watermark even though p0 has data")
+
+    wm.mark_idle("p1")                                        # withIdleness() fires
+    assert wm.global_watermark() == 95                        # only p0 counts: 100-5
+    print("[ok] marking p1 idle excludes it from the min -> watermark unstuck at 95")
+
+
 def demo_tumbling_window_fires_on_watermark() -> None:
     """Keyed sum over 5-wide tumbling windows, fired by the watermark."""
     op = KeyedTumblingWindowAggregator(window_size=5, out_of_orderness=2)
@@ -517,6 +723,8 @@ def demo_how_real_flink_differs() -> None:
 
 def main() -> None:
     demo_watermark_progress()
+    demo_watermark_is_min_of_mins()
+    demo_idle_partition_stalls_then_idleness_unblocks()
     demo_tumbling_window_fires_on_watermark()
     demo_late_event_refires_then_side_output()
     demo_checkpoint_restore_exactly_once()
@@ -544,6 +752,14 @@ if __name__ == "__main__":
 #   ALIGNMENT) + a replayable source (Kafka offsets in the checkpoint) + a
 #   transactional sink. Restore the last checkpoint and replay: no loss, no dup.
 #   Savepoints are the same mechanism, user-triggered for upgrades/rescaling.
+# - INGESTION TIME sits between event and processing time: stamped once at the
+#   source, so it's stable across replay, but it can't fix events that were
+#   already late arriving — it's a middle ground, not event-time correctness.
+# - The GLOBAL watermark is a MIN-OF-MINS: per-partition -> per-subtask (min)
+#   -> per-operator-channel (min). An idle/empty partition contributes -inf and
+#   pins EVERY window in the job, not just its own keys — fix with
+#   withIdleness(), heartbeat records, better key distribution, or matching
+#   source parallelism to partition count.
 # - BACKPRESSURE is credit-based flow control: a slow sink fills bounded buffers
 #   and throttles the source. Brief is fine; SUSTAINED backpressure = a
 #   bottleneck, and it drags watermark lag and consumer lag up with it.
@@ -568,4 +784,7 @@ if __name__ == "__main__":
 # - Flink docs, "Stateful Stream Processing" — keyed state and how
 #   checkpoints/barriers restore it exactly-once after failure —
 #   https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/
+# - Flink docs, "Generating Watermarks" — per-partition watermarking, the
+#   min-of-mins propagation across subtasks/channels, and withIdleness() —
+#   https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/event-time/generating_watermarks/
 # =============================================================================

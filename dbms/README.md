@@ -27,6 +27,30 @@ the big engines do — because *that* is what the interviewer means.
 Every `.py` file is a **standalone program with its own `main()`** — read it,
 then run it and watch the queries execute.
 
+## Technology days answer the five questions an interviewer actually asks
+
+Days about *concepts* (the relational model, normalization, joins, isolation
+levels) are written as explanations. Days about a **technology you would operate**
+— Postgres, Galera, Redis, Cassandra, DynamoDB, MongoDB, Elasticsearch, Trino,
+Spark, Delta Lake — follow the same five-section contract the `infra/` track uses,
+because that is the shape of the conversation:
+
+1. **How it works** — the real mechanism and the real data structures, plus the
+   write path and the read path. Not marketing.
+2. **When to use it** — the workloads it is genuinely right for.
+3. **When NOT to use it** — the anti-patterns, *and what to reach for instead*.
+4. **What to monitor** — real metric names, thresholds, and which one is the 3am
+   page.
+5. **Interview framing** — the questions asked, and at least one **common
+   misconception** stated and corrected.
+
+Each also names a **production pathology** — the failure that separates someone
+who has run the thing from someone who has read about it. Postgres has transaction
+ID wraparound; Cassandra brings deleted rows back if you skip `nodetool repair`
+inside `gc_grace_seconds`; Redis stalls every client on one slow command; Spark's
+runtime is its most skewed task; a time-series database dies of cardinality
+explosion; Kubernetes throttles you at 40% average CPU.
+
 ## Layout
 
 Layout is phase-first; each phase folder has `content/`, `exercises/`,

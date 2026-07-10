@@ -21,6 +21,8 @@
 6. Name the modern OLAP landscape by CATEGORY (not just logos) — the five buckets.
 7. ETL vs ELT — what's the difference and why did the industry move to ELT?
 8. Walk the decision: given a workload, how do you pick between OLTP / cloud warehouse / federated query engine / real-time OLAP?
+9. THE pathology: beyond being slow itself, why does a big analytical scan run on your OLTP primary hurt the POINT LOOKUPS that share the box?
+10. The misconception "columnar is always faster" — when is a ROW store actually the right choice?
 
 ## Columnar Storage — `day_31_columnar_storage.py`
 1. What is the headline win of a column store, and roughly what fraction of bytes does it read for a 3-column query on a 200-column table?
@@ -31,6 +33,11 @@
 6. The three wins STACK — name them and give the combined effect.
 7. Why does sorting/clustering on the filter column matter so much for pruning?
 8. A dictionary-encoded column: what exactly is stored, and when does RLE beat it?
+9. Below the column chunk Parquet has one more unit, and there's a row-group SIZING rule — what's the PAGE, and why size row groups at ~128MB/~1M rows (what breaks when they're tiny)?
+10. Distinguish PROJECTION pushdown from PREDICATE pushdown — they are two separate wins.
+11. Misconception: "Parquet is fast because it's compressed." What's the real reason, and when does compression alone buy you nothing?
+12. Why is updating a single row in a Parquet file a whole-file (or whole-row-group) rewrite?
+13. How does Parquet keep a NESTED/repeated field columnar — what are repetition and definition levels for?
 
 ## Hive & the Metastore — `day_32_hive_metastore.py`
 1. What was Hive originally, and what is its ONE lasting contribution today?
@@ -40,6 +47,10 @@
 5. Schema-on-read vs schema-on-write — what's the practical consequence of each?
 6. MANAGED vs EXTERNAL tables — what happens on DROP, and which do shared lakes default to and why?
 7. What replaced the Hive-metastore directory model, and which of its gaps did they fix?
+8. The metastore decouples FOUR independent choices in the lake stack — name them.
+9. THE pathology: on a table with millions of partitions, what dominates query time, and why is `MSCK REPAIR TABLE` on a huge table an outage?
+10. Hive directories have NO atomicity — what can a reader see mid-write, and how is that the exact reason Iceberg/Delta exist?
+11. Misconception: "Hive is a query engine." Correct it.
 
 ## Trino / Presto — `day_33_trino_presto.py`
 1. What is Trino/Presto in one sentence, and what does it notably NOT have?
@@ -49,6 +60,11 @@
 5. What is FEDERATION and why is it the headline feature? Who runs it at scale and why?
 6. What is PUSHDOWN, and why does pushdown support "vary by connector" matter?
 7. When should you use Trino, and when should you NOT?
+8. Broadcast join vs partitioned (hash) join in Trino — the difference, and why does the cost-based optimizer often choose badly on lake tables?
+9. What is DYNAMIC FILTERING and how does it speed up a join against a big fact table?
+10. THE pathology: a query dies at 90% with `EXCEEDED_LOCAL_MEMORY_LIMIT`. Why is "add more memory" usually the wrong fix, and what actually fixes it?
+11. Why can one skewed join key make a single task the whole query's runtime, and what does Trino's lack of task-level retry by default (vs Spark) mean?
+12. Misconception: "Trino is a database." Correct it.
 
 ## Cloud Warehouses — `day_34_cloud_warehouses.py`
 1. What is the ONE idea behind the cloud-warehouse revolution, and what falls out of it?
@@ -58,6 +74,10 @@
 5. Give the one-liner + pricing for Snowflake, BigQuery, and Redshift.
 6. On a bytes-scanned bill, name two query habits that blow up the cost and two that cut it.
 7. What is micro-partition pruning, and how does it relate to Day 31's zone maps?
+8. THE pathology: a warehouse bill 10x's overnight. Name three classic causes and the fix for each.
+9. Misconception: "storage/compute separation means compute is free or instant." What does it actually cost?
+10. What are zero-copy CLONE and TIME TRAVEL, and why are they cheap — what do they actually copy?
+11. Redshift exposes DISTKEY and SORTKEY as manual knobs — what does each do, and what do Snowflake/BigQuery automate?
 
 ## Real-Time OLAP & HTAP — `day_35_realtime_olap_htap.py`
 1. What job does real-time OLAP do that a cloud warehouse can't — contrast latency AND freshness.
@@ -67,6 +87,11 @@
 5. Give the one-liner for ClickHouse, Druid/Pinot, and SingleStore.
 6. Why are ClickHouse inserts batched and its updates weak — what workload is that the opposite of?
 7. The decision: point-at-extreme-QPS / petabyte-batch / fresh-mixed-no-ETL / user-facing-sub-second — which engine for each?
+8. THE pathology: why do "too many small parts/segments" collapse a real-time OLAP engine's p99, and what is ClickHouse's `Too many parts` write rejection protecting?
+9. ClickHouse merges parts ASYNCHRONOUSLY in the background — what does that mean for a query that needs the fully-merged (deduplicated/collapsed) result, and what is `FINAL`?
+10. Pinot's STAR-TREE index — what does it precompute, and how do STAR children let one structure answer many group-by combinations?
+11. Pinot UPSERTS keep an in-memory primary-key → docId map. What two constraints does that impose?
+12. In a Druid/Pinot HYBRID table (real-time + historical segments), what is the TIME BOUNDARY and what double-counting bug does it prevent?
 
 ## Lakehouse & Table Formats — `day_36_lakehouse_table_formats.py`
 1. What is a "lakehouse" in one sentence — what does it bolt onto what?
@@ -77,6 +102,10 @@
 6. Why is schema evolution done by COLUMN ID rather than name?
 7. Name the three formats, who built each, and the angle each optimized for.
 8. Copy-on-write vs merge-on-read — the update tradeoff and which table each fits.
+9. On S3 there was historically no atomic rename — so how do Iceberg/Delta make the commit atomic (catalog CAS / lock table / put-if-absent)?
+10. Compare the METADATA SHAPE of the three: Delta's `_delta_log`, Iceberg's metadata→manifest-list→manifests tree, Hudi's record-level indexes.
+11. THE pathology: small files + metadata bloat. What are the two problems, and why does VACUUM/expire-snapshots with a SHORT retention BREAK time travel and endanger a long-running reader?
+12. Misconception: "time travel is free." What does keeping every snapshot cost, and what reclaims it?
 
 ---
 
@@ -93,6 +122,8 @@
 6. Cloud warehouse (Snowflake/BigQuery/Redshift — managed columnar MPP, the default); federated query engine (Trino/Presto — compute with no storage, query in place); SQL-on-Hadoop + metastore (Hive); real-time/HTAP (ClickHouse/Druid/Pinot/SingleStore — sub-second on fresh data); lakehouse table formats (Iceberg/Delta/Hudi — ACID over object storage).
 7. ETL = Extract, Transform in a separate engine, Load the clean result. ELT = Extract, Load raw into the warehouse, Transform in-warehouse with SQL. Cheap columnar compute made "load it all raw, transform with SQL" simpler than maintaining a separate transform tier.
 8. Point access on live data with heavy writes -> stay OLTP (an OLAP engine buys nothing). Must join across several EXISTING stores without moving data -> federated query engine (Trino). Sub-second on fresh data -> real-time OLAP. Big batch scans over millions of rows (freshness can lag) -> cloud warehouse. Small analytical load with no scale pressure -> a read replica on the OLTP DB is fine.
+9. The scan sweeps millions of pages through the shared BUFFER POOL / page cache, EVICTING the hot pages the point lookups depend on — so even index-hitting lookups now miss cache and go to disk, and the OLTP p99 spikes. It also burns I/O bandwidth, locks/latches, and a connection slot. The scan isn't just slow itself; it degrades the live traffic sharing the box — which is exactly why you move analytics off the primary (read replica or a columnar OLAP engine).
+10. When the workload is POINT access on live data with heavy writes. Columnar only wins when you scan many rows but few columns; to fetch/update ORDER #123 a column store must stitch the row back from N separate column files (N reads), and its batched-insert/weak-update model is the wrong shape for many tiny writes. Small result sets, high write rates, and single-row lookups all favor a ROW store — columnar is faster for SCANS, not for everything.
 
 ## Columnar Storage
 1. I/O: a scan reads only the PROJECTED columns. For a 200-column table and a 3-column query that's ~3/200 of the bytes — a storage-layout win, not a code win.
@@ -103,6 +134,11 @@
 6. Projection (read only referenced columns) x compression (fewer bytes per column) x data-skipping (skip non-matching row groups). They compound into the order-of-magnitude speedup a warehouse shows over a row store for analytics.
 7. Zone-map pruning depends on tight, non-overlapping per-block [min,max] ranges. Sorting/clustering on the predicate column produces that; unsorted data gives overlapping ranges so almost nothing can be skipped. That's why warehouses expose CLUSTER BY / sort keys.
 8. Dictionary encoding stores the distinct values once (the small dictionary) plus one small integer code per row — great when cardinality << rows. RLE wins on SORTED/streaky columns (few long runs); on shuffled/interleaved data RLE produces many tiny runs and loses.
+9. A column chunk is split into PAGES (~1MB) — the smallest unit a reader decompresses, each with its own encoding + stats. Row groups are sized ~128MB / ~1M rows so each is a big sequential read that amortizes open/seek cost and holds enough rows for min/max stats to be selective. Tiny row groups (the "small files" trap) make the reader spend more time opening files and reading footers than scanning data, and per-group ranges get too coarse to prune.
+10. PROJECTION pushdown = read only the COLUMN CHUNKS the query references (skip the other ~197 columns' bytes entirely). PREDICATE pushdown = use footer min/max to SKIP whole row groups a WHERE clause can't match. Projection cuts bytes by column count; predicate cuts bytes by row-group selectivity. They're orthogonal and multiply.
+11. The real reason is the COLUMNAR LAYOUT: projection (read only referenced columns), min/max data-skipping, and vectorized execution. Compression is a secondary multiplier on top. Compression alone buys nothing when the query still reads every column of every row (no projection, no pruning) — you just decompress everything; a compressed ROW format would still drag all columns off disk. Layout, not compression, is the headline.
+12. Parquet files are IMMUTABLE and columnar — a row's fields are scattered across per-column chunks, values are dictionary/RLE/delta-encoded and bit-packed, and stats are precomputed. You can't edit one value in place without decoding and re-encoding the affected column chunks/pages, so engines rewrite the whole file (or row group). This is exactly why table formats use copy-on-write (rewrite the file) or merge-on-read (write a delta) instead of an in-place UPDATE.
+13. Nested/repeated fields (arrays, structs) are flattened to leaf columns; each leaf value stores a REPETITION LEVEL (at what nesting depth a new repeated element started) and a DEFINITION LEVEL (how many optional/repeated ancestors are actually present, which also encodes nulls at each level). Together they let the reader RECONSTRUCT the nested structure from a flat column while keeping each leaf stored columnarly — the Dremel encoding.
 
 ## Hive & the Metastore
 1. Hive = "SQL over files in HDFS" (HiveQL compiled to MapReduce/Tez) — batch and now legacy for query execution. The lasting piece is the HIVE METASTORE: the shared table catalog that Trino, Spark, and Presto all read.
@@ -112,6 +148,10 @@
 5. Schema-on-write (RDBMS): data must match the schema to be inserted — mismatches rejected at INSERT. Schema-on-read (Hive/lake): files are just bytes and the schema is applied at READ — cheap to ingest anything, but a schema/data mismatch is a SELECT-time surprise, not a write-time rejection.
 6. DROP a MANAGED table and Hive deletes the data files too; DROP an EXTERNAL table and only the metadata goes (files survive). Shared lakes default to EXTERNAL so one team's DROP can't nuke another team's data.
 7. Iceberg/Delta/Hudi — table-level metadata that tracks data files + stats + snapshots instead of listing directories. They fix partition explosion (slow directory listing at scale), lack of atomicity/isolation (torn writes), and unsafe name-based schema changes, and add ACID snapshots/time travel.
+8. STORAGE (S3/HDFS/GCS), FILE FORMAT (Parquet/ORC/Avro/CSV), CATALOG (the metastore mapping table -> schema/location/partitions), and ENGINE (Hive/Trino/Spark/Presto). Because they're decoupled you can swap any one without the others, and many engines share one metastore over one set of files. The metastore is a CATALOG, not a data store — it holds metadata; the files hold the data.
+9. PARTITION LISTING / metadata resolution. Planning must enumerate the matching partitions from the metastore (a MySQL/Postgres) and LIST their directories on object storage; at millions of partitions this planning time dominates the actual scan. `MSCK REPAIR TABLE` re-scans the ENTIRE directory tree to re-register partitions — on a huge table it's an O(objects) storm of LIST calls that can take hours and hammer the metastore, effectively an outage.
+10. A reader listing the directory MID-WRITE can see a half-written partition — files a failed or in-flight job left behind — because "the table" is just "whatever files are in the dir right now." There's no atomic commit and no isolation. That torn-read/torn-write problem (plus slow listing and unsafe schema changes) is exactly why Iceberg/Delta/Hudi replace directories with a metadata snapshot that atomically names the file set.
+11. Hive is legacy for query EXECUTION (HiveQL -> MapReduce/Tez, batch); interactive execution moved to Trino/Spark SQL. Its lasting piece is the METASTORE — a shared table catalog. People say "Hive table" but mean "files + Hive metastore," queried by another engine.
 
 ## Trino / Presto
 1. A distributed SQL QUERY ENGINE with NO storage of its own — pure compute pointed at data living elsewhere (S3/HDFS, Postgres, Kafka, ...) via a CONNECTOR per source.
@@ -121,6 +161,11 @@
 5. One SQL query can JOIN a lake table (hive connector) with a Postgres table with a Kafka topic — querying data IN PLACE, no ETL/copy. Uber and Netflix run it as a shared query layer because it answers the question no single source could answer alone without building pipelines.
 6. Pushdown asks the connector to apply filters/projections (and sometimes aggregates) AT THE SOURCE so fewer rows/columns cross the wire (push `WHERE region='US'` into Postgres -> it returns 1% of rows). Pushdown capability varies by connector, which is often the difference between a 2-second and a 2-minute federated query.
 7. USE for interactive/ad-hoc analytics over a data lake, federating across multiple stores, and as a shared query layer many teams hit. NOT as a system of record (it stores nothing), for high-QPS point lookups (use OLTP), or for huge batch ETL that must survive mid-query failures (that's Spark's lane, though fault-tolerant execution now exists).
+8. BROADCAST join ships the small side to every worker so the big side is never shuffled; PARTITIONED (hash) join repartitions BOTH sides by the join key across the network. Broadcast wins when one side is small. Trino's CBO often chooses badly because lake tables frequently have NO or stale statistics (raw Hive files), so it can't estimate sizes — it may broadcast something huge or hash-partition when broadcast was free. You fix it by collecting stats or hinting the join.
+9. Dynamic filtering runs the build (small/dimension) side FIRST, collects the actual join-key values (or their min/max), and pushes them as a RUNTIME predicate into the probe-side scan — so the big fact table's connector skips splits/row-groups that can't match instead of scanning it all and joining afterward. It turns a full fact scan into a pruned one.
+10. Trino pipelines everything IN MEMORY, so hash tables/buffers can exceed the per-node pool and get killed with `EXCEEDED_LOCAL_MEMORY_LIMIT` — often late (90%) because that's when the aggregate/join is largest. "More memory" only defers it and wastes cluster RAM; the real fixes are giving it STATISTICS and a PARTITIONED join (so no single node holds the whole build side), filtering/aggregating earlier, or enabling spill — shrink the working set, don't grow the box.
+11. Hash partitioning sends each join/group key to one task; a hot key puts most rows on one task, and since a stage can't finish until its slowest task does, that straggler IS the runtime. Classic Trino has NO task-level retry — a worker dying or OOMing fails the WHOLE query (fail-fast), so a long federated query is fragile; that's why big fault-tolerant batch is Spark's lane (Trino's fault-tolerant execution exists but isn't the default).
+12. Trino is a distributed SQL QUERY ENGINE, not a database — it stores NO data of its own and has no tables/durability/transactions; it's pure compute that reads data in place via connectors. Calling it a database misses that it's a system of QUERY, not a system of RECORD.
 
 ## Cloud Warehouses
 1. SEPARATE storage from compute. Data sits in cheap object storage; compute is a stateless, elastic tier that resizes and auto-suspends in seconds. Both scale — and bill — independently, and everything else (concurrency isolation, elastic pricing) falls out of it.
@@ -130,6 +175,10 @@
 5. Snowflake = storage (S3/GCS/Azure) + independent VIRTUAL WAREHOUSES, priced by credits (size x seconds), auto-suspend, cloud-agnostic. BigQuery = fully SERVERLESS (no clusters), Dremel execution, priced by bytes scanned (or reserved slots). Redshift = AWS MPP; RA3 + managed storage add separation, Spectrum queries S3; priced by provisioned nodes (or serverless RPUs).
 6. Blow it up: `SELECT *` (reads every column) and scanning without a partition/cluster filter (reads every byte). Cut it: PROJECT only the columns you need (columnar), and PARTITION/CLUSTER on the filter column so pruning reads fewer bytes.
 7. Data is stored as micro-partitions each carrying min/max on a clustering column; a range query reads only partitions whose [min,max] overlaps — the same zone-map idea as Day 31, but the warehouse MAINTAINS the min/max automatically (no manual index). Clustering/sorting on the filter column keeps pruning effective.
+8. (1) A warehouse left running with NO auto-suspend bills 24/7 for idle time -> enable auto-suspend / right-size. (2) An UNPARTITIONED/unclustered table that every query full-scans -> partition/cluster on the filter column so pruning reads fewer bytes. (3) A DASHBOARD auto-refreshing every few seconds re-runs an expensive scan forever -> cache/materialize results or lengthen the refresh. The pricing model IS the architecture: on bytes-scanned every `SELECT *` is a line item; on credits every idle minute is.
+9. Separation means storage and compute scale and BILL independently — not that compute is free. You still pay per second (credits) or per byte scanned; a big warehouse idle still bleeds money; and spinning compute up isn't instant — there's cold-start/resume latency and the first queries may miss the local cache. "Elastic" is not "free" or "zero-latency."
+10. ZERO-COPY CLONE makes a new table that shares the SAME immutable underlying files via metadata pointers — no data copied, so it's instant and cheap; later writes to either side create new files (copy-on-write). TIME TRAVEL is the same idea across versions: query AS OF an older snapshot by pointing at the file set that version named. Both are cheap because the data files are immutable and only METADATA (pointers) is created.
+11. DISTKEY controls how rows are DISTRIBUTED across nodes (co-locate join keys so a join needs no redistribution); SORTKEY controls the on-disk SORT order within a node (so zone-map min/max pruning works — Day 31). They're manual knobs a wrong choice makes slow. Snowflake (automatic clustering over micro-partitions) and BigQuery (partition + cluster, serverless) largely AUTOMATE both.
 
 ## Real-Time OLAP & HTAP
 1. Real-time OLAP answers a USER-FACING query in MILLISECONDS on data that's SECONDS old (10k dashboard queries/sec at p99 < 100ms). A cloud warehouse answers the ANALYST'S query in seconds-to-minutes on data that's minutes-to-hours old. Different job: user-facing analytics vs batch reporting.
@@ -139,6 +188,11 @@
 5. ClickHouse = column store built for speed (MergeTree: sorted storage, sparse index, background merges, heavy vectorization; batch inserts, weak updates). Druid/Pinot = segment-based real-time OLAP (Kafka ingest, optional rollup, bitmap indexes, thousands of concurrent sub-second queries). SingleStore = distributed HTAP (in-memory rowstore + disk columnstore in one system).
 6. MergeTree writes immutable sorted parts merged in the background (LSM-like), so a single-row insert or an UPDATE/DELETE (mutation) is expensive — inserts should be BATCHED. That's the exact opposite of an OLTP system, which is built for many tiny single-row writes/updates.
 7. Point at extreme QPS -> specialized OLTP (Postgres/DynamoDB). Petabyte batch -> specialized warehouse (Snowflake/BigQuery). Fresh MIXED workload without ETL -> HTAP (SingleStore). User-facing sub-second analytics -> real-time OLAP (Druid/Pinot/ClickHouse).
+8. These engines write immutable sorted PARTS/SEGMENTS merged in the BACKGROUND. Many tiny inserts create thousands of small parts; a query must open/plan/scan all of them, so p99 collapses (and merges fall behind, compounding it) even at a FIXED row count — segment count, not row count, drives latency. ClickHouse's `Too many parts` is a HARD WRITE REJECTION (`parts_to_throw_insert`, ~3000 active parts) that stops you creating parts faster than merges can fold them — forcing you to BATCH inserts (the opposite of OLTP's many tiny writes).
+9. Merges happen eventually, so at query time you may still see un-merged rows — ReplacingMergeTree hasn't yet collapsed duplicate versions, AggregatingMergeTree hasn't combined rows. `FINAL` forces the merge logic AT QUERY TIME to return the fully-reconciled (deduplicated/aggregated) result — correct but expensive (it does the merge work per query), so you design to avoid needing it on the hot path (or re-aggregate with GROUP BY).
+10. A star-tree PRE-AGGREGATES along dimensions inside a segment: each tree level splits on one dimension and every node stores the pre-aggregated metric for its subtree, plus a special STAR child that aggregates ACROSS (drops) that dimension's values. A query follows the real child for each dimension it filters on and the STAR child for each dimension it doesn't, landing on ONE node with the exact pre-aggregated answer — no row scan. It sits ALONGSIDE the raw rows (unlike a rollup that replaces them), trading storage for near-O(1) answers.
+11. Pinot keeps an in-memory primary-key -> docId map pointing at each key's latest row. Constraints: (1) all records with the same PK must land in the same partition, so the table MUST be Kafka-partitioned BY the primary key (else the map needs cross-server coordination); and (2) the map lives in RAM and grows with the number of DISTINCT KEYS, so it's a MEMORY bound — an unbounded key space OOMs the server.
+12. Real-time (fresh, streaming) segments and offline/historical (sealed, batch) segments overlap near the ingest frontier. The TIME BOUNDARY is the offline table's max covered timestamp: the broker reads offline segments up to the boundary and realtime segments strictly AFTER it, then merges — so a row present in both (during the handoff) is counted exactly ONCE. Without it you'd double-count the overlap.
 
 ## Lakehouse & Table Formats
 1. It takes the cheap open object storage of a data LAKE and bolts on the guarantees of a data WAREHOUSE — ACID, snapshot isolation, time travel, safe schema evolution — via a METADATA LAYER over the Parquet files.
@@ -149,3 +203,7 @@
 6. Old data files reference a stable COLUMN ID, not the name. Renaming/dropping/reordering by ID can't silently mismatch data in existing files — the Hive name-based failure mode where a rename makes old files silently misread.
 7. ICEBERG (Netflix, now Apache): engine-agnostic, hidden partitioning (partition transforms in metadata, so partitioning can EVOLVE), manifest-tree metadata; the momentum leader. DELTA (Databricks, now Linux Foundation): `_delta_log` of JSON commit actions + Parquet checkpoints, tightest Spark integration, MERGE/time travel/OPTIMIZE-Z-ORDER. HUDI (Uber, Apache): built for UPSERTS and incremental/CDC pulls, record-level indexes.
 8. COPY-ON-WRITE rewrites the affected data files on update -> reads are fast (no merge), writes expensive; good for read-heavy tables. MERGE-ON-READ writes a small delete/delta file and reads MERGE base + deltas on the fly (background compaction folds them in) -> writes cheap/low-latency, reads pay a merge cost; good for write/CDC-heavy tables.
+9. The commit is a single ATOMIC operation. Iceberg does a compare-and-swap of the CATALOG pointer (Hive/REST/Glue/Nessie) from metadata vN to vN+1 — the catalog arbitrates; Delta does an atomic put-if-absent CREATE of `_delta_log/N+1.json`. Because S3 historically lacked atomic rename / conditional writes, Delta-on-S3 needed a DynamoDB lock table / commit coordinator until S3 conditional writes shipped (2024); ADLS/GCS had the primitive natively.
+10. DELTA: a flat ORDERED LOG of JSON commit actions (add/remove/metaData) + periodic Parquet checkpoints — simple, replay-to-fold, tight Spark fit. ICEBERG: a metadata TREE — table metadata -> snapshot -> manifest LIST -> manifests -> data files, each with stats — scales pruning and enables hidden partitioning + partition evolution. HUDI: a TIMELINE of instants plus RECORD-LEVEL indexes (key -> file group) — optimized for fast UPSERTS/CDC. Log vs tree vs timeline+index reflects each's original goal.
+11. Small files: thousands of tiny data files make reads spend more time LISTing/opening than scanning (OPTIMIZE/compaction fixes it). Metadata bloat: every commit/snapshot accumulates metadata + old data files, slowing planning and costing storage. VACUUM / expire-snapshots reclaims by DELETING files no live snapshot references — but with a retention shorter than your time-travel window it deletes files older snapshots still point to (breaking time travel) AND files a long-running reader pinned to an old snapshot is still reading (breaking that reader). Retention must exceed both.
+12. Time travel isn't free: every retained snapshot keeps its data files alive, so storage grows with history and metadata planning slows. You reclaim it with VACUUM / expire-snapshots — which is precisely why it trades off against how far back you can travel. "Keep everything forever" is a real bill.

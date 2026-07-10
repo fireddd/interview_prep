@@ -9,19 +9,40 @@ vs a task", "why is my job slow at stage 4 of 5". If you're interviewing at
 Databricks this is the single most-probed systems topic: they built Spark, and
 they expect you to know it below the API.
 
-This is a CLEARLY-LABELED IN-PROCESS SIMULATION: a mini-Spark. No JVM, no
-cluster. We build the REAL skeleton, small:
-  1. RDDs as a LAZY LINEAGE GRAPH — transformations build a plan, run nothing.
-  2. A DAG SCHEDULER that cuts the graph into STAGES at shuffle boundaries and
-     executes stage-by-stage, task-per-partition.
-  3. A SIMULATED SHUFFLE — a hash-partitioned exchange with counted records, so
-     "the shuffle is the expensive thing" is a NUMBER, not a slogan.
-  4. FAULT TOLERANCE VIA LINEAGE — recompute exactly the lost partition — and
-     where that story breaks (wide deps), which is what CHECKPOINTING is for.
+Spark is a distributed batch engine whose entire design falls out of one
+decision: describe the computation as a LAZY GRAPH of transformations, and let
+a scheduler compile that graph into a physical plan of stages and tasks that run
+in parallel across a cluster. Because the graph is a recipe rather than data,
+Spark recovers from a dead machine by RECOMPUTING the lost pieces from lineage
+instead of replicating them ahead of time.
+
+The one thing an operator says that a reader doesn't: "Spark is not fast because
+it is in-memory — it spills to disk and its shuffle hits local disk and the
+network. It is fast because it plans lazily, runs partitions in parallel, avoids
+recomputation via caching, and it is SLOW exactly at the shuffle." Nearly every
+production Spark problem is a shuffle problem, and the most common one has a
+name: DATA SKEW.
+
+This is a CLEARLY-LABELED IN-PROCESS SIMULATION: a mini-Spark. There is no JVM,
+no cluster, no network, no disk. We model the state machine that is actually
+examined — the lazy lineage graph, the DAG scheduler cutting stages at shuffle
+boundaries, the hash-partitioned exchange with counted records, and
+lineage-based recovery.
 
 -----------------------------------------------------------------------------
-THE MENTAL MODEL (this exact picture wins the interview)
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
+THE HIERARCHY, PRECISELY. Nothing runs while you chain transformations; the
+call that forces execution is an ACTION (collect, count, save, foreach). An
+action submits a JOB. The DAG scheduler cuts that job into STAGES at every
+SHUFFLE boundary. Each stage is a set of TASKS, one task per PARTITION of that
+stage's data. Tasks are handed to EXECUTOR slots and run one-per-core: an
+executor with 4 cores runs 4 tasks at once. So:
+
+    ACTION  ->  JOB  ->  STAGES (cut at shuffles)  ->  TASKS (one per partition)
+                                                       run in executor slots
+                                                       (one task per core)
+
     rdd = sc.parallelize(events, 4)        # 4 partitions
              .map(parse)                   # NARROW  — partition -> partition
              .filter(is_valid)             # NARROW  — no data movement
@@ -29,11 +50,11 @@ THE MENTAL MODEL (this exact picture wins the interview)
              .map_values(sum)              #           feeds every output one
 
     NARROW dependency: each output partition depends on ONE parent partition.
-        map/filter/mapValues chain FUSES into a single pass ("pipelining").
+        map/filter/mapValues chain FUSES into a single pass ("pipelining") and
+        stays INSIDE one stage — no data crosses machines.
     WIDE dependency: each output partition depends on ALL parent partitions
-        (groupByKey, join, repartition, distinct...). Requires a SHUFFLE:
-        every task hash-partitions its output by key, writes it out, and the
-        next stage's tasks each fetch their bucket from EVERY map task.
+        (groupByKey, join, repartition, distinct...). Requires a SHUFFLE and
+        therefore forces a STAGE BOUNDARY.
 
     The DAG scheduler CUTS A STAGE at every wide dependency:
 
@@ -43,12 +64,26 @@ THE MENTAL MODEL (this exact picture wins the interview)
     Stage = maximal run of narrow deps, executed as one pipelined pass.
     Task  = one stage on one partition. #tasks = #partitions, per stage.
 
------------------------------------------------------------------------------
-TWO APIs OVER THE SAME ENGINE: RDD vs DataFrame/Dataset
------------------------------------------------------------------------------
-This file simulates the RDD layer (the primitive). In real code you almost
-always use the DataFrame/Dataset API on top of it — same stages-and-shuffle
-engine below, but with a query optimizer that rewrites your plan first:
+THE SHUFFLE, IN DETAIL — because it is where all the pain is. Inside a stage,
+data streams through fused functions in memory with no serialization, no
+network, and no disk. A shuffle breaks that. On the MAP side, each task writes
+its output partitioned by key hash and sorted into shuffle files on LOCAL DISK
+(not memory — local disk). On the REDUCE side, each reduce task FETCHES its one
+partition from EVERY map task's output: an all-to-all fetch of M map tasks x R
+reduce tasks = M x R connections. The shuffle is the ONLY place Spark
+materializes intermediate data to disk, and that is precisely what lets it
+survive an executor failure: the lineage plus the surviving shuffle files let
+it recompute only the lost partitions instead of the whole job. A shuffle is
+also a FULL BARRIER — the next stage cannot start until every map task in the
+current stage has finished, so one straggler task stalls everything downstream.
+The two levers that dominate Spark tuning are therefore (a) shuffle LESS data
+(filter/project/pre-aggregate early — Day 38 does this automatically) and
+(b) shuffle EVENLY (skew, below).
+
+TWO APIs OVER THE SAME ENGINE: RDD vs DataFrame/Dataset. This file simulates the
+RDD layer (the primitive). In real code you almost always use the
+DataFrame/Dataset API on top of it — same stages-and-shuffle engine below, but
+with a query optimizer that rewrites your plan first:
 
   Aspect        | RDD                  | DataFrame / Dataset
   --------------+----------------------+--------------------
@@ -67,49 +102,185 @@ pushes them down (Day 38); it cannot see inside an RDD's opaque closures, so
 an RDD is a black box it must run as written. Prefer DataFrames unless you
 truly need per-record control.
 
------------------------------------------------------------------------------
-WHY THE SHUFFLE IS THE EXPENSIVE THING
------------------------------------------------------------------------------
-Inside a stage, data streams through fused functions in memory — no
-serialization, no network, no disk. At a shuffle boundary EVERY record that
-survives to that point is: serialized, written to local shuffle files (map
-side), pulled across the network by every reducer that needs it, deserialized,
-and often sorted or hashed again (reduce side). It is also a FULL BARRIER: the
-next stage cannot start until every map task finishes. So the two levers that
-dominate Spark tuning are (a) shuffle LESS data (filter/project early — Day 38
-does this automatically) and (b) shuffle EVENLY (skew, below).
+THE MEMORY MODEL. An executor's JVM heap is split by a UNIFIED memory manager
+into two cooperating regions inside `spark.memory.fraction` (default 0.6 of the
+heap after a reserved sliver): EXECUTION memory (shuffle buffers, join hash
+tables, sort buffers, aggregation maps) and STORAGE memory (cached RDDs and
+DataFrames). The two share one pool and the boundary floats: EXECUTION can EVICT
+cached (storage) blocks when it needs room, because a dropped cache can just be
+recomputed, whereas a stalled shuffle cannot. Separately from the heap there is
+OFF-HEAP memory (Tungsten binary buffers, `spark.memory.offHeap.*`) and — the
+one that actually gets you killed — the OVERHEAD region
+(`spark.executor.memoryOverhead`, default ~10% of executor memory) that covers
+JVM internals, Netty shuffle buffers, and Python worker processes. When the
+container's total RSS exceeds `executor memory + overhead`, YARN or Kubernetes
+OOM-kills the whole executor. "Container killed by YARN for exceeding memory
+limits" is an overhead problem, not a heap problem, and no amount of
+`spark.executor.memory` fixes it — you raise `memoryOverhead`.
+
+CACHING / PERSISTENCE. `cache()` / `persist()` pins a DataFrame in storage
+memory so a SECOND action over it skips recomputing the lineage. It pays when
+you genuinely reuse a dataset across multiple actions (an interactive session,
+an iterative ML loop, a branch that is read twice). It is a FOOTGUN when you
+cache something read once — you've bought nothing and, worse, the cached blocks
+occupy storage memory that execution then has to evict anyway, so you can turn a
+healthy job into one that spills. Cache deliberately, and unpersist when done.
+
+THE PRODUCTION PATHOLOGIES (each is a whole interview answer):
+
+  (1) SHUFFLE / DATA SKEW — the named pathology. Hash partitioning sends each
+      KEY to exactly one reduce task. When one key holds a disproportionate
+      share of the rows (null ids, a default sentinel, a mega-customer), that
+      one reduce task receives that whole partition. The stage's wall-clock is
+      then that ONE task's runtime — the other 199 finished long ago — and that
+      task may OOM or spill catastrophically. Spark UI symptoms: for the stage,
+      max task duration >> median task duration, and one task shows a huge
+      "shuffle read" relative to its peers. The fixes, in order of preference:
+        a. BROADCAST the small side of a join so there is no shuffle at all.
+        b. SALT the hot key (`key -> (key, rand % N)`) and do a TWO-PHASE
+           aggregation: aggregate per salt, then combine the N partials.
+        c. Enable AQE SKEW JOIN (Day 38), which splits the hot partition at
+           runtime.
+        d. `repartition` on a better-distributed key.
+
+  (2) TOO MANY / TOO FEW PARTITIONS. Too many tiny tasks and per-task
+      scheduling and shuffle-fetch overhead dominates the actual work (thousands
+      of sub-second tasks). Its twin, too FEW partitions, gives you no
+      parallelism and giant partitions that spill. The knob is
+      `spark.sql.shuffle.partitions`, whose default of 200 is almost never right
+      — too many for a 5 MB result, far too few for a multi-TB one. AQE's
+      partition coalescing (Day 38) exists to auto-fix the "200 partitions for
+      5 MB" case.
+
+  (3) SPILL TO DISK. When a task's execution memory is exhausted (a big
+      aggregation, a sort, a join build side), Spark writes sorted runs to disk
+      and merges them later. The job still succeeds but quietly does multiples
+      of the I/O. Heavy spill is the single biggest cause of a slow job after
+      skew — and skew CAUSES spill on the one hot task, which is why a straggler
+      shows both "max task duration" and "spill (disk)" blown up together.
+
+FAULT TOLERANCE: LINEAGE vs CHECKPOINTING. An RDD is not data — it is a RECIPE
+(source + the chain of transformations). Lose a partition to a dead executor and
+Spark recomputes JUST that partition by replaying the recipe — for a narrow
+chain that touches exactly one source partition. Elegant and free... until a
+WIDE dep: the lost partition depended on ALL parent partitions, so you'd replay
+the whole previous stage (Spark mitigates by keeping shuffle files, but lose
+those too and it cascades). CHECKPOINTING materializes an RDD to reliable
+storage and TRUNCATES lineage: recovery is a re-read, no recompute. You pay
+eager I/O to cap recovery cost — essential for iterative jobs (ML, graph) whose
+lineage otherwise grows forever.
 
 -----------------------------------------------------------------------------
-SKEW and SPILLING (the two production killers)
+2. WHEN TO USE IT
 -----------------------------------------------------------------------------
-SKEW: hash partitioning sends each KEY to exactly one reducer. One hot key
-(null ids, a mega-customer, a default value) -> one task gets most of the data
--> the whole stage waits on that straggler. Fixes: salt the hot key, broadcast
-the small side of a join instead of shuffling, or let AQE split the skewed
-partition at runtime (Day 38).
-SPILLING: a reduce task that can't fit its bucket in execution memory spills
-sorted runs to disk and merges them later — the job "works" but quietly does
-multiples of the I/O. Skew causes spilling on ONE task, which is why one
-straggler also shows huge "spill (disk)" in the Spark UI.
+Spark is the right tool for LARGE-SCALE BATCH and ETL over data that does not
+fit on one machine: joins and aggregations across hundreds of GB to PB, reading
+from and writing to object storage (S3/GCS/ADLS) and lakehouse tables (Day 40).
+It shines when the work is embarrassingly partition-parallel and the latency
+budget is minutes-to-hours, not milliseconds: nightly pipelines, backfills,
+feature engineering for ML, large joins, sessionization. It is also a solid
+interactive analytics engine over big data via Spark SQL when queries take
+seconds-to-minutes and you value one engine for both batch and ad-hoc. Micro-
+batch streaming (Structured Streaming) is a reasonable fit when end-to-end
+latency of a few seconds is acceptable.
 
 -----------------------------------------------------------------------------
-FAULT TOLERANCE: LINEAGE vs CHECKPOINTING
+3. WHEN NOT TO USE IT
 -----------------------------------------------------------------------------
-An RDD is not data — it is a RECIPE (source + the chain of transformations).
-Lose a partition to a dead executor and Spark recomputes JUST that partition
-by replaying the recipe — for a narrow chain that touches exactly one source
-partition. Elegant and free... until a WIDE dep: the lost partition depended
-on ALL parent partitions, so you'd replay the whole previous stage (Spark
-mitigates by keeping shuffle files, but lose those too and it cascades).
-CHECKPOINTING materializes an RDD to reliable storage and TRUNCATES lineage:
-recovery = re-read, no recompute. You pay eager I/O to cap recovery cost —
-essential for iterative jobs (ML, graph) whose lineage otherwise grows forever.
+- INTERACTIVE, SUB-SECOND SQL over a warehouse: the JVM and scheduler overhead
+  alone costs hundreds of ms. Reach for a dedicated MPP query engine (Trino,
+  Day 33) or a serving store (Day 35), not Spark.
+- TINY DATA (a few GB or less): JVM startup, cluster acquisition, and shuffle
+  machinery dwarf the actual work. A single-node tool — DuckDB or pandas/Polars
+  — finishes before Spark has scheduled its first stage.
+- TRUE STREAMING with per-record latency and rigorous event-time / out-of-order
+  correctness: use a real streaming engine (Flink — cross-ref infra Day 05).
+  Spark's micro-batch model is throughput-oriented, not per-event.
+- AS A SERVING LAYER for low-latency point lookups: Spark has no indexes for
+  single-row reads; put the results in a KV store or OLAP serving DB (Day 35).
+
+-----------------------------------------------------------------------------
+4. WHAT TO MONITOR
+-----------------------------------------------------------------------------
+Read these off the Spark UI (Stages tab) and the event logs:
+- MAX vs MEDIAN task duration per stage. This is THE skew signal and THE 3am
+  page for "why is this job slow / stuck at 199/200 tasks": if max is many times
+  the median, one partition is the whole stage. Leading indicator of skew.
+- SHUFFLE READ / SHUFFLE WRITE bytes per stage, and SPILL (memory) and SPILL
+  (disk). Rising spill is the lagging confirmation that a task outgrew execution
+  memory.
+- GC TIME as a fraction of task time. Above ~10-15% means memory pressure —
+  too-large partitions, or storage evicting execution.
+- FAILED / RETRIED tasks and EXECUTOR LOST events (OOM kills, preemption). A
+  climbing retry count precedes a failed job.
+- NUMBER OF TASKS per stage vs total cores. Thousands of sub-second tasks means
+  over-partitioning; a handful of multi-minute tasks means under-partitioning.
+
+-----------------------------------------------------------------------------
+5. INTERVIEW FRAMING
+-----------------------------------------------------------------------------
+Q: "Spark is fast because it's in-memory, right?" (COMMON MISCONCEPTION)
+   No. Spark spills to disk under memory pressure and its shuffle always writes
+   to local disk and reads over the network. The real wins are LAZY PLANNING
+   (it can fuse and reorder before running), PARTITION PARALLELISM, and avoiding
+   RECOMPUTATION via caching/lineage. "In-memory" is a caching feature, not the
+   reason it beats MapReduce.
+
+Q: "What exactly happens when I call .collect() on a DataFrame?"
+   The action submits a job; the DAG scheduler cuts it into stages at shuffle
+   boundaries; each stage becomes one task per partition; tasks run in executor
+   slots one-per-core; results of the final stage are pulled back to the driver
+   (which is why collect() on a large result OOMs the driver — use write/take).
+
+Q: "Why did my job get SLOWER when I added executors?"
+   Almost always skew. If one partition holds most of the data, the stage's
+   runtime is that ONE task — adding executors leaves it idle while everyone
+   else waits. You fix the data distribution (broadcast, salt, AQE skew join),
+   not the cluster size.
+
+Q: "How does Spark recover from a lost executor mid-job?"
+   Lineage plus surviving shuffle files. It recomputes only the lost partitions
+   by replaying the recipe; for a narrow chain that is one source partition, for
+   a wide dep it re-reads the retained shuffle files. Only if those files were
+   on the dead executor too does it re-run the parent stage.
+
+Q: "My job dies with 'Container killed by YARN for exceeding memory limits' —
+   what do you change?"
+   That's the OVERHEAD region, not the heap. Raise
+   `spark.executor.memoryOverhead` (Python workers and Netty shuffle buffers
+   live there); bumping `spark.executor.memory` alone won't help.
+
+Q: "When would you NOT reach for Spark?"
+   Sub-second interactive SQL (use Trino), a few GB of data (use DuckDB/pandas),
+   true per-event streaming (use Flink), or low-latency point lookups (use a KV
+   store). Spark is a big-batch, partition-parallel engine.
+
+Q: "groupByKey vs reduceByKey?"
+   reduceByKey pre-aggregates map-side (a combiner) so far fewer records cross
+   the shuffle; groupByKey ships every record. Prefer reduceByKey/
+   aggregateByKey. (groupByKey is the teaching op used in this file.)
 
 War story shape you can reuse: "5-stage job, stage 4 ran 40 minutes with 199
 tasks done in 2 — one hot key owned 60% of the shuffle. Salted the key
 (key -> (key, i % 16)), aggregated twice; stage went to 3 minutes." That story
 IS this file.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+We build the REAL skeleton, small:
+  1. RDDs as a LAZY LINEAGE GRAPH — transformations build a plan, run nothing.
+  2. A DAG SCHEDULER that cuts the graph into STAGES at shuffle boundaries and
+     executes stage-by-stage, task-per-partition.
+  3. A SIMULATED SHUFFLE — a hash-partitioned exchange with counted records, so
+     "the shuffle is the expensive thing" is a NUMBER, not a slogan.
+  4. FAULT TOLERANCE VIA LINEAGE — recompute exactly the lost partition — and
+     where that story breaks (wide deps), which is what CHECKPOINTING is for.
+We deliberately OMIT the real machinery whose behaviour we only describe above:
+sorted/indexed shuffle files, byte-range fetch, the unified/off-heap memory
+manager, map-side combiners, and concurrent multi-task executors. The record
+counts and partition sizes are exact; wall-clock time is modelled as "the max
+task, not the mean" in the skew demos rather than actually measured.
 """
 
 from __future__ import annotations
@@ -526,12 +697,130 @@ def demo_lineage_vs_checkpoint() -> None:
     print("  [ok] lineage = free recovery for narrow chains; checkpoint caps the wide-dep blast radius")
 
 
+def demo_skew_makes_one_task_the_stage_runtime() -> None:
+    print("\nDemo 6: the stage's wall-clock is the MAX task, not the mean — salting fixes it")
+    n_out = 8
+    # 80% of rows share one hot key; the rest spread over 50 cold keys.
+    records = [("hot", i) if i % 10 < 8 else (f"k{i % 50}", i) for i in range(10_000)]
+
+    def bucket_sizes(recs: list, parts: int) -> list[int]:
+        buckets = [0] * parts
+        for k, _ in recs:
+            buckets[bucket_of(k, parts)] += 1
+        return buckets
+
+    # A reduce task's runtime is ~proportional to the records it processes, so
+    # the stage's wall-clock is the SLOWEST task — the barrier waits for it.
+    skewed = bucket_sizes(records, n_out)
+    stage_wall = max(skewed)
+    mean_task = sum(skewed) / len(skewed)
+    assert stage_wall == max(skewed), "the stage waits on the max task, not the mean"
+    assert stage_wall > 3 * mean_task, "one hot task dominates the whole stage"
+    print(f"  skewed buckets:  {skewed}")
+    print(f"  stage wall-clock = max task = {stage_wall}, mean task = {mean_task:.0f}")
+
+    # SALT the hot key across N salts (key -> (key, salt)); a two-phase
+    # aggregation would then combine the N partials. Salting spreads the hot
+    # key's rows across many reduce tasks, so no single task owns the stage.
+    n_salt = 16
+    salted = [(((k, v % n_salt) if k == "hot" else (k, 0)), v) for k, v in records]
+    salted_sizes = bucket_sizes(salted, n_out)
+    salted_wall = max(salted_sizes)
+    assert salted_wall < stage_wall / 2, "salting spreads the hot key across tasks"
+    print(f"  salted buckets:  {salted_sizes}")
+    print(f"  salted stage wall-clock = {salted_wall} (down from {stage_wall})")
+    print("  [ok] the straggler task IS the stage runtime; salting is the manual skew fix")
+
+
+def demo_broadcast_join_avoids_the_shuffle() -> None:
+    print("\nDemo 7: broadcasting the small side turns a 2-shuffle join into 0 shuffles")
+    big = parallelize(make_events(4_000), 4)                     # (user, amount)
+    small = [("user0", "gold"), ("user1", "silver"), ("user2", "bronze")]
+
+    # (a) shuffle join: exchange BOTH sides -> two shuffles, every row moved.
+    s_join = DAGScheduler()
+    shuffled = s_join.collect(big.join(parallelize(small, 2), 4))
+    assert s_join.metrics.shuffles == 2
+
+    # (b) broadcast join: collect the tiny side to the driver and ship it into a
+    # map-side flat_map (a NARROW op). The big side is never shuffled, so there
+    # is no exchange, no barrier, and no possible skew on the join.
+    s_bcast = DAGScheduler()
+    by_key: dict = {}
+    for k, tier in small:
+        by_key.setdefault(k, []).append(tier)
+    broadcast = big.flat_map(
+        lambda kv: [(kv[0], (kv[1], t)) for t in by_key.get(kv[0], [])])
+    got = s_bcast.collect(broadcast)
+    assert s_bcast.metrics.shuffles == 0
+    assert sorted(got) == sorted(shuffled), "broadcast join must give the same rows"
+    print(f"  shuffle join:   {s_join.metrics.shuffles} shuffles, "
+          f"{s_join.metrics.shuffle_records:,} records exchanged")
+    print(f"  broadcast join: {s_bcast.metrics.shuffles} shuffles, 0 records exchanged")
+    print("  [ok] no shuffle means no skew and no barrier — the first-choice skew fix")
+
+
+def demo_shuffle_partitions_too_few_and_too_many() -> None:
+    print("\nDemo 8: spark.sql.shuffle.partitions — the default 200 is almost never right")
+    records = make_events(20_000)                # 8 keys, roughly uniform
+    mem_budget, task_overhead, spill_penalty = 3_000, 50, 3_000
+
+    def cost(n_out: int) -> dict:
+        buckets = [0] * n_out
+        for k, _ in records:
+            buckets[bucket_of(k, n_out)] += 1
+        # Spark launches ONE task per partition, even the empty ones — that is
+        # the whole cost of over-partitioning.
+        spills = sum(spill_count(buckets, mem_budget))
+        return {
+            "n_out": n_out,
+            "max_task": max(buckets),
+            "spill_runs": spills,
+            # crude wall-clock: per-task scheduling overhead + the slowest task
+            # + the extra I/O of every spilled run.
+            "est": n_out * task_overhead + max(buckets) + spills * spill_penalty,
+        }
+
+    too_few, balanced, too_many = cost(2), cost(8), cost(2_000)
+    for label, c in [("too few (2)", too_few), ("balanced (8)", balanced),
+                     ("too many (2000)", too_many)]:
+        print(f"  {label:<16} tasks={c['n_out']:<5} max_task={c['max_task']:<6} "
+              f"spill_runs={c['spill_runs']:<3} est_cost={c['est']:,}")
+    assert too_few["max_task"] >= balanced["max_task"], "fewer partitions -> giant tasks"
+    assert too_few["spill_runs"] > balanced["spill_runs"], "giant tasks spill"
+    assert too_many["n_out"] > 50 * balanced["n_out"], "over-partitioning = many empty tasks"
+    assert balanced["est"] < too_few["est"] and balanced["est"] < too_many["est"]
+    print("  [ok] too few spills on giant partitions; too many drowns in scheduling overhead")
+
+
+def demo_how_real_spark_differs() -> None:
+    print("\nDemo 9: how the real engine differs from this model")
+    # Sanity anchor: our exchange counts every surviving record, which is why
+    # the record count is a faithful proxy for shuffle cost even though we omit
+    # sorted shuffle files, byte-range fetch, and map-side combiners.
+    sched = DAGScheduler()
+    sched.collect(parallelize(make_events(1_000), 4).group_by_key(4).map_values(sum))
+    assert sched.metrics.shuffle_records == 1_000
+    print("  [note] How the real system differs: a real map task writes ONE sorted, "
+          "indexed shuffle file (not R little buckets) and reducers fetch byte ranges; "
+          "reduceByKey/aggregateByKey pre-aggregate map-side so far fewer records cross "
+          "the wire than our groupByKey; executors run many tasks concurrently under a "
+          "unified on-/off-heap memory manager that spills per operator; and the shuffle "
+          "cost is disk + network + (de)serialization + GC, not the pure record count we "
+          "measure here. Our numbers are exact for records moved and partition sizes; the "
+          "wall-clock story ('the max task, not the mean') is modelled, not timed.")
+
+
 def main() -> None:
     demo_lazy_evaluation()
     demo_stage_cutting()
     demo_shuffle_is_the_cost()
     demo_skew_and_spill()
     demo_lineage_vs_checkpoint()
+    demo_skew_makes_one_task_the_stage_runtime()
+    demo_broadcast_join_avoids_the_shuffle()
+    demo_shuffle_partitions_too_few_and_too_many()
+    demo_how_real_spark_differs()
     print("\nAll demos passed (in-process mini-Spark — lineage, stages, shuffle, recovery).")
 
 

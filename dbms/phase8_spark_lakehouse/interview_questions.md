@@ -20,6 +20,11 @@ _DBMS curriculum, Phase 8 (Spark Internals / Query Engine / Delta Lakehouse). Ca
 - "What is a selection vector and what is late materialization? Walk a filter + aggregate through a column batch." — Databricks/Photon (Day 39)
 - "Why did Databricks build Photon in C++ instead of extending Tungsten's whole-stage codegen? Give the engineering argument, not just 'SIMD'." — Databricks, the house question (Day 39)
 - "How does dictionary encoding speed up execution, not just storage?" — ClickHouse-style (Day 39, ties Day 31)
+- "My executor keeps getting OOM-killed with exit 137 but the JVM heap looks fine — what is memoryOverhead and why is IT the culprit?" — Databricks (Day 37)
+- "Why is `spark.sql.shuffle.partitions=200` almost always wrong, and debunk 'Spark is in-memory so it's fast.'" — Uber (Day 37)
+- "I wrapped a filter in a Python UDF and the job crawled — name the THREE things that UDF did to the optimizer." — Databricks (Day 38)
+- "Read me this physical plan: what do `PushedFilters`, `BroadcastHashJoin` vs `SortMergeJoin`, `WholeStageCodegen`, and `AdaptiveSparkPlan isFinalPlan=true` each tell you?" — Databricks (Day 38)
+- "Photon silently fell back to the row engine on one column — why did we lose the speedup, how would you catch it, and why does vectorization do nothing for a shuffle-bound job?" — Databricks/Photon (Day 39)
 
 ## Internals probes (Day 40: Delta)
 
@@ -32,6 +37,8 @@ _DBMS curriculum, Phase 8 (Spark Internals / Query Engine / Delta Lakehouse). Ca
 - "Schema enforcement vs schema evolution — what happens to old data files when I add a column, and what do readers do?" — Databricks (Day 40)
 - "How would you stream incrementally out of a Delta table? What does the reader checkpoint, and which commits must it skip?" — Uber (Day 40, change feed)
 - "Delta vs Iceberg vs Hudi: compare the COMMIT protocols specifically — file-create race vs catalog pointer CAS vs timeline — and tell me when each design bites." — Netflix/Databricks (Day 41, building on Day 36)
+- "Z-ORDER vs `ORDER BY (a, b)`: why does the plain sort only let me prune on `a`?" — Databricks (Day 40)
+- "What are deletion vectors, and how do they move Delta toward merge-on-read?" — Databricks (Day 40)
 
 ## Design probes (Day 41 + capstone)
 
@@ -41,4 +48,6 @@ _DBMS curriculum, Phase 8 (Spark Internals / Query Engine / Delta Lakehouse). Ca
 - "You own a 500TB silver table queried by region and by date. Partitioning, Z-ordering, OPTIMIZE cadence, VACUUM policy — what do you set and why?" — Databricks staff-level ops probe (Days 40–41)
 - "What does Unity Catalog add on top of the table format? Namespace, ACLs, lineage, credential vending — why per-engine grants don't scale." — Databricks (Day 41)
 - "Take your mini stack end to end: a query arrives — show me file pruning from table-format stats, then the optimizer's pushdown, then vectorized execution, then where AQE kicks in." — the capstone walk (capstone_mini_lakehouse)
+- "'Object storage is not a filesystem' — give me the three ways it differs from POSIX and how each one shaped Delta/Iceberg's design (manifests, checkpoints, put-if-absent, compaction)." — Databricks (Day 41)
+- "A colleague says the lakehouse is 'just Parquet on S3' — correct them precisely." — Snowflake vs Databricks framing (Day 41)
 - "Tell me about a data pipeline you'd rebuild today as a lakehouse and exactly which failure it would have prevented." — behavioral-technical hybrid (whole phase)

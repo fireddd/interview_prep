@@ -21,6 +21,11 @@
 6. Checkpoint vs savepoint — same mechanism, different purpose?
 7. When should you NOT use Flink, and what do you reach for instead?
 8. What's the first metric that pages you, and the headline "windows stopped firing" failure mode?
+9. There's a THIRD time notion between event and processing time — name it, say when it's stamped, and why it's more stable than processing time but still not event-time-correct.
+10. How does the watermark propagate through a PARALLEL source — from partition to subtask to downstream operator? Why is one FAST partition never allowed to set the pace?
+11. A source subtask reads several partitions. Why track a watermark PER PARTITION and take the min, instead of one running max across all of them?
+12. Your windows stopped firing but the job is healthy: lag ~0, no errors, no restarts. What is the idle-source problem, and why does ONE quiet partition freeze EVERY window in the job?
+13. Name the three fixes for an idle/starved partition, and state the correctness cost of the `withIdleness()` one.
 
 ## Spark — `day_06_spark.py`
 1. What is an RDD, and what is lazy evaluation — why does Spark defer execution?
@@ -89,6 +94,44 @@
    "results stopped" failure is a STALLED or LAGGING WATERMARK: windows never fire
    because one idle/stuck source partition holds the whole watermark back. Watch
    that alongside sustained BACKPRESSURE and source consumer lag.
+9. INGESTION TIME. The timestamp is stamped ONCE, when the record enters the Flink
+   source — not when it happened, not when each downstream operator processes it.
+   That fixed-at-source stamp makes it more STABLE than processing time (a replay
+   yields the same downstream windowed result). But it can't reorder an event that
+   was already late arriving at the source: such an event gets stamped with its
+   late arrival time, not its true event time, so ingestion time is NOT
+   event-time-correct. Use it when you don't control the producer's clock and mild
+   staleness is tolerable — a middle ground, not a substitute for event time.
+10. As a MIN, at every level. Each Kafka PARTITION gets its own watermark
+    (`max_ts_seen_in_partition - out_of_orderness`). A SUBTASK emits the MINIMUM of
+    the watermarks of the partitions it owns. A downstream operator tracks a
+    watermark PER input channel and emits the MINIMUM across channels. So the
+    effective global watermark is a MIN-OF-MINS: the slowest partition, on the
+    slowest subtask, on the slowest channel sets the pace. A fast partition is
+    never allowed to lead because that would drag the watermark ahead and make
+    still-arriving records on a slower partition look "too late."
+11. Because one subtask commonly reads several partitions that progress at
+    different rates. A single running max across all of them would let the FAST
+    partition pull the max ahead, and Flink would then wrongly mark
+    still-arriving records on a SLOWER partition of that same subtask as late.
+    Tracking a watermark per partition and taking the MIN is what makes the
+    subtask reflect its SLOWEST partition, not its fastest.
+12. A partition with NO traffic contributes -infinity (or, once it has seen data,
+    a FROZEN watermark) to the min-of-mins forever. The global minimum never
+    advances, so NO window fires ANYWHERE in the job — not just for that
+    partition's keys, for ALL of them. Consumer lag sits at ~0 because there's
+    nothing to lag behind and throughput dashboards look fine, so results just
+    silently stop with no error, restart, or obvious alert. The grep signature is
+    `currentWatermark` stuck at `Long.MIN_VALUE` on one subtask while its Kafka
+    lag is ~0.
+13. (a) `withIdleness(Duration)` — after a quiet period mark the source/partition
+    IDLE so it's EXCLUDED from the min. (b) Keep partitions non-idle by design —
+    better key distribution so no partition starves, or producers emit periodic
+    heartbeat/keep-alive records with advancing timestamps. (c) Match source
+    parallelism to partition count so no subtask owns a partition nobody writes to.
+    Correctness cost of `withIdleness()`: if the excluded partition later wakes up
+    with buffered records carrying OLD timestamps, those records are now late
+    against a watermark that has already advanced past them.
 
 ## Spark
 1. An RDD (Resilient Distributed Dataset) is an immutable, partitioned collection.

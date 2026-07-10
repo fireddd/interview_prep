@@ -65,6 +65,59 @@ it skips the second hop.
     +-----------------+-------+  -->  +-------+------------------+
     | a@x.com         |   42  | rowid | 42    | Alice, ...       |
     +-----------------+-------+  hop  +-------+------------------+
+
+-----------------------------------------------------------------------------
+HEAP STORAGE vs CLUSTERED STORAGE (and what the secondary index points AT)
+-----------------------------------------------------------------------------
+A table's rows live in one of two physical layouts, and this decides what a
+secondary index's leaf actually stores:
+
+  HEAP: rows are dumped wherever there is free space, in no order. Each row has a
+    physical address — a ROW ID: `(file, page, slot)`. Postgres calls it the
+    `ctid`. Secondary indexes point at that physical address. Inserts are fast
+    (append to any page with room); range scans and ORDER BY must sort.
+
+  CLUSTERED: the table IS the leaf level of the primary-key B+-tree, physically
+    sorted by that key. Range scans and ORDER BY on the key are sequential reads.
+    Inserts in random key order cause PAGE SPLITS, so a monotonically increasing
+    PK (auto-increment) is the friendly case.
+
+  Postgres   -> heap. PRIMARY KEY creates an ordinary (non-clustered) unique
+                index; the `CLUSTER` command is a ONE-TIME physical reorder that
+                is not maintained afterwards. Secondary index leaves store ctids.
+                An UPDATE writes a new row version, so ctids move — which is why
+                Postgres needs VACUUM and why HOT updates (same page, no indexed
+                column changed) are an important optimization.
+  InnoDB      -> clustered on the PK. Secondary index leaves store the PRIMARY
+                KEY VALUE, not a physical address. Two consequences an
+                interviewer will chase: (1) rows can move without touching any
+                secondary index; (2) a WIDE primary key is copied into EVERY
+                secondary index, bloating all of them — so prefer a narrow,
+                monotonic PK (`BIGINT` id, not a UUIDv4 string, which is both
+                wide and random and therefore also causes page splits).
+
+-----------------------------------------------------------------------------
+THE OTHER FAMILY: LSM TREES (the write-optimized alternative)
+-----------------------------------------------------------------------------
+A B+-tree updates a page IN PLACE: random I/O, read-modify-write, and a page
+split when a leaf fills. That caps write throughput. An LSM tree instead buffers
+writes in an in-memory sorted MEMTABLE (plus a write-ahead log), flushes it to an
+immutable sorted SSTABLE, and merges SSTables in the background (COMPACTION). All
+writes become sequential appends.
+
+  B+ TREE                       LSM TREE
+  in-place update, random I/O   append-only, sequential I/O
+  low read amplification        higher read amp (check memtable + N SSTables,
+    (one root-to-leaf path)       mitigated by BLOOM FILTERS per SSTable)
+  low space amplification       higher (old versions + tombstones until compaction)
+  lower write amp, but a        higher write amp (compaction rewrites data
+    tiny update rewrites a page   repeatedly) — amortized, and sequential
+  reads / balanced workloads    write-heavy ingest: logs, time series, events
+  InnoDB, Postgres, SQL Server  RocksDB, Cassandra, HBase, LevelDB, ScyllaDB
+
+Deletes in an LSM are TOMBSTONES (a marker that shadows older values) reclaimed
+only at compaction — the same trick as Elasticsearch's deleted-doc markers and
+Aerospike's durable-delete tombstones. Day 25/25b build a real LSM engine.
 =============================================================================
 """
 

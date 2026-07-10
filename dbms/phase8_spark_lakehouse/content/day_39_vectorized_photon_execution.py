@@ -4,10 +4,17 @@ Day 39 — Vectorized Execution: Volcano's next() Tax and the Photon Answer
 =============================================================================
 
 Probed at: Databricks ("why did we build Photon?" is practically the house
-question), Snowflake, ClickHouse-adjacent loops, DuckDB fans on every panel.
-Day 31 showed the STORAGE half of the columnar win (read fewer bytes). This is
-the EXECUTION half: given the same bytes, why does a vectorized engine beat a
-row-at-a-time one by an order of magnitude on the same machine?
+question), Snowflake, ClickHouse-adjacent loops, DuckDB fans on every panel,
+Meta (Velox). Day 31 showed the STORAGE half of the columnar win (read fewer
+bytes). This is the EXECUTION half: given the same bytes, why does a vectorized
+engine beat a row-at-a-time one by an order of magnitude on the same machine?
+
+The one thing someone who has actually run Photon says that a reader doesn't:
+vectorization is a CONSTANT-FACTOR CPU win, not a parallelism win, and it is
+fragile — one unsupported expression makes an operator (often the whole stage)
+SILENTLY FALL BACK to the JVM row engine and the speedup evaporates while you
+keep paying for the cluster. "Why didn't Photon help my job?" almost always
+answers to "it fell back" or "you were never CPU-bound in the first place."
 
 This is a CLEARLY-LABELED IN-PROCESS SIMULATION — but unlike most days, the
 performance here is REAL: we build BOTH engines, run the SAME query over
@@ -16,55 +23,166 @@ performance here is REAL: we build BOTH engines, run the SAME query over
 deterministic; wall-clock is printed, not asserted.)
 
 -----------------------------------------------------------------------------
-ENGINE 1: THE VOLCANO ITERATOR MODEL (row-at-a-time)
+1. HOW IT WORKS
 -----------------------------------------------------------------------------
-Graefe's Volcano (1990) — the classic. Every operator implements next() and
-returns ONE row; the plan is a pull-pipeline of iterators:
+WHY THE VOLCANO ITERATOR MODEL IS SLOW. Graefe's Volcano (1990) is the classic
+execution model. Every operator implements next() and returns ONE row; the
+plan is a pull-pipeline of iterators, so the aggregate calls the filter's
+next(), which calls the scan's next(), one row at a time. It is beautifully
+composable (any operator stacks on any other) and memory-frugal (one row in
+flight) — and SLOW on analytics, because PER ROW you pay: a VIRTUAL next() call
+per operator (1M rows x 3 operators is 3M+ calls), a BRANCH MISPREDICT per call
+because the CPU cannot predict which operator implementation it lands in, NO
+SIMD (you touch one value at a time), and the row is MATERIALIZED at every
+operator boundary (every column of every row is assembled into a tuple even if
+a downstream filter is about to throw it away). This "interpretation overhead"
+is fine for OLTP (10 rows) and brutal for OLAP (10^9 rows). Postgres executes
+this way, with JIT patches to soften it.
 
-    agg.next() -> filter.next() -> filter.next() ... -> scan.next()
+WHAT VECTORIZED EXECUTION DOES INSTEAD. The same operator tree runs, but next()
+returns a BATCH — a column vector of ~1000-4096 values per column — through
+each operator. The per-row interpretation overhead is now amortized across the
+whole batch (one virtual call per ~4096 rows, not per row), the inner loop
+becomes a tight, branch-free, auto-vectorizable (SIMD) scan over contiguous
+memory, and because the reads are sequential the CPU hardware PREFETCHER can
+run ahead of the loop. MonetDB/X100 (2005) is the origin; DuckDB, ClickHouse,
+Velox, and Photon are the modern descendants.
 
-Beautifully composable (any operator stacks on any other), memory-frugal (one
-row in flight) — and SLOW on analytics, because PER ROW you pay:
-  - a virtual next() call per operator  (1M rows x 3 ops = 3M+ calls)
-  - re-interpreting the same predicate/expression per row
-  - branchy code and pointer-chasing row layouts (cache-hostile)
-This "interpretation overhead" is fine for OLTP (10 rows) and brutal for OLAP
-(10^9 rows). Postgres executes this way (with JIT patches to soften it).
+THE THREE CONSTANT-FACTOR WINS, NAMED:
+  1. COLUMNAR BATCHES: each column is a contiguous array, so a scan is
+     cache-line-friendly and the compiler can emit SIMD instructions that
+     process 4/8/16 lanes per cycle.
+  2. LATE MATERIALIZATION: evaluate predicates on the encoded columns first and
+     produce a SELECTION VECTOR — an array of surviving row ids — then only
+     materialize the columns and rows you actually output. The ~90% of rows a
+     filter kills are never assembled into tuples at all.
+  3. OPERATING ON ENCODED DATA DIRECTLY: compare DICTIONARY CODES (integers),
+     not strings; skip rows using NULL BITMAPS; run kernels over RLE runs.
+     `region == 'US'` becomes one dictionary lookup for the whole query, then
+     integer compares per row (Day 31's storage encoding, reused at runtime).
+
+TWO DIFFERENT ATTACKS ON THE SAME OVERHEAD. Spark's TUNGSTEN whole-stage
+CODEGEN (2015) fuses a stage's operators into one generated Java loop, which
+removes the virtual next() calls — but it is still fundamentally ROW-AT-A-TIME
+within that generated loop, and it is bounded by the JVM: no explicit SIMD,
+GC pauses, and a 64KB method-size limit that makes big fused loops fall back.
+A NATIVE VECTORIZED ENGINE (Photon in C++, also Velox and DuckDB) instead runs
+an interpreter of vectorized primitives that gets real SIMD and precise memory
+control. Codegen removes the dispatch overhead; vectorization amortizes it over
+a batch and adds SIMD. Photon's paper argues vectorization is comparable in
+peak speed but far easier to make adaptive, profilable, and memory-bounded than
+generated code you must compile per query. Photon plugs in UNDER Catalyst
+(Day 38 still plans the query) and replaces execution of SUPPORTED operators
+plan-node by plan-node.
+
+THE NAMED PATHOLOGY — SILENT FALLBACK TO THE ROW ENGINE. Photon (like any
+vectorized engine) supports only a SUBSET of expressions and types. One
+unsupported UDF, a nested/complex type, or an odd data type in the middle of a
+plan makes that operator — and often the WHOLE STAGE around it — fall back to
+the JVM row engine. You pay a TRANSITION COST to hand columnar batches back to
+the row world, and you lose the speedup while still renting the cluster. You
+find it by reading the physical plan: `PhotonProject`/`PhotonScan` nodes are
+vectorized; a plain `Project`/`Scan`/`SerializeFromObject` in the middle is the
+fallback. The whole-stage-codegen path has the same failure mode: an operator
+that codegen can't emit breaks `WholeStageCodegen` and splits the fused
+pipeline, so you're back to per-operator dispatch.
+
+A SECOND PATHOLOGY — BATCH SIZE MIS-TUNING. Too small (say 64) and you are back
+to paying per-batch dispatch overhead too often; too large (say 262144) and the
+batch's working set stops fitting in L2 cache, so throughput falls off a cliff.
+The sweet spot (~1024-8192) is where dispatch is amortized AND the batch's
+columns still fit in cache.
 
 -----------------------------------------------------------------------------
-ENGINE 2: VECTORIZED EXECUTION (batch-at-a-time) — MonetDB/X100 -> Photon
+2. WHEN TO USE IT
 -----------------------------------------------------------------------------
-Same operator tree, but next() returns a COLUMN BATCH (~1-4K values per
-column). Three tricks carry the win:
-  1. AMORTIZED INTERPRETATION: one next() per ~4096 rows, not per row. The
-     inner loop is a tight primitive over a contiguous array (in a real engine:
-     SIMD; in Python: a C-speed list comprehension — same idea, the loop runs
-     in compiled code, not the interpreter).
-  2. SELECTION VECTORS: a filter doesn't copy survivors; it emits the batch
-     untouched plus an array of surviving INDICES. Downstream operators loop
-     over indices — no materialization, fewer branches.
-  3. LATE MATERIALIZATION: don't assemble rows until you must. Only the
-     aggregated columns get touched, and only at selected positions.
-Plus DICTIONARY-AWARE execution: `region == 'US'` on a dictionary-encoded
-column (Day 31) is ONE string lookup, then integer-code compares per row.
+CPU-bound analytical (OLAP) work is the sweet spot: large scans, filters,
+projections, and aggregations over columnar data where the machine is pegged on
+instruction throughput, not waiting on disk. This is exactly what Photon, Velox,
+DuckDB, and ClickHouse are built for — full-table and wide-partition scans,
+star-schema joins after pruning, group-bys over millions to billions of rows.
 
 -----------------------------------------------------------------------------
-WHERE PHOTON SITS vs TUNGSTEN (the Databricks-specific probe)
+3. WHEN NOT TO USE IT
 -----------------------------------------------------------------------------
-Spark's TUNGSTEN (2015) attacked the same overhead differently: whole-stage
-CODE GENERATION — Catalyst fuses a stage's operators into one generated Java
-loop, killing virtual calls (a "data-centric" compiled pipeline, per Neumann/
-HyPer). But it still runs on the JVM (GC pauses, object headers, hard-to-
-guarantee SIMD) and processes rows in the fused loop. PHOTON (2022 paper) is
-Databricks' from-scratch NATIVE C++ engine: columnar + vectorized + explicit
-SIMD, integrated UNDER Catalyst — the optimizer still plans (Day 38); Photon
-replaces the generated-JVM execution of supported operators, falling back to
-Tungsten for the rest, transparently, plan-node by plan-node. Why vectorized
-rather than codegen? The Photon paper's argument: comparable peak speed,
-but far easier to build adaptivity, profiling, and memory control into an
-interpreter of vectorized primitives than into generated code you must
-compile per query. This file is that argument, miniaturized.
+- WORKLOADS DOMINATED BY TINY RESULTS OR POINT LOOKUPS: if a query touches ten
+  rows, the batch machinery (allocating vectors, selection arrays, kernel
+  dispatch) is pure overhead. Reach for the row engine or an index/KV lookup.
+- HEAVY UDF LOGIC that can't be expressed as native vectorized expressions:
+  a Python/Scala UDF forces materialization back to rows and triggers the
+  fallback above. Rewrite as native SQL expressions, or accept the row path.
+- WHEN THE BOTTLENECK IS I/O OR SHUFFLE, NOT CPU. Vectorization speeds up the
+  CPU. It will not help a shuffle-bound or scan-I/O-bound job AT ALL — the
+  cores were already idle waiting on the network or disk. This is the key
+  "is CPU even my bottleneck?" check: profile before blaming the engine.
+
+-----------------------------------------------------------------------------
+4. WHAT TO MONITOR
+-----------------------------------------------------------------------------
+- PHOTON COVERAGE: the fraction of the physical plan (by task time or by
+  operators) actually executed by the vectorized engine. This is the LEADING
+  indicator — coverage dropping is why a job got slower. On Databricks it is
+  surfaced in the query profile as "Photon" vs non-Photon time.
+- PRESENCE OF FALLBACK NODES in the physical plan (a non-Photon operator wedged
+  between Photon ones) — the 3am "why is this suddenly 5x slower" page.
+- ROWS/SEC PER CORE: the lagging throughput number; compare to a known-good run.
+- TIME IN GC (JVM/Tungsten path only): high GC means you're object-churning in
+  the row world, a tell that you fell back.
+- MEMORY PER TASK: vectorized batches and hash tables are memory-hungry; spills
+  turn a CPU win into an I/O loss.
+
+-----------------------------------------------------------------------------
+5. INTERVIEW FRAMING
+-----------------------------------------------------------------------------
+Q: Is vectorized execution the same as running in parallel on more cores?
+   (COMMON MISCONCEPTION.) No. "Vectorized" is about per-CORE instruction
+   efficiency — amortized dispatch plus SIMD lanes within one thread. Task
+   parallelism (more cores/executors) is ORTHOGONAL; a vectorized engine still
+   parallelizes across tasks, and a row engine can too. Conflating them is the
+   giveaway that someone has only read about it.
+
+Q: Why didn't Photon speed up my job at all?
+   Two usual answers. Either the job was never CPU-bound (it was shuffle- or
+   I/O-bound, so faster CPU kernels change nothing), or the plan FELL BACK to
+   the row engine because of a UDF, a nested type, or an unsupported expression.
+   Read the physical plan for non-Photon nodes and check the CPU vs shuffle time
+   split before touching anything.
+
+Q: Vectorization vs whole-stage codegen — aren't they the same idea?
+   Both kill the per-row virtual-call dispatch. Codegen fuses operators into one
+   compiled loop (still row-at-a-time inside, JVM-bound, no explicit SIMD, and
+   subject to the method-size limit). Vectorization amortizes dispatch over a
+   batch and adds SIMD in native code. Photon chose vectorization for
+   adaptivity and observability as much as raw speed.
+
+Q: How big should a batch be?
+   ~1024-8192. Small enough that a batch's columns fit in L2 cache, large enough
+   that the per-batch dispatch cost is negligible. Too small and you're back to
+   dispatch overhead; too large and you thrash cache.
+
+Q: Why is dictionary encoding an EXECUTION win, not just a storage win?
+   Because the filter compares integer codes instead of strings: one dictionary
+   lookup translates the literal once per query, then the hot loop is
+   integer-compare SIMD over a code array. Storage encoding doubles as a runtime
+   optimization (Day 31).
+
+Q: When would you NOT reach for a vectorized engine?
+   Point lookups / tiny result sets (batch machinery is overhead), UDF-heavy
+   pipelines that can't stay native, and any job whose bottleneck is I/O or
+   shuffle rather than CPU.
+
 =============================================================================
+SIMULATION (a model, not the real engine)
+=============================================================================
+We build BOTH engines in-process and run the SAME query over ~10^6 rows,
+modeling the part under examination: the per-operator INVOCATION pattern
+(row-at-a-time vs batch), selection vectors, late materialization, and
+dictionary-code filtering. We deliberately omit real SIMD (our "kernel" is a
+CPython list comprehension whose loop runs in C, the same idea one level up),
+real cache/L2 behavior (we MODEL the batch-size cliff with a cost function
+instead of measuring it), Parquet decode, null bitmaps, and cross-task
+parallelism. Correctness and invocation COUNTS are asserted; wall-clock is
+printed, not asserted.
 """
 
 from __future__ import annotations
@@ -378,11 +496,134 @@ def demo_dictionary_aware_filter() -> None:
     print("  [ok] Day 31's storage encoding doubles as an execution optimization")
 
 
+def demo_volcano_vs_vectorized_call_overhead() -> None:
+    print("\nDemo 5: count the simulated per-ROW vs per-BATCH operator calls")
+    cols = make_columns()
+    _, row_calls = run_volcano(cols)
+    _, vec_calls = run_vectorized(cols)
+    n_batches = -(-N_ROWS // BATCH_SIZE)
+    # Volcano pays one scan.next() PER ROW (plus one exhausted probe); the
+    # vectorized scan pays one PER BATCH. That ratio IS the batch size.
+    assert row_calls["scan_next"] == N_ROWS + 1
+    assert vec_calls["scan_next"] == n_batches + 1
+    ratio = row_calls["scan_next"] / vec_calls["scan_next"]
+    print(f"  volcano scan.next() calls:    {row_calls['scan_next']:>10,}")
+    print(f"  vectorized scan.next() calls: {vec_calls['scan_next']:>10,}")
+    print(f"  -> {ratio:,.0f}x fewer invocations to interpret (== BATCH_SIZE {BATCH_SIZE})")
+    print("  [ok] the dispatch/interpretation tax is amortized across the batch")
+
+
+def demo_selection_vector_avoids_materialization() -> None:
+    print("\nDemo 6: the selection vector materializes ONLY surviving cells")
+    cols = make_columns()
+    _, vec_calls = run_vectorized(cols)
+    survivors = sum(1 for r, a in zip(cols["region"], cols["amount"])
+                    if r == "US" and a < 500)
+    volcano_cells = 3 * N_ROWS          # RowScan builds a 3-col tuple for EVERY row
+    # The vectorized agg touched exactly 2 cells (category, amount) per survivor;
+    # the ~90% of rows the filters killed were never assembled into tuples.
+    assert vec_calls["cells_touched"] == 2 * survivors
+    assert vec_calls["cells_touched"] < volcano_cells / 7
+    print(f"  survivors: {survivors:,} of {N_ROWS:,} rows")
+    print(f"  cells materialized: volcano {volcano_cells:,} vs "
+          f"vectorized {vec_calls['cells_touched']:,}")
+    print("  [ok] filters emit surviving row ids; rows are built late, for winners only")
+
+
+def _run_plan_with_fallback(cols: dict, has_unsupported_udf: bool) -> tuple[dict, dict]:
+    """Model Photon's plan-node fallback. A vectorized engine supports a SUBSET
+    of expressions; one unsupported UDF forces the operator — here the whole
+    stage — onto the JVM ROW engine. Returns (result, info) where info carries
+    `photon_coverage` (fraction of rows processed vectorized) and the engine's
+    scan-call count, so the erased speedup is countable, not hand-waved."""
+    if has_unsupported_udf:
+        result, calls = run_volcano(cols)                    # fell back to rows
+        return result, {"engine": "row_fallback", "photon_coverage": 0.0,
+                        "scan_next": calls["scan_next"]}
+    result, calls = run_vectorized(cols)
+    return result, {"engine": "vectorized", "photon_coverage": 1.0,
+                    "scan_next": calls["scan_next"]}
+
+
+def demo_fallback_to_row_engine_erases_the_win() -> None:
+    print("\nDemo 7: one unsupported UDF -> silent fallback -> the win is gone")
+    cols = make_columns()
+    fast, fast_info = _run_plan_with_fallback(cols, has_unsupported_udf=False)
+    slow, slow_info = _run_plan_with_fallback(cols, has_unsupported_udf=True)
+    n_batches = -(-N_ROWS // BATCH_SIZE)
+    # Same answer either way — correctness is never the casualty, throughput is.
+    assert fast == slow == eager_answer(cols)
+    assert fast_info["photon_coverage"] == 1.0
+    assert slow_info["photon_coverage"] == 0.0               # whole stage fell back
+    assert fast_info["scan_next"] == n_batches + 1
+    assert slow_info["scan_next"] == N_ROWS + 1              # back to per-row calls
+    blowup = slow_info["scan_next"] / fast_info["scan_next"]
+    print(f"  vectorized: coverage {fast_info['photon_coverage']:.0%}, "
+          f"{fast_info['scan_next']:,} scan calls")
+    print(f"  fallback:   coverage {slow_info['photon_coverage']:.0%}, "
+          f"{slow_info['scan_next']:,} scan calls ({blowup:,.0f}x more work)")
+    print("  read the plan: PhotonScan/PhotonProject vs a plain Scan/Project is the tell")
+    print("  [ok] fallback is silent, correct, and slow — the classic 'why no speedup?'")
+
+
+def _model_batch_cost(batch_size: int, n_rows: int) -> float:
+    """MODEL (not a measurement) of why batch size has a sweet spot. Total cost
+    = fixed per-batch dispatch overhead * number of batches
+      + per-row kernel cost * rows, penalized when a batch's working set no
+        longer fits in L2 cache. Small batches pay dispatch too often; huge
+        batches thrash cache. The minimum sits in between."""
+    bytes_per_row = 24                         # ~3 columns * 8 bytes
+    l2_bytes = 256 * 1024                       # a typical per-core L2
+    per_batch_overhead = 20_000.0              # cost units to set up one batch
+    per_row_cost = 1.0
+    n_batches = -(-n_rows // batch_size)
+    working_set = batch_size * bytes_per_row
+    cache_penalty = 1.0 if working_set <= l2_bytes else 1.0 + working_set / l2_bytes
+    return per_batch_overhead * n_batches + per_row_cost * n_rows * cache_penalty
+
+
+def demo_batch_size_sweet_spot() -> None:
+    print("\nDemo 8: batch size has a sweet spot (dispatch floor vs L2 cliff)")
+    n = N_ROWS
+    sizes = [64, 256, 1024, 4096, 16384, 65536, 262144]
+    costs = [(sz, _model_batch_cost(sz, n)) for sz in sizes]
+    best_size, best_cost = min(costs, key=lambda sc: sc[1])
+    for sz, c in costs:
+        mark = "  <- best" if sz == best_size else ""
+        print(f"  batch {sz:>7,}: modeled cost {c:>14,.0f}{mark}")
+    # The optimum is INTERIOR: neither the smallest (dispatch-bound) nor the
+    # largest (cache-thrashing) batch wins.
+    assert best_size not in (sizes[0], sizes[-1])
+    assert best_cost < _model_batch_cost(sizes[0], n)
+    assert best_cost < _model_batch_cost(sizes[-1], n)
+    print(f"  -> sweet spot at {best_size:,} (fits L2, dispatch amortized)")
+    print("  [ok] too small = per-batch overhead; too large = falls out of cache")
+
+
+def demo_how_real_photon_differs() -> None:
+    print("\nDemo 9: how the real Photon/Velox/DuckDB engines differ")
+    print("  [note] How the real system differs: our 'kernel' is a CPython list "
+          "comprehension whose loop runs in C — real engines emit actual SIMD "
+          "instructions over packed, often still-compressed columnar buffers "
+          "(dictionary codes, RLE runs, null bitmaps), getting far larger "
+          "per-core wins plus cache-line sequential reads. Photon is native C++ "
+          "plugged UNDER Catalyst and falls back to Spark's Tungsten/row path "
+          "per plan node (a hybrid plan, not all-or-nothing); Velox is the "
+          "shared C++ engine behind Presto/Spark at Meta; DuckDB is the "
+          "embedded case. Our batch-size 'cliff' is a cost MODEL, not a measured "
+          "L2 effect, and we omit real parallelism across tasks entirely.")
+
+
 def main() -> None:
     demo_same_answer_measured_speedup()
     demo_interpretation_overhead_is_countable()
     demo_selection_vector_late_materialization()
     demo_dictionary_aware_filter()
+    demo_volcano_vs_vectorized_call_overhead()
+    demo_selection_vector_avoids_materialization()
+    demo_fallback_to_row_engine_erases_the_win()
+    demo_batch_size_sweet_spot()
+    demo_how_real_photon_differs()
     print("\nAll demos passed (Volcano vs vectorized engines, same answers, measured gap).")
 
 

@@ -71,7 +71,7 @@ out of runway:
 | 8 | Subqueries & CTEs | Scalar/`IN`/`EXISTS`, **correlated** subqueries, CTEs, recursive CTEs (hierarchies) |
 | 9 | Window functions ⭐ | `ROW_NUMBER`/`RANK`/`DENSE_RANK`, `PARTITION BY`, `LAG`/`LEAD`, running totals, **top-N-per-group** |
 
-## Phase 3 — Indexing (Days 10–13)
+## Phase 3 — Indexing (Days 10–13, +12b/12c/13b)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
@@ -81,8 +81,9 @@ out of runway:
 | 12b | Physical join algorithms | Nested-loop / index-NLJ / **hash join** / **sort-merge** as real Python; cost curves & when each wins; SQLite NLJ + automatic indexes vs Postgres/MySQL |
 | 12c | Cost-based optimizer internals | Selectivity & cardinality estimation, a **Selinger** cost model, left-deep **join-order DP**, why order matters (intermediate blow-up), plan-tree emission |
 | 13 | Index design & pitfalls | Over-indexing & write amplification, functions-on-columns killing an index, `N+1`, composite-index design |
+| 13b | Spatial indexes: the R-tree | Why a B+ tree can't answer a box query; MBRs and why siblings **overlap**; ChooseLeaf/quadratic split/CondenseTree; best-first k-NN on MINDIST; R-tree vs geohash/S2/H3 vs quadtree |
 
-## Phase 4 — Transactions & Concurrency (Days 14–18)
+## Phase 4 — Transactions & Concurrency (Days 14–18, +16b/18b)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
@@ -92,8 +93,9 @@ out of runway:
 | 16b | Optimistic vs pessimistic concurrency ⭐ | The lost update; `SELECT ... FOR UPDATE` (pessimistic) vs a version-column CAS + retry loop (optimistic, the `@Version` pattern); when to pick each — real-SQL optimistic demo |
 | 17 | MVCC | Snapshot isolation, how Postgres/InnoDB avoid read locks, versions & visibility, vacuum |
 | 18 | The anomaly grid | Which isolation level prevents which anomaly, and how to pick one — the DE Shaw table |
+| 18b | Distributed transactions ⭐ | 2PC and exactly where it blocks; why **3PC is a trap** (partition → atomicity violation); Paxos/Raft commit as the real answer; sagas, compensation, and why they have no isolation |
 
-## Phase 5 — Scaling & Operations (Days 19–22, +22b/22c)
+## Phase 5 — Scaling & Operations (Days 19–22, +22b/22c/22d)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
@@ -102,10 +104,11 @@ out of runway:
 | 21 | CAP & SQL-vs-NoSQL | Consistency models, when relational vs document/KV/wide-column/graph, denormalization |
 | 22 | App-tier data patterns | Connection pooling, the N+1 problem, batching, caching, outbox/idempotency across services |
 | 22b | Postgres single node → cluster | One named engine end to end: WAL streaming replication, replication **slots**, `ANY k` quorum commit, Patroni failover & split-brain fencing, declarative partitioning vs **Citus** sharding |
-| 22c | MariaDB single node → Galera cluster | Async binlog+GTID replication vs **Galera** synchronous multi-primary: certification-based replication, quorum/split-brain, flow control — and when to pick it over Postgres |
+| 22c | MariaDB single node → Galera cluster | Async binlog+GTID replication vs **Galera** virtually-synchronous multi-primary: certification-based replication, quorum/split-brain, flow control, GCache/IST/SST, TOI vs RSU, `wsrep_*` metrics — and when to pick it over Postgres |
+| 22d | Connection pools & failover ⭐ | Pool knobs (`socketTimeout`, `maxConnectionAge`, validation interval) and the sweeper; the **VIP-switch pool-exhaustion incident** where RTO is set by the client, not the DB; LVS/IPVS/keepalived/VRRP vs client-side discovery (Sentinel) |
 | — | **Capstone: e-commerce schema lab** | Design a schema, index it, run analytical queries, and demonstrate a transaction anomaly + its fix — all in `sqlite3` |
 
-## Phase 6 — NoSQL & Specialized Stores (Days 23–29)
+## Phase 6 — NoSQL & Specialized Stores (Days 23–29, +24b/25b/29b)
 
 Non-relational families by workload fit. Each is a labeled in-process simulation
 of the engine's data model + access pattern (Python can't run the real engine).
@@ -114,11 +117,14 @@ of the engine's data model + access pattern (Python can't run the real engine).
 |----|-------|----------------|
 | 23 | NoSQL taxonomy & when to use | KV / document / wide-column / time-series / search / in-memory; BASE vs ACID; the "why not just Postgres" answer |
 | 24 | Key-value & in-memory: Redis | Strings/hashes/lists/sets/sorted-sets/streams, TTL & eviction, caching patterns, pub/sub, persistence (RDB/AOF) |
+| 24b | Redis in production ⭐ | RDB fork + copy-on-write, AOF rewrite; **async replication loses acked writes**; replication backlog, PSYNC partial vs full; Sentinel SDOWN→ODOWN→promote; Cluster's 16384 slots, CRC16, MOVED vs ASK, hash tags; pipelining vs MULTI/EXEC vs WATCH vs Lua |
 | 25 | Low-latency KV: Aerospike & Cassandra | Hybrid memory, partition-by-key, tunable consistency, LSM-tree vs B-tree, wide-column model |
+| 25b | Aerospike internals | Digest → 4096 partitions → **sprigs** (red-black trees); the succession list is **deterministic, not elected**; roster/regime numbers in SC mode; durable deletes, tombstones & the tomb raider; XDR queues and hot-key batching |
 | 26 | Wide-column: DynamoDB ⭐ | Partition key + sort key, **single-table design**, GSI/LSI, hot partitions, capacity/throttling, eventual vs strong reads |
 | 27 | Document: MongoDB | Documents/collections, **embed vs reference**, schema flexibility, indexes, aggregation pipeline, sharding |
 | 28 | Time-series DBs | InfluxDB/TimescaleDB/Prometheus model: tags vs fields, retention & downsampling, why relational struggles with metrics |
 | 29 | Search: Elasticsearch ⭐ | Inverted index, analyzers/tokenization, **BM25 relevance**, aggregations, when search ≠ database |
+| 29b | Elasticsearch: the distributed layer | Shard = Lucene index; immutable segments, refresh vs flush, the translog; coordinating→primary→replica indexing; **query-then-fetch** and deep-pagination cost; red/yellow/green (and why adding a node does *not* go yellow); node roles, shard sizing |
 | — | **Capstone: polyglot persistence** | Pick the right store per workload for a product and justify it (cache + primary + search + metrics) |
 
 ## Phase 7 — OLAP / Analytics / Lakehouse & Distributed Query (Days 30–36)
