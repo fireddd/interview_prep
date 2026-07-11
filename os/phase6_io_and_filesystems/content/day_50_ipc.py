@@ -1010,7 +1010,7 @@ def main():
     print("=" * 72)
 
     if os.name == "nt":
-        print("\nERROR: This module requires Unix (Linux or macOS).")
+        print("\nERROR: This program requires Unix (Linux or macOS).")
         print("Windows does not support fork() or Unix domain sockets natively.")
         sys.exit(1)
 

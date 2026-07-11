@@ -1,6 +1,6 @@
 """Pytest test harness for critical concurrency exercises.
 
-Covers correctness invariants across the curriculum where the module previously
+Covers correctness invariants across the curriculum, which previously
 had no tests at all: lock-protected mutation (week1), GIL non-atomicity
 (week4), lock-free CAS + the ABA problem (week7), and distributed idempotency /
 vector clocks (week8). Only the completed ``solution_*`` functions are exercised

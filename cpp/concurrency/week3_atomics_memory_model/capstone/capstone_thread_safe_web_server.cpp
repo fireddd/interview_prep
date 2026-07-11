@@ -205,7 +205,7 @@ private:
 
 // ---------------------------------------------------------------------------
 // Metrics: pure statistics. Every counter is atomic and updated with relaxed
-// ordering (justified in the header comment). Read only after all joins.
+// ordering (justified in this file's top comment). Read only after all joins.
 // ---------------------------------------------------------------------------
 struct Metrics {
     std::atomic<std::uint64_t> total{0};   // requests fully processed
