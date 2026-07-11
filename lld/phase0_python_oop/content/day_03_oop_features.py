@@ -48,7 +48,7 @@ class BankAccount:
 # account.is_overdrawn     → False  (computed, read-only)
 
 """
-HOW @property AND @balance.setter ACTUALLY WORK
+HOW @property, @x.setter AND @x.deleter WORK
 
 `@property` is just sugar. This getter block:
 
@@ -60,60 +60,70 @@ is identical to:
 
     def balance(self):
         return self._balance
-    balance = property(balance)     # name `balance` now holds a PROPERTY OBJECT
+    balance = property(balance)     # the name `balance` now holds a PROPERTY OBJECT
 
 So after that block, the class attribute `balance` is NOT a function — it's a
-`property` object that wraps your getter. A property object holds THREE internal
-function references — think of them as three labelled boxes:
+`property` object that wraps your getter. That property object can also remember a
+setter and a deleter, and it gives you two more decorators to attach them:
 
-    property(fget=<getter>, fset=None, fdel=None)
-                  |             |            |
-               get box      set box     delete box
-
-That is what I mean by a "slot" here: one of these three boxes (fget / fset /
-fdel). ⚠️ This is NOT Python's `__slots__` feature (a memory optimization, day 5)
-— unrelated; here "slot" just means "one of the property's get/set/delete boxes."
-
-A property object exposes three methods that each return a NEW property with one
-box filled in, copying the other two across:
-    .getter(fn)  -> new property with the GET box   = fn
-    .setter(fn)  -> new property with the SET box    = fn
-    .deleter(fn) -> new property with the DELETE box = fn
+    @balance.setter   -> attach a setter   (runs on  account.balance = X)
+    @balance.deleter  -> attach a deleter  (runs on  del account.balance)
 
 So `@balance.setter` desugars to:
 
     def balance(self, value): ...          # the setter function
-    balance = balance.setter(balance)      # (the property obj).setter(new fn)
+    balance = balance.setter(balance)      # (the property object).setter(new fn)
 
-Step by step during class creation:
-  1. after the getter block, `balance` = property P1 with only the GET box filled
-  2. `@balance.setter` reads `.setter` OFF P1 (that method only exists because
-     `balance` is already a property — a plain function has no `.setter`!)
-  3. P1.setter(your_fn) returns a NEW property P2 = P1's getter + your setter
-  4. P2 is rebound to the name `balance`
-=> `balance` is now ONE property with both a getter and a setter. This is why the
-   getter MUST come first, and why both methods share the name `balance`.
+Two things to remember:
+  - The getter MUST come first. `@balance.setter` / `@balance.deleter` only exist
+    because `balance` is already a property object — a plain function has no
+    `.setter`/`.deleter`, so you can't swap the order.
+  - All three methods share the name `balance` on purpose — that keeps them
+    attached to the same property (and keeps the public name `balance`).
 
-At runtime (descriptor protocol):
-  account.balance        -> property.__get__ -> runs fget -> returns self._balance
-  account.balance = 100  -> property.__set__ -> runs fset -> validates + stores
-  del account.balance    -> property.__delete__ -> runs fdel  (see below)
+WHAT EACH ONE DOES (the summary)
 
-WHAT @deleter DOES
-`@balance.deleter` fills the DELETE box: it defines what happens on
-`del account.balance`. Use it to run cleanup when an attribute is removed —
-release a resource, clear a cache, drop the object from a registry:
+    decorator          role      triggered by               required?
+    -----------------  --------  -------------------------  -------------------------
+    @property          getter    account.balance            yes — the base
+    @balance.setter    setter    account.balance = value    no — omit ⇒ read-only
+    @balance.deleter   deleter   del account.balance        no — rarely needed
 
-    @balance.deleter
-    def balance(self):
-        print("clearing balance")
-        del self._balance          # remove the backing attribute
+  - Getter only  → read-only computed attribute (like `is_overdrawn`); assigning
+    to it raises AttributeError.
+  - Add a setter → assignment works and can validate (reject negatives, etc.).
+  - Add a deleter → `del` runs your cleanup; with no deleter, `del` raises
+    AttributeError.
 
-    del account.balance            # -> prints, then removes self._balance
+WHEN YOU'D USE A DELETER (it's rare)
 
-If a property has no DELETE box filled, `del account.balance` raises
-AttributeError — exactly like `is_overdrawn` (GET box only) rejects assignment.
-A getter-only property = read-only; add .setter for writes, .deleter for deletes.
+Only when `del obj.attr` should DO something, not just drop data. The clearest
+case is cache invalidation — "forget the cached result, recompute next time":
+
+    class Report:
+        def __init__(self, rows):
+            self.rows = rows
+            self._summary = None
+
+        @property
+        def summary(self):
+            if self._summary is None:
+                self._summary = sum(self.rows)   # pretend this is expensive
+            return self._summary
+
+        @summary.deleter
+        def summary(self):
+            self._summary = None                 # drop the cached value
+
+    r = Report([1, 2, 3])
+    r.summary          # computes → 6
+    r.rows.append(10)  # data changed; cache is now stale
+    del r.summary      # invalidate
+    r.summary          # recomputes → 16
+
+(The other real case is releasing a resource — close a connection/file in the
+deleter. In practice most teams expose an explicit `.invalidate()` / `.close()`
+method instead, because `del obj.attr` running logic surprises readers.)
 
 Gotcha: the data lives in `self._balance` (a plain attribute); the property
 `balance` is the gate. The getter/setter must touch `self._balance`, never
@@ -204,6 +214,45 @@ FIELD OPTIONS:
 WHEN TO USE @dataclass vs regular class:
   @dataclass:  Data containers, DTOs, value objects
   Regular:     Complex behavior, state machines, lots of methods
+
+@dataclass vs PYDANTIC (BaseModel) — the one difference that matters: VALIDATION.
+(Pydantic is a third-party lib, `pip install pydantic` — not stdlib, so the
+snippets below are illustrative; we don't import it in this stdlib-only module.)
+
+  - @dataclass does NOT check types. The annotations are advisory only — nobody
+    enforces them at runtime:
+        @dataclass
+        class Point:
+            x: int
+            y: int
+        Point(x="hello", y=[1, 2])   # runs fine! no error — dataclass never checks
+    It just generates __init__/__repr__/__eq__ from the field names.
+
+  - Pydantic VALIDATES and COERCES against the annotations when you construct it:
+        from pydantic import BaseModel
+        class User(BaseModel):
+            name: str
+            age: int
+        User(name="Al", age="30")    # age coerced str->int  -> age == 30
+        User(name="Al", age="abc")   # raises ValidationError (not a valid int)
+    Plus it gives you: parsing from dict/JSON, serialization (`.model_dump()`,
+    `.model_dump_json()`), field constraints (`Field(gt=0)`), nested models, and
+    JSON-schema generation. FastAPI uses Pydantic for request/response models.
+
+  RULE OF THUMB:
+    @dataclass → internal, TRUSTED data (value objects/DTOs inside your code);
+                 zero dependencies; no validation cost. Stdlib.
+    Pydantic   → the BOUNDARY: UNTRUSTED/external input (HTTP bodies, config
+                 files, env vars, third-party JSON). Validate once at the edge,
+                 then trust it inside.
+
+  Middle grounds: `@dataclass` + `__post_init__` for cheap manual validation with
+  no dependency (see the Student example above); or `pydantic.dataclasses.dataclass`
+  for dataclass syntax WITH Pydantic validation.
+
+  One-liner: dataclass = structure + boilerplate, no runtime type checking;
+  Pydantic = structure + runtime validation/coercion/serialization, at the cost of
+  a dependency and some overhead.
 
 
 =============================================================================
