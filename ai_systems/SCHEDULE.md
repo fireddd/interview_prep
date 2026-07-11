@@ -4,8 +4,10 @@
 SWE loop with an AI-product design round. Highest-leverage track for the
 **primary** tier (see [`../SWE_HFT_PLAN.md`](../SWE_HFT_PLAN.md)).
 
-**Format**: 9 content days across 4 phases. Concepts ship with runnable,
-standard-library-only in-process models. ~5 weekends at ~2 lessons/weekend.
+**Format**: 16 content days across 5 phases. Concepts ship with runnable,
+standard-library-only in-process models, each paired with an exercise (stub +
+reference solution + tests) and a per-phase `pop_quiz.md`. ~5-6 weekends at
+~2 lessons/weekend.
 
 **Language**: Python 3 standard library only — vectors are plain lists + `math`,
 serving is a deterministic tick-based simulator. No numpy, no network, no GPU.
@@ -35,12 +37,13 @@ If you only have three weekends: Days 1, 3, 8, 9 — frame, RAG, eval, capstone.
 
 ---
 
-## Phase 1 — Foundations (Days 1–2)
+## Phase 1 — Foundations (Days 1–2b)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
 | 1 | The ML/AI systems design frame ⭐ | How the AI-systems round differs from HLD; the 7-layer frame; offline vs online; the metric-first habit; the failure-mode catalog (long-tail query, stale index, hallucination, permission leak) |
 | 2 | Embeddings & vector search (ANN) | Dense embeddings, cosine/dot/L2, exact kNN is O(N·d); IVF vs HNSW; the recall-vs-latency knob (`nprobe`); quantization — runnable brute-force vs IVF index |
+| 2b | How an LLM works under the hood ⭐ | The forward pass at systems altitude: tokenize → embed + positional → self-attention (softmax(q·k/√d), causal mask) → block (residual/norm/FFN) → logits → sampling (greedy/temperature/top-k) → autoregression; **why the KV cache exists** (sets up Day 7) and why cost is per-token — runnable tiny decoder, KV-cache == full recompute |
 
 ## Phase 2 — Retrieval & RAG (Days 3–5) — the Glean core
 
@@ -82,9 +85,12 @@ the mechanism (no network / no real model), so the part you design is what runs.
 
 ## What this track leaves external / adjacent
 
-- **Model training internals** (backprop, transformer math) — this is the
-  *systems* round, not the ML-theory round. Know the shapes; depth lives in
-  external ML courses if a research-heavy DE Shaw seat needs it.
+- **Model TRAINING internals** (backprop, the loss, how the weights were
+  learned) — this is the *systems* round, not the ML-theory round. Note Day 2b
+  now opens the box on the **forward pass** (attention, KV cache, decoding,
+  sampling) at systems altitude — enough to reason about serving and cost — but
+  training math still lives in external ML courses if a research-heavy DE Shaw
+  seat needs it.
 - **A real vector DB / GPU** — the models teach the mechanic; run pgvector /
   FAISS / a hosted vector store and a real inference server to make it muscle memory.
 - **Prompt engineering craft** — covered only where it's a system concern
