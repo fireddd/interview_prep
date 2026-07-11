@@ -506,40 +506,19 @@ class Child(Left, Right):
 CRITICAL: super() follows the MRO chain, not the direct parent.
 In Left.__init__, super().__init__() calls Right.__init__, not Base.__init__.
 
-WHY super() AND NOT A DIRECT CALL (the diamond problem): Base appears ONCE in the
-MRO, so cooperative super() runs it once. If Left and Right instead called
-Base.__init__(self) DIRECTLY, Child() would run Base.__init__ TWICE (once via each
-path) — a real bug if __init__ opens a file, increments a counter, or allocates a
-resource. Cooperating through super() collapses the diamond so each ancestor runs
-once.
+WHY super() NOT A DIRECT CALL (diamond problem): Base appears ONCE in the MRO, so
+super() runs it once; a direct Base.__init__(self) from both Left and Right runs
+it TWICE — a bug if it allocates/opens/counts.
 
-FIRST — THE TWO JOBS OF `*` AND `**` (the part that trips everyone up):
-`**kwargs` means OPPOSITE things depending on WHERE it appears.
-  - In a def (PACKING):    def f(*, a, **kwargs)  → bind `a`, then COLLECT every
-    OTHER keyword argument into a dict named kwargs.
-  - In a call (UNPACKING):  f(**kwargs)            → EXPLODE that dict back into
-    keyword args. If kwargs == {"fmt": "yaml"}, then f(**kwargs) IS f(fmt="yaml").
-And a lone `*` in a def (def f(self, *, a, ...)) means "everything after me is
-KEYWORD-ONLY" — callers must pass by name (f(a=1), not f(1)). That name-matching
-is what makes the pack/unpack line up.
+`**` HAS TWO JOBS: in a def, `**kwargs` PACKS leftover keyword args into a dict;
+in a call, `**kwargs` UNPACKS it back (f(**{"a": 1}) == f(a=1)). A lone `*` makes
+the params after it keyword-only. Net effect: one shrinking "envelope" of leftover
+keywords rides up the MRO — each class keeps the one it names and forwards the
+rest — and it must be EMPTY at object() (a stray kwarg there →
+`TypeError: object.__init__() takes no arguments`).
 
-So ONE shrinking "envelope" of leftover keywords rides up the MRO — each class
-PACKS the leftovers on the way in, and UNPACKS them into its super() call on the
-way out:
-
-    Document(title="Report", fmt="yaml", created_at="2026-07-12")
-    Document      keeps title       → forwards {fmt, created_at}
-    Serializable  keeps fmt         → forwards {created_at}
-    Timestamped   keeps created_at  → forwards {}
-    Base          keeps nothing     → object()   ✓ (envelope must be EMPTY here)
-
-If a keyword NOBODY names rides all the way to object.__init__(), you get
-`TypeError: object.__init__() takes no arguments` — the classic "a kwarg nobody
-consumed" error.
-
-PASSING CONSTRUCTOR ARGS — the **kwargs "peel and forward" idiom: cooperative multiple inheritance
-only works if every __init__ has a COMPATIBLE signature. Each class consumes the
-keyword it understands and forwards the rest up the MRO:
+PEEL-AND-FORWARD in code — every __init__ needs a compatible signature; each
+consumes its own keyword and forwards the rest:
 
     class Base:
         def __init__(self, **kwargs):
@@ -571,48 +550,15 @@ REQUIREMENTS for cooperation:
      so nothing should reach it with leftover kwargs.
   4. Trust the MRO (Cls.__mro__), not your intuition about "the parent".
 
-CONSUMED ARGUMENT vs SHARED self STATE (a subtle but important distinction):
-"Is a value taken by one class available to a LATER class in the chain?" Two
-different answers:
-
-  - As a forwarded ARGUMENT: NO. Once a class names a keyword (e.g. Timestamped's
-    `created_at`), it is PEELED OFF the kwargs envelope, so super().__init__(**kwargs)
-    no longer carries it. Base never receives `created_at` as an argument. (If you
-    WANT it to flow onward, don't name it — leave it in **kwargs.)
-
-  - As instance STATE (self.created_at): YES, but ORDER-DEPENDENT. Every __init__
-    runs on the SAME object, so self.created_at set by Timestamped is visible to
-    Base — but ONLY if Base runs AFTER the assignment:
-
-        class Timestamped(Base):
-            def __init__(self, *, created_at=None, **kwargs):
-                self.created_at = created_at   # (1) assign FIRST
-                super().__init__(**kwargs)     # (2) THEN Base runs -> can read it
-
-    Flip those two lines (super() first, assign after) and Base runs BEFORE
-    self.created_at exists -> AttributeError.
-
-  DESIGN NOTE: even when it works, a base reading a subclass-set attribute is a
-  smell — a plain Base() (no Timestamped in the chain) wouldn't have it. Rule:
-  a class should only read self.<x> that it, or something guaranteed to run first,
-  sets. If Base truly needs the value, make it a Base PARAMETER and let it flow in.
-
-  AFTER CONSTRUCTION (in regular methods) the story flips to "always yes." All
-  classes in a multiple-inheritance hierarchy share ONE self, so once the object
-  is fully built EVERY attribute any class set coexists on it. A METHOD defined in
-  the base class can therefore read attributes set by derived classes:
-
-      class Animal(ABC):                     # the base
-          def describe(self):
-              return f"{self.name}: {self.wing_span}, {self.speed}"
-      # Flyer set self.wing_span, Swimmer set self.speed, yet Animal.describe()
-      # reads both — after construction they all live on the same self.
-
-  The order-dependency above is ONLY about the construction window (inside
-  __init__, before the deeper classes have assigned). Once __init__ finishes,
-  every attribute is present. (The smell caveat still holds: a base METHOD that
-  hard-requires a subclass attribute breaks for a plain Base() — guard with
-  hasattr/getattr or keep the read in the class that owns the attribute.)
+CONSUMED ARG vs SHARED self:
+  - A NAMED keyword is consumed — peeled off kwargs, so it does NOT reach later
+    classes as an argument (leave it in **kwargs to forward it onward).
+  - self.<attr> is SHARED on one object. DURING __init__ visibility is
+    order-dependent: assign BEFORE super() or a deeper/base class won't see it yet
+    (reading it → AttributeError). AFTER construction every attribute coexists on
+    self, so any method — even one on the base — can read attrs set by subclasses.
+  - Smell: a base that depends on a subclass-set attribute breaks for a plain
+    Base(); prefer a real Base parameter (or guard with hasattr/getattr).
 
 MIXIN PATTERN — the main legitimate use of multiple inheritance:
 """
