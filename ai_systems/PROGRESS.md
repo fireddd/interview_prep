@@ -21,6 +21,7 @@
 | 2 | Embeddings & vector search (ANN) | ⬜ | ⬜ | |
 | 2b | How an LLM works under the hood (attention, decoding) ⭐ | ⬜ | ⬜ | tokens→attention→sampling; sets up Day 7 |
 | 2c | HNSW: the graph vector index | ⬜ | ⬜ | graph ANN + efSearch knob; the runnable companion to day_02's IVF; IVF vs HNSW |
+| 2d | Vector databases (the system around the index) | ⬜ | ⬜ | filtered ANN (pre/post/single-stage), CRUD/upsert, scatter-gather sharding, pgvector vs dedicated |
 
 ## Phase 2: Retrieval & RAG (the Glean core)
 

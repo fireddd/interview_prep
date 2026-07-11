@@ -124,3 +124,30 @@
      at layer 0; a few reach high layers as long-range express lanes). No global
      rebalance runs — inserts are local, which keeps the structure cheap to build
      incrementally.
+
+## Day 02d — Vector Databases (the system around the index)
+- Q: What does a vector DATABASE add on top of a raw ANN index?
+  A: Metadata + filtering (filtered ANN), CRUD/upsert, persistence/recovery,
+     sharding + replication, and freshness/consistency. The index (IVF/HNSW)
+     answers "nearest q"; the database makes it an operable system.
+- Q: What is filtered ANN, and why is post-filter risky?
+  A: "Nearest vectors that ALSO match a metadata predicate." POST-filter (search
+     then drop non-matching) UNDER-FILLS — returns < k — when the predicate is
+     selective; PRE-filter (restrict to matches, then search) is correct but loses
+     the ANN speedup on non-selective filters. Production uses FILTER-AWARE
+     single-stage traversal, picking the strategy by the filter's selectivity.
+- Q: For an ACL filter, which strategy is mandatory?
+  A: PRE-filter (or single-stage filter-aware) — never post-filter. An ACL leak is
+     a SECURITY incident (Day 05): a forbidden vector must never reach the ranked
+     results or logs, so exclude it BEFORE search.
+- Q: How does search work once the corpus is sharded?
+  A: SCATTER-GATHER: the query fans out to every shard, each returns its LOCAL
+     top-k (not k/S), and a coordinator merges/re-ranks into the global top-k.
+     Replicas add QPS/HA. It matches a single index only if each shard's recall
+     (efSearch/nprobe) is high enough.
+- Q: pgvector vs a dedicated vector DB — when each?
+  A: pgvector = vectors as a Postgres column (SQL filters, JOINs, transactions,
+     one system) — great at moderate scale. Dedicated (Pinecone/Milvus/Qdrant/
+     Weaviate) = purpose-built horizontal sharding + filtered-ANN + billions of
+     vectors, at the cost of running another system. Start with pgvector if
+     Postgres is there; go dedicated when scale/QPS/filtered-ANN forces it.

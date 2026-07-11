@@ -236,6 +236,29 @@
      is fine — never for billing/audit or small cardinalities (a set is exact +
      smaller).
 
+## Day 34c — Count-Min Sketch (approximate frequencies)
+- Q: What does a Count-Min Sketch estimate, and how does that differ from HLL?
+  A: The FREQUENCY (count) of each key, in fixed memory. HLL counts DISTINCT items
+     (cardinality); CMS counts how OFTEN each item appears. Both are fixed-memory
+     and mergeable; they answer different streaming questions.
+- Q: How does it work — add and estimate?
+  A: A d×w counter grid + d hashes. add(key): bump one counter per row at
+     h_i(key)%w. estimate(key): take the MIN across rows — the least
+     collision-polluted counter, since other keys' counts collide onto yours.
+- Q: Which direction is the error, and what bounds it?
+  A: ONE-SIDED — CMS NEVER under-counts, only over-counts (collisions only ADD).
+     Overshoot <= epsilon*N with prob >= 1-delta; width w=ceil(e/epsilon) sets
+     error size, depth d=ceil(ln(1/delta)) sets confidence. (Misconception: it is
+     NOT two-sided.)
+- Q: Why can't a CMS tell you WHICH keys are hot?
+  A: It stores no keys, only counters — you can query a key you supply but can't
+     enumerate. Pair it with a small heap / space-saving structure to track
+     candidate keys for heavy-hitter / top-K reporting.
+- Q: When NOT to use it?
+  A: Exact counts (billing), precise counts of RARE keys (hot-key collisions
+     dominate a cold key's tiny estimate — worst relative error), or when you need
+     the keys themselves. Merge = elementwise SUM (mergeable across shards).
+
 ## Day 35 — Real-Time OLAP & HTAP
 - Q: How is real-time OLAP a different job from a cloud warehouse?
   A: A warehouse answers the ANALYST'S query in seconds-to-minutes on data

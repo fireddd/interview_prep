@@ -26,6 +26,10 @@ _DBMS curriculum, Phase 7 (OLAP / Analytics / Lakehouse & Distributed Query). Fi
 - "Explain HyperLogLog: why is `COUNT(DISTINCT)` O(n) memory, and how does HLL count billions of uniques in ~12 KB? What's the accuracy knob?" — Snowflake (Day 34b)
 - "How would you count distinct users across 365 daily shards without re-scanning the raw events? What property of the sketch makes that work?" — Databricks (Day 34b)
 - "When would you NOT use HyperLogLog / `APPROX_COUNT_DISTINCT`, and can you use it for membership or intersections?" — Redis-style (Day 34b)
+- "Find the top-K trending search terms from a firehose you can't store. What structure, and what's its error guarantee?" — Databricks (Day 34c)
+- "How does a Count-Min Sketch estimate a key's frequency, and why does it never under-count?" — Google (Day 34c) *(answer: d×w counters, min across rows; collisions only add)*
+- "Count-Min vs HyperLogLog vs Bloom filter — which answers which question?" — DE Shaw (Day 34c) *(answer: frequency vs cardinality vs membership)*
+- "Why can't a Count-Min Sketch alone tell you WHICH keys are the heavy hitters?" — Reddit-style (Day 34c) *(answer: it stores no keys; pair with a heap of candidates)*
 - "A batch warehouse can't power a live user-facing dashboard. What's the difference in latency and freshness, and what engine do you use instead?" — Uber/Pinot (Day 35)
 - "Explain ClickHouse's MergeTree sparse primary index. Why 'sparse', and how does it make a range scan touch only a few granules?" — ClickHouse-style (Day 35)
 - "What does rollup-at-ingest (Druid/Pinot) buy you, and what do you give up?" — LinkedIn/Pinot (Day 35)
