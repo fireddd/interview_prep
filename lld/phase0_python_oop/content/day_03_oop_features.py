@@ -247,12 +247,49 @@ snippets below are illustrative; we don't import it in this stdlib-only module.)
                  then trust it inside.
 
   Middle grounds: `@dataclass` + `__post_init__` for cheap manual validation with
-  no dependency (see the Student example above); or `pydantic.dataclasses.dataclass`
-  for dataclass syntax WITH Pydantic validation.
+  no dependency (see the Student example above); or Pydantic dataclasses (below).
 
   One-liner: dataclass = structure + boilerplate, no runtime type checking;
   Pydantic = structure + runtime validation/coercion/serialization, at the cost of
   a dependency and some overhead.
+
+PYDANTIC DATACLASSES (`pydantic.dataclasses.dataclass`) — dataclass syntax WITH
+Pydantic validation. You swap exactly ONE import; everything else is the same:
+
+    from pydantic.dataclasses import dataclass   # NOT `from dataclasses import dataclass`
+
+    @dataclass
+    class Point:
+        x: int
+        y: int
+
+    Point(x="3", y="4")    # coerced → Point(x=3, y=4)   (validated in __init__)
+    Point(x="abc", y=1)    # raises ValidationError
+
+  The field syntax you already know still works — `field(...)`, defaults,
+  `__post_init__` — but the annotations are now ENFORCED at construction.
+
+  Why it exists (vs BaseModel): the result is a REAL dataclass. `is_dataclass()`
+  is True, and `dataclasses.fields()` / `dataclasses.asdict()` work, so it drops
+  into any code that expects a stdlib dataclass. A `BaseModel` is NOT a dataclass,
+  so it won't interop that way.
+
+  So the three-way choice:
+    stdlib   @dataclass  → dataclass semantics, NO validation, zero deps.
+    pydantic @dataclass  → dataclass semantics + validation; best when you want
+                           dataclass interop, or a one-line upgrade of existing
+                           dataclasses to get type enforcement.
+    pydantic BaseModel   → the richest surface (`.model_dump()`, JSON schema,
+                           aliases, `@field_validator`, `model_config`,
+                           serialization) → the default for API request/response.
+
+  Notes:
+    - Validation runs during __init__; a `__post_init__` runs AFTER validation.
+    - Like BaseModel, it validates on construction but NOT on later attribute
+      assignment unless you pass `config=ConfigDict(validate_assignment=True)`.
+    - You can attach `Field(gt=0, ...)` constraints and `@field_validator`s just
+      like on a BaseModel.
+    - Still third-party (Pydantic); illustrative here — this module is stdlib-only.
 
 
 =============================================================================
