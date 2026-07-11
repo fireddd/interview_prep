@@ -90,6 +90,14 @@
 8. When should you NOT use HyperLogLog — name the cases and what you'd use instead.
 9. Misconception: "HLL stores a sample of the elements, so I can test membership or intersect two sketches." Correct it.
 
+## Count-Min Sketch — `day_34c_count_min_sketch.py`
+1. What does a Count-Min Sketch estimate, and how is that different from a HyperLogLog?
+2. Describe add and estimate — and why does estimate take the MIN across rows?
+3. Is the error one-sided or two-sided, and in which direction? What bounds it?
+4. What do the width w and depth d each control?
+5. Why can't a CMS tell you WHICH keys are the heavy hitters by itself, and what do you pair it with?
+6. When should you NOT use a CMS?
+
 ## Real-Time OLAP & HTAP — `day_35_realtime_olap_htap.py`
 1. What job does real-time OLAP do that a cloud warehouse can't — contrast latency AND freshness.
 2. ClickHouse MergeTree: what are the sorting key, the SPARSE primary index, and the granule, and how do they skip reads?
@@ -201,6 +209,14 @@
 7. Two sketches over different streams combine by taking the elementwise MAX of their register arrays — that's exactly the sketch you'd have built feeding both streams into one, so it estimates the cardinality of the UNION. It enables per-shard / per-day pre-aggregation: store one sketch per day and `HLL_COUNT.MERGE` / `PFMERGE` an arbitrary range later with no raw re-scan and no key shuffle.
 8. NOT when you need the EXACT count (billing/audit/exact threshold -> `COUNT(DISTINCT)`/a set); NOT for small cardinalities (a plain set is exact and smaller than 12 KB); NOT when you need the actual members or membership ("is X in the set?" -> a set, or a Bloom filter); NOT for INTERSECTIONS (HLL merges unions exactly, but inclusion-exclusion on two ~1% estimates blows up — use Theta/KMV sketches or exact methods).
 9. Wrong: HLL stores NO elements — only m small max-rank counters — so it cannot test membership (that's a Bloom filter) and cannot recover any value. And UNION merges exactly (elementwise max) but INTERSECTION does not: |A ∩ B| via inclusion-exclusion subtracts two ~1%-error numbers and the relative error on the (often small) result explodes. HLL answers one question — approximately how many distinct — and unions of it.
+
+## Count-Min Sketch
+1. It estimates the FREQUENCY (count) of each key in fixed memory. HyperLogLog estimates the number of DISTINCT keys (cardinality) — a different question. Both use fixed memory independent of the number of distinct keys and both are mergeable.
+2. add(key): for each of the d rows, bump the counter at `h_i(key) % w`. estimate(key): take the MIN over the d rows of that key's counters. Each row is a hash table where OTHER keys collide onto yours and only ADD, so every row over-counts; the MIN picks the least collision-polluted counter — the tightest safe estimate.
+3. ONE-SIDED — CMS never under-counts, only over-counts (collisions can only add). So `estimate >= true` is a hard guarantee, and the overshoot is bounded by epsilon*N with probability >= 1 - delta (not unbounded, not two-sided).
+4. Width w = ceil(e/epsilon) controls the SIZE of the error (overshoot <= epsilon*N); depth d = ceil(ln(1/delta)) controls the CONFIDENCE that the bound holds. More columns => tighter; more rows => more certain.
+5. A CMS stores no keys, only counters — you can query a key you supply but can't enumerate keys. To find WHICH keys are hot, pair it with a small heap / space-saving structure tracking candidate keys, then query each candidate's estimate.
+6. NOT for exact counts (billing), NOT for precise counts of RARE keys (hot-key collisions dominate a cold key's tiny estimate — worst relative error there), and NOT when you need the keys themselves. Merge = elementwise SUM, so per-shard sketches roll up.
 
 ## Real-Time OLAP & HTAP
 1. Real-time OLAP answers a USER-FACING query in MILLISECONDS on data that's SECONDS old (10k dashboard queries/sec at p99 < 100ms). A cloud warehouse answers the ANALYST'S query in seconds-to-minutes on data that's minutes-to-hours old. Different job: user-facing analytics vs batch reporting.

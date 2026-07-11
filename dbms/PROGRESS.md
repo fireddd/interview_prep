@@ -100,6 +100,7 @@
 | 33 | Trino/Presto ⭐ | ⬜ | ⬜ | |
 | 34 | Cloud warehouses | ⬜ | ⬜ | |
 | 34b | HyperLogLog: approximate distinct count | ⬜ | ⬜ | The algorithm behind APPROX_COUNT_DISTINCT / Redis PFCOUNT; leading-zero rank, harmonic mean, 1.04/√m, linear-counting correction, merge = union |
+| 34c | Count-Min Sketch: approximate frequencies | ⬜ | ⬜ | Heavy hitters / top-K in fixed memory; d×w counters, min across rows, one-sided error <= εN, merge = sum; CMS vs HLL vs Bloom |
 | 35 | Real-time OLAP & HTAP ⭐ | ⬜ | ⬜ | |
 | 36 | Lakehouse & table formats | ⬜ | ⬜ | |
 | — | **Capstone: pick-the-engine analytics lab** | ⬜ | — | |
