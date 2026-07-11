@@ -37,13 +37,14 @@ If you only have three weekends: Days 1, 3, 8, 9 — frame, RAG, eval, capstone.
 
 ---
 
-## Phase 1 — Foundations (Days 1–2b)
+## Phase 1 — Foundations (Days 1–2c)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
 | 1 | The ML/AI systems design frame ⭐ | How the AI-systems round differs from HLD; the 7-layer frame; offline vs online; the metric-first habit; the failure-mode catalog (long-tail query, stale index, hallucination, permission leak) |
 | 2 | Embeddings & vector search (ANN) | Dense embeddings, cosine/dot/L2, exact kNN is O(N·d); IVF vs HNSW; the recall-vs-latency knob (`nprobe`); quantization — runnable brute-force vs IVF index |
 | 2b | How an LLM works under the hood ⭐ | The forward pass at systems altitude: tokenize → embed + positional → self-attention (softmax(q·k/√d), causal mask) → block (residual/norm/FFN) → logits → sampling (greedy/temperature/top-k) → autoregression; **why the KV cache exists** (sets up Day 7) and why cost is per-token — runnable tiny decoder, KV-cache == full recompute |
+| 2c | HNSW: the graph vector index | The runnable companion to day_02's IVF: a navigable small-world proximity GRAPH searched by greedy walk, ~O(log N) hops; hierarchical layers (skip list in metric space); **efSearch** as the recall↔latency dial (IVF's `nprobe` analog); IVF vs HNSW (memory/deletes vs recall-at-latency); recall@k measured against a brute-force oracle |
 
 ## Phase 2 — Retrieval & RAG (Days 3–5) — the Glean core
 
