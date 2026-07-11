@@ -513,7 +513,7 @@ path) — a real bug if __init__ opens a file, increments a counter, or allocate
 resource. Cooperating through super() collapses the diamond so each ancestor runs
 once.
 
-PASSING CONSTRUCTOR ARGS — the **kwargs "peel and forward" idiom: cooperative MI
+PASSING CONSTRUCTOR ARGS — the **kwargs "peel and forward" idiom: cooperative multiple inheritance
 only works if every __init__ has a COMPATIBLE signature. Each class consumes the
 keyword it understands and forwards the rest up the MRO:
 
@@ -546,6 +546,32 @@ REQUIREMENTS for cooperation:
   3. A common ancestor finally STOPS forwarding — object.__init__() takes no args,
      so nothing should reach it with leftover kwargs.
   4. Trust the MRO (Cls.__mro__), not your intuition about "the parent".
+
+CONSUMED ARGUMENT vs SHARED self STATE (a subtle but important distinction):
+"Is a value taken by one class available to a LATER class in the chain?" Two
+different answers:
+
+  - As a forwarded ARGUMENT: NO. Once a class names a keyword (e.g. Timestamped's
+    `created_at`), it is PEELED OFF the kwargs envelope, so super().__init__(**kwargs)
+    no longer carries it. Base never receives `created_at` as an argument. (If you
+    WANT it to flow onward, don't name it — leave it in **kwargs.)
+
+  - As instance STATE (self.created_at): YES, but ORDER-DEPENDENT. Every __init__
+    runs on the SAME object, so self.created_at set by Timestamped is visible to
+    Base — but ONLY if Base runs AFTER the assignment:
+
+        class Timestamped(Base):
+            def __init__(self, *, created_at=None, **kwargs):
+                self.created_at = created_at   # (1) assign FIRST
+                super().__init__(**kwargs)     # (2) THEN Base runs -> can read it
+
+    Flip those two lines (super() first, assign after) and Base runs BEFORE
+    self.created_at exists -> AttributeError.
+
+  DESIGN NOTE: even when it works, a base reading a subclass-set attribute is a
+  smell — a plain Base() (no Timestamped in the chain) wouldn't have it. Rule:
+  a class should only read self.<x> that it, or something guaranteed to run first,
+  sets. If Base truly needs the value, make it a Base PARAMETER and let it flow in.
 
 MIXIN PATTERN — the main legitimate use of multiple inheritance:
 """
