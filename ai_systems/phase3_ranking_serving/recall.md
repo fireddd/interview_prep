@@ -33,6 +33,30 @@
      looks great, online tanks. Fix: LOG THE EXACT FEATURE VECTOR YOU SCORED WITH
      and train on those logged features.
 
+## Day 06b — Feature Stores (train == serve)
+- Q: Why does a feature store exist?
+  A: To prevent TRAINING-SERVING SKEW: it DEFINES a feature once and materializes
+     it to both an offline table (training) and an online low-latency store
+     (serving), so the same value is used in both places rather than two code
+     paths that silently diverge.
+- Q: What is point-in-time correctness, and what breaks without it?
+  A: To build a training row for a label at time T, join each feature's value AS
+     OF T (latest event_time ≤ T) — what was known at prediction time. Without it
+     you join the CURRENT value and leak FUTURE information into training; offline
+     metrics inflate and the model collapses online.
+- Q: Why is joining the current feature value onto a historical label a leak?
+  A: The current value reflects events AFTER T that the model won't have at serving
+     time for that prediction — so training on it teaches the model from the future.
+- Q: Name two ways online/offline parity breaks.
+  A: Any two: online defaults a missing feature to 0 while offline drops the row;
+     different units (s vs ms); the online value is staler than training assumed;
+     two code paths compute "the same" feature differently. Fix: define the
+     transformation and default ONCE, and monitor the online distribution vs train.
+- Q: What's in the online store vs the offline store?
+  A: Online = latest value per entity in a low-latency KV (Redis/DynamoDB) for ~ms
+     serving reads. Offline = full history in a warehouse/columnar store for
+     point-in-time joins to build training sets.
+
 ## Day 07 — LLM Inference & Serving
 - Q: Contrast prefill and decode — the phase, bottleneck, and cost driver of each.
   A: PREFILL pushes the whole prompt through in one parallel pass to make the first

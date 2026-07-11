@@ -74,3 +74,26 @@
 - Q: What's the interview "tell" that separates real enterprise search from a toy demo?
   A: Raise the permission-leak question YOURSELF ("can user B see user A's private
      doc through search?"). It's the #1 differentiator on an enterprise-RAG round.
+
+## Day 05b — Model Adaptation (prompt vs RAG vs fine-tune vs pretrain)
+- Q: State the adaptation spectrum and the one-line rule.
+  A: Cheapest-first: prompting/few-shot → RAG → fine-tuning (LoRA/PEFT) →
+     continued pretraining. Rule: RAG for KNOWLEDGE (facts, fresh/private,
+     citations, access control), fine-tuning for BEHAVIOR (skill, format, style).
+     Escalate only when the cheaper rung is provably insufficient on an eval set.
+- Q: Why not fine-tune to add facts?
+  A: Facts baked into weights go STALE, can't be updated per-request or
+     access-controlled, and the model confabulates around them. Facts belong in a
+     retrievable store (RAG); fine-tuning teaches behavior, not knowledge.
+- Q: How does LoRA make fine-tuning cheap?
+  A: Freeze the base weights W (d×k); learn a low-rank update Δ=B·A (B is d×r, A is
+     r×k, r≪min(d,k)). You train only r*(d+k) params — often <1% — so adapters are
+     cheap to train, tiny to store, and hot-swappable per tenant/task over ONE
+     frozen base. QLoRA quantizes the base to fit a big model on one GPU.
+- Q: What is distillation, and when do you use it?
+  A: Run a big TEACHER to label data, train a small STUDENT to imitate it — most of
+     the quality at a fraction of latency/cost. Reach for it to make a proven-but-
+     expensive capability cheap at scale.
+- Q: What do most production systems actually do?
+  A: COMBINE — RAG-fetch the facts AND fine-tune the model to use them in your
+     format. Knowledge and behavior are different problems with different fixes.
