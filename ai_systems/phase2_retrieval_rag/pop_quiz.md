@@ -37,6 +37,13 @@
 5. How do you keep the index fresh without rebuilding the world?
 6. What's the interview "tell" that separates real enterprise search from a toy demo?
 
+## Model Adaptation — `day_05b_model_adaptation_finetuning.py`
+1. State the adaptation spectrum cheapest-first, and the one-line RAG-vs-fine-tune rule.
+2. Why does LoRA train r*(d+k) params instead of d*k, and what stays frozen?
+3. Why should you NOT fine-tune to add facts?
+4. What is distillation, and when do you reach for it?
+5. Why do most production systems combine RAG and fine-tuning?
+
 ---
 
 # ANSWERS
@@ -109,3 +116,10 @@
    rebuild.
 6. Raise the permission-leak question YOURSELF ("can user B see user A's private
    doc through search?"). It's the #1 differentiator on an enterprise-RAG round.
+
+## Model Adaptation
+1. Cheapest-first: prompting/few-shot → RAG → fine-tuning (LoRA/PEFT) → continued pretraining. Rule: RAG for KNOWLEDGE (facts, fresh/private, citations, access control), fine-tuning for BEHAVIOR (skill, format, style). Escalate only when the cheaper rung is provably insufficient on an eval set.
+2. LoRA freezes the base weight W (d×k) and learns a low-rank update Δ = B·A with B (d×r) and A (r×k), r ≪ min(d,k). You train only A and B — r*(k+d) params, often <1% of the model — and serve W·x + B·(A·x). The full base weights stay frozen (so no catastrophic forgetting, and many adapters hot-swap over one base).
+3. Facts fine-tuned into weights go STALE, can't be updated per-request or access-controlled, and the model confabulates around them. Facts belong in a retrievable store (RAG); fine-tuning teaches behavior, not knowledge.
+4. Run a big TEACHER model to label data, then train a small STUDENT to imitate it — most of the quality at a fraction of latency/cost. Reach for it to make a proven-but-expensive capability cheap at scale.
+5. Knowledge and behavior are different problems: RAG injects the FACTS at inference (fresh, cited, access-controlled) while fine-tuning teaches the model the SKILL/FORMAT to use them. Production RAG-fetches the facts AND fine-tunes the model to present them in the house style.

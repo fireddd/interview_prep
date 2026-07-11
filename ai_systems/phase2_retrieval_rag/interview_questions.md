@@ -39,6 +39,14 @@ _AI/ML Systems Design, Phase 2: Retrieval & RAG (the Glean core). Firm-attribute
 - "Can you just tell the LLM in the prompt not to reveal secret docs?" — Glean (Day 5) *(answer: no — the model is not an access boundary; filter at retrieval)*
 - "You pre-filter by ACL and recall collapses — most of the user's permitted docs sit in IVF clusters your query never probes. Fix it without falling back to post-filter." — Glean (Day 5) *(answer: over-fetch, ACL-partitioned indexes, or filtered ANN)*
 
+## Model adaptation (Day 5b)
+
+- "The base model is bad at our task. Walk me through your options before you reach for fine-tuning." — Databricks (Day 5b) *(answer: the cheapest-first spectrum — prompt → RAG → fine-tune → pretrain)*
+- "RAG or fine-tuning — how do you decide?" — Glean (Day 5b) *(answer: RAG for knowledge/facts, fine-tune for behavior/skill/format)*
+- "Why is LoRA so much cheaper than full fine-tuning? Give me the parameter math." — OpenAI (Day 5b) *(answer: freeze base, train r*(d+k) low-rank params, often <1%)*
+- "You proved a big model can do the task but it's too slow/expensive. Now what?" — DE Shaw (Day 5b) *(answer: distill it into a small student)*
+- "Can you fine-tune facts into a model so you can drop RAG?" — Anthropic (Day 5b) *(answer: no — facts go stale, confabulate, can't be access-controlled; keep RAG)*
+
 ## Drill notes
 
 - Phase 2 IS the enterprise-search / Glean round. The permission-leak question (Day 5) is the one candidates forget — RAISE IT YOURSELF before being asked.

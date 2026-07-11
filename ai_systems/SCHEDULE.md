@@ -47,26 +47,29 @@ If you only have three weekends: Days 1, 3, 8, 9 — frame, RAG, eval, capstone.
 | 2c | HNSW: the graph vector index | The runnable companion to day_02's IVF: a navigable small-world proximity GRAPH searched by greedy walk, ~O(log N) hops; hierarchical layers (skip list in metric space); **efSearch** as the recall↔latency dial (IVF's `nprobe` analog); IVF vs HNSW (memory/deletes vs recall-at-latency); recall@k measured against a brute-force oracle |
 | 2d | Vector databases | The SYSTEM around the index: metadata + **filtered ANN** (post-filter under-fills, pre-filter loses ANN speed, filter-aware single-stage by selectivity; ACL must be pre-filter), CRUD/upsert + tombstone deletes, **scatter-gather** sharding (each shard returns top-k, coordinator re-ranks), pgvector vs dedicated (Pinecone/Milvus/Qdrant); runnable filtered-ANN + sharding model |
 
-## Phase 2 — Retrieval & RAG (Days 3–5) — the Glean core
+## Phase 2 — Retrieval & RAG (Days 3–5, +5b) — the Glean core
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
 | 3 | RAG architecture end-to-end ⭐ | Chunking, embed, retrieve, rerank, generate-with-citations; context-window budget; when RAG beats fine-tuning; the failure modes — runnable RAG pipeline |
 | 4 | Hybrid retrieval & reranking | Lexical (BM25) + dense, why each fails alone, **RRF fusion**, cross-encoder reranking, MMR diversity — runnable hybrid retriever |
 | 5 | Permissions, freshness & incremental indexing | Enterprise reality: **permission-aware retrieval** (post/pre-filter ACLs — the security round), staleness, incremental/streaming index updates, tombstones — runnable ACL-filtered index |
+| 5b | Model adaptation: prompt vs RAG vs fine-tune | The cheapest-first adaptation spectrum (prompt → RAG → fine-tune/LoRA → pretrain); **RAG for knowledge, fine-tune for behavior**; LoRA/PEFT parameter math, QLoRA, distillation — runnable LoRA-savings + decision router + toy distillation |
 
-## Phase 3 — Ranking & Serving (Days 6–7)
+## Phase 3 — Ranking & Serving (Days 6–7, +6b)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
 | 6 | Recommendation & ranking systems | The multi-stage funnel (candidate gen → rank → policy), **two-tower** retrieval, feature ranking, NDCG/Recall@k/MRR, training-serving skew — runnable funnel |
+| 6b | Feature stores | The data layer that prevents **training-serving skew**: **point-in-time (as-of) joins** (no label leakage), online/offline parity, the dual online-KV/offline-warehouse store — runnable feature store with a leak-vs-correct join |
 | 7 | LLM inference & serving | Prefill vs decode, the **KV cache**, TTFT vs TPOT, **continuous vs static batching**, quantization/speculative decoding, cost-per-token — runnable serving simulator |
 
-## Phase 4 — Evaluation & Case Studies (Days 8–9)
+## Phase 4 — Evaluation & Case Studies (Days 8–9, +8b)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
 | 8 | Evaluating LLM & RAG systems ⭐ | Retrieval eval (Recall/Precision/MRR) + generation eval (**faithfulness/groundedness**, answer relevance); offline vs online (golden sets, LLM-as-judge, A/B); guardrails; drift — runnable eval harness |
+| 8b | LLM application security: prompt injection ⭐ | **The LLM is not a security boundary**; direct vs indirect (via retrieved docs) injection; with agents it becomes tool abuse / data exfiltration; the LAYERED defense (least privilege, gate irreversible/egress actions, content-as-data, authorize at the resource) — runnable naive-hijack vs hardened-block |
 | 9 | **Capstone — Design Glean** (enterprise RAG search) | The full 7-layer frame end-to-end on enterprise search: connectors, permission-aware hybrid retrieval, reranking, grounded generation with citations, eval + guardrails, freshness — runnable core |
 
 ## Phase 5 — AI Agents (Days 10–15)

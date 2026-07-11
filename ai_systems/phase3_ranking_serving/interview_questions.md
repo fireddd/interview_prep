@@ -17,6 +17,13 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 - "Your ranker's strongest feature is click-through rate, computed from logs the ranker itself biased. Name the loop and how you break it." — Netflix (Day 6) *(answer: feedback/position-bias loop → propensity weighting, randomized exploration, position feature)*
 - "Offline NDCG and online CTR disagree constantly. Beyond the generic 'metric gap', name two DATA reasons your offline eval is systematically optimistic." — LinkedIn (Day 6) *(answer: selection bias in logged labels; feature/label leakage)*
 
+## Feature stores (Day 6b)
+
+- "Your model regressed online but offline metrics were great. Where do you look first?" — Uber (Day 6b) *(answer: training-serving skew — point-in-time correctness + online/offline parity)*
+- "What is point-in-time correctness, and what breaks without it?" — DoorDash (Day 6b) *(answer: as-of join; joining current values leaks the future into training)*
+- "Why do you need a feature store rather than just computing features in the training job and again in the service?" — DE Shaw (Day 6b) *(answer: two code paths diverge → skew; define once, serve both)*
+- "Walk the online vs offline store split, and how you keep them consistent." — Uber (Day 6b)
+
 ## LLM inference & serving (Day 7)
 
 - "Design the serving layer for an LLM feature. What makes it different from serving a normal model?" — Databricks (Day 7)
