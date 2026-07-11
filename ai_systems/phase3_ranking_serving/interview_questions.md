@@ -43,6 +43,13 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 - "You cache LLM responses to cut cost. What's the cache key, what's the real hit rate for open-ended chat, and where does prefix/KV caching help when exact-match caching can't?" — Anthropic (Day 7)
 - "Estimate KV-cache bytes per token for a 70B model, show how that caps concurrency at fixed HBM, then give the one config change that roughly doubles concurrency." — Databricks (Day 7) *(answer: GQA/MQA or quantized KV shrinks bytes-per-token)*
 
+## Semantic caching (Day 7c)
+
+- "The same questions come in a thousand times a day. Cut the cost — what's your cache, and what's the key?" — Perplexity (Day 7c) *(answer: semantic cache keyed on the query embedding, not the string)*
+- "What's the danger of a semantic cache, and how do you tune it?" — Glean (Day 7c) *(answer: false hits on merely-similar queries; tune the similarity threshold on a labeled set)*
+- "Can you cache a personalized or permission-scoped answer? What breaks if you do it naively?" — Databricks (Day 7c) *(answer: no — scope the key or you leak one user's answer to another)*
+- "How do you keep a response cache from serving stale answers after the docs change?" — Glean (Day 7c) *(answer: TTL + event-driven invalidation tied to the grounding chunks)*
+
 ## Drill notes
 
 - Ranking (Day 6) and serving (Day 7) are where the systems interviewer probes depth. Have the NDCG math cold and the continuous-batching mechanic (evict finished, admit waiting) in one sentence.

@@ -39,6 +39,7 @@
 | 6 | Recommendation & ranking systems | ⬜ | ⬜ | |
 | 6b | Feature stores: the data layer that keeps train == serve | ⬜ | ⬜ | point-in-time correctness (no label leak), online/offline parity, dual-store; the fix for training-serving skew |
 | 7 | LLM inference & serving | ⬜ | ⬜ | |
+| 7c | Semantic caching (response cache by meaning) | ⬜ | ⬜ | embedding-keyed cache for paraphrases; threshold = hit-rate vs false-hit; scope + TTL/invalidation |
 
 ## Phase 4: Evaluation & Case Studies
 
@@ -46,6 +47,7 @@
 |-----|-------|---------|----------|-------|
 | 8 | Evaluating LLM & RAG systems ⭐ | ⬜ | ⬜ | |
 | 8b | LLM application security: prompt injection & layered defense ⭐ | ⬜ | ⬜ | direct/indirect injection, the LLM is not a security boundary, tool gating + egress control; matters most for agents (Days 10-15) |
+| 8c | LLM observability & tracing | ⬜ | ⬜ | spans per request (tokens/cost/latency), latency+cost attribution, online eval/drift, tail-based sampling; debug one bad answer |
 | 9 | Capstone — Design Glean (enterprise RAG search) | ⬜ | — | day 9 IS the integration exercise |
 
 ## Phase 5: AI Agents

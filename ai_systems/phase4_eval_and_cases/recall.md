@@ -56,6 +56,28 @@
   A: Assume the model WILL be tricked and bound the damage — make the dangerous
      action impossible or gated regardless of what the model decides.
 
+## Day 08c — LLM Observability & Tracing
+- Q: What does LLM observability add on top of the classic three pillars?
+  A: TRACES / METRICS / LOGS plus LLM-specific signals: TOKENS and COST per step,
+     the PROMPT+RESPONSE captured at each model call, and EVAL SCORES
+     (faithfulness, thumbs) as first-class metrics — the online half of Day 08.
+- Q: What is the unit of debugging, and why?
+  A: A TRACE — a tree of SPANS, one per pipeline step (embed/retrieve/rerank/
+     generate or an agent loop) — because a request is multi-step; you debug the
+     path, not a single call.
+- Q: What three things does a trace let you attribute or do?
+  A: LATENCY attribution (decompose E2E into stages → fix the real bottleneck),
+     COST attribution (sum tokens×price per request/feature/tenant — the lever Day
+     15 needs), and QUALITY debugging / online eval (attach the score/verdict,
+     localize per Day 08 on REAL traffic, alert on drift the golden set misses).
+- Q: Why sample at scale, and what must you never drop?
+  A: Storing full prompt/response for every request at high QPS is too expensive.
+     NEVER drop the interesting traces — errors, guardrail blocks, thumbs-down,
+     latency/cost outliers (TAIL-BASED sampling); sample only the normal ones.
+- Q: How do you debug ONE bad answer out of a million?
+  A: Pull its TRACE — the retrieved context, the exact prompt and response, and the
+     eval scores — then localize (Day 08). Not a grep through logs.
+
 ## Day 09 — CAPSTONE: Design Glean (Enterprise RAG Search)
 - Q: What are the two properties a Glean design must prove above all, and how?
   A: (a) answers are grounded + cited (grounded prompt + faithfulness gate + honest
