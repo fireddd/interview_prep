@@ -56,20 +56,22 @@ If you only have three weekends: Days 1, 3, 8, 9 — frame, RAG, eval, capstone.
 | 5 | Permissions, freshness & incremental indexing | Enterprise reality: **permission-aware retrieval** (post/pre-filter ACLs — the security round), staleness, incremental/streaming index updates, tombstones — runnable ACL-filtered index |
 | 5b | Model adaptation: prompt vs RAG vs fine-tune | The cheapest-first adaptation spectrum (prompt → RAG → fine-tune/LoRA → pretrain); **RAG for knowledge, fine-tune for behavior**; LoRA/PEFT parameter math, QLoRA, distillation — runnable LoRA-savings + decision router + toy distillation |
 
-## Phase 3 — Ranking & Serving (Days 6–7, +6b)
+## Phase 3 — Ranking & Serving (Days 6–7, +6b/7c)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
 | 6 | Recommendation & ranking systems | The multi-stage funnel (candidate gen → rank → policy), **two-tower** retrieval, feature ranking, NDCG/Recall@k/MRR, training-serving skew — runnable funnel |
 | 6b | Feature stores | The data layer that prevents **training-serving skew**: **point-in-time (as-of) joins** (no label leakage), online/offline parity, the dual online-KV/offline-warehouse store — runnable feature store with a leak-vs-correct join |
 | 7 | LLM inference & serving | Prefill vs decode, the **KV cache**, TTFT vs TPOT, **continuous vs static batching**, quantization/speculative decoding, cost-per-token — runnable serving simulator |
+| 7c | Semantic caching | Cache the whole RESPONSE by MEANING: embedding-keyed so paraphrases hit; the similarity **threshold** trades hit-rate vs a wrong **false hit**; scope the key (no cross-user leak) + TTL/event invalidation; complements prompt/KV caching — runnable cache with paraphrase-hit, false-hit, scope, and TTL demos |
 
-## Phase 4 — Evaluation & Case Studies (Days 8–9, +8b)
+## Phase 4 — Evaluation & Case Studies (Days 8–9, +8b/8c)
 
 | Day | Topic | What it covers |
 |----|-------|----------------|
 | 8 | Evaluating LLM & RAG systems ⭐ | Retrieval eval (Recall/Precision/MRR) + generation eval (**faithfulness/groundedness**, answer relevance); offline vs online (golden sets, LLM-as-judge, A/B); guardrails; drift — runnable eval harness |
 | 8b | LLM application security: prompt injection ⭐ | **The LLM is not a security boundary**; direct vs indirect (via retrieved docs) injection; with agents it becomes tool abuse / data exfiltration; the LAYERED defense (least privilege, gate irreversible/egress actions, content-as-data, authorize at the resource) — runnable naive-hijack vs hardened-block |
+| 8c | LLM observability & tracing | The ONLINE half of eval: a request is a TRACE of SPANS carrying tokens/cost/latency + captured prompt/response + eval scores; **latency & cost attribution**, online faithfulness/drift alerting, and **tail-based sampling** (always keep errors/outliers); how you debug one bad answer out of a million — runnable tracer |
 | 9 | **Capstone — Design Glean** (enterprise RAG search) | The full 7-layer frame end-to-end on enterprise search: connectors, permission-aware hybrid retrieval, reranking, grounded generation with citations, eval + guardrails, freshness — runnable core |
 
 ## Phase 5 — AI Agents (Days 10–15)

@@ -33,6 +33,14 @@ _AI/ML Systems Design, Phase 4: Evaluation & Case Studies. Firm-attributed quest
 - "Your agent has a send_email and an http_get tool. How do you stop an injection from exfiltrating data?" — Anthropic (Day 8b) *(answer: least privilege, gate egress actions, allow-list destinations, human approval)*
 - "Where do you enforce that user B can't reach user A's data through the agent — and why not in the system prompt?" — Glean (Day 8b, ties to Day 05)
 
+## LLM observability & tracing (Day 8c)
+
+- "It works in the demo. How do you know what it's doing for real users?" — Databricks (Day 8c) *(answer: trace every request as spans with tokens/cost/latency + eval scores)*
+- "A user says the assistant gave a wrong answer. How do you debug that ONE request out of a million?" — Glean (Day 8c) *(answer: pull its trace — retrieved context, exact prompt/response, scores — then localize)*
+- "Your p99 latency is too high. How do you find where the time goes?" — Stripe (Day 8c) *(answer: latency attribution across trace spans — fix the bottleneck stage)*
+- "How do you measure cost per request, and per tenant?" — Databricks (Day 8c) *(answer: sum tokens×price across spans; tag traces by tenant)*
+- "You can't store every trace at scale. What do you keep?" — OpenAI (Day 8c) *(answer: tail-based sampling — always keep errors/thumbs-down/outliers, sample the rest)*
+
 ## Capstone — Design Glean (Day 9)
 
 - "Design Glean: AI search and an assistant over all of a company's internal tools." — Glean (Day 9)

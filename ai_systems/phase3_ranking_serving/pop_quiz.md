@@ -38,6 +38,13 @@
 7. Why does batching give a big throughput win for so little per-token latency cost?
 8. What do quantization and speculative decoding each buy you at serving time?
 
+## Semantic Caching — `day_07c_semantic_caching.py`
+1. What does a semantic cache key on, and what does that buy over an exact-string cache?
+2. What does the similarity threshold trade off, and what is the classic false-hit?
+3. Why must the cache key include the tenant/user scope?
+4. Name two ways a cached answer goes stale and how you handle each.
+5. How does semantic caching relate to prompt/KV caching (Day 07/15)?
+
 ---
 
 # ANSWERS
@@ -123,3 +130,10 @@
    SPECULATIVE DECODING: a cheap draft model proposes k tokens, the big model
    VERIFIES them in ONE parallel pass → collapses serial decode steps, lowering
    TPOT with identical output.
+
+## Semantic Caching
+1. The query EMBEDDING, not the exact string. NL queries are phrased a thousand ways for one answer, so exact-string hit rates are ~0; embedding keys let paraphrases (near in vector space) HIT one cached response — the biggest cost-per-query lever for repetitive-question products.
+2. Hit rate vs correctness. Too LOW a threshold serves a cached answer to a merely-similar query — the false hit ("capital of Germany" getting France's answer, worse than a miss); too HIGH kills the hit rate. Tune on a labeled set measuring cache precision + hit rate; err high, and re-validate hits in risky domains.
+3. Otherwise user B's query hits user A's personalized/permission-scoped cached answer — a permission leak (Day 05). Put the tenant/user scope in the key and cache only the shared, non-personalized layer.
+4. TTL expiry (age entries out) and event-driven invalidation (drop cached answers whose grounding chunks changed — tie the entry to the chunks it cited, Day 05 freshness).
+5. Complementary. Semantic caching caches the whole RESPONSE by meaning; prompt/KV caching reuses the model's work on a shared prefix a layer down. Stack cheapest-first: exact → semantic → generate.

@@ -29,6 +29,13 @@
 4. Name three layers of the defense.
 5. Where must access control actually be enforced, and why not in the prompt?
 
+## LLM Observability & Tracing — `day_08c_llm_observability_tracing.py`
+1. What signals does LLM observability add on top of traces/metrics/logs?
+2. What is the unit of debugging for a multi-step LLM request, and why?
+3. What three things does a trace let you attribute or do?
+4. Why must you sample at scale, and what must you never drop?
+5. How do you debug ONE bad answer out of a million?
+
 ## Capstone — Design Glean (Enterprise RAG Search) — `day_09_capstone_design_glean.py`
 1. What are the two properties a Glean design must prove above all, and by what mechanism does each hold?
 2. Describe the offline (indexing) architecture — what gets pulled, built, and denormalized, and what drives it?
@@ -84,6 +91,13 @@
 3. A tool call turns "the model said something wrong" into an ACTION — send/delete/pay/exfiltrate. The blast radius becomes whatever the agent's tools can do.
 4. Any three: least privilege (only necessary tools); gate irreversible/egress actions behind out-of-band approval; treat retrieved/tool content as DATA not instructions; egress/output controls (allow-list recipients & domains, strip secrets); authorize at the resource per principal; detect + red-team injection resistance.
 5. At the RESOURCE/tool call, enforced by the system against the real principal — never via the prompt, because a "pretend you're admin" injection can rewrite what the prompt says but not what the system enforces.
+
+## LLM Observability & Tracing
+1. On top of TRACES/METRICS/LOGS it adds LLM-specific signals: TOKENS and COST per step (that's the bill), the PROMPT+RESPONSE captured at each model call (you can't debug a bad answer without them), and EVAL SCORES (faithfulness, thumbs) as first-class metrics — the online complement to Day 08's offline eval.
+2. A TRACE — a tree of SPANS, one per step (embed/retrieve/rerank/generate, or a multi-turn agent loop) — because the request is a multi-step pipeline, so you debug the whole path, not one call.
+3. LATENCY attribution (decompose end-to-end p99 into stages → fix the actual bottleneck), COST attribution (sum tokens×price across spans → per request/feature/tenant, the lever Day 15 optimizes), and QUALITY debugging / online eval (attach the eval score or a thumbs-down to the trace, localize per Day 08 on real traffic, and alert on faithfulness drift the stale golden set misses).
+4. Keeping the full prompt/response for every request at high QPS is too expensive, so you SAMPLE — but never drop the interesting ones: errors, guardrail blocks, thumbs-down, and latency/cost outliers (tail-based sampling). Keep a small % of the normal traces for baselines.
+5. Pull its TRACE: the retrieved context, the exact prompt and response, and the eval scores for that request — then localize (Day 08). Not a grep through unstructured logs.
 
 ## Capstone — Design Glean (Enterprise RAG Search)
 1. (a) Answers are GROUNDED + CITED — held by a grounded prompt + a faithfulness

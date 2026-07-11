@@ -86,3 +86,27 @@
      Speculative decoding: a cheap draft model proposes k tokens, the big model
      VERIFIES them in one parallel pass → collapses serial decode steps, lower TPOT,
      identical output.
+
+## Day 07c — Semantic Caching
+- Q: What does a semantic cache key on, and what does that buy over an exact cache?
+  A: The query EMBEDDING, not the exact string. Paraphrases of one question ("refund
+     policy" / "how do refunds work") are near in vector space, so they HIT one
+     cached response — the biggest cost-per-query lever for repetitive-question
+     products, where exact-string hit rates are ~0.
+- Q: What does the similarity threshold trade, and what's the classic failure?
+  A: Hit rate vs correctness. Too LOW serves a cached answer to a merely-similar
+     query — the FALSE HIT ("capital of Germany" getting France's answer, worse
+     than a miss); too HIGH kills the hit rate. Tune it on a labeled set measuring
+     cache precision and hit rate; err high.
+- Q: Why must the cache key include scope, and what can't you cache across users?
+  A: Otherwise user B's query hits user A's personalized/permission-scoped answer —
+     a permission leak (Day 05). Include the tenant/user scope in the key; cache
+     only the shared, non-personalized layer.
+- Q: How does a cached answer go stale, and how do you handle it?
+  A: The grounding knowledge changes (Day 05 freshness). Use a TTL to age entries
+     out AND event-driven invalidation — drop cached answers whose source chunks
+     changed (tie the entry to the chunks it cited).
+- Q: How does semantic caching relate to prompt/KV caching?
+  A: Complementary. Semantic caching caches the whole RESPONSE by meaning; prompt/
+     KV caching (Day 07/15) reuses the model's work on a shared prefix a layer down.
+     Stack cheapest-first: exact → semantic → generate.
