@@ -46,6 +46,80 @@ class BankAccount:
 # account.balance = 500    → OK     (calls setter)
 # account.balance = -100   → ValueError!
 # account.is_overdrawn     → False  (computed, read-only)
+
+"""
+HOW @property AND @balance.setter ACTUALLY WORK
+
+`@property` is just sugar. This getter block:
+
+    @property
+    def balance(self):
+        return self._balance
+
+is identical to:
+
+    def balance(self):
+        return self._balance
+    balance = property(balance)     # name `balance` now holds a PROPERTY OBJECT
+
+So after that block, the class attribute `balance` is NOT a function — it's a
+`property` object that wraps your getter. A property object holds THREE internal
+function references — think of them as three labelled boxes:
+
+    property(fget=<getter>, fset=None, fdel=None)
+                  |             |            |
+               get box      set box     delete box
+
+That is what I mean by a "slot" here: one of these three boxes (fget / fset /
+fdel). ⚠️ This is NOT Python's `__slots__` feature (a memory optimization, day 5)
+— unrelated; here "slot" just means "one of the property's get/set/delete boxes."
+
+A property object exposes three methods that each return a NEW property with one
+box filled in, copying the other two across:
+    .getter(fn)  -> new property with the GET box   = fn
+    .setter(fn)  -> new property with the SET box    = fn
+    .deleter(fn) -> new property with the DELETE box = fn
+
+So `@balance.setter` desugars to:
+
+    def balance(self, value): ...          # the setter function
+    balance = balance.setter(balance)      # (the property obj).setter(new fn)
+
+Step by step during class creation:
+  1. after the getter block, `balance` = property P1 with only the GET box filled
+  2. `@balance.setter` reads `.setter` OFF P1 (that method only exists because
+     `balance` is already a property — a plain function has no `.setter`!)
+  3. P1.setter(your_fn) returns a NEW property P2 = P1's getter + your setter
+  4. P2 is rebound to the name `balance`
+=> `balance` is now ONE property with both a getter and a setter. This is why the
+   getter MUST come first, and why both methods share the name `balance`.
+
+At runtime (descriptor protocol):
+  account.balance        -> property.__get__ -> runs fget -> returns self._balance
+  account.balance = 100  -> property.__set__ -> runs fset -> validates + stores
+  del account.balance    -> property.__delete__ -> runs fdel  (see below)
+
+WHAT @deleter DOES
+`@balance.deleter` fills the DELETE box: it defines what happens on
+`del account.balance`. Use it to run cleanup when an attribute is removed —
+release a resource, clear a cache, drop the object from a registry:
+
+    @balance.deleter
+    def balance(self):
+        print("clearing balance")
+        del self._balance          # remove the backing attribute
+
+    del account.balance            # -> prints, then removes self._balance
+
+If a property has no DELETE box filled, `del account.balance` raises
+AttributeError — exactly like `is_overdrawn` (GET box only) rejects assignment.
+A getter-only property = read-only; add .setter for writes, .deleter for deletes.
+
+Gotcha: the data lives in `self._balance` (a plain attribute); the property
+`balance` is the gate. The getter/setter must touch `self._balance`, never
+`self.balance` — `self.balance` inside the getter would call the getter again =
+infinite recursion.
+"""
     
 """
 WHY THIS IS BETTER THAN JAVA:
