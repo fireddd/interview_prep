@@ -20,6 +20,48 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 
 ---
 
+## Week 2 · 2026-07-11 → 2026-07-17
+
+**Planned** (carried from Week 1)
+- Phase 0 **Day 3** (`property`/`dataclass`/ABC/`Protocol`/MRO), keep moving through
+  phases 0–5, then **start the matching engine** (Stage 0 → Stage 1 design sketch).
+
+**Done** — pivoted entirely into a **curriculum-completeness sweep** instead:
+- Ran a full repo completeness review (content / quiz / recall / exercises across every track).
+- **ai_systems**: closed the exercises + pop-quiz gap (16 exercises, 5 quizzes) and added a
+  new "how an LLM works under the hood" lesson (day_02b).
+- Added the missing structures & lessons across ai_systems + dbms: **HNSW, HyperLogLog,
+  skip list, count-min sketch; vector databases; model adaptation / LoRA; feature stores;
+  LLM security / prompt injection; semantic caching; LLM observability**.
+- **devtools** brought to full parity (capstone + pop_quiz + recall on all 4 phases).
+- **system_design/phase6** exercises + a capstone.
+- cpp graded warning-clean (then reverted by choice).
+- ~7 PRs, ~40 new runnable files, every track's test harness green.
+
+**Rating: 6/10 — Scope 4 / Depth 7 / Ship 8**
+- **Scope (4):** none of the *planned* work happened. Day 3 OOP didn't advance, and the
+  matching engine (Stage 0, flagged "next" since 07-04) still hasn't started. The whole
+  week was unplanned.
+- **Depth (7):** the curriculum authored is genuinely deep and verified — every file runs,
+  harnesses green — and the gaps you spotted (vector DBs, probabilistic structures, prompt
+  injection) show real command of the AI-systems landscape. But your own *hands-on*
+  skill-building was ~zero.
+- **Ship (8):** a large amount shipped and merged — real, tested, committed. That's the
+  rubric's top signal. Docked because it's content authored *at your direction*, not you
+  building your own project/reps.
+
+**Honest note / blocker**
+- The risk this week: **polishing the gym instead of lifting.** The repo is materially
+  stronger and much better to study from — real, compounding value — but it was Claude
+  writing content while you steered, not you building or practicing. The point of the repo
+  is *your* readiness, and the flagship personal build keeps getting deferred.
+- Next week, protect the study plan **first**: do Day 3 OOP and actually start
+  matching-engine Stage 1 (the design sketch) *before* any more curriculum work. Cap
+  further completeness polishing at one session — the remaining gaps (cpp warnings,
+  cuckoo/t-digest/roaring) are low-priority and can wait.
+
+---
+
 ## Week 1 · 2026-07-04 → 2026-07-10
 
 **Planned** — learn it properly, no rushing.
