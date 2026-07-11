@@ -217,7 +217,8 @@ WHEN TO USE @dataclass vs regular class:
 
 @dataclass vs PYDANTIC (BaseModel) — the one difference that matters: VALIDATION.
 (Pydantic is a third-party lib, `pip install pydantic` — not stdlib, so the
-snippets below are illustrative; we don't import it in this stdlib-only module.)
+snippets below are illustrative; we don't import it in this course file, which is
+stdlib-only.)
 
   - @dataclass does NOT check types. The annotations are advisory only — nobody
     enforces them at runtime:
