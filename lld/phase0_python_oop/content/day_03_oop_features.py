@@ -513,6 +513,30 @@ path) — a real bug if __init__ opens a file, increments a counter, or allocate
 resource. Cooperating through super() collapses the diamond so each ancestor runs
 once.
 
+FIRST — THE TWO JOBS OF `*` AND `**` (the part that trips everyone up):
+`**kwargs` means OPPOSITE things depending on WHERE it appears.
+  - In a def (PACKING):    def f(*, a, **kwargs)  → bind `a`, then COLLECT every
+    OTHER keyword argument into a dict named kwargs.
+  - In a call (UNPACKING):  f(**kwargs)            → EXPLODE that dict back into
+    keyword args. If kwargs == {"fmt": "yaml"}, then f(**kwargs) IS f(fmt="yaml").
+And a lone `*` in a def (def f(self, *, a, ...)) means "everything after me is
+KEYWORD-ONLY" — callers must pass by name (f(a=1), not f(1)). That name-matching
+is what makes the pack/unpack line up.
+
+So ONE shrinking "envelope" of leftover keywords rides up the MRO — each class
+PACKS the leftovers on the way in, and UNPACKS them into its super() call on the
+way out:
+
+    Document(title="Report", fmt="yaml", created_at="2026-07-12")
+    Document      keeps title       → forwards {fmt, created_at}
+    Serializable  keeps fmt         → forwards {created_at}
+    Timestamped   keeps created_at  → forwards {}
+    Base          keeps nothing     → object()   ✓ (envelope must be EMPTY here)
+
+If a keyword NOBODY names rides all the way to object.__init__(), you get
+`TypeError: object.__init__() takes no arguments` — the classic "a kwarg nobody
+consumed" error.
+
 PASSING CONSTRUCTOR ARGS — the **kwargs "peel and forward" idiom: cooperative multiple inheritance
 only works if every __init__ has a COMPATIBLE signature. Each class consumes the
 keyword it understands and forwards the rest up the MRO:
