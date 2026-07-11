@@ -100,7 +100,7 @@ struct MixedAccess {         // NOT standard-layout: data split across access le
 public:
     int a;
 private:
-    int b;
+    [[maybe_unused]] int b;  // present only to split data across access levels
 };
 
 struct WithVirtual {         // NOT standard-layout: vptr present

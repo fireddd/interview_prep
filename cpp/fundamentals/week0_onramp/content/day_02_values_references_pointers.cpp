@@ -48,7 +48,7 @@ What you will be able to do after this lesson:
 
 namespace curriculum {
 
-void by_value(int v)       { v += 100; }   // mutates a local copy
+void by_value([[maybe_unused]] int v) { v += 100; }  // mutates a local copy (discarded)
 void by_reference(int& r)  { r += 100; }   // mutates the caller's object
 void by_pointer(int* p)    { if (p) *p += 100; }  // may be null; must deref
 

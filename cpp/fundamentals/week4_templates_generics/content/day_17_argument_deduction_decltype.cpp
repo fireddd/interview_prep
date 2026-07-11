@@ -120,8 +120,8 @@ void demo_auto_vs_decltype() {
     decltype(c) d = 100;      // const int -- preserved (d is const)
     int y = 3;
     int& yr = y;
-    auto a2 = yr;             // int -- reference dropped, a2 is a copy
-    a2 += 10;                 // does not touch y
+    [[maybe_unused]] auto a2 = yr;  // int -- reference dropped, a2 is a copy
+    a2 += 10;                 // does not touch y (a2 is discarded; y is checked below)
     std::cout << "  auto a (was const 7) mutated to " << a << '\n';
     std::cout << "  decltype(c) d is const int = " << d << '\n';
     std::cout << "  y after mutating copy a2 = " << y << " (unchanged)\n";

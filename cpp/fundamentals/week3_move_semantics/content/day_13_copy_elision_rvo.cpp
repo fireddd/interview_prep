@@ -75,10 +75,26 @@ Probe make_named() {
 // which is NOT a prvalue, so guaranteed elision cannot apply -- and NRVO is
 // disabled because the operand is no longer the plain name. Result: a move
 // that would otherwise have been elided entirely.
+//
+// The compiler's own -Wpessimizing-move flags exactly this mistake. We suppress
+// it *locally* because demonstrating the mistake is the whole point of the
+// lesson -- do NOT copy this std::move into real code.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wpessimizing-move"
+#elif defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpessimizing-move"
+#endif
 Probe make_named_moved() {
     Probe local;
-    return std::move(local);     // forces a move ctor; defeats NRVO
+    return std::move(local);     // forces a move ctor; defeats NRVO (anti-pattern)
 }
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#elif defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 // Two return paths to two different named objects: NRVO cannot pick one slot,
 // so a move (or copy) is used on at least one path.

@@ -50,7 +50,7 @@ void demo_value_independence() {
 
 // --- Reference semantics: an alias mutates the original --------------------
 void bump(int& r) { r += 100; }        // reference parameter: aliases caller
-void bump_copy(int v) { v += 100; }    // value parameter: mutates a local copy
+void bump_copy([[maybe_unused]] int v) { v += 100; }  // value parameter: mutates a local copy
 
 void demo_reference_aliasing() {
     std::cout << "Demo: reference semantics -> alias sees mutation\n";
