@@ -284,12 +284,15 @@ Pydantic validation. You swap exactly ONE import; everything else is the same:
                            serialization) → the default for API request/response.
 
   Notes:
-    - Validation runs during __init__; a `__post_init__` runs AFTER validation.
-    - Like BaseModel, it validates on construction but NOT on later attribute
-      assignment unless you pass `config=ConfigDict(validate_assignment=True)`.
+    - PYDANTIC's field validation/coercion runs inside the auto-generated
+      __init__; if you define a `__post_init__` hook it runs AFTER that, so your
+      hook sees already-validated/coerced values.
+    - Like BaseModel, Pydantic validates on construction but NOT on later
+      attribute assignment unless you pass `config=ConfigDict(validate_assignment=True)`.
     - You can attach `Field(gt=0, ...)` constraints and `@field_validator`s just
       like on a BaseModel.
-    - Still third-party (Pydantic); illustrative here — this module is stdlib-only.
+    - Pydantic is third-party (`pip install pydantic`); the snippets above are
+      illustrative and NOT imported — this course file (day_03) is stdlib-only.
 
 
 =============================================================================
