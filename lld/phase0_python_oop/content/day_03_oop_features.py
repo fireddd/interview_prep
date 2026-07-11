@@ -462,6 +462,14 @@ Check MRO: ClassName.__mro__ or ClassName.mro()
 
 
 COOPERATIVE MULTIPLE INHERITANCE (using super()):
+
+WHAT "COOPERATIVE" MEANS: no class hard-codes WHICH class runs next. Each class
+just calls super(), which defers to the instance's MRO to pick the next one. They
+"cooperate" by all honoring the same contract — (1) call super().__init__, and
+(2) accept + forward **kwargs — so control flows down the whole MRO and each
+ancestor runs EXACTLY ONCE. It only works if EVERY class plays along: a class that
+calls a parent DIRECTLY (e.g. Base.__init__(self)) or skips super() is
+NON-cooperative and breaks the chain.
 """
 
 
@@ -497,6 +505,47 @@ class Child(Left, Right):
 """
 CRITICAL: super() follows the MRO chain, not the direct parent.
 In Left.__init__, super().__init__() calls Right.__init__, not Base.__init__.
+
+WHY super() AND NOT A DIRECT CALL (the diamond problem): Base appears ONCE in the
+MRO, so cooperative super() runs it once. If Left and Right instead called
+Base.__init__(self) DIRECTLY, Child() would run Base.__init__ TWICE (once via each
+path) — a real bug if __init__ opens a file, increments a counter, or allocates a
+resource. Cooperating through super() collapses the diamond so each ancestor runs
+once.
+
+PASSING CONSTRUCTOR ARGS — the **kwargs "peel and forward" idiom: cooperative MI
+only works if every __init__ has a COMPATIBLE signature. Each class consumes the
+keyword it understands and forwards the rest up the MRO:
+
+    class Base:
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)           # ends at object() with nothing left
+
+    class Serializable(Base):
+        def __init__(self, *, fmt="json", **kwargs):
+            self.fmt = fmt
+            super().__init__(**kwargs)            # forward the rest
+
+    class Timestamped(Base):
+        def __init__(self, *, created_at=None, **kwargs):
+            self.created_at = created_at
+            super().__init__(**kwargs)
+
+    class Document(Serializable, Timestamped):
+        def __init__(self, *, title, **kwargs):
+            self.title = title
+            super().__init__(**kwargs)
+
+    Document(title="Report", fmt="yaml", created_at="2026-07-12")
+    # MRO: Document -> Serializable -> Timestamped -> Base -> object
+    # each __init__ consumes its own kwarg, forwards the rest; every class runs once.
+
+REQUIREMENTS for cooperation:
+  1. EVERY class in the hierarchy calls super().__init__ (one that doesn't breaks it).
+  2. Signatures are compatible — the `*, **kwargs` peel-and-forward pattern above.
+  3. A common ancestor finally STOPS forwarding — object.__init__() takes no args,
+     so nothing should reach it with leftover kwargs.
+  4. Trust the MRO (Cls.__mro__), not your intuition about "the parent".
 
 MIXIN PATTERN — the main legitimate use of multiple inheritance:
 """
