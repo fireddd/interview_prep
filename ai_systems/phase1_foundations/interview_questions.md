@@ -32,13 +32,22 @@ _AI/ML Systems Design, Phase 1: Foundations. Firm-attributed questions are repre
 - "You want to upgrade the encoder from v1 to v2. Can you re-embed only the new documents and leave the old vectors? Prove why not." — Pinecone-style infra (Day 2) *(answer: no — mixed embedding spaces aren't comparable; full re-index or dual-serve)*
 - "Your query encoder and document encoder started identical, but you fine-tuned only on documents. What silently breaks, and how would recall@k reveal it?" — OpenAI (Day 2)
 
+## How an LLM works under the hood (Day 2b)
+
+- "Design a retrieval + LLM pipeline — and now tell me what the model is actually DOING when it generates a token." — Databricks (Day 2b)
+- "Why is LLM cost and latency 'per token'? Walk me from the prompt to the next token." — DE Shaw (Day 2b) *(answer: autoregression — decode is serial, one token at a time)*
+- "Where does the KV cache come from, mechanically, and why does it — not FLOPs — bound how many requests you serve at once?" — Databricks (Day 2b, sets up Day 7)
+- "Why can the same prompt give a different answer on two runs? What's the exact knob?" — Glean (Day 2b) *(answer: sampling; temperature)*
+- "Attention lets a token 'see' other tokens — so why do you also need positional encoding?" — OpenAI (Day 2b) *(answer: attention is order-invariant; position must be injected)*
+- "Explain why prefill is one parallel pass but decode is serial." — Stripe (Day 2b, causal mask + autoregression)
+
 ## ML-implementation coding (ML-eng / research tracks)
 
-_From-scratch coding rounds, not systems design — these appear on ML-engineer / research-engineer loops (e.g. Anthropic), not generalist SWE ones. Prep signal: write nanoGPT/minGPT-style components from memory._
+_From-scratch coding rounds, not systems design — these appear on ML-engineer / research-engineer loops (e.g. Anthropic), not generalist SWE ones. Day 2b + its exercise arm these: write nanoGPT/minGPT-style components from memory._
 
-- "Implement multi-head self-attention from scratch in PyTorch. Explain the O(n²·d) complexity and why you scale the scores by √dₖ." — Anthropic
-- "Implement a BPE tokenizer, or a temperature + top-k sampler, from scratch." — Anthropic
-- "Implement top-p (nucleus) sampling, and explain the failure mode of fixed top-k that nucleus fixes." — Anthropic
+- "Implement multi-head self-attention from scratch in PyTorch. Explain the O(n²·d) complexity and why you scale the scores by √dₖ." — Anthropic (Day 2b)
+- "Implement a BPE tokenizer, or a temperature + top-k sampler, from scratch." — Anthropic (Day 2b)
+- "Implement top-p (nucleus) sampling, and explain the failure mode of fixed top-k that nucleus fixes." — Anthropic (Day 2b)
 - "Here's a broken model-training loop — debug it." — Anthropic
 
 ## Drill notes

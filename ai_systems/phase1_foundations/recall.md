@@ -57,3 +57,41 @@
      meaningless — the honest unit is "p99 8ms @ recall@10=0.96." The metric
      (cosine/dot/L2) must match how the embeddings were TRAINED; on L2-normalized
      vectors all three rank identically, but a mismatch silently wrecks recall.
+
+## Day 02b — How an LLM Works Under the Hood (tokens, attention, decoding)
+- Q: State the whole mechanism in one breath: prompt -> next token.
+  A: TOKENIZE text to integer ids -> EMBED each id to a vector -> ADD a
+     positional signal -> run TRANSFORMER BLOCKS -> project the LAST position to
+     one LOGIT per vocab token -> softmax -> SAMPLE a token -> append it and
+     repeat. That repeat is AUTOREGRESSION.
+- Q: What does self-attention compute, and why is it the only cross-token mechanism?
+  A: For each token it computes softmax(query . key / sqrt(d)) over the earlier
+     tokens — a probability distribution saying "how much do I read from each?"
+     — then takes the weighted average of those tokens' VALUE vectors. It is the
+     ONLY place tokens exchange information; everything else (FFN, norm) is
+     per-position. This is why "context window" and "lost in the middle" are real.
+- Q: What does the causal mask do, and what does it enable at serving time?
+  A: A position may attend only to itself and earlier tokens, never the future.
+     That's what makes generation left-to-right AND lets PREFILL run the whole
+     prompt in one parallel pass (every position's inputs already exist).
+- Q: Why is positional encoding load-bearing (not optional)?
+  A: Attention is a permutation-invariant average — without a position signal
+     "the cat sat" and "sat cat the" are identical to the model. Position is
+     injected by adding a (e.g. sinusoidal) encoding to each token embedding.
+- Q: Why does the KV cache exist, and what systems fact falls out of it?
+  A: A token's KEY and VALUE depend only on its own hidden state, not on the
+     query, so they never change — cache them and each decode step computes K/V
+     for only the NEW token. The cache grows O(seq_len) per request in scarce GPU
+     memory, which is why serving concurrency is bounded by MEMORY, not FLOPs
+     (Day 07). Cached decode is bit-identical to full recompute.
+- Q: How do logits become the next token, and why can the same prompt vary?
+  A: softmax(logits) is the next-token distribution; a SAMPLER picks from it —
+     greedy (argmax, deterministic), TEMPERATURE (T->0 = greedy, larger = more
+     random), top-k/top-p (cap the tail). Non-zero temperature is exactly why
+     "same prompt, different answer" happens, and why eval (Day 08) must pin or
+     account for it.
+- Q: Why are cost and latency "per token," and what stays out of scope here?
+  A: Decode is serial — token t+1 can't start until token t exists — so you pay
+     per output token (Day 07 prefill-vs-decode, Day 15 cost). Out of scope:
+     training internals (backprop, the loss). This is the FORWARD pass, the part
+     that runs at serving time and drives the systems.

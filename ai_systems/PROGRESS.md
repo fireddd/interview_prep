@@ -17,41 +17,42 @@
 
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
-| 1 | The ML/AI systems design frame ⭐ | ⬜ | — | |
-| 2 | Embeddings & vector search (ANN) | ⬜ | — | |
+| 1 | The ML/AI systems design frame ⭐ | ⬜ | ⬜ | |
+| 2 | Embeddings & vector search (ANN) | ⬜ | ⬜ | |
+| 2b | How an LLM works under the hood (attention, decoding) ⭐ | ⬜ | ⬜ | tokens→attention→sampling; sets up Day 7 |
 
 ## Phase 2: Retrieval & RAG (the Glean core)
 
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
-| 3 | RAG architecture end-to-end ⭐ | ⬜ | — | |
-| 4 | Hybrid retrieval & reranking | ⬜ | — | |
-| 5 | Permissions, freshness & incremental indexing | ⬜ | — | |
+| 3 | RAG architecture end-to-end ⭐ | ⬜ | ⬜ | |
+| 4 | Hybrid retrieval & reranking | ⬜ | ⬜ | |
+| 5 | Permissions, freshness & incremental indexing | ⬜ | ⬜ | |
 
 ## Phase 3: Ranking & Serving
 
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
-| 6 | Recommendation & ranking systems | ⬜ | — | |
-| 7 | LLM inference & serving | ⬜ | — | |
+| 6 | Recommendation & ranking systems | ⬜ | ⬜ | |
+| 7 | LLM inference & serving | ⬜ | ⬜ | |
 
 ## Phase 4: Evaluation & Case Studies
 
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
-| 8 | Evaluating LLM & RAG systems ⭐ | ⬜ | — | |
-| 9 | Capstone — Design Glean (enterprise RAG search) | ⬜ | — | |
+| 8 | Evaluating LLM & RAG systems ⭐ | ⬜ | ⬜ | |
+| 9 | Capstone — Design Glean (enterprise RAG search) | ⬜ | — | day 9 IS the integration exercise |
 
 ## Phase 5: AI Agents
 
 | Day | Topic | Content | Exercise | Notes |
 |-----|-------|---------|----------|-------|
-| 10 | The agent loop & tool use (function calling) ⭐ | ⬜ | — | |
-| 11 | MCP — Model Context Protocol | ⬜ | — | |
-| 12 | Skills & progressive disclosure | ⬜ | — | |
-| 13 | Agentic harness — CLI agents, context engineering, multi-agent | ⬜ | — | |
-| 14 | Evaluating AI agents (trajectory/outcome/efficiency/safety) ⭐ | ⬜ | — | |
-| 15 | Token efficiency & cost engineering (prompt caching, budgets) ⭐ | ⬜ | — | |
+| 10 | The agent loop & tool use (function calling) ⭐ | ⬜ | ⬜ | |
+| 11 | MCP — Model Context Protocol | ⬜ | ⬜ | |
+| 12 | Skills & progressive disclosure | ⬜ | ⬜ | |
+| 13 | Agentic harness — CLI agents, context engineering, multi-agent | ⬜ | ⬜ | |
+| 14 | Evaluating AI agents (trajectory/outcome/efficiency/safety) ⭐ | ⬜ | ⬜ | |
+| 15 | Token efficiency & cost engineering (prompt caching, budgets) ⭐ | ⬜ | ⬜ | |
 
 ---
 
