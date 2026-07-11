@@ -597,6 +597,23 @@ different answers:
   a class should only read self.<x> that it, or something guaranteed to run first,
   sets. If Base truly needs the value, make it a Base PARAMETER and let it flow in.
 
+  AFTER CONSTRUCTION (in regular methods) the story flips to "always yes." All
+  classes in a multiple-inheritance hierarchy share ONE self, so once the object
+  is fully built EVERY attribute any class set coexists on it. A METHOD defined in
+  the base class can therefore read attributes set by derived classes:
+
+      class Animal(ABC):                     # the base
+          def describe(self):
+              return f"{self.name}: {self.wing_span}, {self.speed}"
+      # Flyer set self.wing_span, Swimmer set self.speed, yet Animal.describe()
+      # reads both — after construction they all live on the same self.
+
+  The order-dependency above is ONLY about the construction window (inside
+  __init__, before the deeper classes have assigned). Once __init__ finishes,
+  every attribute is present. (The smell caveat still holds: a base METHOD that
+  hard-requires a subclass attribute breaks for a plain Base() — guard with
+  hasattr/getattr or keep the read in the class that owns the attribute.)
+
 MIXIN PATTERN — the main legitimate use of multiple inheritance:
 """
 
