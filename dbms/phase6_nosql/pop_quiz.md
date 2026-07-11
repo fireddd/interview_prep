@@ -139,6 +139,14 @@
 8. Name the node roles and what each does.
 9. How do you size shards, and how do you scale write throughput vs read availability?
 
+## Skip List — `day_24c_skip_list.py`
+1. What does a skip list add on top of an ordered linked list, and what does it buy?
+2. How does search work, and what makes it ~O(log n) instead of O(n)?
+3. What decides a node's height, and why is there no rebalancing step?
+4. Is the O(log n) bound worst-case or expected — and name a structure with the other guarantee.
+5. What can a skip list do that a hash table can't, and why does a Redis ZSET keep both?
+6. When would you NOT use a skip list?
+
 ---
 
 # ANSWERS
@@ -271,3 +279,11 @@
 7. No — a common misconception. Health is a function of assignment, not node count or activity. Adding a node may trigger a RELOCATION, but during a relocation the source copy keeps serving until the target is fully initialized, so the cluster stays GREEN. Yellow specifically means an unassigned REPLICA — e.g. a single-node cluster with `number_of_replicas ≥ 1` (nowhere to put the replica), or a node holding replicas dying. (If a node holding PRIMARIES dies, a replica is promoted with no data loss, but that new primary has no replica yet → yellow until rebuilt.)
 8. MASTER-ELIGIBLE nodes hold cluster state/index metadata and run shard allocation + leader election among themselves (use a dedicated, ODD number to avoid split-brain). DATA nodes hold shards. INGEST nodes run transform pipelines before indexing. COORDINATING-ONLY nodes hold no data/master role and just absorb the query-then-fetch fan-out/merge cost. Every node can coordinate by default; dedicating a role is an operational choice.
 9. Aim for roughly 10-50 GB per shard (up to ~200M docs) and keep shards-per-node proportional to heap (rule of thumb ≤20 shards per GB of heap); over-sharding wastes cluster-state and adds per-query overhead, under-sharding caps per-shard write throughput and slows rebalancing. Write throughput scales with more PRIMARY shards (parallelism, fixed at creation); read availability/HA scales with more REPLICAS (add live) — but more replicas cost write latency because the primary waits on more in-sync acks.
+
+## Skip List
+1. Geometric EXPRESS LANES on top of a sorted linked list (higher levels link ~every 2nd, 4th, ... node). They let search skip large spans — turning O(n) list search into ~O(log n) — while the bottom lane stays a sorted list so in-order RANGE scans stay cheap.
+2. Start at the head at the highest level; move right while the next node's key is still < the target; when it would overshoot, drop down a level and repeat, ending at level 0. Each lane roughly halves the remaining span, so the target is reached in ~log n hops.
+3. A COIN FLIP at insert time (keep flipping heads, keep adding a level, p=0.5). Because heights are random, the level distribution is geometric ON AVERAGE and inserts are purely local pointer-splices — no global rebalance ever runs (unlike red-black/AVL rotations).
+4. EXPECTED, not worst-case: the bound relies on random heights, so there are exponentially unlikely bad cases. A balanced BST (red-black / AVL) or a B-tree gives worst-case O(log n) — the right pick when you need hard guarantees or adversarial-input safety.
+5. ORDERED access — rank, min/max, next-key, and cheap in-order RANGE scans (ZRANGEBYSCORE), none of which a hash table can do. A Redis ZSET keeps BOTH: a hash (member → score, O(1) score lookup) AND the skip list (ordered by (score, member), for rank/range).
+6. When you only do exact point lookups (a hash table is O(1) and smaller), when you need worst-case guarantees (balanced tree), or when the data is on disk (a B+ tree matches a page and minimizes seeks — a skip list is a RAM, pointer-chasing structure).

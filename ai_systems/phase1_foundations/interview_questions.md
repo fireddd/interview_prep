@@ -41,6 +41,24 @@ _AI/ML Systems Design, Phase 1: Foundations. Firm-attributed questions are repre
 - "Attention lets a token 'see' other tokens — so why do you also need positional encoding?" — OpenAI (Day 2b) *(answer: attention is order-invariant; position must be injected)*
 - "Explain why prefill is one parallel pass but decode is serial." — Stripe (Day 2b, causal mask + autoregression)
 
+## HNSW & the graph vector index (Day 2c)
+
+- "You said 'use a vector database.' Which index — IVF or HNSW — and defend the tradeoff." — Databricks (Day 2c)
+- "Walk me through how HNSW answers a nearest-neighbor query. Why is it roughly O(log N)?" — Glean (Day 2c)
+- "What does efSearch control, and what's the number you must quote alongside recall?" — DE Shaw (Day 2c) *(answer: it's the recall/latency dial; quote recall@k WITH the distance-comp/latency cost)*
+- "Why does HNSW use layers at all — what goes wrong with a single flat proximity graph?" — Pinecone-style infra (Day 2c) *(answer: greedy search gets stuck in a local minimum; layers give coarse-to-fine)*
+- "When would you pick IVF+PQ over HNSW?" — OpenAI (Day 2c) *(answer: huge corpus, memory/$ bound — HNSW's edges cost RAM; IVF+PQ is leaner)*
+- "How does HNSW handle deletes, and why is that its weak spot?" — Databricks (Day 2c) *(answer: tombstone + reinsert; in-graph deletion degrades connectivity)*
+
+## Vector databases (Day 2d)
+
+- "Design a vector database. What does it add on top of the ANN index?" — Pinecone-style infra (Day 2d)
+- "Nearest docs WHERE tenant = X — how do you do filtered ANN, and what breaks with the naive approaches?" — Glean (Day 2d) *(answer: post-filter under-fills, pre-filter loses ANN speed; filter-aware single-stage by selectivity)*
+- "You filter search results by the user's ACL. Pre-filter or post-filter, and why does it matter here specifically?" — Databricks (Day 2d, security) *(answer: pre-filter — post-filter can leak a forbidden doc into results/logs)*
+- "Your vector index outgrew one node. How does search work across shards?" — DE Shaw (Day 2d) *(answer: scatter-gather; each shard returns top-k, coordinator re-ranks)*
+- "pgvector or a dedicated vector DB (Pinecone/Milvus/Qdrant) — how do you choose?" — Stripe (Day 2d)
+- "How do you keep the vector index fresh as documents change, and how are deletes handled?" — Glean (Day 2d, ties to Day 05 freshness + Day 2c tombstones)
+
 ## ML-implementation coding (ML-eng / research tracks)
 
 _From-scratch coding rounds, not systems design — these appear on ML-engineer / research-engineer loops (e.g. Anthropic), not generalist SWE ones. Day 2b + its exercise arm these: write nanoGPT/minGPT-style components from memory._

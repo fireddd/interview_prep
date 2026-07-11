@@ -14,6 +14,10 @@ _DBMS curriculum, Phase 6 (NoSQL & Specialized Stores). Firm-attributed question
 - "Walk the Sentinel failover: SDOWN → ODOWN → leader election → promote-highest-offset. Why do you need at least three (odd) Sentinels?" — Stripe (Day 24b)
 - "In Redis Cluster, how does a key map to a node, and what's the difference between a MOVED and an ASK redirect?" — DE Shaw (Day 24b)
 - "Compare pipelining, MULTI/EXEC, WATCH, and a Lua script for atomicity — which gives a true check-then-act, and what's the catch?" — Confluent (Day 24b)
+- "A Redis sorted set is backed by a skip list. What is a skip list, and how does search reach O(log n)?" — Uber (Day 24c)
+- "Why does Redis use a skip list for ZSETs instead of a balanced tree or a hash table?" — Discord (Day 24c) *(answer: ordered range scans + local rebalance-free inserts; a hash can't range, a tree needs rotations)*
+- "Is a skip list O(log n) worst-case? Be precise." — DE Shaw (Day 24c) *(answer: expected, not worst-case — heights are randomized)*
+- "Implement search/insert on a skip list, and explain the coin-flip level assignment." — Amazon (Day 24c)
 - "Explain tunable consistency in Cassandra. For N=3, which R/W settings give strong consistency and why does R + W > N work?" — Apple (Day 25)
 - "Walk through the LSM-tree write path and contrast it with a B-tree. Why are LSM writes fast and what do you pay on reads?" — Uber (Day 25)
 - "What is a tombstone in Cassandra and when is the space actually reclaimed?" — Databricks (Day 25)

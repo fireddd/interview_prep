@@ -362,3 +362,26 @@
      coordinator can globally sort and slice — cost grows with `from`, not `size`
      (page 1000 × size 10 = 10,010 hits per shard). Use search_after or a
      Point-In-Time (PIT) instead.
+
+## Day 24c — Skip List (the structure inside a Redis ZSET)
+- Q: What is a skip list, in one line, and what does it buy over a linked list?
+  A: An ordered linked list with geometric EXPRESS LANES on top: search sprints
+     along a high sparse lane and drops a level when it would overshoot, reaching
+     the target in ~O(log n) EXPECTED hops instead of O(n) — while the sorted
+     bottom lane keeps RANGE scans cheap.
+- Q: What sets a node's height, and why does that matter?
+  A: A coin flip at insert (p=0.5, keep promoting on heads). Heights are random,
+     so there's NO global rebalance — inserts are local pointer-splices, which is
+     simpler to make concurrent/lock-friendly than tree rotations (why Redis and
+     LSM memtables use it).
+- Q: Worst-case or expected O(log n)? (the misconception)
+  A: EXPECTED. The bound relies on random heights, with exponentially unlikely
+     bad cases — unlike a balanced BST/B-tree's worst-case O(log n). Say
+     "expected O(log n)."
+- Q: What can it do that a hash table can't, and how does a ZSET use both?
+  A: Ordered access — rank, min/max, next-key, and ZRANGEBYSCORE range scans. A
+     Redis ZSET keeps a hash (member→score, O(1)) AND the skip list (ordered by
+     (score, member) for rank/range) in sync.
+- Q: When would you reach for something else?
+  A: Point lookups only → hash table (O(1)); hard worst-case guarantees → balanced
+     tree; on-disk data → B+ tree (matches a page). Skip lists are a RAM structure.

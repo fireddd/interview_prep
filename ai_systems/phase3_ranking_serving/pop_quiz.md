@@ -21,6 +21,13 @@
 6. Define DCG@k and NDCG@k, and why NDCG is normalized. What does NDCG = 1.0 mean?
 7. What is training-serving skew, why does it flop online, and what's the fix?
 
+## Feature Stores — `day_06b_feature_stores.py`
+1. Why does a feature store exist — what bug is it built to prevent?
+2. What is point-in-time correctness, and what goes wrong without it?
+3. Why is joining a feature's CURRENT value onto a historical label a leak?
+4. Name two ways online/offline parity breaks (training-serving skew).
+5. What lives in the online store vs the offline store?
+
 ## LLM Inference & Serving — `day_07_llm_inference_serving.py`
 1. Contrast prefill and decode: the phase, the bottleneck, and the cost driver of each.
 2. Why does the KV cache — not FLOPs — cap how many requests you can serve at once? State the concurrency formula.
@@ -70,6 +77,13 @@
    vs "age now", a stale vocab, a feature defaulted to 0 online). Offline NDCG
    looks great, online tanks. Fix: LOG THE EXACT FEATURE VECTOR YOU SCORED WITH
    at serve time and train on those logged features.
+
+## Feature Stores
+1. To prevent TRAINING-SERVING SKEW — features computed differently (or with different freshness/defaults) offline for training vs online for serving. A feature store defines a feature ONCE and materializes it to both an offline table and an online store, so the same value is used in both places.
+2. To build a training row for a label at time T, each feature must be joined AS OF T (its latest value with event_time ≤ T) — what was known at prediction time. Without it you leak future info: offline metrics inflate and the model collapses in production.
+3. The current value reflects events AFTER T that the model won't have at serving time for that prediction, so training on it teaches the model from the future.
+4. Any two: online defaults a missing feature to 0 while offline drops the row; different units (s vs ms); the online value is staler than training assumed; two separate code paths compute "the same" feature differently.
+5. Online store: latest value per entity in a low-latency KV (Redis/DynamoDB) for ~ms serving reads. Offline store: full history in a warehouse/columnar store for point-in-time joins to build training sets.
 
 ## LLM Inference & Serving
 1. PREFILL pushes the whole prompt through in ONE parallel pass to make the first

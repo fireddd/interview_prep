@@ -31,6 +31,31 @@
      without over-refusing). For drift, re-run the golden set on a schedule and
      ALERT when a metric drops below a baseline tolerance.
 
+## Day 08b — LLM Application Security (Prompt Injection)
+- Q: State the one load-bearing idea of LLM security.
+  A: The LLM is NOT a security boundary — it can't reliably tell your instructions
+     from instructions embedded in the content it reads (it's all tokens). So
+     "ignore malicious instructions" is not a defense; security must live in the
+     SYSTEM around the model, never in its willingness to behave.
+- Q: Direct vs indirect prompt injection — which is dangerous and why?
+  A: DIRECT = the user types the attack (attacks their own session). INDIRECT =
+     the attack rides in on content the model reads on someone else's behalf (a
+     retrieved doc, web page, email, tool output). Indirect is the dangerous one:
+     the victim is whoever runs the agent, and the injected instructions run with
+     the victim's privileges and data.
+- Q: Why is injection much worse once an agent has tools?
+  A: A tool call turns "the model said something wrong" into an ACTION — send/
+     delete/pay/exfiltrate. The blast radius becomes whatever the tools can do.
+- Q: Name the layers of the defense.
+  A: (1) LEAST PRIVILEGE + gate irreversible/egress actions behind out-of-band
+     approval; (2) treat retrieved/tool content as DATA, not instructions; (3)
+     EGRESS controls (allow-list recipients/domains, strip secrets); (4) authorize
+     at the RESOURCE per real principal (Day 05), not via the prompt; (5) detect +
+     red-team injection resistance as a release gate (Day 08). No single layer suffices.
+- Q: The design tell?
+  A: Assume the model WILL be tricked and bound the damage — make the dangerous
+     action impossible or gated regardless of what the model decides.
+
 ## Day 09 — CAPSTONE: Design Glean (Enterprise RAG Search)
 - Q: What are the two properties a Glean design must prove above all, and how?
   A: (a) answers are grounded + cited (grounded prompt + faithfulness gate + honest

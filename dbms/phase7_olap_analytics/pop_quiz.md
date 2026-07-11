@@ -79,6 +79,25 @@
 10. What are zero-copy CLONE and TIME TRAVEL, and why are they cheap — what do they actually copy?
 11. Redshift exposes DISTKEY and SORTKEY as manual knobs — what does each do, and what do Snowflake/BigQuery automate?
 
+## HyperLogLog — `day_34b_hyperloglog_approx_count_distinct.py`
+1. What algorithm do `APPROX_COUNT_DISTINCT` (BigQuery/Redshift/Presto) and Redis `PFCOUNT` all run, and what ONE question does it answer?
+2. Why is `COUNT(DISTINCT)` O(n) memory (and a shuffle when distributed) while HyperLogLog is constant memory in one pass?
+3. Why do LEADING ZEROS of a hash estimate a distinct count, and why keep m = 2^p of these estimators instead of one?
+4. Give the estimator formula and say why the HARMONIC MEAN (not a plain average) and why keep the MAX rank per register.
+5. What is the standard error in terms of m, and what does p=14 give you (error AND bytes)?
+6. What is the small-range correction, when does it kick in, and why is it needed?
+7. Why does MERGE = elementwise MAX = union, and what warehouse/Redis pattern does that mergeability enable?
+8. When should you NOT use HyperLogLog — name the cases and what you'd use instead.
+9. Misconception: "HLL stores a sample of the elements, so I can test membership or intersect two sketches." Correct it.
+
+## Count-Min Sketch — `day_34c_count_min_sketch.py`
+1. What does a Count-Min Sketch estimate, and how is that different from a HyperLogLog?
+2. Describe add and estimate — and why does estimate take the MIN across rows?
+3. Is the error one-sided or two-sided, and in which direction? What bounds it?
+4. What do the width w and depth d each control?
+5. Why can't a CMS tell you WHICH keys are the heavy hitters by itself, and what do you pair it with?
+6. When should you NOT use a CMS?
+
 ## Real-Time OLAP & HTAP — `day_35_realtime_olap_htap.py`
 1. What job does real-time OLAP do that a cloud warehouse can't — contrast latency AND freshness.
 2. ClickHouse MergeTree: what are the sorting key, the SPARSE primary index, and the granule, and how do they skip reads?
@@ -179,6 +198,25 @@
 9. Separation means storage and compute scale and BILL independently — not that compute is free. You still pay per second (credits) or per byte scanned; a big warehouse idle still bleeds money; and spinning compute up isn't instant — there's cold-start/resume latency and the first queries may miss the local cache. "Elastic" is not "free" or "zero-latency."
 10. ZERO-COPY CLONE makes a new table that shares the SAME immutable underlying files via metadata pointers — no data copied, so it's instant and cheap; later writes to either side create new files (copy-on-write). TIME TRAVEL is the same idea across versions: query AS OF an older snapshot by pointing at the file set that version named. Both are cheap because the data files are immutable and only METADATA (pointers) is created.
 11. DISTKEY controls how rows are DISTRIBUTED across nodes (co-locate join keys so a join needs no redistribution); SORTKEY controls the on-disk SORT order within a node (so zone-map min/max pruning works — Day 31). They're manual knobs a wrong choice makes slow. Snowflake (automatic clustering over micro-partitions) and BigQuery (partition + cluster, serverless) largely AUTOMATE both.
+
+## HyperLogLog
+1. HyperLogLog. It answers exactly ONE question: approximately how many DISTINCT values (cardinality). `APPROX_COUNT_DISTINCT`, `HLL_COUNT.*`, and Redis `PFADD`/`PFCOUNT`/`PFMERGE` are all HLL.
+2. `COUNT(DISTINCT)` must REMEMBER every value to know if the next is new — a hash set = O(n) memory, and distributed it forces a shuffle to collect all keys on one node to dedup. HLL never stores values: it hashes each into one of m fixed registers and estimates from those m small numbers — constant memory, one pass, no shuffle.
+3. A uniform hash starts with k zeros with probability 2^-k, so among N distinct hashes you first see a k-zero prefix around every 2^k values; the longest leading-zero run ~ log2(N). One counter (Flajolet-Martin) is wildly noisy (a single lucky hash is 2x off), so HLL uses the first p bits to pick one of m = 2^p registers and averages m independent estimators to cut the variance.
+4. E = alpha_m * m^2 / sum_j(2^-register[j]). The HARMONIC mean is used because a plain mean is dominated by large-register outliers; the harmonic mean tames them. Keep the MAX rank per register so re-adding the same item (same hash -> same bucket, same rank) changes nothing — idempotent, which is exactly why no set of elements is needed to dedup.
+5. Standard error ~= 1.04 / sqrt(m), m = 2^p. p=14 -> m=16384 -> ~0.81% error, and since the max rank on a 64-bit hash fits in 6 bits, 16384*6/8 = 12 KB of state — counting up to billions. Memory grows linearly in m; error shrinks only as sqrt(m).
+6. LINEAR COUNTING: when the raw estimate E <= 2.5*m and some registers are still empty (V > 0), return m*ln(m/V) instead. It kicks in at small cardinalities (few distinct items -> many empty registers), where the raw HLL formula is biased and reads high; counting by empty buckets is far more accurate there.
+7. Two sketches over different streams combine by taking the elementwise MAX of their register arrays — that's exactly the sketch you'd have built feeding both streams into one, so it estimates the cardinality of the UNION. It enables per-shard / per-day pre-aggregation: store one sketch per day and `HLL_COUNT.MERGE` / `PFMERGE` an arbitrary range later with no raw re-scan and no key shuffle.
+8. NOT when you need the EXACT count (billing/audit/exact threshold -> `COUNT(DISTINCT)`/a set); NOT for small cardinalities (a plain set is exact and smaller than 12 KB); NOT when you need the actual members or membership ("is X in the set?" -> a set, or a Bloom filter); NOT for INTERSECTIONS (HLL merges unions exactly, but inclusion-exclusion on two ~1% estimates blows up — use Theta/KMV sketches or exact methods).
+9. Wrong: HLL stores NO elements — only m small max-rank counters — so it cannot test membership (that's a Bloom filter) and cannot recover any value. And UNION merges exactly (elementwise max) but INTERSECTION does not: |A ∩ B| via inclusion-exclusion subtracts two ~1%-error numbers and the relative error on the (often small) result explodes. HLL answers one question — approximately how many distinct — and unions of it.
+
+## Count-Min Sketch
+1. It estimates the FREQUENCY (count) of each key in fixed memory. HyperLogLog estimates the number of DISTINCT keys (cardinality) — a different question. Both use fixed memory independent of the number of distinct keys and both are mergeable.
+2. add(key): for each of the d rows, bump the counter at `h_i(key) % w`. estimate(key): take the MIN over the d rows of that key's counters. Each row is a hash table where OTHER keys collide onto yours and only ADD, so every row over-counts; the MIN picks the least collision-polluted counter — the tightest safe estimate.
+3. ONE-SIDED — CMS never under-counts, only over-counts (collisions can only add). So `estimate >= true` is a hard guarantee, and the overshoot is bounded by epsilon*N with probability >= 1 - delta (not unbounded, not two-sided).
+4. Width w = ceil(e/epsilon) controls the SIZE of the error (overshoot <= epsilon*N); depth d = ceil(ln(1/delta)) controls the CONFIDENCE that the bound holds. More columns => tighter; more rows => more certain.
+5. A CMS stores no keys, only counters — you can query a key you supply but can't enumerate keys. To find WHICH keys are hot, pair it with a small heap / space-saving structure tracking candidate keys, then query each candidate's estimate.
+6. NOT for exact counts (billing), NOT for precise counts of RARE keys (hot-key collisions dominate a cold key's tiny estimate — worst relative error there), and NOT when you need the keys themselves. Merge = elementwise SUM, so per-shard sketches roll up.
 
 ## Real-Time OLAP & HTAP
 1. Real-time OLAP answers a USER-FACING query in MILLISECONDS on data that's SECONDS old (10k dashboard queries/sec at p99 < 100ms). A cloud warehouse answers the ANALYST'S query in seconds-to-minutes on data that's minutes-to-hours old. Different job: user-facing analytics vs batch reporting.

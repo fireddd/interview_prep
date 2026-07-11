@@ -108,7 +108,7 @@ out of runway:
 | 22d | Connection pools & failover ⭐ | Pool knobs (`socketTimeout`, `maxConnectionAge`, validation interval) and the sweeper; the **VIP-switch pool-exhaustion incident** where RTO is set by the client, not the DB; LVS/IPVS/keepalived/VRRP vs client-side discovery (Sentinel) |
 | — | **Capstone: e-commerce schema lab** | Design a schema, index it, run analytical queries, and demonstrate a transaction anomaly + its fix — all in `sqlite3` |
 
-## Phase 6 — NoSQL & Specialized Stores (Days 23–29, +24b/25b/29b)
+## Phase 6 — NoSQL & Specialized Stores (Days 23–29, +24b/24c/25b/29b)
 
 Non-relational families by workload fit. Each is a labeled in-process simulation
 of the engine's data model + access pattern (Python can't run the real engine).
@@ -118,6 +118,7 @@ of the engine's data model + access pattern (Python can't run the real engine).
 | 23 | NoSQL taxonomy & when to use | KV / document / wide-column / time-series / search / in-memory; BASE vs ACID; the "why not just Postgres" answer |
 | 24 | Key-value & in-memory: Redis | Strings/hashes/lists/sets/sorted-sets/streams, TTL & eviction, caching patterns, pub/sub, persistence (RDB/AOF) |
 | 24b | Redis in production ⭐ | RDB fork + copy-on-write, AOF rewrite; **async replication loses acked writes**; replication backlog, PSYNC partial vs full; Sentinel SDOWN→ODOWN→promote; Cluster's 16384 slots, CRC16, MOVED vs ASK, hash tags; pipelining vs MULTI/EXEC vs WATCH vs Lua |
+| 24c | Skip list | The structure inside a Redis ZSET: an ordered linked list with geometric express lanes; coin-flip level assignment (no rebalance), expected O(log n) search/insert/delete, ZRANGEBYSCORE range scans; expected-vs-worst-case, and when a hash/balanced-tree/B+ tree wins instead — a **real** runnable skip list |
 | 25 | Low-latency KV: Aerospike & Cassandra | Hybrid memory, partition-by-key, tunable consistency, LSM-tree vs B-tree, wide-column model |
 | 25b | Aerospike internals | Digest → 4096 partitions → **sprigs** (red-black trees); the succession list is **deterministic, not elected**; roster/regime numbers in SC mode; durable deletes, tombstones & the tomb raider; XDR queues and hot-key batching |
 | 26 | Wide-column: DynamoDB ⭐ | Partition key + sort key, **single-table design**, GSI/LSI, hot partitions, capacity/throttling, eventual vs strong reads |
@@ -127,7 +128,7 @@ of the engine's data model + access pattern (Python can't run the real engine).
 | 29b | Elasticsearch: the distributed layer | Shard = Lucene index; immutable segments, refresh vs flush, the translog; coordinating→primary→replica indexing; **query-then-fetch** and deep-pagination cost; red/yellow/green (and why adding a node does *not* go yellow); node roles, shard sizing |
 | — | **Capstone: polyglot persistence** | Pick the right store per workload for a product and justify it (cache + primary + search + metrics) |
 
-## Phase 7 — OLAP / Analytics / Lakehouse & Distributed Query (Days 30–36)
+## Phase 7 — OLAP / Analytics / Lakehouse & Distributed Query (Days 30–36, +34b/34c)
 
 The analytical layer above Phase 6's operational stores — the OLAP/warehouse/
 lakehouse world Uber and DE Shaw data-platform rounds probe. Day 30 uses a real
@@ -141,6 +142,8 @@ of each mechanism.
 | 32 | Hive & the metastore | SQL-on-Hadoop, the metastore as shared catalog, partition pruning, schema-on-read, managed vs external tables |
 | 33 | Trino/Presto ⭐ | Coordinator/worker MPP, partial/final aggregation, federated connectors (query in place), pushdown, the in-memory-pipeline speed/OOM tradeoff |
 | 34 | Cloud warehouses | Storage/compute separation, micro-partition pruning, Snowflake credits vs BigQuery bytes-scanned pricing, concurrency isolation — Snowflake/BigQuery/Redshift |
+| 34b | HyperLogLog: approximate distinct count | The algorithm behind `APPROX_COUNT_DISTINCT` (BigQuery/Redshift/Presto) and Redis `PFCOUNT`: why `COUNT(DISTINCT)` is O(n)+shuffle, leading-zero rank into m=2^p registers, harmonic-mean estimator, 1.04/√m accuracy knob, linear-counting small-range correction, merge=union — a **real** runnable HLL, not a simulation |
+| 34c | Count-Min Sketch: approximate frequencies | Heavy hitters / top-K trending in fixed memory: a d×w counter grid + d hashes, add=bump-per-row, estimate=min-across-rows; ONE-SIDED error (never under-counts) bounded by εN w.p. 1−δ; merge=elementwise sum; CMS (frequency) vs HLL (cardinality) vs Bloom (membership) — a **real** runnable sketch |
 | 35 | Real-time OLAP & HTAP ⭐ | ClickHouse MergeTree sparse index, Druid/Pinot rollup-at-ingest, SingleStore rowstore+columnstore HTAP, user-facing sub-second analytics |
 | 36 | Lakehouse & table formats | Iceberg/Delta/Hudi: snapshot-log ACID, optimistic-commit concurrency, time travel, schema evolution by column ID, copy-on-write vs merge-on-read |
 | — | **Capstone: pick-the-engine analytics lab** | Design a ride-hailing analytics stack — route each workload (OLTP, warehouse, Trino, real-time OLAP, Iceberg) to the right engine and price each choice |

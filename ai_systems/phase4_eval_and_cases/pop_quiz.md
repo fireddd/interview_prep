@@ -22,6 +22,13 @@
 7. LLM-as-judge is cheap and scalable — why can't you trust it as ground truth, and what is the discipline for using it?
 8. How do you make guardrails measurable, and how do you catch drift over time?
 
+## LLM Application Security (Prompt Injection) — `day_08b_llm_application_security_prompt_injection.py`
+1. Why is "please ignore malicious instructions" not a defense?
+2. What is INDIRECT prompt injection, and why is it the dangerous kind?
+3. Why does prompt injection get much worse once an agent has tools?
+4. Name three layers of the defense.
+5. Where must access control actually be enforced, and why not in the prompt?
+
 ## Capstone — Design Glean (Enterprise RAG Search) — `day_09_capstone_design_glean.py`
 1. What are the two properties a Glean design must prove above all, and by what mechanism does each hold?
 2. Describe the offline (indexing) architecture — what gets pulled, built, and denormalized, and what drives it?
@@ -70,6 +77,13 @@
    threshold), a PII/safety block rate, and refusal handling (refuse the
    unanswerable without over-refusing). For drift, re-run the golden set on a
    SCHEDULE and ALERT when any metric drops below its baseline tolerance.
+
+## LLM Application Security (Prompt Injection)
+1. The LLM can't reliably separate your instructions from instructions embedded in the content it reads — it's all tokens — so a persuasive injection can override the request. Security must live in the SYSTEM around the model (what actions are possible, gated, reversible), not in the model's willingness to comply.
+2. The attack rides in on content the model reads on someone else's behalf (a retrieved doc, web page, email, tool output). It's dangerous because the victim is whoever runs the agent, and the injected instructions run with the victim's privileges and data — not the attacker's.
+3. A tool call turns "the model said something wrong" into an ACTION — send/delete/pay/exfiltrate. The blast radius becomes whatever the agent's tools can do.
+4. Any three: least privilege (only necessary tools); gate irreversible/egress actions behind out-of-band approval; treat retrieved/tool content as DATA not instructions; egress/output controls (allow-list recipients & domains, strip secrets); authorize at the resource per principal; detect + red-team injection resistance.
+5. At the RESOURCE/tool call, enforced by the system against the real principal — never via the prompt, because a "pretend you're admin" injection can rewrite what the prompt says but not what the system enforces.
 
 ## Capstone — Design Glean (Enterprise RAG Search)
 1. (a) Answers are GROUNDED + CITED — held by a grounded prompt + a faithfulness

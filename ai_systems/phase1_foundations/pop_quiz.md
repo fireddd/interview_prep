@@ -40,6 +40,23 @@
 6. How do logits become the next token, and why can the same prompt give a different answer?
 7. Why are LLM cost and latency "per output token," and what is deliberately left out of scope here?
 
+## HNSW: the Graph Vector Index — `day_02c_hnsw_vector_index.py`
+1. How does HNSW turn nearest-neighbor search into a graph walk, and roughly how many hops?
+2. What is the hierarchy (layers) for — what failure of a flat proximity graph does it fix?
+3. What is efSearch, what does it trade, and which IVF knob is it the analog of?
+4. Why is "recall@10 = 0.97" meaningless on its own?
+5. HNSW vs IVF(+PQ) — the tradeoff, and when you pick each.
+6. How are node levels assigned, and why does that keep inserts cheap?
+
+## Vector Databases — `day_02d_vector_databases.py`
+1. What does a vector DATABASE add on top of a raw ANN index (name three)?
+2. What is filtered ANN, and why does POST-filter under-fill?
+3. Why is PRE-filter always correct, and when is it a bad idea anyway?
+4. What's the production answer that gets both ANN speed and k correct results?
+5. For an ACL filter, which strategy is mandatory and why?
+6. How does search work once the corpus is sharded, and what must each shard return?
+7. pgvector vs a dedicated vector DB — when each?
+
 ---
 
 # ANSWERS
@@ -144,3 +161,58 @@
    output token (Day 07 prefill-vs-decode, Day 15 cost). Left out of scope:
    TRAINING internals (backprop, the loss, how the weights were learned). This is
    the forward pass — the part that runs at serving time and drives the systems.
+
+## HNSW: the Graph Vector Index
+1. Each vector is a node linked to near neighbors; from an entry node you greedily
+   hop to whichever neighbor is closest to the query until none improves. On a good
+   proximity graph that reaches the true neighborhood in ~O(log N) hops instead of
+   scanning all N vectors (Day 02's exact kNN).
+2. A single flat greedy walk can get STUCK in a local minimum far from the query.
+   The layers (sparse long-range links at the top, dense short-range at the bottom
+   — a skip list in metric space) let the search jump coarsely across the space,
+   then refine coarse-to-fine, so it doesn't get trapped. Only layer 0 holds every
+   node and does the careful ef-width search.
+3. efSearch is the layer-0 BEAM WIDTH. Small ef = fast, narrow, lower recall; large
+   ef = more distance computations (latency), higher recall. It is the
+   recall<->latency dial, and the direct analog of IVF's `nprobe`.
+4. An index can be arbitrarily FAST at terrible recall, so recall alone hides the
+   cost — you must quote it WITH the work/latency: "recall@10=0.97 at ~320 distance
+   comps" (or a p99 latency at a concurrency level).
+5. HNSW (graph): usually the best recall-at-latency, supports incremental insert —
+   but the edges cost MEMORY and deletes are awkward (tombstone + reinsert). IVF+PQ
+   (clusters + quantization): far leaner memory, scales to billions on a budget,
+   simpler deletes — but lower recall per latency and needs a training step. Pick
+   HNSW when RAM allows and latency matters; IVF(+PQ) when the corpus is huge and
+   memory/$ is the binding constraint.
+6. Each node's height is drawn from a GEOMETRIC distribution (most nodes live only
+   at layer 0; a few reach high layers as long-range express lanes). There is no
+   global rebalance — a new node just links to its M nearest neighbors per layer —
+   so the index is cheap to build incrementally.
+
+## Vector Databases
+1. Metadata + FILTERING (filtered ANN), CRUD/UPSERT, PERSISTENCE/recovery,
+   SHARDING + replication, and FRESHNESS/consistency. (Any three.) The index only
+   answers "nearest q"; the database wraps it into an operable system.
+2. Filtered ANN = "nearest vectors that ALSO satisfy a metadata predicate."
+   POST-filter runs ANN for a fixed top-N then drops non-matching results; if the
+   predicate is SELECTIVE, almost all N are dropped and you return fewer than k
+   (or zero). Over-fetching a bigger N helps but is a guess.
+3. PRE-filter restricts to the matching set FIRST, then searches only those, so it
+   always returns k correct matches (if k exist). It's bad when the filter is
+   NON-selective (matches most of the corpus) and done by brute force — you pay
+   O(matches) and lose the ANN speedup.
+4. FILTER-AWARE / single-stage traversal: the index walk itself skips vectors
+   failing the predicate (filtered HNSW, or IVF lists intersected with an
+   attribute bitmap). You choose pre/post/single-stage by the filter's selectivity.
+5. PRE-filter (or single-stage filter-aware) — never post-filter. An ACL leak is a
+   SECURITY incident (Day 05): a forbidden vector must never enter the ranked
+   results or logs, so it must be excluded BEFORE search, not dropped after.
+6. SCATTER-GATHER: the query fans out to every shard; each returns its LOCAL top-k
+   (not k/S — "nearest" is global), and a coordinator merges/re-ranks the S*k
+   candidates into the global top-k. Replicas add QPS/HA.
+7. pgvector = vectors as a Postgres column (SQL filters, JOINs, transactions, one
+   system to run) — great at moderate/single-node scale. Dedicated (Pinecone/
+   Milvus/Qdrant/Weaviate) = purpose-built horizontal sharding, high recall-at-
+   scale, filtered-ANN, billions of vectors — at the cost of another system and
+   its own consistency model. Start with pgvector if Postgres is already there;
+   go dedicated when scale, QPS, or filtered-ANN performance forces it.

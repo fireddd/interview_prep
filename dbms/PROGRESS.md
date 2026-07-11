@@ -80,6 +80,7 @@
 | 23 | NoSQL taxonomy & when to use | ⬜ | ⬜ | |
 | 24 | Key-value & in-memory: Redis | ⬜ | ⬜ | |
 | 24b | Redis in production: persistence, replication, Sentinel, Cluster | ⬜ | — | RDB/COW, AOF rewrite, PSYNC, SDOWN/ODOWN, 16384 hash slots, MOVED vs ASK, MULTI vs WATCH vs Lua |
+| 24c | Skip list (the structure inside a Redis ZSET) | ⬜ | ⬜ | Express-lane linked list, coin-flip levels, expected O(log n) search/insert/delete + range scans; why not a balanced tree |
 | 25 | Low-latency KV: Aerospike & Cassandra | ⬜ | ⬜ | |
 | 25b | Aerospike internals | ⬜ | — | Sprigs, deterministic succession list (no election), roster/regime SC mode, durable deletes, XDR |
 | 26 | Wide-column: DynamoDB ⭐ | ⬜ | ⬜ | |
@@ -98,6 +99,8 @@
 | 32 | Hive & the metastore | ⬜ | ⬜ | |
 | 33 | Trino/Presto ⭐ | ⬜ | ⬜ | |
 | 34 | Cloud warehouses | ⬜ | ⬜ | |
+| 34b | HyperLogLog: approximate distinct count | ⬜ | ⬜ | The algorithm behind APPROX_COUNT_DISTINCT / Redis PFCOUNT; leading-zero rank, harmonic mean, 1.04/√m, linear-counting correction, merge = union |
+| 34c | Count-Min Sketch: approximate frequencies | ⬜ | ⬜ | Heavy hitters / top-K in fixed memory; d×w counters, min across rows, one-sided error <= εN, merge = sum; CMS vs HLL vs Bloom |
 | 35 | Real-time OLAP & HTAP ⭐ | ⬜ | ⬜ | |
 | 36 | Lakehouse & table formats | ⬜ | ⬜ | |
 | — | **Capstone: pick-the-engine analytics lab** | ⬜ | — | |
