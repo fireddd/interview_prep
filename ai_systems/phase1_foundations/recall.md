@@ -95,3 +95,32 @@
      per output token (Day 07 prefill-vs-decode, Day 15 cost). Out of scope:
      training internals (backprop, the loss). This is the FORWARD pass, the part
      that runs at serving time and drives the systems.
+
+## Day 02c — HNSW: the graph vector index
+- Q: How does HNSW turn nearest-neighbor search into a graph walk?
+  A: Every vector is a node linked to near neighbors; from an entry node you
+     greedily hop to whichever neighbor is closest to the query until none
+     improves. On a good proximity graph that reaches the true neighborhood in
+     ~O(log N) hops instead of scanning all N (Day 02's exact kNN).
+- Q: What is the HIERARCHY (layers) for?
+  A: A single flat greedy walk can get stuck in a local minimum far from the
+     query. Stacking layers (sparse long-range links at top, dense short-range at
+     the bottom, like a skip list in metric space) lets the search jump coarsely
+     across the space, then refine — coarse-to-fine — so it doesn't get trapped.
+- Q: What is efSearch, and what does it trade?
+  A: The layer-0 beam width. Small ef = fast, narrow, lower recall; large ef =
+     more distance computations, higher recall. It is HNSW's recall<->latency
+     dial — the analog of IVF's `nprobe` — and quoting recall WITHOUT its cost is
+     meaningless ("recall@10=0.97 at ~320 comps").
+- Q: HNSW vs IVF — when each?
+  A: HNSW (graph) usually wins recall-at-latency and supports incremental insert,
+     but the edges cost MEMORY and deletes are awkward (tombstone + reinsert).
+     IVF (clusters + nprobe) is leaner and pairs with Product Quantization for
+     billion-scale on a budget, at lower recall per latency and needing a
+     training step. HNSW when RAM allows and latency matters; IVF(+PQ) when the
+     corpus is huge and memory/$ binds.
+- Q: Why is level assignment random, and what shape does it take?
+  A: Each node's height comes from a geometric distribution (most nodes live only
+     at layer 0; a few reach high layers as long-range express lanes). No global
+     rebalance runs — inserts are local, which keeps the structure cheap to build
+     incrementally.

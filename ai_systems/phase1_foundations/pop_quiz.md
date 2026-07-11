@@ -40,6 +40,14 @@
 6. How do logits become the next token, and why can the same prompt give a different answer?
 7. Why are LLM cost and latency "per output token," and what is deliberately left out of scope here?
 
+## HNSW: the Graph Vector Index — `day_02c_hnsw_vector_index.py`
+1. How does HNSW turn nearest-neighbor search into a graph walk, and roughly how many hops?
+2. What is the hierarchy (layers) for — what failure of a flat proximity graph does it fix?
+3. What is efSearch, what does it trade, and which IVF knob is it the analog of?
+4. Why is "recall@10 = 0.97" meaningless on its own?
+5. HNSW vs IVF(+PQ) — the tradeoff, and when you pick each.
+6. How are node levels assigned, and why does that keep inserts cheap?
+
 ---
 
 # ANSWERS
@@ -144,3 +152,30 @@
    output token (Day 07 prefill-vs-decode, Day 15 cost). Left out of scope:
    TRAINING internals (backprop, the loss, how the weights were learned). This is
    the forward pass — the part that runs at serving time and drives the systems.
+
+## HNSW: the Graph Vector Index
+1. Each vector is a node linked to near neighbors; from an entry node you greedily
+   hop to whichever neighbor is closest to the query until none improves. On a good
+   proximity graph that reaches the true neighborhood in ~O(log N) hops instead of
+   scanning all N vectors (Day 02's exact kNN).
+2. A single flat greedy walk can get STUCK in a local minimum far from the query.
+   The layers (sparse long-range links at the top, dense short-range at the bottom
+   — a skip list in metric space) let the search jump coarsely across the space,
+   then refine coarse-to-fine, so it doesn't get trapped. Only layer 0 holds every
+   node and does the careful ef-width search.
+3. efSearch is the layer-0 BEAM WIDTH. Small ef = fast, narrow, lower recall; large
+   ef = more distance computations (latency), higher recall. It is the
+   recall<->latency dial, and the direct analog of IVF's `nprobe`.
+4. An index can be arbitrarily FAST at terrible recall, so recall alone hides the
+   cost — you must quote it WITH the work/latency: "recall@10=0.97 at ~320 distance
+   comps" (or a p99 latency at a concurrency level).
+5. HNSW (graph): usually the best recall-at-latency, supports incremental insert —
+   but the edges cost MEMORY and deletes are awkward (tombstone + reinsert). IVF+PQ
+   (clusters + quantization): far leaner memory, scales to billions on a budget,
+   simpler deletes — but lower recall per latency and needs a training step. Pick
+   HNSW when RAM allows and latency matters; IVF(+PQ) when the corpus is huge and
+   memory/$ is the binding constraint.
+6. Each node's height is drawn from a GEOMETRIC distribution (most nodes live only
+   at layer 0; a few reach high layers as long-range express lanes). There is no
+   global rebalance — a new node just links to its M nearest neighbors per layer —
+   so the index is cheap to build incrementally.
