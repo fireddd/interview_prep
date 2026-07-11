@@ -3,8 +3,8 @@
 **Target loops**: Uber, DE Shaw, and general senior SWE system-design rounds
 (also Amazon, Google, Meta, Stripe, Airbnb, Databricks).
 
-**Format**: 25 content days across 5 phases + a capstone. Concepts ship with
-runnable in-process models. ~13 weekends at ~2 lessons/weekend.
+**Format**: 28 content days across 6 phases, each phase with a capstone. Concepts
+ship with runnable in-process models. ~14 weekends at ~2 lessons/weekend.
 
 **Language**: Python 3 standard library only. The models simulate the *behavior*
 of a component (load balancer, cache, rate limiter, hash ring, timeline fan-out)
@@ -106,6 +106,13 @@ drills in `cross_curriculum/verbal_rehearsal/design_drills/` (see
 | 26 | Driving the design conversation ⭐ | Senior-vs-staff altitude; the driving moves (scope out loud, tradeoff-first, recommend don't enumerate, self-select the deep dive, timebox); a runnable staff-bar session grader |
 | 27 | Scaling curveballs | The "now 10x / now multi-region / now they disagree" playbook; a runnable capacity model that names what saturates first and the unscalable single point |
 | 28 | Naming tradeoffs unprompted | The choice→cost→condition sentence shape; a tradeoff catalog + a context-driven surfacer that tells you which tradeoffs to volunteer for a given system |
+
+Each day has a runnable **exercise** (stub → reference → tests): the moving-bottleneck
+finder (27), the senior-vs-staff round scorer (26), and the `tradeoffs_to_raise` /
+three-part-shape checker (28). The **capstone**
+(`capstone/capstone_drive_the_staff_round.py`) ties all three together — it drives one
+problem end to end: surfaces the tradeoffs unprompted, handles the 10x and multi-region
+curveballs, and shows the SAME design earning a staff vs a "had to be driven" verdict.
 
 **Milestone:** run 6–8 of the design drills to a consistent STAFF grade, never
 freezing on a curveball. See `phase6_staff_design/rehearsal_map.md` for the protocol.
