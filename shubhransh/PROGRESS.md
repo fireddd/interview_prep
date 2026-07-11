@@ -21,6 +21,20 @@ Running log of what I've done. I append here and push. Newest at the top.
 
 ---
 
+## Daily auto-capture (LeetCode + commits)
+
+Filled automatically each day by GitHub Actions (`.github/workflows/daily-capture.yml`)
+so it's recorded **even when the laptop is off**. Newest on top. LeetCode is pulled from
+the public API for [`fireddd`](https://leetcode.com/u/fireddd/); "Learning" = that IST
+day's commits to this repo. Runs ~00:20 IST to capture the whole day just ended.
+
+| Date | LeetCode solved | Learning (commits) |
+|------|-----------------|--------------------|
+<!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-07-11 | **3** — Concatenate Non-Zero Digits and Multiply by Sum II; Rotting Oranges; Count the Number of Complete Components | daily-capture setup: LeetCode+commits → PROGRESS.md via always-on GitHub Actions; Week 2 weekly review |
+
+---
+
 ## Matching engine — stage tracker
 
 - [ ] **Stage 0** — learn the LLD fundamentals properly (all of phases 0–5 + the `day_59` playbook, every lesson + exercise). Do NOT read `day_67` yet.

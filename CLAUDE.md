@@ -40,6 +40,13 @@ If the work completes a day/phase, also update `shubhransh/WEEKLY_REVIEW.md` and
 any relevant stage tracker (e.g. the matching-engine stage list). Never push
 substantive work without recording it in the personal log.
 
+**Automated daily capture:** `.github/workflows/daily-capture.yml` runs on GitHub's
+servers ~00:20 IST (laptop-independent) and appends a row to the *Daily auto-capture*
+table in `PROGRESS.md` — that day's LeetCode solves (public API) + repo commits — then
+pings Telegram. Those bot commits are subject-prefixed `daily-capture:`; leave the
+`<!-- AUTO-CAPTURE:INSERT-BELOW -->` marker in place (the job inserts under it). This is
+the machine log; your hand-written running-log table above it stays curated by you.
+
 ## 4. Git hygiene (this repo is edited from multiple sessions simultaneously)
 
 - **Always confirm the current branch before editing/committing** — the working
