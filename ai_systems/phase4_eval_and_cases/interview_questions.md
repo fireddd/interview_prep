@@ -54,10 +54,12 @@ _AI/ML Systems Design, Phase 4: Evaluation & Case Studies. Firm-attributed quest
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point. Items with ↳ Src: link the specific Medium interview write-up they were traced to._
 
-- "Design a black-box AutoML service: a user hands you a dataset and a target column, you return a trained, versioned model." — Databricks
-  - ↳ Twist: the API/schema, training-job scheduling across many users, experiment + metric storage, model versioning, and multi-user resource isolation so one large job can't starve everyone else.
+- "Design a black-box AutoML service." — Databricks (Day 8)
+  - ↳ Src: [Databricks VO Full Review — Algorithm is Easy, System Design is the Real Challenge](https://medium.com/@programhelp/databricks-vo-full-interview-review-algorithm-is-easy-system-design-is-the-real-challenge-7723bc6ee018) (verbatim prompt)
+  - ↳ Twist: expected coverage is API design, DB schema, data flow, training-job scheduling across many users, experiment + metric storage, model versioning, and multi-user resource isolation so one large job can't starve everyone else.
+  - ↳ Lesson: reported to "heavily favor candidates with ML-platform / data-infra background"; candidates fail by not progressing through the deep follow-ups or losing logical structure — hold the SD skeleton and go depth-first on one branch at a time.
 - "How would you improve the accuracy of Uber's surge-pricing model — and how would you even know it improved?" — Uber (Day 8)
   - ↳ Twist: you can't cleanly A/B a price (it moves the market), so define the online metric, guard against the feedback loop, and separate real model lift from marketplace noise.
 - "How do you evaluate a fraud-detection model when positives are rare, costs are asymmetric, and labels arrive late?" — Stripe (Day 8)
@@ -66,6 +68,10 @@ _Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / i
   - ↳ Twist: move the operating threshold vs add features vs add a second-stage human reviewer — each trades precision, recall, latency, and cost differently.
 - "How do you detect and handle concept drift in a fraud model where adversaries actively adapt to you?" — Stripe (Day 8)
   - ↳ Twist: monitor score/feature distributions and delayed precision, then design the retraining cadence + feedback loop so the model tracks the adversary instead of last month's fraud.
+- "Open-ended ML case study on an Uber product (Uber Eats / online grocery): walk data collection → EDA → feature selection/transformation → model selection → KPIs → business metrics → deployment → integration." — Uber (Day 8)
+  - ↳ Src: [Uber Data Scientist Interview Experience](https://medium.com/data-science/uber-data-scientist-interview-experience-78305114540c)
+  - ↳ Twist: the DS/ML loop repeats this same skeleton across 4+ rounds and expects business KPIs (retention / churn / acquisition / Eats metrics) at 90M+ user scale, plus an ML-fundamentals cross-exam (precision vs recall, bias-variance, ensembles, vanishing gradients, graph ML, embeddings, loss functions).
+  - ↳ Lesson: the eval/KPI leg — "and how would you even know it improved?" — is the graded axis, not the model internals; prep the Uber Eng blog on recommendations, query understanding, and graph learning for vocabulary.
 
 ## Drill notes
 

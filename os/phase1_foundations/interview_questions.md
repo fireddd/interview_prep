@@ -42,7 +42,7 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+_Distilled from candidate write-ups on Medium (DE Shaw campus / Foresight blogs are especially rich) / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point. `↳ Src:` links point to the source Medium article._
 
 - "How does a C program run end to end — from #include and the preprocessor, through the linker and loader, to memory layout (stack vs heap), I/O handling, and system calls? Where do storage classes and general-purpose registers fit in?" — DE Shaw (Day 1-2, 5)
   - ↳ Twist: they want the complete execution model, not a definition — compile→link→load→run, and where the OS enters at each step.
@@ -50,5 +50,17 @@ _Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / G
   - ↳ Twist: process-per-tab (site isolation) → IPC between renderer and browser processes; why isolate at all (a crashed/compromised tab shouldn't take down the browser)?
 - "Multithreading vs multiprocessing — when is each right? How does a thread pool work, and what is thread affinity (CPU pinning)? Tie it back to user mode vs kernel mode, interrupts, and system calls." — DE Shaw (Day 3-4, 5)
   - ↳ Twist: rapid-fire breadth check — expect a follow-up chain drilling into any term you name.
+  - ↳ Src: [How I got Internship 2021 at DE Shaw — Harshit Verma](https://medium.com/@hverma1/how-i-got-internship-2021-at-de-shaw-fec5d7e5ed41)
+  - ↳ Src: [CDC Internship — DE Shaw — Jothi Prakash](https://medium.com/@suryan535/cdc-internship-de-shaw-9597bae7eb56)
 - "Explain cycle stealing in DMA — how a DMA controller accesses RAM over the bus without interrupting the CPU, and how it differs from burst-mode transfer." — DE Shaw (Day 6)
   - ↳ Twist: contrast with programmed I/O / interrupt-driven I/O and explain why cycle stealing minimizes CPU stalls.
+- "In big shopping websites like Amazon and Flipkart lot of requests are sent at every moment, if we follow a general synchronous approach(queue) then it would take a lot of time to process every order. Then what will be the solution to solve this issue?" — DE Shaw (Day 3-4)
+  - ↳ Twist: they want thread pools — a bounded pool of worker threads pulling from a task queue so requests are handled concurrently instead of one-at-a-time; be ready to sketch the pool + queue and cite a real implementation.
+  - ↳ Src: [How I got Internship 2021 at DE Shaw — Harshit Verma](https://medium.com/@hverma1/how-i-got-internship-2021-at-de-shaw-fec5d7e5ed41)
+- "What is a thread and what is a process?" (deep dive) — then heap vs stack memory. — DE Shaw (Day 3)
+  - ↳ Twist: expect the follow-up chain — address-space sharing, what each thread owns (stack, registers) vs shares (heap, code/data), and where heap vs stack sit in the process image.
+  - ↳ Src: [How I got Internship 2021 at DE Shaw — Harshit Verma](https://medium.com/@hverma1/how-i-got-internship-2021-at-de-shaw-fec5d7e5ed41)
+  - ↳ Src: [CDC Internship — DE Shaw — Jothi Prakash](https://medium.com/@suryan535/cdc-internship-de-shaw-9597bae7eb56)
+- "What is concurrency? How is it different from parallelism? What hardware is needed for parallelism?" — DE Shaw (Day 3-4)
+  - ↳ Twist: concurrency = interleaved progress on one core (context switching); parallelism needs multiple cores / execution units actually running at once — say the hardware part explicitly.
+  - ↳ Src: [How I got Internship 2021 at DE Shaw — Harshit Verma](https://medium.com/@hverma1/how-i-got-internship-2021-at-de-shaw-fec5d7e5ed41)

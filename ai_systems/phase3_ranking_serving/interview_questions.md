@@ -52,14 +52,16 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point. Items with ↳ Src: link the specific Medium interview write-up they were traced to._
 
 - "How would you approach predicting ETAs for Uber rides — as an ML system, end to end?" — Uber (Day 6)
   - ↳ Twist: real-time features (live traffic, route, time-of-day, historical segment speeds), a tight serving-latency SLO (maps ETA is latency-critical), and how you monitor/evaluate the model across conditions — rain, surge, a brand-new city.
 - "Design a personalized restaurant recommendation system for the Uber Eats home feed." — Uber (Day 6)
   - ↳ Twist: candidate generation → ranking funnel, cold-start for new restaurants and new eaters, low-latency serving, and marketplace constraints — availability, ETA, diversity, fairness, business rules — layered on top of the relevance score.
 - "Explain how Uber uses ML for dynamic / surge pricing, then design the system." — Uber (Day 6)
+  - ↳ Src: [I Failed Uber's System Design Interview — Every Question They Asked](https://medium.com/@emilyhustlenyc/i-failed-ubers-system-design-interview-last-month-here-s-every-question-they-asked-bdaf1bd6e64b) — verbatim reqs: _"calculate dynamic pricing for every hexagonal zone in a city in near real-time"_ (H3 res-7, GPS pings → Flink supply/demand counters → Redis, multiplier every 30s).
   - ↳ Twist: real-time supply/demand features per H3 hex, and the feedback loop — the price you set changes the demand you then observe, so your training labels are self-influenced.
+  - ↳ Twist (reported killer follow-up): _"How do you handle surge across city boundaries where hex zones overlap different regulatory regions?"_ — a global Flink job can't hardcode per-city rules; it needs a per-hex regulatory-rules lookup. The candidate froze here and it sank the loop.
 - "What ML system would you build to detect fraudulent activity on Uber in real time?" — Uber (Day 6)
   - ↳ Twist: streaming features, asymmetric costs (blocking a good rider vs paying out a fraudster), and a labeling delay — ground truth arrives days later via chargebacks/disputes.
 - "Walk the Michelangelo feature store: offline features on HDFS/parquet via Spark/Hive vs online features in Cassandra keyed by entity + feature name. Where does training-serving skew come from, and how does one feature definition serving both stores prevent it?" — Uber (Day 6b)
@@ -69,6 +71,14 @@ _Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / i
   - ↳ Twist: it's a decision system, not a classifier — a cost-asymmetric threshold, a feedback loop from chargebacks/disputes, and adversaries who adapt to your model, so concept drift is the norm, not an edge case.
 - "Serve an LLM feature on a shared GPU fleet that scales toward zero when idle and back up under load — keep cost per token roughly flat as traffic swings 10x." — Databricks (Day 7)
   - ↳ Twist: continuous batching for throughput, a paged/quantized KV cache to cap memory, prompt/KV-cache reuse for repeated prefixes, and autoscaling replicas to actual demand instead of static peak provisioning.
+- "Let's say we need to process terabytes of data every 10 minutes. You're using Databricks. How would you design that?" — Databricks (Day 7)
+  - ↳ Src: [How I Answered 'Design a Spark Job That Processes TB Every 10 Minutes on Databricks'](https://afroinfotech.medium.com/how-i-answered-design-a-spark-job-that-processes-terabytes-of-data-every-10-minutes-on-d4e25e89f6b2)
+  - ↳ Twist: the reported opening that scores is clarify-first — data source (Kafka / Event Hubs / cloud storage), format (JSON / Parquet / CSV), streaming vs batch — before any `spark.read`. It's architecting under a hard TB/10-min latency + throughput budget, not Spark syntax.
+  - ↳ Lesson: requirements-gathering earns the first points; jumping to code loses them.
+- "Given a list of credit-card transactions (user_id, amount, timestamp), detect suspicious users with more than 3 transactions in a 1-minute window." — Stripe (Day 6)
+  - ↳ Src: [Stripe VO — Coding + System Design + Behavioral](https://medium.com/@neat_lava_bear_388/stripe-vo-interview-experience-interview-experience-coding-system-design-behavioral-a7bf34b1abcb)
+  - ↳ Twist: brute-force O(n²) over intervals is the trap; the reported interviewer nudge is sliding-window + hashmap → O(n). This is exactly the real-time velocity feature that feeds a fraud score.
+  - ↳ Lesson: recognize the sliding-window / velocity pattern behind any "N events in a time window" fraud framing.
 
 ## Drill notes
 

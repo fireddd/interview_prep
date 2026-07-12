@@ -76,26 +76,44 @@ _Compiled from commonly reported machine-coding rounds at each firm. "Most-asked
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded. Items carrying a `↳ Src:` link trace to a first-person Medium interview write-up (2024–2026)._
 
 - "Design a parking lot: multiple levels/rows, motorcycle & car types; implement park/unpark/search." — Uber (Day 35)
-  - ↳ Twist: they grade whether the code actually RUNS in the time remaining — get to working code; don't burn 40 minutes on class diagrams. (Machine coding is Uber's signature — clean OOP under time pressure, not a design discussion.)
-- "Platform / train scheduling: N platforms, M trains with arrival + halt durations; assign a platform & time, make a train wait when all platforms are occupied, and retrieve which train is on a given platform at a given time." — Uber
-  - ↳ Twist: it's Meeting Rooms III wearing an OOP costume — model it, don't just solve the interval problem.
-- "Design an in-memory cache: add / remove / get plus getRandom() over key-value pairs in O(1), optimized for time and space." — Uber (Day 64)
-  - ↳ Twist: then extend it to safe concurrent access from multiple threads.
+  - ↳ Src: [Uber L4 (Iqbalkhaniq)](https://khaniqbal.medium.com/uber-l4-interview-experience-5350c0e5918d) — verbatim ask was simply "design the parking lot"; 40 min class-diagram + feature discussion, 20 min coding entities/services.
+  - ↳ Lesson (most-cited Uber machine-coding lesson): "couldn't run the code in the given time frame" — get to working code; don't burn 40 minutes on class diagrams. Machine coding is Uber's signature — clean OOP under time pressure, not a design discussion.
+- "Schedule n trains on m platforms with arrival times and duration halts; return platform number and scheduling time; handle a waiting queue when all platforms are occupied; retrieve the train scheduled on a specific platform at a given time." — Uber (Day 66)
+  - ↳ Src: [Uber L4 SDE-2 (Laxman)](https://medium.com/@laxmankumarmegwal/uber-interview-experience-l4-sde2-backend-december-2024-da0f059c230e) (verbatim); also a "train–platform scheduling system with runnable code" in [Uber New Grad (Program)](https://medium.com/@programhelp/uber-sde-new-grad-interview-recap-5-rounds-to-offer-6c851d5a3dda).
+  - ↳ Twist: two priority queues (free platforms + scheduled trains) — it's Meeting Rooms III wearing an OOP costume. Jumping to code without planning produced non-working code, the round that sank the loop.
+- "Design a cache system for Uber with operations: add key-value, remove key-value, get value by key, and get a random key-value pair — optimized for time and space." — Uber (Day 64)
+  - ↳ Src: [Uber (Sonam)](https://medium.com/@sonamarora_75106/uber-interview-experience-4301dc961e5) (verbatim) — ≈ LeetCode Insert-Delete-GetRandom-O(1) (array + hashmap).
+  - ↳ Twist: then extend it to safe concurrent access from multiple threads. ↳ Lesson: "It's not leetcode, it's an interview" — don't assume you'll clear the round because you solved a similar problem the day before.
+- "Design a simplified version of Google Sheets or Excel: cells, formulas, dependencies, and updates." — Uber (Day 82)
+  - ↳ Src: [Uber SDE-1 2025 (Guptaanshika)](https://medium.com/@guptaanshika2210/uber-sde-1-2025-interview-experience-6a7b856326e8) (verbatim); a parallel loop asked for "four functionalities of Google Sheets" and to lean on "dependency graph properties" — [Uber SDE-1 2025 (Quote)](https://medium.com/@quoteblogs/uber-sde-1-2025-interview-experience-8cf313833d1b).
+  - ↳ Twist: cycle detection + update propagation is where it's won or lost. ↳ Lesson: "Clarify requirements before diving into code or design" — jumping straight to implementation sank this round.
+- "Design a Car Showroom System: multiple car models, test-drive and purchase actions, add cars/models, log and query interactions, and suggest popular cars once interactions cross a threshold." — Uber (Day 59)
+  - ↳ Src: [Uber on-campus (Sujal)](https://medium.com/@sujal21102004/my-uber-on-campus-interview-experience-8688ccde0938) — entities Car / CarModel / Showroom / Interaction; fumbled pointer handling + edge cases under time pressure.
+- "Design APIs for an employee–manager relationship — `get(employee)`, `changeManager()`, `addEmployee()` — where at least 2 of the operations must be O(1)." — Uber (Day 59)
+  - ↳ Src: [Uber SDE-2 (Surabhi)](https://medium.com/@surabhimanit16/my-uber-sde-2-interview-experience-not-selected-but-worth-sharing-3c938e0625cb)
+  - ↳ Lesson: over-engineered with LLD-style code and lost the O(1) constraint — "clarity > beauty; solve the problem first."
 - "Debt-simplification / Splitwise settlement: many people pay through the day; compute the minimal set of transactions to settle up." — Uber (Day 39)
+  - ↳ Src: Splitwise-like app with the interviewer explaining the Strategy Pattern in [Uber SWE-I (Kashyap Rishi)](https://medium.com/@kashyaprishi/my-uber-software-engineer-i-interview-journey-off-campus-experience-f854609791f3); a bank-clearing-house transaction-netting variant ("reduce Ram→Sham 500, Sham→Priya 600, Sham→Ram 200") in [Uber (Sonam)](https://medium.com/@sonamarora_75106/uber-interview-experience-4301dc961e5).
 - "Implement core Linux filesystem commands (mkdir / ls / cd-style tree) in ~45 min, then debug the edge cases." — Uber (Day 72)
+  - ↳ Src: a "directory-based system requiring child-existence checks and command execution" where the naive HashMap was too slow and the interviewer pushed for a Trie — [Uber SWE-I (Kashyap Rishi)](https://medium.com/@kashyaprishi/my-uber-software-engineer-i-interview-journey-off-campus-experience-f854609791f3); a separate loop simply called it "File Systems" — [Uber Graduate (Yash)](https://medium.com/@ykhorja/from-preparation-to-progress-my-uber-graduate-2025-swe-interview-experience-26a7fcdf24e1).
 - "Email-schedule engine: given users {name, plan, begin_date, duration}, send a welcome email on start, a warning 15 days before expiry, and an expiration email on expiry. Part 2: handle plan changes. Part 3: handle renewals / extensions." — Stripe
+  - ↳ Src: the "Notification Scheduling System managing the entire lifecycle of a user subscription" with mid-cycle plan changes and concurrent events with strict priority — [Stripe SWE intern (Debjyoti)](https://medium.com/nybles/stripe-software-engineering-intern-interview-experience-off-campus-a83b30aabed4).
   - ↳ Twist: clean state classification and correct business rules beat cleverness; the parts unlock sequentially.
-- "Design a payments API that never double-charges on a retry." — Stripe (Day 60)
-  - ↳ Twist: idempotency keys; name fields so a developer guesses right without docs; return error responses a client can ACT on, not just a 400; version the API for client migration.
-- "Given a stream of credit-card transactions (user_id, amount, timestamp), detect suspicious users with more than 3 transactions in any 1-minute window." — Stripe (Day 40)
-  - ↳ Twist: sliding-window + hashmap to get to O(n).
+- "Design a payments API / refund endpoint that never double-charges on a retry." — Stripe (Day 60)
+  - ↳ Src: build a refund endpoint with error handling and idempotency in [Stripe Backend (Kumar)](https://medium.com/career-drill/stripe-backend-engineer-checkout-if-you-crack-this-role-e0da6be325c3) — missed input validation + returned 500s instead of proper responses.
+  - ↳ Twist: idempotency keys; name fields so a developer guesses right without docs; return error responses a client can ACT on (correct HTTP status, 400 vs 500); version the API for client migration.
+- "Given a list of credit-card transactions (user_id, amount, timestamp), detect suspicious users who have more than 3 transactions in a 1-minute window." — Stripe (Day 40)
+  - ↳ Src: [Stripe VO (ProgramHelp)](https://medium.com/@neat_lava_bear_388/stripe-vo-interview-experience-interview-experience-coding-system-design-behavioral-a7bf34b1abcb) (verbatim).
+  - ↳ Twist: started O(n²) brute force; interviewer nudged to sliding-window + hashmap → O(n).
 - "Build a simple Identity & Access Management (IAM) component / blur-redact credit-card numbers from logs." — Stripe
 - "Implement an M×N tic-tac-toe class with move(i,j) that updates the board, displays it, and checks for a win." — Databricks (Day 46)
+  - ↳ Src: [Databricks VO (Program)](https://medium.com/@programhelp/databricks-vo-full-interview-review-algorithm-is-easy-system-design-is-the-real-challenge-7723bc6ee018)
   - ↳ Twist: live extension — add an isAI parameter for a single-player AI mode.
 - "Implement an iterator that returns a snapshot of the current set — adding or removing elements must NOT affect existing iterators." — Databricks
+  - ↳ Src: maps onto the snapshot-isolation / time-travel machine-coding pattern in [Transactional KV deep-dive (Dilip Kumar)](https://dilipkumar.medium.com/design-and-implement-transactional-style-key-value-stores-a-deep-dive-into-time-travel-and-2c12a1d18eb3).
   - ↳ Twist: optimize space with multiple concurrent snapshots (copy-on-write / versioning).
 - "Design a hierarchical file system from scratch (no existing blob/object store): tree, path resolution, dir/file nodes." — Databricks (Day 72)
   - ↳ Twist: variant — recursively count encrypted vs. unencrypted files in the tree, optimized.
@@ -103,3 +121,24 @@ _Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / G
 - "Find the top-K most frequent words in a stream of text under a fixed memory budget." — Databricks
   - ↳ Twist: streaming under bounded memory — count-min sketch / min-heap, with a memory-vs-accuracy tradeoff.
 - "Design a data structure supporting add / delete / search / getRandom in O(1)." — DE Shaw (Day 64)
+  - ↳ Src: "insert, delete, find and get random in O(1) time" in [DE Shaw CDC (Jothi Prakash)](https://medium.com/@suryan535/cdc-internship-de-shaw-9597bae7eb56); a "Design a DATA STRUCTURE with O(1) operations" round also in [DE Shaw off-campus (Sushant)](https://medium.com/@sushantiiita123/amazon-interview-experience-off-campus-cdb43af470d8).
+  - ↳ Twist: interviewers follow up on internals — hash-function conflict resolution and STL `map`/`set` implementation (balanced BST / red-black tree).
+
+**Trading-firm OA machine-coding (Optiver / IMC / HRT)**
+- "Supermarket Checkout (event-driven simulation): track customers across numbered checkout lines; implement `OnCustomerEnter`, `OnBasketChange`, `OnlineService`, `OnLinesService`, and notify exits via `OnCustomerExit`. A customer cannot switch lines before exit; lines with smaller IDs are closer to the exit." — Optiver (Day 59)
+  - ↳ Src: [Optiver SWE test 2024 OA (noinsights)](https://noinsights.medium.com/optiver-software-engineer-test-2024-c51cb8c14d61) (verbatim rules).
+- "Lion Exhibition: manage lion entry/exit timing and return the list of our lions in the room that are at least as big as the biggest lion from competing teams, sorted alphabetically." — Optiver (Day 59)
+  - ↳ Src: same OA. ↳ Lesson: heavy on data-structure selection + state tracking, not algorithm tricks; the specs take real time to parse.
+- "Shown a class's output/code, guess what it is — it was an LRU cache — then implement it." — Optiver (Day 64)
+  - ↳ Src: [Optiver CDC (Harshit)](https://medium.com/@harshitofficial99987/cdc-story-no-rocket-science-just-simple-stuff-2325dea9f7e2) (verbatim); recognize-then-implement variant in [Optiver (Devansh)](https://medium.com/@devanshladha.dl/beyond-resumes-and-rejections-c8378dbf48f3).
+  - ↳ Lesson: recognize the classic LRU on sight and produce the *classical* hashmap + doubly-linked-list O(1) implementation — a `deque` version was marked "not efficient" ([Optiver low-latency CDC (Arudeep)](https://medium.com/@arudeep2005/my-cdc-story-67de45b5467b)).
+- "Implement a custom stack supporting `push`, `pop`, `remove_lower(value)` (delete all elements strictly < value) and `remove_upper(value)` (delete all elements strictly > value); print the stack state after each operation." — IMC (Day 64)
+  - ↳ Src: [IMC 2026 OA (Interviewshow)](https://medium.com/@interviewshow/imc-2026-oa-two-questions-hardcore-speedrun-74eae023b8df)
+  - ↳ Twist: back the stack with a doubly-linked list + a value→node hash map so batch deletions stay O(1) per element removed; naive O(n) filtering on every `remove_*` fails the large cases.
+- "Consonant Shift Cipher: shift consonants with correct z→b loopback, preserve original letter case (upper stays upper, lower stays lower), required O(len)² or better." — HRT (Day 59)
+  - ↳ Src: [HRT OA walkthrough (Program)](https://medium.com/@programhelp/hrt-oa-4-question-full-ac-walkthrough-hudson-river-trading-online-assessment-7b4800ed02bf)
+  - ↳ Lesson: the AC-killer is the fiddly case + wrap handling, not the algorithm — read the constraints before coding.
+- "Maze with Portals: grid traversal where portals teleport you; detect infinite loops and obstacles via visited-state tracking." — HRT (Day 59)
+  - ↳ Src: same OA — model state as (position [+ portal state]); a visited set prevents infinite portal cycles (BFS/DFS).
+- "Maximum Embeddable Square Area: find the largest square that fits within building heights." — HRT (Day 59)
+  - ↳ Src: same OA — binary-search-on-the-answer ("largest X satisfying a monotone predicate"); the OA also opens with a "Dice Score" simulation warm-up. All four AC in a hard 70-minute clock is the real filter.

@@ -62,9 +62,11 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+_Distilled from candidate write-ups on Medium (DE Shaw campus / Foresight blogs are especially rich) / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point. `↳ Src:` links point to the source Medium article._
 
 - "Compare demand paging vs pre-paging, and explain Belady's anomaly — which page-replacement algorithms suffer from it and why adding frames can make FIFO worse." — DE Shaw (Day 20)
   - ↳ Twist: why LRU and other stack algorithms are provably immune to Belady's anomaly while FIFO is not.
+  - ↳ Lesson: DE Shaw also puts OS in the online technical-MCQ round — one campus write-up reports "3 OS questions" there alongside DBMS/CN, so VM/paging is fair game before you even reach the interview.
+  - ↳ Src: [D.E.Shaw Interview Experience — Rishabh Mendiratta](https://medium.com/@rishabhmendiratta9785/d-e-shaw-interview-experience-ad13be29c5)
 - "Explain how CPython manages memory via reference counting plus a cyclic garbage collector, and the performance implications in multithreaded programs." — DE Shaw (Day 21)
   - ↳ Twist: this leads straight into the GIL — why refcounting needs it for thread safety, and what true-concurrency alternatives (multiprocessing, sub-interpreters, no-GIL/free-threading builds) exist.

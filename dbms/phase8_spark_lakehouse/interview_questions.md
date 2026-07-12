@@ -54,11 +54,29 @@ _DBMS curriculum, Phase 8 (Spark Internals / Query Engine / Delta Lakehouse). Ca
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point. `↳ Src:` links the Medium article each item traces to._
 
 - "Walk me through EXACTLY what happens internally when I run a Spark DataFrame join on two billion-row tables." — Databricks (Day 37, 38)
   - ↳ Twist: logical plan → Catalyst rewrites → physical planning picks the join STRATEGY (broadcast vs sort-merge vs shuffle-hash) from stats; then the shuffle mechanics — partition by join key, spill to disk when a partition won't fit, and what happens when one key is SKEWED.
-- "Process terabytes every 10 minutes with Structured Streaming — walk source → bronze → silver → gold with exactly-once and small-file control." — Databricks (Day 41)
+- "Let's say we need to process terabytes of data every 10 minutes. You're using Databricks. How would you design that?" — Databricks (Day 41)
+  - ↳ Src: [Design a Spark job that processes TB every 10 min](https://afroinfotech.medium.com/how-i-answered-design-a-spark-job-that-processes-terabytes-of-data-every-10-minutes-on-d4e25e89f6b2)
   - ↳ Twist: Auto Loader / Kafka source with CHECKPOINTED offsets for exactly-once, MERGE into silver for idempotent upserts, watermarks for late data, and OPTIMIZE (with `dataChange=false`) so the streaming writer's small files don't murder downstream reads or break an incremental reader.
-- "One join partition has 10x the data and the stage is stuck at 198/200 tasks — salt the key, a skew-join hint, or broadcast? When each?" — Databricks (Day 37, 38)
-  - ↳ Twist: BROADCAST if the OTHER side fits in memory (kills the shuffle entirely); AQE skew-join or a manual SALT (random suffix on the hot key, join, then re-aggregate) when both sides are large and one key is hot; a plain repartition just redistributes evenly — it does NOT fix a single hot key.
+  - ↳ Lesson: the opening move that scores is CLARIFY-first — ask source (Kafka / Event Hubs / cloud files), format (JSON / Parquet / CSV), and SLA before you touch `spark.read`. This "tests much more than Spark syntax": architecting under a hard TB/10-min latency+throughput constraint.
+- "Your join between a fact table and a dimension table runs for 6 hours. The Spark UI shows 199 tasks complete in 2 minutes and 1 task running for the remaining 5 hours and 58 minutes — diagnose and fix. Salt, skew-join hint, or broadcast?" — Databricks (Day 37, 38)
+  - ↳ Src: [The 10 Spark Interview Problems I Kept Getting Wrong](https://dataexpert.medium.com/the-10-spark-interview-problems-i-kept-getting-wrong-14a1325309a5)
+  - ↳ Twist: one hot key funnels all its rows to a single task (data skew). BROADCAST if the OTHER side fits in memory (kills the shuffle entirely); AQE skew-join or a manual SALT (random suffix on the hot key, join, then re-aggregate) when both sides are large and one key is hot; a plain repartition just redistributes evenly — it does NOT fix a single hot key.
+- "You have 2 DataFrames — 500 million rows (transactions) and 50,000 rows (store_locations). You join on store_id and it takes 45 minutes. Why, and what's the fix?" — Databricks (Day 38)
+  - ↳ Src: [The 10 Spark Interview Problems](https://dataexpert.medium.com/the-10-spark-interview-problems-i-kept-getting-wrong-14a1325309a5)
+  - ↳ Twist: the small side is under the broadcast threshold — a default sort-merge join shuffles all 500M rows for nothing. `broadcast(store_locations)` ships the 50k dim to every executor and drops the exchange; the follow-up is "what if it grows past `autoBroadcastJoinThreshold`" (10MB default) and why AQE can flip the strategy at runtime once it sees the true post-filter size.
+- "You have a DataFrame with 2,000 partitions after a wide transformation and need to write 100 Parquet files. Do you use `repartition(100)` or `coalesce(100)`?" — Databricks (Day 37)
+  - ↳ Src: [The 10 Spark Interview Problems](https://dataexpert.medium.com/the-10-spark-interview-problems-i-kept-getting-wrong-14a1325309a5)
+  - ↳ Twist: `coalesce` avoids a full shuffle (merges existing partitions) but can leave the 100 unbalanced and starve parallelism upstream; `repartition` forces a shuffle for even sizes. Coalesce for a pure narrowing write, repartition when skew across the 2,000 would make the 100 lopsided.
+- "You read a 10TB Parquet table, join it with a 1GB table, then filter `region = 'US'` — but Spark reads all 10TB before applying the filter. Why, and how do you push it down?" — Databricks (Day 38)
+  - ↳ Src: [The 10 Spark Interview Problems](https://dataexpert.medium.com/the-10-spark-interview-problems-i-kept-getting-wrong-14a1325309a5)
+  - ↳ Twist: the filter sits ABOVE the join in the logical plan, so Catalyst can't automatically push it through to the scan; filter before the join (or partition/Z-order on region so file-skipping prunes at the source) to turn a 10TB scan into a few hundred GB.
+- "Your Spark job fails with `java.lang.OutOfMemoryError: Java heap space` during a `groupBy` aggregation, yet the data fits in the cluster's total memory. Why?" — Databricks (Day 37)
+  - ↳ Src: [The 10 Spark Interview Problems](https://dataexpert.medium.com/the-10-spark-interview-problems-i-kept-getting-wrong-14a1325309a5)
+  - ↳ Twist: "fits in total memory" is the trap — a single skewed group must fit on ONE executor's heap during the shuffle. Fix with more shuffle partitions, a salted pre-aggregate, or `reduceByKey`-style map-side combine so no one reducer holds the whole hot key.
+- "Under what conditions would you force a shuffle-hash join instead of Spark's default sort-merge join?" — Databricks (Day 38)
+  - ↳ Src: [The 10 Spark Interview Problems](https://dataexpert.medium.com/the-10-spark-interview-problems-i-kept-getting-wrong-14a1325309a5)
+  - ↳ Twist: sort-merge is the robust default because it spills; shuffle-hash wins when one side is small enough to build an in-memory hash table per partition and you skip the sort, but it risks OOM if that side is bigger than you think — that's exactly why Spark defaults to sort-merge.

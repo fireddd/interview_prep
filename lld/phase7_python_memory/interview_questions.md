@@ -33,11 +33,12 @@ _LLD curriculum. Firm-attributed questions for the Python memory phase, covering
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks / Blind. Python-specific firm attribution is thinner than for system design — items are labeled by how strongly they're sourced, and generic "Python-heavy teams" attribution is used where no single firm's reported use was found._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks / Blind. Python-specific firm attribution is thinner than for system design — items are labeled by how strongly they're sourced, and generic "Python-heavy teams" attribution is used where no single firm's reported use was found. Items carrying a `↳ Src:` link trace to a first-person Medium interview write-up (2024–2026)._
 
 - "Why does the GIL exist at all, and what does it actually protect? Given it, how do you get real parallelism — and when is `multiprocessing` right vs `asyncio` vs a thread pool?" — DE Shaw (CS-fundamentals / memory + concurrency probing style) (Day 50)
   - ↳ Twist: Python 3.13 ships an experimental free-threaded build (PEP 703) and 3.14 makes it supported. Is the GIL "gone"? Explain the single-thread slowdown it costs and why refcounts on hot immortal objects (`None`, small ints) became the bottleneck.
 - "Why does a NumPy vectorized operation beat an equivalent Python `for` loop by 50–100x? Break down where the loop's time actually goes." — Optiver / HFT research-tooling style (Day 52b)
+  - ↳ Src: for a project deep-dive on scaling a backtesting pipeline, Optiver pushed on "how would you optimize if data volume doubles / if latency drops from seconds to milliseconds?" → vectorization, reducing unnecessary DataFrame copies, C++ hot-function extensions, parallel processing — [Optiver SDE 2026 (Program)](https://medium.com/@yourhome1106/optiver-sde-interview-experience-2026-3-rounds-6c3b6f85976c).
   - ↳ Twist: Name the two costs vectorization removes (per-element boxing into `PyObject`, bytecode interpreter dispatch) and the one it exploits (contiguous C buffer + SIMD). When does vectorization *not* help, and what do you reach for then (Cython / numba / C++ ext)?
 - "Explain pandas copy-vs-view and what triggers `SettingWithCopyWarning`. Why is chained indexing (`df[df.a>0]['b'] = 1`) the classic trap, and what does `.loc` fix?" — Python-heavy data teams (Databricks-style) (Day 52b)
   - ↳ Twist: pandas 2.x/3.0 Copy-on-Write changes the semantics — what silently-mutated-original bugs does CoW eliminate, and what code that "worked" now breaks?

@@ -30,9 +30,12 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point. Items with a ↳ Src link trace to a specific Medium interview write-up._
 
-- "Merchants give us arbitrary URLs to POST webhooks to. How do you stop one from using our delivery workers to scan or hit our internal network (SSRF)?" — Stripe
-  - ↳ Twist: resolve the hostname and reject any answer in a private/reserved range (10.0.0.0/8, 172.16-31, 192.168, 127.0.0.0/8, 169.254.0.0/16, ::1, etc.). Interviewer's follow-up: "What if the domain resolves public on your check, then rebinds to an internal IP a second later on a short TTL?" — that's a TOCTOU / DNS-rebinding hole: you must resolve fresh and pin the exact validated IP for the actual connection (connect to the pinned IP, not re-resolve), re-checking the range at connect time, not just at validation time.
+- "These merchants are giving us arbitrary URLs to send POST requests to. Some of them might be malicious. How do you prevent a merchant from using our webhook system to scan our internal network?" — Stripe (verbatim, SD onsite)
+  - ↳ Twist: identify it as SSRF — resolve the hostname and reject any answer in a private/reserved range (10.0.0.0/8, 172.16-31, 192.168, 127.0.0.0/8, 169.254.0.0/16, ::1, etc.); allow only public routable addresses.
+  - ↳ Twist (verbatim DNS-rebinding follow-up): "What if they give us a domain that initially resolves to a public IP, but has a very short DNS time-to-live? Our validator checks it and sees a public IP. Then our worker goes to make the HTTP request a second later, the DNS resolves again, and this time it returns an internal IP address?" — that's a TOCTOU / DNS-rebinding hole.
+  - ↳ Lesson: resolve the IP once at validation time, force the HTTP client to connect to that exact validated IP, and pass the original domain only in the `Host` header — never re-resolve between check and connect. The candidate who couldn't name DNS rebinding was rejected.
+  - ↳ Src: [Every Question I was asked in Stripe's System Design Interview](https://medium.com/@emilyhustlenyc/every-question-i-was-asked-in-stripes-system-design-interview-f6f19c2e62d6)
 - "Walk through the TLS 1.3 handshake, then explain session resumption and mTLS. Where in a payments/control-plane path does each matter?" — Stripe / Databricks (Day 58-60)
   - ↳ Twist: TLS 1.3 is 1-RTT (vs 2 for 1.2); resumption via PSK / 0-RTT drops it toward 0-RTT on reconnect but 0-RTT is replayable so it's unsafe for non-idempotent requests; mTLS (both sides present certs) is how a data-plane node proves its identity to the control plane — discuss cert rotation without dropping live connections.

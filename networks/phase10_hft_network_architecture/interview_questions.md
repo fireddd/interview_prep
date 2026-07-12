@@ -33,9 +33,14 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point. Items with a ↳ Src link trace to a specific Medium interview write-up._
 
 - "Design a trading system for BMW stock on the Frankfurt Stock Exchange." — Optiver (Day 73-78)
   - ↳ Twist: only core buy/sell is required, but you're graded on the network architecture — colocate at the exchange (and justify how distance costs you latency), split market data (UDP) from order flow (TCP), decompose the modules (feed handler → strategy → order manager → risk → gateway), and add fault tolerance via active-standby with minimized switchover time. Real Optiver detail: when picking fibre routes they minimize overlap with existing paths so one cut can't take out Frankfurt.
+  - ↳ Src / Medium variant: candidates report the prompt framed as "Design a system for the Frankfurt exchange for a trading company based in Amsterdam" — documented follow-up axes were hardware requirements, decision rationale, system configuration, network latency, bandwidth, cost, and UI (interviewer's stated focus: Computer Networks + DBMS). One candidate's whole answer was "a Frankfurt database + two APIs" and the interviewer was satisfied. [My CDC intern story, a sLow prep event](https://medium.com/@priydarshiroopak/my-cdc-intern-story-a-slow-prep-event-3a7482da0cb5)
+  - ↳ Lesson: Optiver's Medium-documented SD depth stops at these trade-off axes (latency/bandwidth/cost/hardware) — the deeper kernel-bypass / lock-free / cache-line latency material is NOT documented on Medium; don't expect a quoted micro-optimization question here.
+- "How would you optimize the system if the data volume doubles?" / "What modifications would you make if the latency requirement drops from seconds to milliseconds?" — Optiver (verbatim, 2026 SDE project deep-dive)
+  - ↳ Twist: the documented answers stay at the application tier — vectorization, cutting unnecessary DataFrame copies, moving hot functions into C++ extensions, parallel processing of historical data; the "seconds → milliseconds" ask probes where you'd re-architect, not NIC/kernel tuning.
+  - ↳ Src: [Optiver SDE Interview Experience 2026 | 3 Rounds](https://medium.com/@yourhome1106/optiver-sde-interview-experience-2026-3-rounds-6c3b6f85976c)
 - "Design a system to route network packets between one hub and multiple node servers." — HRT (Day 73-78)
   - ↳ Twist: it reads generic but they want a real topology answer — hub↔node fan-out, how you address/forward to each node, failover when a node or link dies (redundant paths, health checks), and how you keep the added hop's latency deterministic; be ready to push it toward a market-data distribution / order-routing framing.

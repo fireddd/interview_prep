@@ -38,12 +38,15 @@ _High-Level System Design curriculum. Firm-attributed questions are representati
 
 ## From reported interview experiences (2024–2026)
 
-_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part._
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part. `↳ Src` links point to the source Medium interview write-ups._
 
-- "Design the core payments API — a merchant wants to charge a card. Walk me through it." — Stripe (Day 17)
-  - ↳ Twist: the retry hits a DIFFERENT instance while the first request is still processing and hasn't written its idempotency record yet — how do you guarantee the payment executes exactly once? (charge as a durable state machine + double-entry ledger + outbox).
+- "Design the core of our payments API. A merchant wants to charge a card. Walk me through it." — Stripe (Day 17)
+  - ↳ Src: [The Stripe SD Question That Separates Senior From Staff Engineers — T3CH](https://medium.com/h7w/the-stripe-system-design-question-that-separates-senior-from-staff-engineers-ecb9a98af1fd)
+  - ↳ Twist (verbatim): "Now the network flakes on the merchant's side and they retry the exact same request. What happens?" then "How do you guarantee this payment executes exactly once? Not at-least-once. Not at-most-once. Exactly once." The retry hits a DIFFERENT instance while the first is still processing and hasn't written its idempotency record yet.
+  - ↳ Lesson: seniors optimize the happy path + scaling; staff obsess over financial invariants ("no double charges", "no lost money") *before* architecture — a `PaymentIntent` state machine, a transactional upsert that CLAIMS the idempotency record before any card-network call, double-entry ledger in the same transaction, an outbox for async webhooks, DB (not Redis) as source of truth, and timeout windows to reap zombie "Processing" requests.
 - "Design a payment refund service supporting high concurrency, idempotency, and eventual consistency." — Stripe (Day 17)
-  - ↳ Twist: the network is jittery and the user clicks refund multiple times — no duplicate refunds (idempotency key + dead-letter queue).
+  - ↳ Src: [Stripe VO — Coding + System Design + Behavioral (neat_lava_bear)](https://medium.com/@neat_lava_bear_388/stripe-vo-interview-experience-interview-experience-coding-system-design-behavioral-a7bf34b1abcb)
+  - ↳ Twist (verbatim): "What if the network is jittery? What if the user clicks the refund button multiple times?" — no duplicate refunds via message queue + retry + idempotency keys + dead-letter queue.
 - "How would you handle a payment that times out?" — Stripe (Day 17)
   - ↳ Twist: distributed transactions, saga pattern, idempotency keys, reconciliation.
 - "Machines A and B communicate with a server to perform tasks. If either fails, the other must take over from the failure point or restart from the beginning — design it." — DE Shaw
