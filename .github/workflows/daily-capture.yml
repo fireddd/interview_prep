@@ -1,15 +1,15 @@
-name: Daily progress capture
+name: Daily reminder + progress capture
 
-# Records each day's LeetCode solves + repo commits into shubhransh/PROGRESS.md
-# and pings Telegram. Runs on GitHub's servers, so it works even when the laptop
-# is off. Scheduled workflows only fire from the default branch — this must be on
-# `main` to run on schedule.
+# The single daily 9pm (IST) Telegram: a prep nudge PLUS the day's capture
+# (LeetCode solves + repo commits), also written to shubhransh/PROGRESS.md.
+# Replaces the old quote-based reminder in fireddd/interview-reminder.
+# Runs on GitHub's servers, so it works even when the laptop is off. Scheduled
+# workflows only fire from the default branch — this must be on `main` to run.
 
 on:
   schedule:
-    # 18:50 UTC = 00:20 IST. Runs just after IST midnight so the *whole* previous
-    # IST day is captured (LeetCode + commits), nothing cut off at end of day.
-    - cron: '50 18 * * *'
+    # 15:30 UTC = 21:00 IST (9pm). Captures today-so-far and sends the nudge.
+    - cron: '30 15 * * *'
   workflow_dispatch:
     inputs:
       day:

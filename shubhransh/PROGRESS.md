@@ -26,7 +26,8 @@ Running log of what I've done. I append here and push. Newest at the top.
 Filled automatically each day by GitHub Actions (`.github/workflows/daily-capture.yml`)
 so it's recorded **even when the laptop is off**. Newest on top. LeetCode is pulled from
 the public API for [`fireddd`](https://leetcode.com/u/fireddd/); "Learning" = that IST
-day's commits to this repo. Runs ~00:20 IST to capture the whole day just ended.
+day's commits to this repo. Runs at **21:00 IST (9pm)** — capturing the day so far — and
+sends the single daily prep-nudge Telegram (no more rotating quote).
 
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|

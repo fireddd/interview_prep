@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Daily progress capture -> shubhransh/PROGRESS.md + Telegram.
 #
-# Runs in GitHub Actions on Ubuntu (always-on, laptop-independent). Captures the
-# IST day that just ended:
+# Runs in GitHub Actions on Ubuntu (always-on, laptop-independent) at 9pm IST.
+# Sends the single daily Telegram = a prep nudge + today's capture:
 #   * LeetCode  — accepted submissions for `fireddd` from the public GraphQL API
-#   * Learning  — that day's commits to this repo (proxy for study/build work)
+#   * Learning  — today's commits to this repo (proxy for study/build work)
 # Appends one row to the auto-capture table in PROGRESS.md and pings Telegram.
 #
 # Env (from repo secrets, optional — Telegram is skipped if unset):
@@ -19,12 +19,12 @@ TZ_IST="Asia/Kolkata"
 PROGRESS="shubhransh/PROGRESS.md"
 MARKER="<!-- AUTO-CAPTURE:INSERT-BELOW"
 
-# --- Target = the IST day that just ended (job runs just after IST midnight),
-#     or an explicit TARGET_DAY when triggered manually. ---
+# --- Target = today (IST); the job runs at 9pm IST and captures the day so far.
+#     A manual dispatch can override with TARGET_DAY. ---
 if [ -n "${TARGET_DAY:-}" ]; then
   DAY="$TARGET_DAY"
 else
-  DAY="$(TZ="$TZ_IST" date -d 'yesterday' '+%Y-%m-%d')"
+  DAY="$(TZ="$TZ_IST" date '+%Y-%m-%d')"
 fi
 START="$(TZ="$TZ_IST" date -d "$DAY 00:00:00" '+%s')"
 END="$(TZ="$TZ_IST" date -d "$DAY 23:59:59" '+%s')"
@@ -98,12 +98,15 @@ if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
   if [ "${COMMIT_COUNT:-0}" -gt 0 ]; then LEARN_MSG="${COMMIT_COUNT} commit(s)"; else LEARN_MSG="no commits"; fi
   MSG_FILE="$(mktemp)"; trap 'rm -f "$MSG_FILE"' EXIT
   cat >"$MSG_FILE" <<EOF
-📊 Daily capture — ${DAY}
+🎯 9pm — interview-prep time, Shubhransh.
 
+Put a focused session in tonight: push the matching engine / DBMS internals forward and keep the portfolio interview-sharp for your 2027 targets (Uber, DE Shaw; stretch Optiver / IMC / HRT). One deliberate session compounds.
+
+— Today so far (${DAY}) —
 🧩 LeetCode: ${LC_MSG}
 📚 Learning: ${LEARN_MSG}
 
-Logged to shubhransh/PROGRESS.md. Keep the streak honest — reading is good, building the matching engine is better.
+Logged to shubhransh/PROGRESS.md. Reading is good; building the matching engine is better.
 EOF
   RESP="$(curl -s --max-time 20 -X POST \
     "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
