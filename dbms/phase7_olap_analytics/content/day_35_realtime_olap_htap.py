@@ -215,7 +215,7 @@ built, because it's the one this repo expects you to know cold.
      time-range predicate becomes a cheap RANGE-index lookup on the bucket
      column instead of a raw timestamp range scan.
    - GEOSPATIAL index: H3 hexagonal cells, for "near this point" queries.
-   - STAR-TREE index: see below — the distinctive one.
+   - STAR-TREE index: see point 5 below — the distinctive one.
 
 5. STAR-TREE INDEX. A configurable PRE-AGGREGATION TREE built inside a
    segment, on top of (not instead of) the raw rows. You choose the
@@ -232,7 +232,8 @@ built, because it's the one this repo expects you to know cold.
    maxLeafRecords caps how deep nodes are fully materialized; below that many
    records, the tree falls back to a plain scan of the remaining raw rows
    instead of paying for a barely-used branch. Contrast with a plain rollup
-   (the section above): a rollup REPLACES the raw rows and loses granularity;
+   (the PRE-AGGREGATION / ROLLUP section earlier in this list): a rollup REPLACES
+   the raw rows and loses granularity;
    a star-tree is an INDEX that sits ALONGSIDE the raw rows, so you keep both
    drill-down AND near-O(1) pre-aggregated answers — at the cost of the extra
    storage the tree itself takes. See StarTreeIndex /

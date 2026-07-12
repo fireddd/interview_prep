@@ -135,7 +135,7 @@
      transform squares that one value and yields it. No intermediate container is ever
      allocated — one element flows through the whole pipe at a time.
 
-- Q: What is the dangling pitfall with views, and how does the library help catch it?
+- Q: What is the dangling pitfall with views, and how do the standard-library ranges guardrails help catch it?
   A: Because a view is non-owning, a view built over a temporary (or over a local that
      goes out of scope) references storage that has already been destroyed — using it is
      undefined behavior. Returning a view over a local vector dangles. The library models

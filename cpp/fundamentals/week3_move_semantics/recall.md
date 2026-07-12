@@ -108,7 +108,7 @@
      couldn't roll back. Copying leaves the originals intact, so a throw can be
      recovered from — hence vector won't risk a throwing move.
 - Q: Why is a missing noexcept on a move ctor a real bug, not decoration?
-  A: It is part of the type's contract that the library relies on. Without it, a
+  A: It is part of the type's contract that the standard containers (e.g. std::vector) rely on. Without it, a
      reallocation-heavy hot path silently turns cheap O(1) moves into expensive
      O(n) copies — a latency regression that never surfaces as a functional bug.
      Mark move ctor/assign noexcept whenever they truly can't throw.

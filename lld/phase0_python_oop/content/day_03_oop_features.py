@@ -46,6 +46,90 @@ class BankAccount:
 # account.balance = 500    → OK     (calls setter)
 # account.balance = -100   → ValueError!
 # account.is_overdrawn     → False  (computed, read-only)
+
+"""
+HOW @property, @x.setter AND @x.deleter WORK
+
+`@property` is just sugar. This getter block:
+
+    @property
+    def balance(self):
+        return self._balance
+
+is identical to:
+
+    def balance(self):
+        return self._balance
+    balance = property(balance)     # the name `balance` now holds a PROPERTY OBJECT
+
+So after that block, the class attribute `balance` is NOT a function — it's a
+`property` object that wraps your getter. That property object can also remember a
+setter and a deleter, and it gives you two more decorators to attach them:
+
+    @balance.setter   -> attach a setter   (runs on  account.balance = X)
+    @balance.deleter  -> attach a deleter  (runs on  del account.balance)
+
+So `@balance.setter` desugars to:
+
+    def balance(self, value): ...          # the setter function
+    balance = balance.setter(balance)      # (the property object).setter(new fn)
+
+Two things to remember:
+  - The getter MUST come first. `@balance.setter` / `@balance.deleter` only exist
+    because `balance` is already a property object — a plain function has no
+    `.setter`/`.deleter`, so you can't swap the order.
+  - All three methods share the name `balance` on purpose — that keeps them
+    attached to the same property (and keeps the public name `balance`).
+
+WHAT EACH ONE DOES (the summary)
+
+    decorator          role      triggered by               required?
+    -----------------  --------  -------------------------  -------------------------
+    @property          getter    account.balance            yes — the base
+    @balance.setter    setter    account.balance = value    no — omit ⇒ read-only
+    @balance.deleter   deleter   del account.balance        no — rarely needed
+
+  - Getter only  → read-only computed attribute (like `is_overdrawn`); assigning
+    to it raises AttributeError.
+  - Add a setter → assignment works and can validate (reject negatives, etc.).
+  - Add a deleter → `del` runs your cleanup; with no deleter, `del` raises
+    AttributeError.
+
+WHEN YOU'D USE A DELETER (it's rare)
+
+Only when `del obj.attr` should DO something, not just drop data. The clearest
+case is cache invalidation — "forget the cached result, recompute next time":
+
+    class Report:
+        def __init__(self, rows):
+            self.rows = rows
+            self._summary = None
+
+        @property
+        def summary(self):
+            if self._summary is None:
+                self._summary = sum(self.rows)   # pretend this is expensive
+            return self._summary
+
+        @summary.deleter
+        def summary(self):
+            self._summary = None                 # drop the cached value
+
+    r = Report([1, 2, 3])
+    r.summary          # computes → 6
+    r.rows.append(10)  # data changed; cache is now stale
+    del r.summary      # invalidate
+    r.summary          # recomputes → 16
+
+(The other real case is releasing a resource — close a connection/file in the
+deleter. In practice most teams expose an explicit `.invalidate()` / `.close()`
+method instead, because `del obj.attr` running logic surprises readers.)
+
+Gotcha: the data lives in `self._balance` (a plain attribute); the property
+`balance` is the gate. The getter/setter must touch `self._balance`, never
+`self.balance` — `self.balance` inside the getter would call the getter again =
+infinite recursion.
+"""
     
 """
 WHY THIS IS BETTER THAN JAVA:
@@ -130,6 +214,86 @@ FIELD OPTIONS:
 WHEN TO USE @dataclass vs regular class:
   @dataclass:  Data containers, DTOs, value objects
   Regular:     Complex behavior, state machines, lots of methods
+
+@dataclass vs PYDANTIC (BaseModel) — the one difference that matters: VALIDATION.
+(Pydantic is a third-party lib, `pip install pydantic` — not stdlib, so the
+snippets below are illustrative; we don't import it in this course file, which is
+stdlib-only.)
+
+  - @dataclass does NOT check types. The annotations are advisory only — nobody
+    enforces them at runtime:
+        @dataclass
+        class Point:
+            x: int
+            y: int
+        Point(x="hello", y=[1, 2])   # runs fine! no error — dataclass never checks
+    It just generates __init__/__repr__/__eq__ from the field names.
+
+  - Pydantic VALIDATES and COERCES against the annotations when you construct it:
+        from pydantic import BaseModel
+        class User(BaseModel):
+            name: str
+            age: int
+        User(name="Al", age="30")    # age coerced str->int  -> age == 30
+        User(name="Al", age="abc")   # raises ValidationError (not a valid int)
+    Plus it gives you: parsing from dict/JSON, serialization (`.model_dump()`,
+    `.model_dump_json()`), field constraints (`Field(gt=0)`), nested models, and
+    JSON-schema generation. FastAPI uses Pydantic for request/response models.
+
+  RULE OF THUMB:
+    @dataclass → internal, TRUSTED data (value objects/DTOs inside your code);
+                 zero dependencies; no validation cost. Stdlib.
+    Pydantic   → the BOUNDARY: UNTRUSTED/external input (HTTP bodies, config
+                 files, env vars, third-party JSON). Validate once at the edge,
+                 then trust it inside.
+
+  Middle grounds: `@dataclass` + `__post_init__` for cheap manual validation with
+  no dependency (see the Student example above); or Pydantic dataclasses (below).
+
+  One-liner: dataclass = structure + boilerplate, no runtime type checking;
+  Pydantic = structure + runtime validation/coercion/serialization, at the cost of
+  a dependency and some overhead.
+
+PYDANTIC DATACLASSES (`pydantic.dataclasses.dataclass`) — dataclass syntax WITH
+Pydantic validation. You swap exactly ONE import; everything else is the same:
+
+    from pydantic.dataclasses import dataclass   # NOT `from dataclasses import dataclass`
+
+    @dataclass
+    class Point:
+        x: int
+        y: int
+
+    Point(x="3", y="4")    # coerced → Point(x=3, y=4)   (validated in __init__)
+    Point(x="abc", y=1)    # raises ValidationError
+
+  The field syntax you already know still works — `field(...)`, defaults,
+  `__post_init__` — but the annotations are now ENFORCED at construction.
+
+  Why it exists (vs BaseModel): the result is a REAL dataclass. `is_dataclass()`
+  is True, and `dataclasses.fields()` / `dataclasses.asdict()` work, so it drops
+  into any code that expects a stdlib dataclass. A `BaseModel` is NOT a dataclass,
+  so it won't interop that way.
+
+  So the three-way choice:
+    stdlib   @dataclass  → dataclass semantics, NO validation, zero deps.
+    pydantic @dataclass  → dataclass semantics + validation; best when you want
+                           dataclass interop, or a one-line upgrade of existing
+                           dataclasses to get type enforcement.
+    pydantic BaseModel   → the richest surface (`.model_dump()`, JSON schema,
+                           aliases, `@field_validator`, `model_config`,
+                           serialization) → the default for API request/response.
+
+  Notes:
+    - PYDANTIC's field validation/coercion runs inside the auto-generated
+      __init__; if you define a `__post_init__` hook it runs AFTER that, so your
+      hook sees already-validated/coerced values.
+    - Like BaseModel, Pydantic validates on construction but NOT on later
+      attribute assignment unless you pass `config=ConfigDict(validate_assignment=True)`.
+    - You can attach `Field(gt=0, ...)` constraints and `@field_validator`s just
+      like on a BaseModel.
+    - Pydantic is third-party (`pip install pydantic`); the snippets above are
+      illustrative and NOT imported — this course file (day_03) is stdlib-only.
 
 
 =============================================================================
@@ -298,6 +462,14 @@ Check MRO: ClassName.__mro__ or ClassName.mro()
 
 
 COOPERATIVE MULTIPLE INHERITANCE (using super()):
+
+WHAT "COOPERATIVE" MEANS: no class hard-codes WHICH class runs next. Each class
+just calls super(), which defers to the instance's MRO to pick the next one. They
+"cooperate" by all honoring the same contract — (1) call super().__init__, and
+(2) accept + forward **kwargs — so control flows down the whole MRO and each
+ancestor runs EXACTLY ONCE. It only works if EVERY class plays along: a class that
+calls a parent DIRECTLY (e.g. Base.__init__(self)) or skips super() is
+NON-cooperative and breaks the chain.
 """
 
 
@@ -333,6 +505,60 @@ class Child(Left, Right):
 """
 CRITICAL: super() follows the MRO chain, not the direct parent.
 In Left.__init__, super().__init__() calls Right.__init__, not Base.__init__.
+
+WHY super() NOT A DIRECT CALL (diamond problem): Base appears ONCE in the MRO, so
+super() runs it once; a direct Base.__init__(self) from both Left and Right runs
+it TWICE — a bug if it allocates/opens/counts.
+
+`**` HAS TWO JOBS: in a def, `**kwargs` PACKS leftover keyword args into a dict;
+in a call, `**kwargs` UNPACKS it back (f(**{"a": 1}) == f(a=1)). A lone `*` makes
+the params after it keyword-only. Net effect: one shrinking "envelope" of leftover
+keywords rides up the MRO — each class keeps the one it names and forwards the
+rest — and it must be EMPTY at object() (a stray kwarg there →
+`TypeError: object.__init__() takes no arguments`).
+
+PEEL-AND-FORWARD in code — every __init__ needs a compatible signature; each
+consumes its own keyword and forwards the rest:
+
+    class Base:
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)           # ends at object() with nothing left
+
+    class Serializable(Base):
+        def __init__(self, *, fmt="json", **kwargs):
+            self.fmt = fmt
+            super().__init__(**kwargs)            # forward the rest
+
+    class Timestamped(Base):
+        def __init__(self, *, created_at=None, **kwargs):
+            self.created_at = created_at
+            super().__init__(**kwargs)
+
+    class Document(Serializable, Timestamped):
+        def __init__(self, *, title, **kwargs):
+            self.title = title
+            super().__init__(**kwargs)
+
+    Document(title="Report", fmt="yaml", created_at="2026-07-12")
+    # MRO: Document -> Serializable -> Timestamped -> Base -> object
+    # each __init__ consumes its own kwarg, forwards the rest; every class runs once.
+
+REQUIREMENTS for cooperation:
+  1. EVERY class in the hierarchy calls super().__init__ (one that doesn't breaks it).
+  2. Signatures are compatible — the `*, **kwargs` peel-and-forward pattern above.
+  3. A common ancestor finally STOPS forwarding — object.__init__() takes no args,
+     so nothing should reach it with leftover kwargs.
+  4. Trust the MRO (Cls.__mro__), not your intuition about "the parent".
+
+CONSUMED ARG vs SHARED self:
+  - A NAMED keyword is consumed — peeled off kwargs, so it does NOT reach later
+    classes as an argument (leave it in **kwargs to forward it onward).
+  - self.<attr> is SHARED on one object. DURING __init__ visibility is
+    order-dependent: assign BEFORE super() or a deeper/base class won't see it yet
+    (reading it → AttributeError). AFTER construction every attribute coexists on
+    self, so any method — even one on the base — can read attrs set by subclasses.
+  - Smell: a base that depends on a subclass-set attribute breaks for a plain
+    Base(); prefer a real Base parameter (or guard with hasattr/getattr).
 
 MIXIN PATTERN — the main legitimate use of multiple inheritance:
 """
