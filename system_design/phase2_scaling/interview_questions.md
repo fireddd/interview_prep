@@ -37,3 +37,23 @@ _High-Level System Design curriculum, Phase 2 (Scaling). Firm-attributed questio
   - _Fixed sharding groups the 8 nodes into 4 shards of 2; a tenant lives in one shard, so a noisy tenant sinks its whole shard = 1/4 = 25% of tenants. Shuffle sharding gives each tenant a random 2-subset — one of C(8,2)=28 combinations — so a victim is fully down only if it drew the exact same pair: ~1/28 ≈ 3.6%. Tenants sharing only one node keep a healthy one and survive (degraded), and retries against the survivor give near-total isolation — a ~7× smaller blast radius from the same 8 nodes._
 - "Compare the tenant-isolation models (silo vs pool vs bridge) for a B2B SaaS. When do you dedicate infrastructure to a single tenant?" — Rippling (Day 9b)
 - "Design a per-tenant rate limiter with per-customer quotas. How do you keep one tenant's burst from starving others?" — Databricks (Day 9b)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part. `↳ Src` links point to the source Medium interview write-ups._
+
+- "Millions of messages with message IDs and text. Design a system enabling word-based message-ID retrieval." — Uber (Day 8, 9)
+  - ↳ Src: [Uber Interview Experience — Sonam Arora](https://medium.com/@sonamarora_75106/uber-interview-experience-4301dc961e5)
+  - ↳ Twist: inverted index + distributed KV / Twitter-search-like; interviewer expects partitioning, replication, and scaling.
+  - ↳ Lesson: candidate burned ~40 min on project explanation and had only 20 min left — never got to partitioning/replication/scaling and was rejected. Time-box the preamble; the design is what's graded.
+- "Design a backend system for an e-commerce website displaying a merchandise list, focusing on browsing (not purchasing): popularity-based display (purchase count + average rating), an offline batch-processing pipeline, 50M items across 10K categories, p99 RPS of 10,000." — Uber (Day 7, 9)
+  - ↳ Src: [Uber L4 (SDE2-Backend) — Laxman Kumar Meghwal](https://medium.com/@laxmankumarmegwal/uber-interview-experience-l4-sde2-backend-december-2024-da0f059c230e)
+  - ↳ Lesson: candidate rushed entity design, the interviewer kept correcting direction, and time ran out inside entity modeling → reject. Nail scalable entities early before layering features.
+- "Allocate m servers to handle n tasks efficiently; extend a 2-server solution to n servers." — DE Shaw (Day 6)
+  - ↳ Twist: candidate linked it to OS scheduling / round-robin — blends algorithms with systems.
+- "Design a distributed rate limiter for the Stripe API." — Stripe (Day 9b)
+  - ↳ Twist: token-bucket vs sliding-window and multi-region consistency of the counter.
+- "Let's say we need to process terabytes of data every 10 minutes. You're using Databricks. How would you design that?" — Databricks
+  - ↳ Src: [How I Answered 'Design a Spark Job That Processes TB Every 10 Min' — Nnaemezue Obi-Eyisi](https://afroinfotech.medium.com/how-i-answered-design-a-spark-job-that-processes-terabytes-of-data-every-10-minutes-on-d4e25e89f6b2)
+  - ↳ Twist: clarify source (Kafka/Event Hubs/cloud storage), structured vs semi-structured format (JSON/Parquet/CSV); then scale, cost-effectiveness, reliability tradeoffs.
+  - ↳ Lesson: the opening move that earns points is requirements-gathering, not jumping to `spark.read` — the prompt tests architecting under a hard latency/throughput constraint, not Spark syntax.

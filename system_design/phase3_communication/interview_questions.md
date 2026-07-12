@@ -33,3 +33,13 @@ _System Design (HLD) curriculum. Firm-attributed questions are representative of
 - "You need effectively-once side effects across an idempotent HTTP API and an at-least-once event stream. Tie together idempotency keys and a deduped sink to explain how duplicates get absorbed end to end." — DE Shaw (Day 10, 11)
 - "Design the end-to-end data flow for a live order-tracking screen: API for the initial fetch, a stream for updates, real-time push to the client, and a rate limiter in front. Where does each piece live?" — Uber (Day 10-13)
 - "How do partitions in Kafka and per-topic sequence numbers in a pub/sub hub give you the same ordering guarantee — and the same limitation across partitions/topics?" — Confluent (Day 11, 12)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part. `↳ Src` links point to the source Medium interview write-ups._
+
+- "Stripe needs to notify our merchants when an event happens in their account, like a successful charge or a failed subscription renewal. We do this via webhooks. Design a system that receives an internal event, finds the merchant's configured webhook URLs, and delivers the HTTP POST request to their servers." — Stripe (Day 11)
+  - ↳ Src: [Every Question I was asked in Stripe's System Design Interview — Emily](https://medium.com/@emilyhustlenyc/every-question-i-was-asked-in-stripes-system-design-interview-f6f19c2e62d6)
+  - ↳ Constraints given: 10,000 events/sec globally; high reliability; guarantee delivery *attempts* after internal acceptance.
+  - ↳ Twist: merchant B's endpoint hangs 30s before timeout under a sale spike — how do you keep merchant C's healthy webhook from being blocked (per-merchant queue isolation / bulkheading / circuit breakers)? And prevent SSRF where a merchant points the URL at your internal network (including DNS-rebinding with a short TTL — resolve once at validation, force the HTTP client to connect to that IP, pass the domain only in the `Host` header)? And guarantee an event is never delivered more than once (at-least-once + receiver-side idempotency on a unique event ID)?
+  - ↳ Lesson (verbatim): "A senior system design interview is not really about the boxes and arrows you draw in the first 10 minutes. It is entirely about the 40 minutes that follow." Rejected for weak reasoning about failure domains and abuse, not the initial architecture.

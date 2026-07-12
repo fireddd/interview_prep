@@ -50,3 +50,16 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Walk through using perf record -e cache-misses,LLC-load-misses to profile a trading application. How do you go from aggregate counters to identifying the exact instruction and data structure causing cache pressure?" — QRT (Day 34)
 - "Explain the performance impact of cache line bouncing in a multi-threaded trading system. How would you use perf c2c to detect it, and what data structure changes would you make to eliminate it?" — QRT (Day 29-30, 34)
 - "How does branch prediction affect the latency of parsing variable-length market data messages? Explain how you would restructure a parser to be more branch-predictor-friendly or branchless." — QRT (Day 31)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium (DE Shaw campus / Foresight blogs are especially rich; Optiver CDC posts stress core CS) / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point. `↳ Src:` links point to the source Medium article._
+
+- "You suspect false sharing but haven't confirmed it. What are the symptoms, and how do you DETECT it (perf c2c HITM counts, a flamegraph, scaling that gets worse with more threads) before you reach for cache-line padding?" — HRT (Day 29, 34)
+  - ↳ Twist: diagnosis before the fix — they reject candidates who pad blindly; prove the ping-pong exists first, then align to 64B.
+- "Explain the CPU cache hierarchy (L1/L2/L3) at the hardware level and how it interacts with stack vs heap allocation — why is stack-allocated data typically hotter in cache?" — IMC (Day 27)
+  - ↳ Twist: reported as one of the hardest parts of IMC's conceptual C++ round — they want mechanism (locality, prefetch, working-set), not just the latency numbers.
+- "Optiver's SWE loop weights core CS — OS, computer architecture, and networks — over competitive-programming tricks. (verbatim) 'Optiver doesn't check those CP skills, rather it focuses on your implementation skills and core knowledge of cs subjects like os, comp. Arch, networks, etc.'" — Optiver (Day 27, 30)
+  - ↳ Twist: a candidate who implemented LRU with a deque — "giving correct outputs, but was not efficient" — was failed; they wanted the classical hashmap + doubly-linked-list O(1) solution. Know the efficient/classical implementation cold and be able to reason about it at the cache / comp-arch level.
+  - ↳ Src: [My low latency CDC story — Arudeep Kumar](https://medium.com/@arudeep2005/my-cdc-story-67de45b5467b)
+  - ↳ Src: [My CDC intern story, a sLow prep event — Roopak Priydarshi](https://medium.com/@priydarshiroopak/my-cdc-intern-story-a-slow-prep-event-3a7482da0cb5)

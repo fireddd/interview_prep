@@ -49,3 +49,46 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Solve it cleanly with the standard library first — then re-implement the data structure from scratch and make it concurrent, defending every locking choice (global lock vs per-key vs optimistic)." — Anthropic (Day 23)
 - "Implement the producer–consumer problem, then debug a broken version the interviewer hands you." — Rubrik (Day 20)
 - "Design a thread-safe multi-layer cache with concurrent multi-threaded access and a pluggable eviction policy." — Rubrik (Day 23)
+
+## From reported interview experiences (2024–2026)
+
+_Sourced from Medium interview write-ups; each item carries an `↳ Src:` link. Databricks and Optiver both run the signature "build a component, then harden it mid-interview" pattern; DE Shaw asks the thread-pool-for-request-bursts scenario. (HRT/IMC concurrency depth is off-Medium and is left unlinked.)_
+
+- "In big shopping websites like Amazon and Flipkart a lot of requests are sent every moment; a general synchronous approach (a queue) would take too long to process every order — what is the solution?" — DE Shaw (Day 19)
+  - ↳ Src: [How I got Internship 2021 at DE Shaw](https://medium.com/@hverma1/how-i-got-internship-2021-at-de-shaw-fec5d7e5ed41)
+  - ↳ Answer they wanted: a thread pool (candidate cited an open-source implementation).
+- "Build a request rate limiter over a 300-second (5-minute) sliding window: maintain a deque recording the request count for each recent second, evict entries older than 300s, and compute average access rate = total counts / 300." — Databricks (Day 21)
+  - ↳ Src: [Just finished the Databricks interview — sharing the questions](https://medium.com/@caoxinyi945/just-finished-the-interview-for-databricks-share-the-interview-questions-2593ee2b863b)
+  - ↳ Twist (memory): optimize memory when requests are sparse over a large time span — don't keep a bucket per empty second.
+  - ↳ Twist (distribute): make it a global frequency counter across a fleet of distributed machines, not one process. Canonical Databricks progression: build it → make it memory-efficient → make it distributed.
+- "Design a high-concurrency, in-memory key-value store that mirrors the operational integrity of production systems like Redis or RocksDB (ACID transactions, snapshot isolation, time-travel reads)." — Databricks (Day 23)
+  - ↳ Src: [Transactional-Style Key-Value Stores: Time-Travel and Concurrency](https://dilipkumar.medium.com/design-and-implement-transactional-style-key-value-stores-a-deep-dive-into-time-travel-and-2c12a1d18eb3)
+  - ↳ Twist: survive a crash → add a Write-Ahead Log (WAL); make it thread-safe → `std::shared_mutex` reader-writer locking (readers don't block writers); distribute it → consistent hashing + sharding + CAP.
+  - ↳ Note: the article is not author-labeled as Databricks — attribution is inferred from its 1:1 match to Databricks' durable-KV / snapshot-iterator machine-coding round (flagged honestly).
+- "Implement a class to manage trade products (properties + parameters) with self-selected data structures — then, mid-interview, make it thread-safe and optimize it." — Optiver (Day 23)
+  - ↳ Src: [My CDC intern story, a sLow prep event](https://medium.com/@priydarshiroopak/my-cdc-intern-story-a-slow-prep-event-3a7482da0cb5)
+  - ↳ Twist: candidate started with STL maps; multithreading (thread safety + optimization) was introduced as a mid-interview constraint. A related Optiver loop instead handed "templates of functions to implement as if executed by threads," then discussed the code's shortcomings. ([The Grind to Internship](https://medium.com/@Abhijeet_13/the-grind-to-internship-2722f527a560))
+- "Write a rate limiter (live coding)." — Stripe (Day 21)
+  - ↳ Src: [Stripe Backend Engineer — Checkout if you crack this role](https://medium.com/career-drill/stripe-backend-engineer-checkout-if-you-crack-this-role-e0da6be325c3)
+  - ↳ Lesson: the candidate forgot Redis integration and used a "hacky global var" — for a shared, restart-safe limiter the interviewer expects a real backing store, not process-local state.
+
+- "Build a concurrent job/task scheduler: submit tasks with execution times or fixed intervals, configurable worker-thread pool; must be demoable, thread-safe, and cover all edge cases." — Uber (Day 19)
+- "Design a thread-safe rate limiter." — Uber (Day 21)
+  - ↳ Twist: push to the distributed case (Redis-backed counter, sharding users across nodes) and lock granularity — lock the whole store vs lock-slice a portion.
+- "Prevent double-booking of the same driver by two concurrent riders." — Uber
+  - ↳ Twist: the check-then-act race — distributed locks vs optimistic concurrency control.
+- "How would you handle concurrent updates to a user's balance?" — Stripe
+  - ↳ Twist: SELECT ... FOR UPDATE (pessimistic) vs optimistic version-column locking; reason about write-skew, the isolation level needed, and lock-ordering to avoid deadlock on multi-account transfers.
+- "Design a component for handling idempotency keys under concurrent in-flight retries." — Stripe
+  - ↳ Twist: the hard case is a retry that arrives before the first request has written its idempotency record.
+- "Implement a thread-safe LRU cache with a TTL mechanism." — Databricks (Day 23)
+  - ↳ Twist: thread-safety during TTL eviction; locking strategy and behavior under high load.
+- "Design a multi-threaded synchronous log writer: many threads append to one disk log file concurrently." — Databricks (Day 25)
+  - ↳ Twist: race conditions, log-order consistency, WAL-style crash recovery (the recurring 'log appender').
+- "Implement a thread pool: producer threads enqueue work, consumer threads wait and pick up the next item." — Databricks (Day 19)
+  - ↳ Twist: must use locks + condition variables; discuss deadlock / lock-ordering when holding multiple locks.
+- "Design a thread-safe BufferedDiskWriter with a background flush thread." — Databricks (Day 25)
+  - ↳ Twist: buffer writes, flush on a background thread, handle shutdown/flush ordering and concurrent appenders safely.
+- "Implement a rate limiter over a 300-second sliding window (deque of timestamps)." — Databricks (Day 21)
+  - ↳ Twist: optimize memory for sparse requests over a large window, then distribute it to track global frequency across machines.
+- "Design a thread-safe stock-inventory for a brokerage service (live pair-programming)." — Optiver (Day 23)

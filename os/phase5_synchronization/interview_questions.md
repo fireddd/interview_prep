@@ -54,3 +54,33 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Compare semaphores, mutexes, and condition variables — when does each apply, and what goes wrong if you misuse one?" — DE Shaw (Day 37)
 - "The single-bathroom / two-groups resource-allocation problem: explain the OS allocation-policy tradeoffs, then implement a FIFO-fair solution." — Rubrik (Day 37)
 - "Two queues share one fixed-size memory buffer — coordinate concurrent producers and consumers without corruption or deadlock." — Rubrik (Day 35, 37)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium (DE Shaw campus / Foresight blogs are especially rich) / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point. `↳ Src:` links point to the source Medium article._
+
+- "What is a semaphore and what is it used for? Distinguish binary vs counting semaphores, then contrast a semaphore with a mutex." — DE Shaw (Day 37)
+  - ↳ Twist: ownership is the key difference — a mutex has an owner (only the locker unlocks, enabling priority inheritance); a semaphore does not, so any thread can post.
+  - ↳ Src: [Schrödinger (D.E. Shaw) Interview Experience — Pranshu Tripathi](https://medium.com/nybles/schr%C3%B6dinger-d-e-shaw-interview-experience-on-campus-c245409d9990)
+- "Solve the Dining Philosophers problem so five philosophers eat without deadlock or starvation — write compiling code." — DE Shaw (Day 42)
+  - ↳ Twist: break the circular-wait condition via resource ordering (lowest-numbered fork first) or an arbitrator/waiter; be ready to argue it's also starvation-free, and the code must actually run.
+- "Implement a thread-safe bounded queue — first single-producer/single-consumer, then generalize to multiple producers and consumers." — DE Shaw (Day 35, 37)
+  - ↳ Twist: SPSC can be a lock-free ring buffer with release/acquire on head/tail; MPMC needs fine-grained locking or CAS with a sequence field — explain the state tradeoff between the two.
+- "Dedicated ~60-minute multithreading round: two problems spanning deadlock prevention, thread safety, memory management, and synchronization." — DE Shaw (Day 35-42)
+  - ↳ Twist: candidates report rejection for code that doesn't compile/run — write RUNNABLE concurrent code, not pseudocode, and reason about it under a live interviewer.
+  - ↳ Src: [CDC Internship — DE Shaw — Jothi Prakash](https://medium.com/@suryan535/cdc-internship-de-shaw-9597bae7eb56)
+  - ↳ Lesson: prepare OS in depth (not the night before), and note some DE Shaw rounds are on PAPER with no IDE — practice writing runnable concurrent code by hand on a whiteboard.
+  - ↳ Src: [FORESIGHT(2025): Internship at D.E. Shaw — Shahil Gupta](https://medium.com/@swgiitkgp/foresight-2025-internship-at-d-e-shaw-shahil-gupta-025cf90e810d)
+- "Process synchronization: what lock types are there, what is a data race, and what are compound (read-modify-write) instructions? Then — how are the CPU cache and data races / critical sections connected?" — DE Shaw (Day 35, 40)
+  - ↳ Twist: the cache↔critical-section link is the hard follow-up — a data race is two cores racing on the same cache line; the coherence protocol (MESI) serializes that line, so a badly-scoped critical section turns into cache-line ping-pong. Tie the race to the hardware, not just to locks.
+  - ↳ Src: [How I got Internship 2021 at DE Shaw — Harshit Verma](https://medium.com/@hverma1/how-i-got-internship-2021-at-de-shaw-fec5d7e5ed41)
+- "Explain deadlock and how you handle it — the four (Coffman) conditions, and detection vs prevention vs avoidance." — DE Shaw (Day 42)
+  - ↳ Twist: know all three strategies — prevention breaks one Coffman condition (e.g. resource ordering), avoidance runs the Banker's algorithm on claimed resources, detection lets it happen then recovers; have a concrete scenario ready for each.
+  - ↳ Src: [On-Campus Placement — QTE (Siddharth Singha Roy)](https://sid200026.medium.com/on-campus-placement-experience-and-preparation-strategy-part-iii-a06696283247)
+  - ↳ Src: [Schrödinger (D.E. Shaw) Interview Experience — Pranshu Tripathi](https://medium.com/nybles/schr%C3%B6dinger-d-e-shaw-interview-experience-on-campus-c245409d9990)
+- "When is acquire/release ordering sufficient versus seq_cst? And when is memory_order_relaxed the right choice?" — HRT / Optiver / IMC (Day 40)
+  - ↳ Twist: justify that the weaker ordering is still correct — release/acquire suffices for a flag-based producer/consumer handoff; relaxed gives atomicity without ordering, correct for a statistics counter nobody synchronizes on.
+- "How is ConcurrentHashMap's locking implemented, and why is a plain HashMap not thread-safe?" — Databricks (Day 39)
+  - ↳ Twist: pure JVM internals — per-bucket locking / CAS with volatile value fields for lock-free reads; ground it in the Java memory model, happens-before, and volatile visibility.
+- "Implement a thread-safe hash map that supports concurrent access like Java's ConcurrentHashMap." — Databricks (Day 35)
+  - ↳ Twist: reported as a Staff-level System Programming (multithreading) round — get correctness first (per-bucket locks or striped locks), then justify the concurrency level and resize strategy.

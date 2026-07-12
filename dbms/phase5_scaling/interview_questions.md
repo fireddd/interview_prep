@@ -42,3 +42,18 @@ _DBMS curriculum, Phase 5 (Scaling & Operations). Firm-attributed questions are 
 - "Write a query for revenue per day with a running cumulative total. Which SQL feature, and does SQLite support it?" — Databricks (Capstone)
 - "You added an index but the query is still slow. How do you confirm the planner is actually using it?" — Google (Capstone)
 - "Compare pessimistic locking, an atomic `UPDATE ... WHERE stock > 0`, and optimistic concurrency for inventory decrements. When would you choose each?" — DE Shaw (Capstone)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point. `↳ Src:` links the Medium article each item traces to._
+
+- "Design a system that calculates dynamic surge pricing for every hexagonal zone in a city in near real-time — millions of GPS pings/sec, a multiplier per zone every 30s. What's the shard key, and how does a dense city not melt one shard?" — Uber (Day 20)
+  - ↳ Src: [I Failed Uber's System Design Interview — Every Question They Asked](https://medium.com/@emilyhustlenyc/i-failed-ubers-system-design-interview-last-month-here-s-every-question-they-asked-bdaf1bd6e64b)
+  - ↳ Twist: snap each ping to an H3 hex CELL ID (the reported answer used H3 resolution 7) and shard by cell PREFIX; keep it adaptive — coarse for sparse regions, finer to split a dense city across nodes. Pipeline is pings → H3 mapper → supply/demand counters → surge calc (Flink) → Redis cache with a TTL, kept OUT of the OLTP system of record.
+  - ↳ Lesson: the reported killer follow-up wasn't the happy path — it was "how do you handle surge across city boundaries where hex zones overlap different REGULATORY regions, when your Flink job is global?" Prepare failure-mode and cross-region edge cases, not just the first diagram.
+- "Every row change must reach Kafka / the lakehouse exactly once. Outbox pattern vs log-based CDC — which, and why?" — Stripe (Day 22)
+  - ↳ Src: [The Stripe SD Question That Separates Senior From Staff](https://medium.com/h7w/the-stripe-system-design-question-that-separates-senior-from-staff-engineers-ecb9a98af1fd) (outbox decoupled from money movement)
+  - ↳ Twist: the DUAL-WRITE problem is the enemy — the outbox writes the event to a table in the SAME transaction and a relay ships it (app-level, at-least-once + an idempotent consumer); CDC tails the WAL so there's no app change, but it couples you to DB internals and you must handle tombstones and schema changes.
+- "Design an in-memory cache like Redis — key-value store, eviction (LRU/TTL), concurrency, read/write optimization." — Uber (Day 21)
+  - ↳ Src: [My Uber SDE-2 Interview Experience (Not Selected)](https://medium.com/@surabhimanit16/my-uber-sde-2-interview-experience-not-selected-but-worth-sharing-3c938e0625cb)
+  - ↳ Lesson: a reported REJECT cause was invoking the CAP theorem for a SINGLE-NODE cache — partition tolerance is meaningless without a partition. Scope the consistency model to the actual topology before reciting CAP.

@@ -6,7 +6,6 @@ _System Design (HLD) curriculum, Phase 1: Fundamentals. Firm-attributed question
 - "Before drawing a single box, what do you need to nail down, and why does order matter?" — Uber (Day 1)
 - "Design a URL shortener end-to-end. Take me through requirements, estimation, API, data model, and the design." — Uber (Day 1)
 - "How do you decide what's in scope vs out of scope in a 45-minute design round, and why say it out loud?" — Google (Day 1)
-- "You have a fixed hour. How do you budget it across a system-design problem so you don't run out of time in the deep dive?" — Meta (Day 1)
 - "Estimate the QPS and 5-year storage for a photo-sharing service with 500M DAU. Talk me through the arithmetic." — Meta (Day 2)
 - "What's the difference between average and peak QPS, and how do you go from one to the other?" — Stripe (Day 2)
 - "Roughly how much bandwidth does it take to serve video to 1M concurrent viewers? Size the pipe." — Amazon (Day 2)

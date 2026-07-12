@@ -33,3 +33,10 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Design a multiprocessing pipeline for Monte Carlo simulation where each process generates independent paths. How do you aggregate results without serializing large arrays?" — AQR Capital Management (Day 54-55)
 - "Design a low-latency IPC mechanism using shared memory for passing structured market data between processes. How do you implement lock-free synchronization at the shared memory level?" — QRT (Day 55-56)
 - "Implement a process pool that pre-allocates shared memory buffers for zero-copy data passing. How do you manage buffer lifecycle and handle buffer exhaustion?" — QRT (Day 54-56)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Several firms grade whether your concurrent code actually COMPILES and runs, not just pseudocode — the follow-up "twist" is the point._
+
+- "Explain how CPython manages memory via reference counting and the GC, and the performance implications in multithreaded apps." — DE Shaw
+  - ↳ Twist: leads into the GIL and alternatives for true concurrency (multiprocessing).

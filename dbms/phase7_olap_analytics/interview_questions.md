@@ -56,3 +56,17 @@ _DBMS curriculum, Phase 7 (OLAP / Analytics / Lakehouse & Distributed Query). Fi
 - "You set VACUUM retention to 1 day on a table people time-travel and long-running jobs read. What just broke?" — Netflix (Day 36)
 - "Design the analytics platform for a ride-hailing company end to end: where do raw events land, which engine serves the finance report, the analyst's ad-hoc federated query, the live driver dashboard, and how do you give the lake ACID — and justify the cost of each." — Uber (Capstone)
 - "Give me a data-platform design where you deliberately used more than one analytical engine. How did you decide the boundary, and how did you keep costs sane?" — DE Shaw (Capstone)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point. `↳ Src:` links the Medium article each item traces to._
+
+- "Let's say we need to process terabytes of data every 10 minutes — pick the source, the format, and defend the scale/cost/reliability tradeoffs." — Databricks (Day 41)
+  - ↳ Src: [Design a Spark job that processes TB every 10 min](https://afroinfotech.medium.com/how-i-answered-design-a-spark-job-that-processes-terabytes-of-data-every-10-minutes-on-d4e25e89f6b2)
+  - ↳ Twist: micro-batch Structured Streaming off Kafka or cloud files (Auto Loader); land raw/semi-structured data as-is (schema-on-read), then bronze→silver→gold; handle LATE and OUT-OF-ORDER events with event-time WATERMARKS, and keep the small-files problem in check (OPTIMIZE) so the BI layer stays fast.
+  - ↳ Lesson: clarify source / format / SLA BEFORE designing — the reported prompt rewards requirements-gathering over jumping to `spark.read`.
+- "Write a PySpark expression for a 7-day rolling average of daily_revenue, partitioned by store_id and ordered by transaction_date." — Databricks (Day 09-adjacent window frames)
+  - ↳ Src: [The 10 Spark Interview Problems I Kept Getting Wrong](https://dataexpert.medium.com/the-10-spark-interview-problems-i-kept-getting-wrong-14a1325309a5)
+  - ↳ Twist: `avg(...).over(Window.partitionBy("store_id").orderBy("transaction_date").rowsBetween(-6, 0))` — the trap is ROWS vs RANGE: ROWS counts 7 physical rows, RANGE counts a 7-DAY window, and they diverge the moment a store has a gap day.
+- "A dashboard filters by region and by day but the files aren't laid out for it — explain data skipping and Z-ordering, and when a plain partition + sort beats Z-order." — Databricks (Day 36)
+  - ↳ Twist: data skipping prunes files via min/max stats, so the filter column must correlate with physical layout; Z-order interleaves bits so BOTH region and day prune from one layout; but if you almost always filter ONE column, partition by it and sort — a linear sort prunes the leading column better than Z-order does.

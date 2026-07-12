@@ -36,3 +36,15 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 - "You maintain persistent TCP/FIX connections to 6 European exchanges. Design your TCP keepalive and timeout strategy to detect stale connections within 100ms without generating false positives across venues with different response characteristics." — Flow Traders (Day 30)
 - "How do you tune TCP for maximum throughput on a high-bandwidth data pipeline transferring terabytes of market data daily between data centers? Compare Cubic vs BBR for this use case." — AQR Capital Management (Day 27-28, 31)
 - "How does TCP tuning differ for exchange connections with varying RTT profiles — e.g., 50μs within a London co-lo vs 2ms to a Singapore exchange? What parameters must change and why?" — QRT (Day 26, 31)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point. Items with a ↳ Src link trace to a specific Medium interview write-up._
+
+- "You're on the order-entry hot path. Why disable Nagle's algorithm, and what goes wrong if the peer still has delayed ACK enabled?" — HFT (Optiver / IMC / HRT) (Day 29)
+  - ↳ Twist: name the Nagle × delayed-ACK deadlock (a small write is held until an ACK returns, the ACK is held waiting to piggyback on a response → ~40ms stall); set TCP_NODELAY on the send side and TCP_QUICKACK on the receive side; contrast with TCP_CORK for deliberately batching non-latency-sensitive writes.
+- "For a webhook/order dispatcher that opens many short-lived outbound connections, walk through connection reuse, TCP_NODELAY, and TLS session resumption. Where does per-request latency actually go?" — Stripe (Day 29, 31)
+  - ↳ Twist: keep-alive / connection pooling to amortize the handshake, TCP_NODELAY so small POST bodies aren't held, and slow-start restart on idle connections — the handshake + slow-start cost dominates on cold connections, so reuse beats micro-tuning.
+- "Merchant B's server accepts the connection and then just hangs — it takes 30 seconds for the request to time out. If they generate thousands of events, what happens to healthy Merchant C who is just waiting on a single password-reset webhook?" — Stripe (verbatim, SD onsite)
+  - ↳ Twist: a fixed worker pool gets saturated by slow 30-second timeouts → head-of-line blocking starves healthy tenants. Fixes: aggressive connect/read timeouts (the candidate proposed 2s but couldn't articulate the full fix), per-merchant circuit breakers, tenant isolation, and dedicated slow/delayed queues (backpressure) so one dead endpoint can't consume every delivery worker.
+  - ↳ Src: [Every Question I was asked in Stripe's System Design Interview](https://medium.com/@emilyhustlenyc/every-question-i-was-asked-in-stripes-system-design-interview-f6f19c2e62d6)

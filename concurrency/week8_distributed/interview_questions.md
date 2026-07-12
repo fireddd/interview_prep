@@ -43,3 +43,21 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Design a distributed event-driven system where market events from multiple exchanges are processed in causal order despite varying network latencies. How do you implement consistent global event ordering?" — QRT (Day 66, 72)
 - "Implement a distributed lock-free consensus mechanism for coordinating trading decisions across multiple processes. How do you handle network partitions without blocking the critical trading path?" — QRT (Day 68-69)
 - "Design an order matching engine that supports deterministic replay for regulatory compliance. How do you make a lock-free concurrent system produce identical output when replayed?" — QRT (Day 73)
+
+## From reported interview experiences (2024–2026)
+
+_Sourced from Medium interview write-ups; each item carries an `↳ Src:` link. Stripe's payments loop is the richest public source on idempotency / exactly-once concurrency. (HRT/IMC distributed-concurrency depth is off-Medium and is left unlinked.)_
+
+- "Stripe receives an internal event, finds the merchant's configured webhook URLs, and delivers the HTTP POST. Merchant D requires exactly-once delivery — if we send a $100-charge webhook twice they record $200. How do you guarantee we never deliver an event more than once?" — Stripe (Day 66, 71)
+  - ↳ Src: [Every Question I was asked in Stripe's System Design Interview](https://medium.com/@emilyhustlenyc/every-question-i-was-asked-in-stripes-system-design-interview-f6f19c2e62d6)
+  - ↳ Answer that passed: exactly-once is impossible over a network (a crash before the HTTP 200 forces a retry); only at-least-once is achievable. Push idempotency to the receiver — put a unique event ID in the payload; the merchant records it and ignores duplicates.
+  - ↳ Twist (head-of-line blocking): a slow merchant whose endpoint hangs 30s per request saturates a fixed worker pool and starves a healthy merchant waiting on one webhook. Fix she missed: per-merchant circuit breakers, tenant isolation, dedicated slow/delayed queues (backpressure).
+- "Design the core of the payments API — a merchant charges a card. The network flakes and they retry the exact same request. How do you guarantee the payment executes exactly once — not at-least-once, not at-most-once?" — Stripe (Day 71)
+  - ↳ Src: [The Stripe SD Question That Separates Senior From Staff Engineers](https://medium.com/h7w/the-stripe-system-design-question-that-separates-senior-from-staff-engineers-ecb9a98af1fd)
+  - ↳ Twist (the idempotency race): naive "check idempotency key in Redis, return cached result" fails on concurrent retries — a second request hits a different instance before the first writes the record. Staff answer: a durable transactional upsert that *claims* the request first (DB as source of truth), the card-network call only after claiming, a PaymentIntent state machine (Pending→Processing→Authorized→Captured/Failed), an outbox for async webhooks, and a timeout to reap zombie "Processing" rows.
+- "Simple refund API + DB. What if the network is jittery? What if the user clicks the refund button multiple times?" — Stripe (Day 71)
+  - ↳ Src: [Stripe VO — Coding + System Design + Behavioral](https://medium.com/@neat_lava_bear_388/stripe-vo-interview-experience-interview-experience-coding-system-design-behavioral-a7bf34b1abcb)
+  - ↳ Answer ("a good catch"): a message queue + retry + idempotency keys + a dead-letter queue for failures.
+
+- "Build a multithreaded message queue like Kafka: multiple publishers/subscribers on topics; one slow consumer must NOT block others; all subscribers make progress in parallel; per-subscriber offsets/acking." — Uber (Day 72)
+  - ↳ Twist: pure concurrency correctness — non-blocking fan-out + thread-safe topic append.

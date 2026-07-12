@@ -37,3 +37,13 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Implement a producer-consumer pattern optimized for a single producer publishing market events and multiple consumers applying different strategies. How do you ensure each consumer sees every event without duplicating data?" — QRT (Day 11)
 - "Design a concurrent barrier that releases N threads simultaneously for coordinated strategy execution. How do you minimize the jitter between the first and last thread to proceed?" — QRT (Day 13-14)
 - "Implement a lock-free single-producer multi-consumer broadcast pattern for distributing market data to strategy threads. How does this differ from a shared queue with locks?" — QRT (Day 11)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Several firms grade whether your concurrent code actually COMPILES and runs, not just pseudocode — the follow-up "twist" is the point._
+
+- "Solve Dining Philosophers so five philosophers eat without deadlock or starvation." — DE Shaw (Day 13)
+  - ↳ Twist: resource ordering / an arbitrator to break the circular wait; write code that actually compiles (a candidate was rejected for syntax errors despite good reasoning).
+- "Semaphore vs mutex (binary vs counting); producer-consumer with condition variables." — DE Shaw (Day 11)
+- "Implement a thread-safe queue (mutex + condition variable), handle spurious wakeups, then rewrite it lock-free (SPSC), then add bounded-queue backpressure." — Optiver/HRT (Day 11)
+  - ↳ Twist: the escalating ladder — correctness first, then lock-free, then backpressure.
