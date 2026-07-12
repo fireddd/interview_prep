@@ -1,0 +1,40 @@
+name: Daily reminder + progress capture
+
+# The single daily 9pm (IST) Telegram: a prep nudge PLUS the day's capture
+# (LeetCode solves + repo commits), also written to shubhransh/PROGRESS.md.
+# Replaces the old quote-based reminder in fireddd/interview-reminder.
+# Runs on GitHub's servers, so it works even when the laptop is off. Scheduled
+# workflows only fire from the default branch — this must be on `main` to run.
+
+on:
+  schedule:
+    # 15:30 UTC = 21:00 IST (9pm). Captures today-so-far and sends the nudge.
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Target IST day (YYYY-MM-DD). Blank = yesterday IST.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+# Never let two capture runs push over each other.
+concurrency:
+  group: daily-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # full history so `git log --since` sees the day's commits
+      - name: Capture LeetCode + learning progress
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TARGET_DAY: ${{ github.event.inputs.day }}
+        run: bash scripts/daily_capture.sh
