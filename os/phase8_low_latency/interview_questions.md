@@ -49,3 +49,10 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Create a Linux system tuning checklist for a low-latency trading server. For each setting (BIOS, GRUB, sysctl, NIC), explain the latency impact and how to verify the setting is effective using perf and /proc." — QRT (Day 68)
 - "How would you use eBPF to build a real-time latency monitoring dashboard that tracks scheduling latency, network receive latency, and memory allocation latency for a trading application — all without modifying the application?" — QRT (Day 61, 68)
 - "Design a complete NIC-to-strategy data path for a low-latency trading system: NIC queue configuration (RSS, IRQ affinity), kernel bypass or tuned kernel networking, core pinning, lock-free ring buffer, NUMA-local memory. Justify each design choice with latency numbers." — QRT (Day 62-66, 68)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+
+- "Mutex vs spinlock on the hot path — when is each the right choice?" — HRT (Day 66)
+  - ↳ Twist: spin only for nanosecond-scale critical sections under low contention (avoid the syscall and the context-switch cost); use a mutex when the section can be long or contended, so you don't burn a core busy-waiting. Bonus: a spinlock that never sleeps on an isolated, pinned core vs one that can be descheduled.

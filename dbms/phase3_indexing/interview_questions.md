@@ -57,3 +57,16 @@ _DBMS curriculum. Firm-attributed questions are representative of the firm's STY
   - **Answer.** Best-first branch-and-bound: a priority queue holding both nodes and objects, keyed by MINDIST — the shortest possible distance from the query point to anywhere inside that MBR (0 if the point is inside it). Pop the head; an internal node pushes its children, and when you pop an OBJECT it is the next-nearest neighbour, because every remaining queue entry has a MINDIST lower bound ≥ that object's real distance, so nothing left can be closer. It's Dijkstra's shape and provably visits only nodes whose MBR is nearer than the true answer.
 - "We need to find drivers near a rider, updating positions every few seconds. R-tree?" — Uber (Day 13b)
   - **Answer.** No — for high-churn moving POINTS an R-tree is the wrong shape: every update is a delete+reinsert, and the writes contend on the shared upper nodes. Snap each position to a geohash/S2/H3 CELL ID — a plain 1-D sortable key you can put in any B+-tree, LSM tree, or Redis sorted set; "nearby" becomes the rider's cell plus its ring of neighbours, and you shard by cell prefix. Keep the R-tree for the static-ish SHAPES — geofences, delivery zones, polygons — and mixed range/containment/k-NN queries inside a database (PostGIS GiST).
+
+---
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+
+- "Composite index on (customer_id, created_at): why does the column ORDER decide whether a range-scan-plus-sort is avoided, and would you ever flip it?" — Uber (Day 11)
+  - ↳ Twist: equality column first, range/sort column second — (customer_id, created_at) serves `customer_id = ? ORDER BY created_at` with NO extra sort; flipping to (created_at, customer_id) forces a scan because a leading range breaks the leftmost-prefix seek for the equality.
+- "Every index you add makes writes slower — quantify why, and tell me how you decide a hot write table has one too many." — DE Shaw (Day 13)
+  - ↳ Twist: each index is a second structure to maintain per INSERT/UPDATE/DELETE (B-tree page splits and fsync, or extra SSTable write-amplification on an LSM); find the dead weight via `pg_stat_user_indexes` / `sys.dm_db_index_usage_stats` and drop indexes that never serve a scan.
+- "B-tree vs LSM for THIS workload — ingest-heavy metrics vs read-mostly lookups. Pick one and defend the amplification tradeoff." — Databricks (Day 10)
+  - ↳ Twist: LSM turns writes into sequential appends (wins ingest) but pays read + space amplification (memtable + N SSTables, tombstones until compaction, Bloom filters to mitigate); a B+-tree updates in place with low read amp — right for read-mostly and range scans.

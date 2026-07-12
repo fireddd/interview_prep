@@ -51,3 +51,12 @@ _AI/ML Systems Design, Phase 5: AI Agents. Firm-attributed questions are represe
 - "How do you cut cost without cutting quality?" — Anthropic (Day 15) *(answer: caching, context management, model/effort routing, token budgets, batching, concise output)*
 - "When would caching make things WORSE?" — Anthropic (Day 15) *(answer: an unstable prefix — you pay the write premium every turn)*
 - "What's cost-per-task and why does it matter for agents?" — Anthropic (Day 15) *(answer: the unit economics; agents re-send history so cost grows superlinearly)*
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point._
+
+- "Design an agent over enterprise data: tool use to query the lakehouse/warehouse, multi-step planning, memory, and guardrails. How do you handle tool errors and keep it from acting on a poisoned document?" — Databricks (Day 10)
+  - ↳ Twist: the agent runs with the user's privileges — enforce ACLs at the tool boundary, gate any write/egress action, and treat retrieved content as data, never as instructions. (Day 8b)
+- "How would you evaluate a data/analytics agent — not just whether the final number is right?" — ML-platform teams (Uber/Databricks-style) (Day 14)
+  - ↳ Twist: trajectory + outcome + efficiency + safety — a correct answer reached by an unsafe or wasteful path still fails.

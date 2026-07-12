@@ -36,3 +36,14 @@ _DBMS curriculum — Transactions & Concurrency. Firm-attributed questions are r
 - "You need an atomic commit across shards that survives a coordinator crash without stalling. How do you build it, and what does the crash cost you?" — DE Shaw (Day 18b)
 - "Design order fulfilment across order, inventory, and payment services with no distributed locks. What pattern, and how do you handle a step that fails after payment succeeded?" — Uber (Day 18b)
 - "A saga's compensation itself fails. What do you do, and how did you order the steps to make that rare? Also — why might you not need a saga or 2PC at all?" — Stripe (Day 18b)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+
+- "How would you handle concurrent updates to a user's balance?" — Stripe (Day 16b)
+  - ↳ Twist: `SELECT ... FOR UPDATE` (pessimistic) vs an optimistic version column — then push on WRITE-SKEW across a multi-account transfer, the minimum isolation level that prevents it (SI misses it; you need SERIALIZABLE or an explicit lock), and a consistent lock ORDER (e.g. by ascending account id) so two opposing transfers can't deadlock head-to-head.
+- "Make a payment write exactly-once. Where does the idempotency key live, and why must it be written in the SAME transaction as the ledger entry?" — Stripe (Day 14, 18)
+  - ↳ Twist: a UNIQUE constraint on the key, inserted atomically alongside the entry — on a retry the duplicate insert fails and you return the stored result. Contrast the downstream event, which needs an OUTBOX because you can't enlist Kafka in the DB transaction; the DB is the coordination layer, not a consensus protocol.
+- "Does Postgres use lock-based or multi-version concurrency control — and where does MVCC still take locks?" — DE Shaw (Day 16, 17)
+  - ↳ Twist: readers use snapshots (no read locks, so readers never block writers), but writers still take ROW locks and SERIALIZABLE layers SSI predicate tracking on top. Migrating a workload off a lock-heavy engine, the surprises are dead-tuple BLOAT, VACUUM cadence, and one long-running transaction pinning the freeze horizon.

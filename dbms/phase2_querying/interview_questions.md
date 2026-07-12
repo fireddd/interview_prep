@@ -27,3 +27,12 @@ _Firm-attributed questions are representative of the firm's STYLE, not verbatim;
 - "For each user, find the time gap between consecutive logins without a self-join." — Uber (Day 09)
 - "How does PARTITION BY differ from GROUP BY? Show a query that needs both a per-row window value and the raw rows." — DE Shaw (Day 09)
 - "Find each customer's second purchase by date. Handle ties deterministically." — Airbnb (Day 09)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+
+- "This report query was fast in staging and crawls in prod — diagnose it live, in order." — Stripe
+  - ↳ Twist: EXPLAIN (ANALYZE) first and compare ESTIMATED vs ACTUAL rows to catch a bad plan; then the access path (scan vs seek), then whether the predicates are SARGable, then stale statistics — reach for a brand-new index last, not first.
+- "You wrote it as a correlated subquery that re-runs per row. Rewrite it as a join or window and tell me why the rewrite wins." — Uber (Day 08)
+  - ↳ Twist: the correlated form is roughly O(rows × subquery); a single GROUP BY / derived table or a window function computes the aggregate once and lets the planner hash-join instead of looping — same result, one pass.

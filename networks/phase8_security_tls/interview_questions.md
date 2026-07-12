@@ -27,3 +27,12 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 - "How do you design certificate management and TLS rotation for FIX connections to 6 European exchanges, each with different TLS requirements and certificate authorities, without causing connection drops?" — Flow Traders (Day 59-60)
 - "Design a network security architecture for a research infrastructure where hundreds of researchers need access to market data and computing resources. How do you balance security with usability at scale?" — AQR Capital Management (Day 63)
 - "How do you design a unified security policy for exchange connections spanning European and Asian jurisdictions with different regulatory requirements for data encryption and network isolation?" — QRT (Day 63)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+
+- "Merchants give us arbitrary URLs to POST webhooks to. How do you stop one from using our delivery workers to scan or hit our internal network (SSRF)?" — Stripe
+  - ↳ Twist: resolve the hostname and reject any answer in a private/reserved range (10.0.0.0/8, 172.16-31, 192.168, 127.0.0.0/8, 169.254.0.0/16, ::1, etc.). Interviewer's follow-up: "What if the domain resolves public on your check, then rebinds to an internal IP a second later on a short TTL?" — that's a TOCTOU / DNS-rebinding hole: you must resolve fresh and pin the exact validated IP for the actual connection (connect to the pinned IP, not re-resolve), re-checking the range at connect time, not just at validation time.
+- "Walk through the TLS 1.3 handshake, then explain session resumption and mTLS. Where in a payments/control-plane path does each matter?" — Stripe / Databricks (Day 58-60)
+  - ↳ Twist: TLS 1.3 is 1-RTT (vs 2 for 1.2); resumption via PSK / 0-RTT drops it toward 0-RTT on reconnect but 0-RTT is replayable so it's unsafe for non-idempotent requests; mTLS (both sides present certs) is how a data-plane node proves its identity to the control plane — discuss cert rotation without dropping live connections.

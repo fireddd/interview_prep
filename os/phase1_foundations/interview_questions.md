@@ -39,3 +39,16 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "How would you use eBPF or strace to profile system call overhead on a latency-sensitive trading application? What specific syscalls would you target for elimination on the hot path?" — QRT (Day 5)
 - "Explain how you would configure smp_affinity and disable irqbalance to prevent interrupt handling from disturbing your trading core. How do you verify the configuration using /proc/interrupts?" — QRT (Day 6, 8)
 - "Walk through using perf to identify the most expensive system calls in a trading application. How do you distinguish between time spent in kernel mode vs user mode, and what does that tell you about optimization opportunities?" — QRT (Day 5, 8)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+
+- "How does a C program run end to end — from #include and the preprocessor, through the linker and loader, to memory layout (stack vs heap), I/O handling, and system calls? Where do storage classes and general-purpose registers fit in?" — DE Shaw (Day 1-2, 5)
+  - ↳ Twist: they want the complete execution model, not a definition — compile→link→load→run, and where the OS enters at each step.
+- "How do Chrome tabs work in terms of thread and process communication?" — DE Shaw (Day 3)
+  - ↳ Twist: process-per-tab (site isolation) → IPC between renderer and browser processes; why isolate at all (a crashed/compromised tab shouldn't take down the browser)?
+- "Multithreading vs multiprocessing — when is each right? How does a thread pool work, and what is thread affinity (CPU pinning)? Tie it back to user mode vs kernel mode, interrupts, and system calls." — DE Shaw (Day 3-4, 5)
+  - ↳ Twist: rapid-fire breadth check — expect a follow-up chain drilling into any term you name.
+- "Explain cycle stealing in DMA — how a DMA controller accesses RAM over the bus without interrupting the CPU, and how it differs from burst-mode transfer." — DE Shaw (Day 6)
+  - ↳ Twist: contrast with programmed I/O / interrupt-driven I/O and explain why cycle stealing minimizes CPU stalls.

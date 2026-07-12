@@ -55,3 +55,12 @@ _DBMS curriculum, Phase 6 (NoSQL & Specialized Stores). Firm-attributed question
 - "Why is deep from/size pagination expensive in a sharded search, and what do you use instead?" — Uber (Day 29b)
 - "Design the storage layer for a social e-commerce app end to end: which store for the cache, the orders system-of-record, the catalog, search, metrics, and the feed — and justify each plus its cost." — Meta (Capstone)
 - "Give me an example of polyglot persistence you've designed. How do you keep a derived search/cache store consistent with the source of truth?" — Amazon (Capstone)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+
+- "You're migrating a relational workload to NoSQL. What breaks — joins, multi-row transactions, referential integrity — and how do you redesign around it?" — DE Shaw (Day 23, 26)
+  - ↳ Twist: model access-pattern-FIRST, not entity-first — denormalize and duplicate for the read shape, replace joins with single-table / embedded documents, accept eventual consistency, and rebuild integrity in the application (or keep the invariant-critical slice in SQL). If you find yourself faking joins everywhere, that's the signal NOT to migrate.
+- "Model an entity with ~1000 mostly-sparse attributes efficiently. Wide-column vs EAV vs a JSON column — storage and query tradeoffs?" — DE Shaw (Day 26)
+  - ↳ Twist: a 1000-column relational row wastes space and can hit column limits; a WIDE-COLUMN store (Cassandra) persists only the cells that are present and is naturally sparse-friendly; EAV is maximally flexible but every read becomes a pivot/self-join; a JSONB column is the pragmatic middle if you only ever filter on a handful of keys (which you then index).

@@ -59,3 +59,12 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Explain virtual vs physical memory, paging, and segmentation. Walk me through exactly what happens on a page fault." — DE Shaw (Day 17, 20)
 - "What is demand paging, and how does the page-replacement policy affect performance? Compare LRU, FIFO, clock." — DE Shaw (Day 20, 26)
 - "Distinguish internal vs external memory fragmentation and explain how paging addresses external fragmentation." — DE Shaw (Day 21)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+
+- "Compare demand paging vs pre-paging, and explain Belady's anomaly — which page-replacement algorithms suffer from it and why adding frames can make FIFO worse." — DE Shaw (Day 20)
+  - ↳ Twist: why LRU and other stack algorithms are provably immune to Belady's anomaly while FIFO is not.
+- "Explain how CPython manages memory via reference counting plus a cyclic garbage collector, and the performance implications in multithreaded programs." — DE Shaw (Day 21)
+  - ↳ Twist: this leads straight into the GIL — why refcounting needs it for thread safety, and what true-concurrency alternatives (multiprocessing, sub-interpreters, no-GIL/free-threading builds) exist.

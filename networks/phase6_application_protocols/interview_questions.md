@@ -31,3 +31,12 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 - "Compare the FIX dialect variations across Euronext, Eurex, and LSE. What session-level and application-level differences must your FIX engine handle, and how do you design a gateway that supports all three?" — Flow Traders (Day 44)
 - "Design a REST/gRPC API for a market data query service serving quantitative researchers. How do you handle large result sets, streaming updates, and API versioning for backward compatibility?" — AQR Capital Management (Day 41, 47)
 - "How do you build a normalized binary protocol parser that handles feed formats from Euronext, Eurex, SGX, and TSE with a common interface? What abstraction layer minimizes per-message overhead?" — QRT (Day 45-46)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+
+- "For pushing live driver/rider location and messages to phones, compare WebSocket vs HTTP long-poll vs SSE. Which do you pick and why?" — Uber (Day 43)
+  - ↳ Twist: long-poll wastes a request/connection per update and adds a poll-interval of latency at 1M concurrent rides; SSE is one-way server→client and cheap on mobile SDKs; WebSocket is full-duplex but costs a persistent connection per user — Uber's real answer evolved SSE → gRPC streaming for acks and efficiency, so justify the tradeoff, don't just name the "fastest".
+- "Why do crypto exchanges expose WebSocket feeds while traditional exchanges publish binary over UDP multicast?" — Two Sigma (Day 43)
+  - ↳ Twist: WebSocket rides TCP over the public internet (ordered, firewall/proxy-friendly, per-client) which fits retail fan-in; UDP multicast is a co-lo LAN primitive optimized for one-to-many low-latency fan-out where the subscriber handles loss/recovery itself.

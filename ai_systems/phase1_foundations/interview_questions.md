@@ -68,6 +68,15 @@ _From-scratch coding rounds, not systems design — these appear on ML-engineer 
 - "Implement top-p (nucleus) sampling, and explain the failure mode of fixed top-k that nucleus fixes." — Anthropic (Day 2b)
 - "Here's a broken model-training loop — debug it." — Anthropic
 
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point._
+
+- "Design a scalable ML system for a realistic use case — ETA prediction or fraud detection — and walk me through the components, the data flow, and how you handle failures." — Uber (Day 1)
+  - ↳ Twist: latency, scalability, and observability are the graded themes, not the model choice — name the offline/online split first.
+- "You get 45–60 minutes and one open-ended problem. How do you structure an ML system-design answer so you don't rabbit-hole on the model?" — Databricks (Day 1)
+- "We don't hire ML engineers to build models — we hire them to design decision systems. Frame fraud detection that way." — Stripe (Day 1)
+
 ## Drill notes
 
 - For each, answer OUT LOUD in ≤ 90 seconds, then run the matching `content/day_0N_*.py` and check your mental model against the demo output.

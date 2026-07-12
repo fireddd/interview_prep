@@ -52,6 +52,21 @@ _AI/ML Systems Design, Phase 4: Evaluation & Case Studies. Firm-attributed quest
 - "Glean returns a correct, cited answer from a doc the user technically CAN see but was never meant to find — a salary sheet leaked into a public channel. Is that a bug? How does your design reason about ACL vs intent?" — Glean (Day 9)
 - "One connector (Slack) is 10x noisier than the rest and pollutes every answer. How do you tune retrieval per source without running 20 separate systems?" — Glean (Day 9) *(answer: per-source weighting/priors in fusion + rerank, one shared index)*
 
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point._
+
+- "Design a black-box AutoML service: a user hands you a dataset and a target column, you return a trained, versioned model." — Databricks
+  - ↳ Twist: the API/schema, training-job scheduling across many users, experiment + metric storage, model versioning, and multi-user resource isolation so one large job can't starve everyone else.
+- "How would you improve the accuracy of Uber's surge-pricing model — and how would you even know it improved?" — Uber (Day 8)
+  - ↳ Twist: you can't cleanly A/B a price (it moves the market), so define the online metric, guard against the feedback loop, and separate real model lift from marketplace noise.
+- "How do you evaluate a fraud-detection model when positives are rare, costs are asymmetric, and labels arrive late?" — Stripe (Day 8)
+  - ↳ Twist: PR-AUC / precision-at-a-target-recall over raw accuracy, a cost-weighted threshold, and how the chargeback labeling delay biases any offline eval you run today.
+- "How would you reduce false positives in fraud scoring without letting more fraud through?" — Stripe (Day 8)
+  - ↳ Twist: move the operating threshold vs add features vs add a second-stage human reviewer — each trades precision, recall, latency, and cost differently.
+- "How do you detect and handle concept drift in a fraud model where adversaries actively adapt to you?" — Stripe (Day 8)
+  - ↳ Twist: monitor score/feature distributions and delayed precision, then design the retraining cadence + feedback loop so the model tracks the adversary instead of last month's fraud.
+
 ## Drill notes
 
 - Day 8 is the round-winner: "how do you know it's good?" must be answered with a concrete metric AND an eval loop, every time. If you can't, the whole design reads as never-shipped.

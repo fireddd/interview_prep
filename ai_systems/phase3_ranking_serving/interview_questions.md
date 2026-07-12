@@ -50,6 +50,26 @@ _AI/ML Systems Design, Phase 3: Ranking & Serving. Firm-attributed questions are
 - "Can you cache a personalized or permission-scoped answer? What breaks if you do it naively?" — Databricks (Day 7c) *(answer: no — scope the key or you leak one user's answer to another)*
 - "How do you keep a response cache from serving stale answers after the docs change?" — Glean (Day 7c) *(answer: TTL + event-driven invalidation tied to the grounding chunks)*
 
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point._
+
+- "How would you approach predicting ETAs for Uber rides — as an ML system, end to end?" — Uber (Day 6)
+  - ↳ Twist: real-time features (live traffic, route, time-of-day, historical segment speeds), a tight serving-latency SLO (maps ETA is latency-critical), and how you monitor/evaluate the model across conditions — rain, surge, a brand-new city.
+- "Design a personalized restaurant recommendation system for the Uber Eats home feed." — Uber (Day 6)
+  - ↳ Twist: candidate generation → ranking funnel, cold-start for new restaurants and new eaters, low-latency serving, and marketplace constraints — availability, ETA, diversity, fairness, business rules — layered on top of the relevance score.
+- "Explain how Uber uses ML for dynamic / surge pricing, then design the system." — Uber (Day 6)
+  - ↳ Twist: real-time supply/demand features per H3 hex, and the feedback loop — the price you set changes the demand you then observe, so your training labels are self-influenced.
+- "What ML system would you build to detect fraudulent activity on Uber in real time?" — Uber (Day 6)
+  - ↳ Twist: streaming features, asymmetric costs (blocking a good rider vs paying out a fraudster), and a labeling delay — ground truth arrives days later via chargebacks/disputes.
+- "Walk the Michelangelo feature store: offline features on HDFS/parquet via Spark/Hive vs online features in Cassandra keyed by entity + feature name. Where does training-serving skew come from, and how does one feature definition serving both stores prevent it?" — Uber (Day 6b)
+- "Design a real-time fraud-detection system: consume Kafka with Spark Structured Streaming, do real-time feature engineering, invoke an MLflow model for inference, and land everything in Delta Lake with ACID guarantees." — Databricks (Day 6)
+  - ↳ Twist: cold-start for never-seen cards/accounts, model freshness (hot-reloading a new MLflow version with no downtime), late-arriving / out-of-order events, and exactly-once so a replayed Kafka batch doesn't double-count a velocity feature.
+- "Design a real-time risk-decision system for payments — score a transaction inside the authorization path under a hard latency budget." — Stripe (Day 7)
+  - ↳ Twist: it's a decision system, not a classifier — a cost-asymmetric threshold, a feedback loop from chargebacks/disputes, and adversaries who adapt to your model, so concept drift is the norm, not an edge case.
+- "Serve an LLM feature on a shared GPU fleet that scales toward zero when idle and back up under load — keep cost per token roughly flat as traffic swings 10x." — Databricks (Day 7)
+  - ↳ Twist: continuous batching for throughput, a paged/quantized KV cache to cap memory, prompt/KV-cache reuse for repeated prefixes, and autoscaling replicas to actual demand instead of static peak provisioning.
+
 ## Drill notes
 
 - Ranking (Day 6) and serving (Day 7) are where the systems interviewer probes depth. Have the NDCG math cold and the continuous-batching mechanic (evict finished, admit waiting) in one sentence.

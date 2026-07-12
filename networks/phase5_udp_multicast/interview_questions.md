@@ -32,3 +32,12 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 - "Compare the multicast feed architectures of Euronext and Eurex. How does A/B feed arbitration differ between these European exchanges, and how does your feed handler accommodate both?" — Flow Traders (Day 34, 38)
 - "Design a high-throughput multicast data distribution system for internal research data that serves hundreds of consumers. How do you monitor subscription health and prevent slow consumers from impacting others?" — AQR Capital Management (Day 34, 37, 39)
 - "How do you build a unified multicast feed handler that processes feeds from European exchanges (Euronext, Eurex) and Asian exchanges (SGX, TSE) with different multicast protocols and message formats? What telemetry do you collect per-feed?" — QRT (Day 34, 37-38)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+
+- "Design a market-data system that can recover from packet loss and sequence gaps." — HRT (Day 37-38)
+  - ↳ Twist: gap detection via monotonic sequence numbers, then recovery — request a retransmission on the recovery channel, or fall back to a full snapshot plus incremental replay to re-sync the book; arbitrate A/B feeds first so a gap on one line is filled by the other before you ever escalate to recovery; add operational visibility (per-feed gap counters, time-to-recover) so a silent feed is caught fast.
+- "Why UDP (not TCP) for market data, and if you use UDP how do you handle out-of-order and duplicate packets?" — HFT (Day 34, 37)
+  - ↳ Twist: multicast fan-out is the real reason — one send reaches N subscribers, and TCP's per-connection retransmit/backoff would add head-of-line blocking and unbounded tail latency; dedupe and reorder in the application using the sequence number, dropping anything already applied and buffering a short window for late arrivals.

@@ -54,3 +54,22 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Compare semaphores, mutexes, and condition variables — when does each apply, and what goes wrong if you misuse one?" — DE Shaw (Day 37)
 - "The single-bathroom / two-groups resource-allocation problem: explain the OS allocation-policy tradeoffs, then implement a FIFO-fair solution." — Rubrik (Day 37)
 - "Two queues share one fixed-size memory buffer — coordinate concurrent producers and consumers without corruption or deadlock." — Rubrik (Day 35, 37)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+
+- "What is a semaphore and what is it used for? Distinguish binary vs counting semaphores, then contrast a semaphore with a mutex." — DE Shaw (Day 37)
+  - ↳ Twist: ownership is the key difference — a mutex has an owner (only the locker unlocks, enabling priority inheritance); a semaphore does not, so any thread can post.
+- "Solve the Dining Philosophers problem so five philosophers eat without deadlock or starvation — write compiling code." — DE Shaw (Day 42)
+  - ↳ Twist: break the circular-wait condition via resource ordering (lowest-numbered fork first) or an arbitrator/waiter; be ready to argue it's also starvation-free, and the code must actually run.
+- "Implement a thread-safe bounded queue — first single-producer/single-consumer, then generalize to multiple producers and consumers." — DE Shaw (Day 35, 37)
+  - ↳ Twist: SPSC can be a lock-free ring buffer with release/acquire on head/tail; MPMC needs fine-grained locking or CAS with a sequence field — explain the state tradeoff between the two.
+- "Dedicated ~60-minute multithreading round: two problems spanning deadlock prevention, thread safety, memory management, and synchronization." — DE Shaw (Day 35-42)
+  - ↳ Twist: candidates report rejection for code that doesn't compile/run — write RUNNABLE concurrent code, not pseudocode, and reason about it under a live interviewer.
+- "When is acquire/release ordering sufficient versus seq_cst? And when is memory_order_relaxed the right choice?" — HRT / Optiver / IMC (Day 40)
+  - ↳ Twist: justify that the weaker ordering is still correct — release/acquire suffices for a flag-based producer/consumer handoff; relaxed gives atomicity without ordering, correct for a statistics counter nobody synchronizes on.
+- "How is ConcurrentHashMap's locking implemented, and why is a plain HashMap not thread-safe?" — Databricks (Day 39)
+  - ↳ Twist: pure JVM internals — per-bucket locking / CAS with volatile value fields for lock-free reads; ground it in the Java memory model, happens-before, and volatile visibility.
+- "Implement a thread-safe hash map that supports concurrent access like Java's ConcurrentHashMap." — Databricks (Day 35)
+  - ↳ Twist: reported as a Staff-level System Programming (multithreading) round — get correctness first (per-bucket locks or striped locks), then justify the concurrency level and resize strategy.

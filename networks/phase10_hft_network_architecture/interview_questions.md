@@ -30,3 +30,12 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 - "Design exchange connectivity for a European ETF market maker connected to Euronext, Eurex, LSE, Borsa Italiana, and SIX simultaneously. How do you architect redundancy and failover across 5 venues from an Amsterdam hub?" — Flow Traders (Day 73, 77)
 - "Design the network architecture for a quantitative research platform that ingests market data from 30 global exchanges, stores it in a distributed data lake, and serves it to 500 researchers. What are the throughput bottlenecks?" — AQR Capital Management (Day 73-78)
 - "Design the network architecture for a systematic trading firm with execution in London, Paris, and Singapore. How do you architect cross-region connectivity for signal distribution while maintaining independent local execution?" — QRT (Day 73-78)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+
+- "Design a trading system for BMW stock on the Frankfurt Stock Exchange." — Optiver (Day 73-78)
+  - ↳ Twist: only core buy/sell is required, but you're graded on the network architecture — colocate at the exchange (and justify how distance costs you latency), split market data (UDP) from order flow (TCP), decompose the modules (feed handler → strategy → order manager → risk → gateway), and add fault tolerance via active-standby with minimized switchover time. Real Optiver detail: when picking fibre routes they minimize overlap with existing paths so one cut can't take out Frankfurt.
+- "Design a system to route network packets between one hub and multiple node servers." — HRT (Day 73-78)
+  - ↳ Twist: it reads generic but they want a real topology answer — hub↔node fan-out, how you address/forward to each node, failover when a node or link dies (redundant paths, health checks), and how you keep the added hop's latency deterministic; be ready to push it toward a market-data distribution / order-routing framing.

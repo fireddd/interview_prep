@@ -51,3 +51,14 @@ _DBMS curriculum, Phase 8 (Spark Internals / Query Engine / Delta Lakehouse). Ca
 - "'Object storage is not a filesystem' — give me the three ways it differs from POSIX and how each one shaped Delta/Iceberg's design (manifests, checkpoints, put-if-absent, compaction)." — Databricks (Day 41)
 - "A colleague says the lakehouse is 'just Parquet on S3' — correct them precisely." — Snowflake vs Databricks framing (Day 41)
 - "Tell me about a data pipeline you'd rebuild today as a lakehouse and exactly which failure it would have prevented." — behavioral-technical hybrid (whole phase)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+
+- "Walk me through EXACTLY what happens internally when I run a Spark DataFrame join on two billion-row tables." — Databricks (Day 37, 38)
+  - ↳ Twist: logical plan → Catalyst rewrites → physical planning picks the join STRATEGY (broadcast vs sort-merge vs shuffle-hash) from stats; then the shuffle mechanics — partition by join key, spill to disk when a partition won't fit, and what happens when one key is SKEWED.
+- "Process terabytes every 10 minutes with Structured Streaming — walk source → bronze → silver → gold with exactly-once and small-file control." — Databricks (Day 41)
+  - ↳ Twist: Auto Loader / Kafka source with CHECKPOINTED offsets for exactly-once, MERGE into silver for idempotent upserts, watermarks for late data, and OPTIMIZE (with `dataChange=false`) so the streaming writer's small files don't murder downstream reads or break an incremental reader.
+- "One join partition has 10x the data and the stage is stuck at 198/200 tasks — salt the key, a skew-join hint, or broadcast? When each?" — Databricks (Day 37, 38)
+  - ↳ Twist: BROADCAST if the OTHER side fits in memory (kills the shuffle entirely); AQE skew-join or a manual SALT (random suffix on the hot key, join, then re-aggregate) when both sides are large and one key is hot; a plain repartition just redistributes evenly — it does NOT fix a single hot key.

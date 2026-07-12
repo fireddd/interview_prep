@@ -42,3 +42,12 @@ _DBMS curriculum, Phase 5 (Scaling & Operations). Firm-attributed questions are 
 - "Write a query for revenue per day with a running cumulative total. Which SQL feature, and does SQLite support it?" — Databricks (Capstone)
 - "You added an index but the query is still slow. How do you confirm the planner is actually using it?" — Google (Capstone)
 - "Compare pessimistic locking, an atomic `UPDATE ... WHERE stock > 0`, and optimistic concurrency for inventory decrements. When would you choose each?" — DE Shaw (Capstone)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+
+- "Design the live driver-location store: hundreds of thousands of position pings per second, plus 'find drivers near this rider' reads. What's the shard key, and how does a dense city not melt one shard?" — Uber (Day 20)
+  - ↳ Twist: snap each position to a geohash/S2/H3 CELL ID and shard by cell PREFIX; make the prefix ADAPTIVE — 2 chars for sparse regions, 4–5 to split Manhattan across nodes. Serve it from an in-memory geospatial store (Redis) with a TTL, and keep this write churn OUT of the OLTP system of record.
+- "Every row change must reach Kafka / the lakehouse exactly once. Outbox pattern vs log-based CDC — which, and why?" — Stripe (Day 22)
+  - ↳ Twist: the DUAL-WRITE problem is the enemy — the outbox writes the event to a table in the SAME transaction and a relay ships it (app-level, at-least-once + an idempotent consumer); CDC tails the WAL so there's no app change, but it couples you to DB internals and you must handle tombstones and schema changes.

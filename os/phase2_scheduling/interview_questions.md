@@ -45,3 +45,14 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "How would you use CPU pinning (taskset, cpuset) combined with SCHED_FIFO to achieve deterministic latency for a trading thread? Walk through the complete setup including verifying isolation with /proc/sched_debug." — QRT (Day 12, 14)
 - "Explain how you would use eBPF to trace scheduling events on a specific core. Write a conceptual eBPF program that attaches to sched_switch and measures wakeup-to-running latency for your trading PID." — QRT (Day 13, 16)
 - "Compare the latency impact of PREEMPT_NONE, PREEMPT_VOLUNTARY, and PREEMPT_FULL kernel configs. Which would you choose for a low-latency trading application and why?" — QRT (Day 9, 16)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+
+- "Walk through the process-scheduling algorithms (FCFS, SJF, priority, round-robin, multilevel feedback) and name the data structure behind each. Then contrast that with the IPC mechanisms you'd use for process synchronization." — DE Shaw (Day 10-11)
+  - ↳ Twist: which ready-queue data structure backs each scheduler (FIFO queue, priority heap, CFS red-black tree by vruntime)? They push on the DS, not just the policy.
+- "Rapid-fire: deadlock and the Banker's algorithm, context switching, demand paging vs pre-paging, Belady's anomaly, and spooling — define each and give the tradeoff." — DE Shaw (Day 13)
+  - ↳ Twist: reported as fast but deep — the advice from candidates is 'prepare every subject in depth, not the night before,' because each term gets a follow-up.
+- "Explain real-time scheduling: how does an RTOS guarantee deterministic deadlines? Compare priority scheduling vs round-robin and walk through the process states (ready/running/waiting/blocked)." — Uber (Day 12)
+  - ↳ Twist: hard vs soft real-time — what happens on a missed deadline, and how priority-based preemption plus admission control keeps the system schedulable.

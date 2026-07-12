@@ -50,3 +50,12 @@ _Operating Systems curriculum. Firm-attributed questions for this phase, extract
 - "Walk through using perf record -e cache-misses,LLC-load-misses to profile a trading application. How do you go from aggregate counters to identifying the exact instruction and data structure causing cache pressure?" — QRT (Day 34)
 - "Explain the performance impact of cache line bouncing in a multi-threaded trading system. How would you use perf c2c to detect it, and what data structure changes would you make to eliminate it?" — QRT (Day 29-30, 34)
 - "How does branch prediction affect the latency of parsing variable-length market data messages? Explain how you would restructure a parser to be more branch-predictor-friendly or branchless." — QRT (Day 31)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. DE Shaw and the HFT firms probe OS/systems fundamentals hard; the follow-up "twist" is the point._
+
+- "You suspect false sharing but haven't confirmed it. What are the symptoms, and how do you DETECT it (perf c2c HITM counts, a flamegraph, scaling that gets worse with more threads) before you reach for cache-line padding?" — HRT (Day 29, 34)
+  - ↳ Twist: diagnosis before the fix — they reject candidates who pad blindly; prove the ping-pong exists first, then align to 64B.
+- "Explain the CPU cache hierarchy (L1/L2/L3) at the hardware level and how it interacts with stack vs heap allocation — why is stack-allocated data typically hotter in cache?" — IMC (Day 27)
+  - ↳ Twist: reported as one of the hardest parts of IMC's conceptual C++ round — they want mechanism (locality, prefetch, working-set), not just the latency numbers.
