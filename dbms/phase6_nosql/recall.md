@@ -257,6 +257,44 @@
      CHUNK the balancer can't split or move, permanently pinning load. Prefer a
      high-cardinality / hashed key.
 
+## Day 27b — Graph Databases
+- Q: What is index-free adjacency, and why does it beat a relational multi-hop join?
+  A: Each node stores DIRECT POINTERS to its edges, so one hop is an O(degree)
+     pointer-chase — no index lookup, independent of the total graph size. A
+     relational hop is a B-tree lookup on the edge table, O(log N), and that per-hop
+     cost RISES as the table grows; k hops compound it. So the graph's cost tracks
+     the data you touch, the relational cost tracks the whole table — they diverge
+     as N grows. That's the structural win for deep/variable traversals.
+- Q: Does "index-free adjacency" mean a graph DB has no indexes? What's the anchor?
+  A: No. You still index PROPERTIES to FIND the start node(s) — that lookup is the
+     ANCHOR. Index-free adjacency applies only to the HOPS between already-located
+     nodes. No usable anchor index -> a full node scan (the graph's missing-index).
+- Q: Property-graph model, and Cypher vs Gremlin?
+  A: Nodes (a LABEL + properties) and directed, TYPED edges (also with properties):
+     Neo4j/Neptune/JanusGraph. (RDF triple stores + SPARQL are the knowledge-graph
+     cousin.) Cypher = declarative ASCII-art pattern matching
+     `(a)-[:FRIEND]->(b)`; Gremlin = imperative traversal steps `g.V().out('FRIEND')`.
+- Q: When use a graph DB, and when NOT (with the alternative)?
+  A: USE for relationship-first, VARIABLE/DEEP traversals: social (friend-of-friend),
+     recommendations (2-hop co-purchase), fraud (rings/cycles/shared attributes),
+     knowledge graphs, permission/reachability. DON'T use for shallow fixed joins
+     (Postgres + FK), high-write horizontal scale (Cassandra/DynamoDB — graphs shard
+     badly), or analytics/aggregations (columnar/OLAP). Relationships alone are a
+     foreign key, not a reason to adopt a graph DB.
+- Q: Why are graph databases hard to shard, and what's a supernode?
+  A: A good partition is MIN-CUT (NP-hard); every partition cuts edges, and a cut
+     edge turns an in-memory pointer hop into a NETWORK round-trip mid-traversal.
+     A SUPERNODE (a celebrity / a shared 'USD' node) has huge degree, so any
+     traversal touching it fans out and it pins load to one partition. Dense
+     connectivity — what makes traversal cheap — is what makes clean sharding
+     impossible, so many graph DBs scale UP + read replicas instead.
+- Q: What are the 3am pages / things to monitor on a graph DB?
+  A: Supernode degree (a hot node stalls every query through it); the graph spilling
+     out of the PAGE CACHE (hops become disk seeks); unbounded/deep traversals that
+     fan out exponentially (cap the depth); a query that fell back to a full node
+     scan (missing anchor index); and cross-partition traversal ratio on distributed
+     engines.
+
 ## Day 28 — Time-Series Databases
 - Q: What's the difference between a tag and a field, and what is a series?
   A: TAGS are indexed, low-cardinality IDENTITY metadata (host, region) you filter
