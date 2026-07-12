@@ -30,3 +30,20 @@ _LLD curriculum. Firm-attributed questions for the Python object-model phase. Da
 - "Two modules import each other and you get an ImportError. Diagnose the circular import and give three distinct ways to break it." — Atlassian (Day 6)
 - "Explain absolute vs relative imports and why `from .sibling import X` fails when you run the file directly with `python file.py`." — Flipkart (Day 6)
 - "What is `if __name__ == '__main__'` guarding against, and what value does `__name__` hold in a module that was imported rather than run?" — Meta (Day 6)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks / Blind. Python-specific firm attribution is thinner than for system design — items are labeled by how strongly they're sourced, and generic "Python-heavy teams" attribution is used where no single firm's reported use was found._
+
+- "Write a decorator that takes arguments — e.g. `@retry(times=3, backoff=2)` — and explain the three nested function layers. Why does a parameterized decorator need one more level of nesting than a plain one?" — Uber (Day 4) _(retry/backoff decorator is a commonly reported Python-services prompt)_
+  - ↳ Twist: Now stack it with `@timed`. Does decorator order matter, and what does `functools.wraps` on each layer preserve for the caller (`__name__`, `__doc__`, signature)?
+- "`[f() for f in [lambda: i for i in range(3)]]` returns `[2, 2, 2]`, not `[0, 1, 2]`. Explain late-binding closures over the loop variable, then fix it two ways." — Python-heavy teams (bug-bash / debugging style, e.g. Stripe) (Day 4)
+  - ↳ Twist: Why does the default-arg capture (`lambda i=i: i`) fix it, and what does that reveal about when a closure reads its free variable — at definition or at call time?
+- "A function with `def add(x, acc=[])` accumulates across calls. Explain exactly when the default is evaluated and why the list is shared. When is a mutable default actually the right tool?" — Stripe (bug-bash style) (Day 5)
+  - ↳ Twist: Give the `None`-sentinel idiom, and explain why `@dataclass` forbids a bare mutable default and forces `field(default_factory=list)`.
+- "Explain `*args`/`**kwargs` forwarding through a wrapper, plus positional-only (`/`) and keyword-only (`*`) parameter markers. When would an API deliberately make a parameter keyword-only?" — Python-heavy teams (Day 4)
+  - ↳ Twist: Your decorator's wrapper is `def wrapper(*a, **kw)`. Why can that silently break a function that relies on positional-only params, and how does `functools.wraps` help introspection recover the real signature?
+- "`functools.cached_property` vs a plain `@property` vs `lru_cache` on a method — how does each cache, and which one holds `self` alive? Show the descriptor mechanics that make `cached_property` write into the instance `__dict__`." — Databricks (descriptor-depth style) (Day 5)
+  - ↳ Twist: Why does `cached_property` break on a class with `__slots__` and no `__dict__`, and why is `lru_cache` on a method a latent memory leak?
+- "Compare a class decorator, `__init_subclass__`, and a metaclass for building a plugin auto-registry. Rank them by complexity and name the smallest tool that does the job." — Python-heavy teams (Day 5)
+  - ↳ Twist: One of these can rewrite the class's bases or intercept attribute creation before the body finishes — which, and is that ever worth the cost over a decorator?
