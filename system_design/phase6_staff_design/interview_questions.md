@@ -44,3 +44,18 @@ _System Design (HLD) curriculum, Phase 6: Staff-level design — driving the con
 - Every question above is answered by a MOVE, not a fact. Rehearse the move out loud against the 8 drills in `cross_curriculum/verbal_rehearsal/design_drills/` and self-grade with `day_26`'s `grade_session()` until STAFF is consistent.
 - The curveball questions (Day 27) are where rounds are won or lost — rehearse the "what breaks first → fix → new bottleneck" loop until it's automatic and you never freeze.
 - The influence questions ("they disagree", "you're overruled") are behavioral as much as technical — cross-drill with `behavioral/probes/cross_team_influence.md` and `staff_scope.md`.
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part._
+
+- "Design a multi-tenant feature store serving ML features at 50K QPS with sub-50ms p99." — Databricks
+  - ↳ Twist: offline/online store split, feature versioning, tenant isolation, per-tenant cost accounting under varying SLAs.
+- "Walk me through what happens internally when I run a Spark DataFrame join on two billion-row tables." — Databricks
+  - ↳ Twist: logical→physical plans, join-strategy selection, shuffle mechanics, spill — deep-systems probing, not box-drawing.
+- "Design a cloud-infrastructure control plane: provision/manage/monitor VMs, storage, DBs via API + UI, 99.9% uptime." — Databricks
+  - ↳ Twist: control-plane/data-plane separation, FSM-driven resource state, idempotent async provisioning + retries.
+- "You improved median latency but p99 regressed — give me your first three hypotheses." — HRT
+  - ↳ Twist: tail-latency reasoning; also 'profile a feed handler that occasionally spikes to 5ms'.
+- "Design a trading system for BMW stock on the Frankfurt Stock Exchange." — Optiver
+  - ↳ Twist: graded on server colocation, network-path separation, module design, fault tolerance.

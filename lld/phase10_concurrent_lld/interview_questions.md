@@ -60,3 +60,12 @@ _Compiled from commonly reported thread-safety / locking machine-coding rounds a
 | Confluent | Bounded blocking queue & backpressure under burst load | D76 |
 | LinkedIn | Fair/FIFO resource pool, starvation-free waiting | D79 |
 | Microsoft | Executor shutdown/shutdownNow semantics, worker interruption | D78 |
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded._
+
+- "Implement a ScheduledExecutorService / in-memory task-scheduler library: schedule(task, time), scheduleAtFixedRate, scheduleWithFixedDelay; configurable worker-thread count; thread-safe; use design patterns." — Uber (Day 78)
+  - ↳ Twist: the grading is on thread-safety and a correct worker pool, not the scheduling API — a delay queue guarded by a lock + condition variable, with named patterns (Strategy for the schedule policy, Command for the task).
+- "Design a durable single-node in-memory key-value store that survives crash / reboot." — Databricks
+  - ↳ Twist: write-ahead log (WAL) + fine-grained locking + recovery on restart — and show the reaper/recovery path never races a concurrent writer.

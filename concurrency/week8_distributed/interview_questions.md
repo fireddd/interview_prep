@@ -43,3 +43,10 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Design a distributed event-driven system where market events from multiple exchanges are processed in causal order despite varying network latencies. How do you implement consistent global event ordering?" — QRT (Day 66, 72)
 - "Implement a distributed lock-free consensus mechanism for coordinating trading decisions across multiple processes. How do you handle network partitions without blocking the critical trading path?" — QRT (Day 68-69)
 - "Design an order matching engine that supports deterministic replay for regulatory compliance. How do you make a lock-free concurrent system produce identical output when replayed?" — QRT (Day 73)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Several firms grade whether your concurrent code actually COMPILES and runs, not just pseudocode — the follow-up "twist" is the point._
+
+- "Build a multithreaded message queue like Kafka: multiple publishers/subscribers on topics; one slow consumer must NOT block others; all subscribers make progress in parallel; per-subscriber offsets/acking." — Uber (Day 72)
+  - ↳ Twist: pure concurrency correctness — non-blocking fan-out + thread-safe topic append.
