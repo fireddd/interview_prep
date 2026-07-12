@@ -41,6 +41,7 @@
 6. In the diamond `class D(B, C)` where both `B` and `C` subclass `A`, what is D's MRO and which `method` wins?
 7. In cooperative inheritance, `super().__init__()` inside `Left` calls what — its "real" parent `Base`, or something else? Why?
 8. What is a mixin, and what makes it the one legitimate use of multiple inheritance?
+9. Can Python always compute an MRO? Give an inheritance arrangement that raises `TypeError: Cannot create a consistent MRO`, and explain why C3 rejects it.
 
 ## First-Class Functions & Closures — `day_04_first_class_functions.py`
 1. "Functions are objects." Name three things that lets you do, and why it makes patterns like Strategy trivial in Python.
@@ -107,6 +108,7 @@
 6. MRO is `D → B → C → A → object`, so `D().method()` returns `B.method` (B comes before C, and both before their shared parent A). This is C3 linearization: the class first, then bases left-to-right, a class always before its parents, and a shared parent after both children.
 7. It calls `Right.__init__`, NOT `Base`. `super()` follows the MRO chain, not the literal parent — for `Child(Left, Right)` the MRO is `Child → Left → Right → Base`, so `super()` inside `Left` resolves to `Right`. This is why every `__init__` in a cooperative hierarchy must call `super().__init__()`.
 8. A mixin is a small, focused class that adds one cross-cutting capability (e.g. `to_json()`, `log()`) to any class it's mixed into, without being a standalone base. It's the legitimate use of multiple inheritance because mixins are narrow, stateless-ish, and composable — you inherit behavior, not a deep hierarchy.
+9. No — C3 fails when the base orderings contradict. Minimal example: `class A: pass`, `class B(A): pass`, then `class Y(A, B): pass` raises `TypeError: Cannot create a consistent MRO`. Two rules collide: (a) local precedence — `Y(A, B)` lists `A` before `B`, so A must precede B; (b) monotonicity — a class must precede its parents, and since `B` subclasses `A`, B must precede A. "A before B" and "B before A" can't both hold, so no linearization exists. Fix: list the more-derived class first — `class Y(B, A)` works (MRO `Y → B → A → object`). Rule of thumb: put the child before its parent in the base list.
 
 ## First-Class Functions & Closures
 1. You can assign a function to a variable, pass it as an argument, return it from another function, and store it in a dict/list. That makes Strategy trivial: instead of an interface + implementing classes, you just pass a function (or a dict of callables) — no class hierarchy needed.

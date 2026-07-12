@@ -47,7 +47,7 @@ concept Printable = false;  // wrong: nothing is printable yet
 // (b) Container: iterable with a size() convertible to std::size_t.
 // TODO(you): replace `true` with a requires-expression that checks c.begin(),
 //            c.end(), and { c.size() } -> std::convertible_to<std::size_t>.
-//            (Keeping it `true` for now lets the file below still compile.)
+//            (Keeping it `true` for now lets the rest of this file still compile.)
 template <typename T>
 concept Container = true;  // wrong: accepts everything
 

@@ -410,6 +410,6 @@ if __name__ == "__main__":
 #   https://docs.python.org/3/library/contextlib.html
 # - Fluent Python (Ramalho), Ch. 10 "Design Patterns with First-Class
 #   Functions" -- using functions to collapse classic GoF patterns
-# - PEP 8 -- the idiomatic style conventions this module leans on
+# - PEP 8 -- the idiomatic style conventions this lesson leans on
 #   https://peps.python.org/pep-0008/
 # =============================================================================

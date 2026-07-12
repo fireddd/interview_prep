@@ -58,6 +58,25 @@ Exercises & Solutions
 #   - Validates that temperature cannot go below absolute zero (-273.15°C)
 
 # --- YOUR CODE HERE ---
+class Temperature:
+    def __init__(self, temperature, unit):
+        self.temperature = temperature
+        self.unit = unit
+
+    @property
+    def celsius(self):
+        self.unit = "C"
+        return self.temperature
+
+    @celsius.setter
+    def set_celsius(self, value):
+        self.temperature = value
+
+    @celsius.getter
+    def get_celsius(self):
+        return self.temperature
+
+
 
 
 # ============================================================================
@@ -104,6 +123,15 @@ class Temperature:
 #   - Has a post_init validation: price must be >= 0
 
 # --- YOUR CODE HERE ---
+from dataclasses import dataclass, field
+
+@dataclass(order=True)
+class Product:
+    sort_index: float = field(init=False, repr=False)
+    name = str
+    price = float
+    quantity: int
+
 
 from dataclasses import dataclass, field
 
@@ -300,6 +328,32 @@ def render(items: list[Drawable]):
 #   - Use super() properly in __init__
 
 # --- YOUR CODE HERE ---
+
+from abc import ABC, abstractmethod
+class Animal(ABC):
+    def __init__(self, name, **kwargs):
+        self.name = name
+
+    @abstractmethod
+    def speak(self):
+        pass
+class Flyer(Animal):
+    def __init__(self, name, wing_span, **kwargs):
+        super().__init__(name, **kwargs)
+        self.wing_span = wing_span
+    def speak(self):
+        print("flyer")
+    def fly(self):
+        print("flyer")
+class Swimmer(Animal):
+    def __init__(self, name, speed, **kwargs):
+        super().__init__(name, **kwargs)
+        self.speed = speed
+    def speak(self):
+        print("Swimmer")
+
+    def swim(self):
+        print("Swimmer")
 from abc import ABC, abstractmethod
 class Animal(ABC):
 	def __init__(self, name, **kwargs):

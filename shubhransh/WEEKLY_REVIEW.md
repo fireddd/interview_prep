@@ -20,6 +20,23 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 
 ---
 
+## Week 2 · 2026-07-11 → 2026-07-17
+
+**Planned**
+- Continue `lld/phase0_python_oop`: Days 3–6 (OOP features, first-class functions, idioms, imports). Run every file; do the exercises.
+
+**Done** _(as of 2026-07-12)_
+- **Day 3** (Python-Specific OOP: property/dataclass/ABC/`Protocol`/multiple inheritance & MRO) — content + exercises ✅ _(exercises may have mistakes / be incomplete — not blocking)._
+- Deepened + condensed the `day_03` docs: property-object mechanics (setter/deleter, cache-invalidation deleter), **@dataclass vs Pydantic** (+ `pydantic.dataclasses`), **cooperative MI** (super()/MRO, `**kwargs` pack/unpack peel-and-forward, consumed-arg vs shared-`self`); added a pop-quiz Q on MRO-resolution failure.
+- Also this week: authored a **CPython + "why NumPy beats loops"** lesson (phase7 `day_52b`); ran a 6-agent ambiguity sweep and fixed 11 flagged references across tracks.
+
+**Rating (mid-week — finalize at week's end):** _ /10 — Scope _/Depth _/Ship _
+
+**Notes / blockers**
+- Next: Day 4 (First-Class Functions & Closures).
+
+---
+
 ## Week 1 · 2026-07-04 → 2026-07-10
 
 **Planned** — learn it properly, no rushing.

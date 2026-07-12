@@ -962,7 +962,7 @@ def main():
     print("=" * 72)
 
     if os.name == 'nt':
-        print("\n  ERROR: This module requires a Unix-like OS (Linux or macOS).")
+        print("\n  ERROR: This program requires a Unix-like OS (Linux or macOS).")
         print("  Windows has limited signal support.")
         sys.exit(1)
 

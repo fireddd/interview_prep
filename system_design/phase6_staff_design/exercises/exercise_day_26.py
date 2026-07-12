@@ -48,7 +48,7 @@ YOUR IMPLEMENTATION (fill in the stubs)
 =============================================================================
 Implement:
   is_driving(behavior) -> bool
-      True iff `behavior` is a staff (driving) version (see the table above).
+      True iff `behavior` is a staff (driving) version (see the senior-vs-staff mapping at the top of this file).
   round_verdict(behaviors) -> (driving_fraction: float, verdict: str)
       driving_fraction = fraction of behaviors that are driving moves.
       verdict = "staff" if driving_fraction >= 0.6, else
