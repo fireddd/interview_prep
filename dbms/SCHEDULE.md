@@ -108,7 +108,7 @@ out of runway:
 | 22d | Connection pools & failover ⭐ | Pool knobs (`socketTimeout`, `maxConnectionAge`, validation interval) and the sweeper; the **VIP-switch pool-exhaustion incident** where RTO is set by the client, not the DB; LVS/IPVS/keepalived/VRRP vs client-side discovery (Sentinel) |
 | — | **Capstone: e-commerce schema lab** | Design a schema, index it, run analytical queries, and demonstrate a transaction anomaly + its fix — all in `sqlite3` |
 
-## Phase 6 — NoSQL & Specialized Stores (Days 23–29, +24b/24c/25b/29b)
+## Phase 6 — NoSQL & Specialized Stores (Days 23–29, +24b/24c/25b/27b/29b)
 
 Non-relational families by workload fit. Each is a labeled in-process simulation
 of the engine's data model + access pattern (Python can't run the real engine).
@@ -123,6 +123,7 @@ of the engine's data model + access pattern (Python can't run the real engine).
 | 25b | Aerospike internals | Digest → 4096 partitions → **sprigs** (red-black trees); the succession list is **deterministic, not elected**; roster/regime numbers in SC mode; durable deletes, tombstones & the tomb raider; XDR queues and hot-key batching |
 | 26 | Wide-column: DynamoDB ⭐ | Partition key + sort key, **single-table design**, GSI/LSI, hot partitions, capacity/throttling, eventual vs strong reads |
 | 27 | Document: MongoDB | Documents/collections, **embed vs reference**, schema flexibility, indexes, aggregation pipeline, sharding |
+| 27b | Graph: Neo4j / property graph | Property-graph model (nodes/edges + properties), **index-free adjacency** (O(degree) hop vs O(log N) relational join), the anchor lookup, Cypher vs Gremlin, k-hop traversal / shortest path / fraud-ring cycles / co-purchase recs, and **why graphs shard badly** (min-cut, supernodes, cross-partition hops) |
 | 28 | Time-series DBs | InfluxDB/TimescaleDB/Prometheus model: tags vs fields, retention & downsampling, why relational struggles with metrics |
 | 29 | Search: Elasticsearch ⭐ | Inverted index, analyzers/tokenization, **BM25 relevance**, aggregations, when search ≠ database |
 | 29b | Elasticsearch: the distributed layer | Shard = Lucene index; immutable segments, refresh vs flush, the translog; coordinating→primary→replica indexing; **query-then-fetch** and deep-pagination cost; red/yellow/green (and why adding a node does *not* go yellow); node roles, shard sizing |

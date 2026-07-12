@@ -85,6 +85,7 @@
 | 25b | Aerospike internals | ⬜ | — | Sprigs, deterministic succession list (no election), roster/regime SC mode, durable deletes, XDR |
 | 26 | Wide-column: DynamoDB ⭐ | ⬜ | ⬜ | |
 | 27 | Document: MongoDB | ⬜ | ⬜ | |
+| 27b | Graph: Neo4j / property graph | ⬜ | ⬜ | |
 | 28 | Time-series DBs | ⬜ | ⬜ | |
 | 29 | Search: Elasticsearch ⭐ | ⬜ | ⬜ | |
 | 29b | Elasticsearch: the distributed layer | ⬜ | — | Segments/translog/refresh, coordinating→primary→replica, query-then-fetch, cluster health |
