@@ -37,3 +37,16 @@ _High-Level System Design curriculum, Phase 2 (Scaling). Firm-attributed questio
   - _Fixed sharding groups the 8 nodes into 4 shards of 2; a tenant lives in one shard, so a noisy tenant sinks its whole shard = 1/4 = 25% of tenants. Shuffle sharding gives each tenant a random 2-subset — one of C(8,2)=28 combinations — so a victim is fully down only if it drew the exact same pair: ~1/28 ≈ 3.6%. Tenants sharing only one node keep a healthy one and survive (degraded), and retries against the survivor give near-total isolation — a ~7× smaller blast radius from the same 8 nodes._
 - "Compare the tenant-isolation models (silo vs pool vs bridge) for a B2B SaaS. When do you dedicate infrastructure to a single tenant?" — Rippling (Day 9b)
 - "Design a per-tenant rate limiter with per-customer quotas. How do you keep one tenant's burst from starving others?" — Databricks (Day 9b)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part._
+
+- "There are millions of messages each with a messageId and text. Design a system that, given a word, returns all matching messageIds (inverted index), covering partitioning, replication, and scaling — in ~20 minutes." — Uber (Day 8, 9)
+- "Design a merchandise-browsing backend: 50M items across 10K categories, popularity-based sorting via offline batch processing, p99 at 10K RPS." — Uber (Day 7, 9)
+- "Allocate m servers to handle n tasks efficiently; extend a 2-server solution to n servers." — DE Shaw (Day 6)
+  - ↳ Twist: candidate linked it to OS scheduling / round-robin — blends algorithms with systems.
+- "Design a distributed rate limiter for the Stripe API." — Stripe (Day 9b)
+  - ↳ Twist: token-bucket vs sliding-window and multi-region consistency of the counter.
+- "We need to process terabytes of data every 10 minutes using Spark/Databricks — design it." — Databricks
+  - ↳ Twist: clarify source (Kafka/cloud storage), structured vs semi-structured; then scale, cost-effectiveness, reliability tradeoffs.

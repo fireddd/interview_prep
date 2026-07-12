@@ -102,3 +102,11 @@ _Compiled from commonly reported systems-flavored LLD rounds at each firm. "Most
 | Datadog | Feature-flag exposure metrics, message queue, alerting | D74, D69 |
 | Snowflake | Distributed cache, message queue, in-memory file system | D68, D69, D72 |
 | Bitly | URL shortener, base62 key generation, link TTL & rate limiting | D71 |
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded._
+
+- "Design a chat application (LLD) — expect at least 5 follow-ups on the message model and delivery." — DE Shaw
+- "Design a data structure for handling trade information: message handling, replay, and different message-delivery guarantees (at-least-once / exactly-once)." — DE Shaw (Day 69)
+  - ↳ Twist: the delivery semantics ARE the question — where dedup lives for exactly-once, and how replay resumes without double-counting.

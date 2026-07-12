@@ -49,3 +49,28 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Solve it cleanly with the standard library first — then re-implement the data structure from scratch and make it concurrent, defending every locking choice (global lock vs per-key vs optimistic)." — Anthropic (Day 23)
 - "Implement the producer–consumer problem, then debug a broken version the interviewer hands you." — Rubrik (Day 20)
 - "Design a thread-safe multi-layer cache with concurrent multi-threaded access and a pluggable eviction policy." — Rubrik (Day 23)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Several firms grade whether your concurrent code actually COMPILES and runs, not just pseudocode — the follow-up "twist" is the point._
+
+- "Build a concurrent job/task scheduler: submit tasks with execution times or fixed intervals, configurable worker-thread pool; must be demoable, thread-safe, and cover all edge cases." — Uber (Day 19)
+- "Design a thread-safe rate limiter." — Uber (Day 21)
+  - ↳ Twist: push to the distributed case (Redis-backed counter, sharding users across nodes) and lock granularity — lock the whole store vs lock-slice a portion.
+- "Prevent double-booking of the same driver by two concurrent riders." — Uber
+  - ↳ Twist: the check-then-act race — distributed locks vs optimistic concurrency control.
+- "How would you handle concurrent updates to a user's balance?" — Stripe
+  - ↳ Twist: SELECT ... FOR UPDATE (pessimistic) vs optimistic version-column locking; reason about write-skew, the isolation level needed, and lock-ordering to avoid deadlock on multi-account transfers.
+- "Design a component for handling idempotency keys under concurrent in-flight retries." — Stripe
+  - ↳ Twist: the hard case is a retry that arrives before the first request has written its idempotency record.
+- "Implement a thread-safe LRU cache with a TTL mechanism." — Databricks (Day 23)
+  - ↳ Twist: thread-safety during TTL eviction; locking strategy and behavior under high load.
+- "Design a multi-threaded synchronous log writer: many threads append to one disk log file concurrently." — Databricks (Day 25)
+  - ↳ Twist: race conditions, log-order consistency, WAL-style crash recovery (the recurring 'log appender').
+- "Implement a thread pool: producer threads enqueue work, consumer threads wait and pick up the next item." — Databricks (Day 19)
+  - ↳ Twist: must use locks + condition variables; discuss deadlock / lock-ordering when holding multiple locks.
+- "Design a thread-safe BufferedDiskWriter with a background flush thread." — Databricks (Day 25)
+  - ↳ Twist: buffer writes, flush on a background thread, handle shutdown/flush ordering and concurrent appenders safely.
+- "Implement a rate limiter over a 300-second sliding window (deque of timestamps)." — Databricks (Day 21)
+  - ↳ Twist: optimize memory for sparse requests over a large window, then distribute it to track global frequency across machines.
+- "Design a thread-safe stock-inventory for a brokerage service (live pair-programming)." — Optiver (Day 23)

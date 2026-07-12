@@ -47,3 +47,16 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Design a lock-free concurrent skip list for maintaining a sorted order book. How do you handle concurrent insertions at adjacent positions?" — QRT (Day 63)
 - "Explain the ABA problem in the context of a lock-free stack used for order recycling. Compare tagged pointers vs hazard pointers vs epoch-based reclamation for solving it." — QRT (Day 59-60)
 - "Implement a lock-free atomic stack from linked-list nodes using compare-and-swap; then an atomic FIFO queue with put/get safe for multiple threads." — Rubrik (Day 60-61)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Several firms grade whether your concurrent code actually COMPILES and runs, not just pseudocode — the follow-up "twist" is the point._
+
+- "Implement a thread-safe bounded queue with a single producer and single consumer. Now multiple producers? Multiple consumers?" — DE Shaw (Day 64)
+  - ↳ Twist: SPSC (lock-free ring buffer, atomic head/tail) vs MPMC (fine-grained locking / Vyukov) — state the tradeoffs explicitly.
+- "When is acquire/release ordering sufficient and when do you need seq_cst? Explain with a producer/consumer example." — HRT (Day 58)
+  - ↳ Twist: justify that the weaker ordering is still correct.
+- "A shared queue is a throughput bottleneck at peak — redesign it." — HRT/Optiver (Day 64)
+  - ↳ Twist: lock-free SPSC ring buffer with cache-line padding; MPMC tradeoffs.
+- "What is memory_order_relaxed and when would you use it?" — Optiver/IMC (Day 58)
+  - ↳ Twist: atomicity without ordering, e.g. a shared statistics counter.

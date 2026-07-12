@@ -31,3 +31,21 @@ _Real-world Low-Level Design problems. Firm-attributed questions for this phase,
 - "Make token-bucket and sliding-window rate limiters interchangeable behind one `allow(client_id) -> bool` interface so the calling handler never knows which is active. Which pattern, where exactly is the extension seam for a future 'leaky bucket', and how do you keep each limiter's per-client state isolated?" — Netflix (Day 40)
 - "In Snake and Ladders, model the board as a jump map and the dice as a swappable strategy (fair die, loaded die for testing, always-6). Where does a single turn's logic live so that landing on a ladder-then-snake chain resolves correctly, and why keep board rules out of the game loop?" — Airbnb (Day 38)
 - "You're building an order-status pipeline where the customer app, the merchant dashboard, and analytics all need live updates. Which pattern avoids polling, and how do you keep a slow observer from blocking the others?" — Optiver (Day 41, 44-46)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded._
+
+- "Implement Chess following OOD principles (~90 min)." — DE Shaw
+  - ↳ Twist: then point to exactly where you used inheritance, encapsulation, overloading, and overriding; name the benefits of polymorphism and the access-modifier differences. (DE Shaw runs a dedicated LLD/OOD round — 'you get cooked with LLD, that's the norm there' — and grills the fundamentals as follow-ups.)
+- "Design a canvas (n×m grid) with draw(r,c), delete(r,c), and move(r1,c1,r2,c2)." — DE Shaw
+  - ↳ Twist: optimize the naive O(N) operations to O(log N) using a hashmap + queue.
+- "Design browser history: add link, visit-with-timestamp, remove link, delete a range." — DE Shaw
+  - ↳ Twist: model it LRU-cache-style; this exact problem recurred across three separate loops.
+- "Design a coupon / coupon-management system (LLD)." — DE Shaw
+- "Implement an order book / matching engine with price-time priority and O(log N) best-price access." — Optiver / IMC
+  - ↳ Twist: a match executes at the RESTING order's price, not the aggressor's; interviewers push on complexity bounds and allocator / cache behavior, not just correctness. (HFT LLD is C++ but model it in the OOD sense; cache-aware design is the signature.)
+- "Given a struct-of-tuples 'price-alert router', restructure it Array-of-Structs → Structure-of-Arrays so the hot path streams only the cache lines it needs; make removal O(1) via swap-and-pop." — Optiver
+  - ↳ Twist: cache-friendliness as an explicit design axis — the signature Optiver LLD move.
+- "Would you back this lookup with std::vector + linear scan or with unordered_map? Justify." — Optiver
+  - ↳ Twist: contiguous memory is cache-friendly for small N; articulate the migration path to a pooled-allocator hash map as N grows.

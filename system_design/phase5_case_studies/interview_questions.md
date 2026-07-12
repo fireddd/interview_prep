@@ -33,3 +33,23 @@ _System Design (HLD) case studies. Firm-attributed questions are representative 
 - "Design enterprise search over a company's internal documents (Drive, Slack, Jira) with permission-aware, ranked results." — Glean
 - "Design an rsync/FTP-like chunked file-transfer system: chunk-based transfer, resumability, fault tolerance, and throughput." — Rubrik
 - "Take one system — Twitter or Uber — end to end: requirements, capacity math, the scaling decision that math forces, and the one hard component in depth." — DE Shaw (Capstone)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part._
+
+- "Design a real-time surge-pricing engine: compute a dynamic multiplier for every hexagonal (H3) zone in a city, updating at least every 60s from live ride requests, available drivers, historical demand, and external signals (weather/events)." — Uber (Day 22)
+  - ↳ Twist: how do you handle surge across city boundaries where hex zones overlap different regulatory regions (per-city caps)? And what if the Flink job crashes mid-calculation?
+- "Design Uber dispatch / find-nearest-available-driver at ~2.5M location writes/sec: geospatial index (S2/geohash/H3), K-nearest query, then score candidates on ETA/utilization/acceptance probability." — Uber (Day 22)
+  - ↳ Twist: a driver is just across a geohash cell border from the rider — does your search still find them?
+- "Design Facebook Messenger." — Uber (Day 21)
+  - ↳ Twist: the interviewer injects new requirements mid-round, forcing live schema/architecture revisions — practice evolving the design under change.
+- "Design a ledger / double-entry bookkeeping service (or: design the APIs to store transactions and a transaction log)." — Stripe
+- "Design an airline / multi-stop flight-booking system — explain the design from scratch." — DE Shaw
+- "Design a Cricinfo-like live data-aggregation system." — DE Shaw
+- "Design a real-time fraud-detection system: consume Kafka via Spark Structured Streaming, real-time feature engineering, model inference, Delta Lake ACID." — Databricks
+  - ↳ Twist: cold-start, model freshness, late-arriving data, exactly-once.
+- "An asset is quoted at $40,000 — design automatic order-placement logic. How does the system respond to a sudden large sell-off?" — Optiver
+- "Two real-time streams (inventory + order): design a leaderboard service that pushes the most profitable orders in real time, kept sorted by profit." — Optiver
+- "Design a Ticketmaster-like system handling very high concurrency." — Optiver
+- "Design a matching engine / order book that processes large volumes with minimal latency and scales without degradation (price-time priority)." — IMC

@@ -30,3 +30,10 @@ _Low-Level Design curriculum. Firm-attributed questions for the creational patte
 - "A DI container wires your whole object graph from configuration. What does it buy over hand-wiring in `main()`, and what magic/debugging cost does it add? When is a manual composition-root wiring the better call?" — Stripe (Day 16)
 - "Design a market-data / connection-pool singleton accessed by many worker threads. What race exists at first construction, and how do you close it without paying a lock cost on every access?" — Jane Street (Day 16)
 - "You're wiring a system that needs a factory to produce products AND a single registry that owns those factories. How do Singleton and Abstract Factory compose, and what are the lifecycle risks?" — Flipkart (Day 13, 16)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded._
+
+- "Create an object of a class that has only a private constructor." — DE Shaw (Day 16)
+  - ↳ Twist: reach for a static factory method; the interviewer then chains into Singleton, virtual destructor vs. virtual constructor, and composition vs. inheritance.

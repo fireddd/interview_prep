@@ -73,3 +73,33 @@ _Compiled from commonly reported machine-coding rounds at each firm. "Most-asked
 | Glean | Conflict-resolution record merge with unit tests | D64 |
 | Rubrik | Thread-safe multi-layer cache, pluggable-eviction cache, file system | D64, D72 |
 | Uber | Multi-threaded stock-trading system, LRU/LFU cache, rate limiter | D67, D64, D40 |
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded._
+
+- "Design a parking lot: multiple levels/rows, motorcycle & car types; implement park/unpark/search." — Uber (Day 35)
+  - ↳ Twist: they grade whether the code actually RUNS in the time remaining — get to working code; don't burn 40 minutes on class diagrams. (Machine coding is Uber's signature — clean OOP under time pressure, not a design discussion.)
+- "Platform / train scheduling: N platforms, M trains with arrival + halt durations; assign a platform & time, make a train wait when all platforms are occupied, and retrieve which train is on a given platform at a given time." — Uber
+  - ↳ Twist: it's Meeting Rooms III wearing an OOP costume — model it, don't just solve the interval problem.
+- "Design an in-memory cache: add / remove / get plus getRandom() over key-value pairs in O(1), optimized for time and space." — Uber (Day 64)
+  - ↳ Twist: then extend it to safe concurrent access from multiple threads.
+- "Debt-simplification / Splitwise settlement: many people pay through the day; compute the minimal set of transactions to settle up." — Uber (Day 39)
+- "Implement core Linux filesystem commands (mkdir / ls / cd-style tree) in ~45 min, then debug the edge cases." — Uber (Day 72)
+- "Email-schedule engine: given users {name, plan, begin_date, duration}, send a welcome email on start, a warning 15 days before expiry, and an expiration email on expiry. Part 2: handle plan changes. Part 3: handle renewals / extensions." — Stripe
+  - ↳ Twist: clean state classification and correct business rules beat cleverness; the parts unlock sequentially.
+- "Design a payments API that never double-charges on a retry." — Stripe (Day 60)
+  - ↳ Twist: idempotency keys; name fields so a developer guesses right without docs; return error responses a client can ACT on, not just a 400; version the API for client migration.
+- "Given a stream of credit-card transactions (user_id, amount, timestamp), detect suspicious users with more than 3 transactions in any 1-minute window." — Stripe (Day 40)
+  - ↳ Twist: sliding-window + hashmap to get to O(n).
+- "Build a simple Identity & Access Management (IAM) component / blur-redact credit-card numbers from logs." — Stripe
+- "Implement an M×N tic-tac-toe class with move(i,j) that updates the board, displays it, and checks for a win." — Databricks (Day 46)
+  - ↳ Twist: live extension — add an isAI parameter for a single-player AI mode.
+- "Implement an iterator that returns a snapshot of the current set — adding or removing elements must NOT affect existing iterators." — Databricks
+  - ↳ Twist: optimize space with multiple concurrent snapshots (copy-on-write / versioning).
+- "Design a hierarchical file system from scratch (no existing blob/object store): tree, path resolution, dir/file nodes." — Databricks (Day 72)
+  - ↳ Twist: variant — recursively count encrypted vs. unencrypted files in the tree, optimized.
+- "Implement an efficient logger that processes messages in a queue (optimization-focused; 'not on LeetCode')." — Databricks (Day 42)
+- "Find the top-K most frequent words in a stream of text under a fixed memory budget." — Databricks
+  - ↳ Twist: streaming under bounded memory — count-min sketch / min-heap, with a memory-vs-accuracy tradeoff.
+- "Design a data structure supporting add / delete / search / getRandom in O(1)." — DE Shaw (Day 64)
