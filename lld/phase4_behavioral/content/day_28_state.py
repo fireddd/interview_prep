@@ -127,6 +127,70 @@ Adding a new state (e.g., "Archived"):
 
 
 =============================================================================
+2b. TWO DESIGN QUESTIONS EVERY STATE MACHINE MUST ANSWER
+=============================================================================
+
+Once you write more than one State pattern you hit two forks in the road.
+Neither has a universally "right" answer — but you must pick deliberately,
+because the wrong pick shows up as either scattered logic or corrupted state.
+
+-----------------------------------------------------------------------------
+QUESTION 1 — WHO OWNS THE TRANSITIONS: the state or the context?
+-----------------------------------------------------------------------------
+
+WHY IT MATTERS — a transition is "given event E in state A, go to state B."
+Someone has to encode that graph, and where you put it decides what's easy to
+change later.
+
+  (a) STATE-OWNED (what we do above): the current state decides the next one
+      and installs it — `DraftState.publish()` calls `doc.set_state(ReviewState())`.
+      The transition graph lives DISTRIBUTED across the state classes.
+      + Adding a state changes only that state's neighbours (OCP-friendly);
+        the context stays dumb — it just forwards `self._state.publish(self)`.
+      − The full graph is nowhere in one place; each state hard-codes the NAMES
+        of its successors, so states are coupled to their siblings (this is the
+        very sibling-awareness that separates State from Strategy — see day_24).
+
+  (b) CONTEXT-OWNED (the SimpleStateMachine dict in section 4): the state
+      objects/labels are dumb data; a central table in the CONTEXT maps
+      (state, event) → next_state and the context performs the swap.
+      + The whole graph is readable in ONE place; states don't know each other.
+      − The context grows a big transition table and re-centralises the logic
+        the pattern was meant to distribute; per-state BEHAVIOUR still has to
+        live somewhere.
+
+Rule of thumb: rich per-state behaviour → state-owned classes; a mostly-
+mechanical graph with little behaviour → a context-owned table (or a library).
+
+-----------------------------------------------------------------------------
+QUESTION 2 — SHARED SINGLETON STATES, or a FRESH state object per context?
+-----------------------------------------------------------------------------
+
+Notice that above we write `doc.set_state(ReviewState())` — a NEW ReviewState
+every transition. Is that wasteful? Could we share ONE ReviewState instance
+across every document? The answer hinges entirely on whether a state holds data.
+
+  - STATELESS states (like DraftState/ReviewState here — they store NOTHING;
+    every method takes `doc` and reads/writes state THROUGH it) can safely be
+    SHARED SINGLETONS. One `_REVIEW = ReviewState()` reused by a million
+    documents is fine: there is no per-document data on the state to collide,
+    so the objects are pure behaviour, interchangeable like flyweights. This
+    saves allocations in hot state machines.
+
+  - STATEFUL states — a state that stores per-context data on ITSELF (e.g. a
+    `HasMoneyState` that kept the coin balance as `self._balance` instead of on
+    the machine) MUST be per-instance. Share one such object across two
+    machines and their balances stomp each other — a classic aliasing bug.
+
+THE TRADE-OFF, stated plainly: singletons cost less memory but FORBID storing
+any per-context data on the state (all mutable data must live on the context
+and be passed in). Per-instance states are always correct but allocate on every
+transition. The clean discipline — and why the states above take `doc`/`machine`
+as a parameter — is to keep state objects STATELESS and hang all mutable data on
+the context; then sharing is a free optimisation you can add whenever you want.
+
+
+=============================================================================
 3. REAL-WORLD: Vending Machine
 =============================================================================
 """

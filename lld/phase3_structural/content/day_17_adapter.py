@@ -170,6 +170,50 @@ class JSONAdapter:
 
 """
 =============================================================================
+THE GOTCHA — "In Python duck typing makes Adapter pointless"
+=============================================================================
+
+THE MISCONCEPTION:
+  "Python has duck typing. If two objects both have the method I need, I just
+   call it. And if the names differ, I write a two-line wrapper. So Adapter is
+   never a real 'pattern' — it's always trivial boilerplate."
+
+There is a grain of truth here, and it's a trap. A wrapper that ONLY renames a
+method IS boilerplate — and a code reviewer is right to ask "why not just call
+it directly?" So when does a wrapper stop being pointless and start earning the
+name "Adapter"? Draw the boundary at THREE things — a wrapper needs at least one
+of them to justify itself:
+
+  1. It translates SEMANTICS, not just spelling.
+     Renaming `start_playback` → `play` is spelling. But `stream(url, quality)`
+     → `play(filename)` had to DECIDE what "quality" means when the caller only
+     gave a filename (StreamingAdapter froze it to "high" in __init__). And
+     JSONAdapter parses XML into a dict — that is a real transformation, not a
+     rename. Semantic translation is work the caller would otherwise have to do
+     at every call site.
+
+  2. It gives you a STABLE SEAM.
+     The whole app codes against `MediaPlayer`. The messy, mismatched vendor
+     surface (`start_playback`, `stream`, `disconnect`…) is quarantined inside
+     ONE class. When the vendor renames a method or you swap vendors entirely,
+     exactly one file changes — the adapter — and no call site moves. Inline
+     `obj.stream(...)` calls scattered across the codebase give you no such seam.
+
+  3. It ISOLATES a dependency you don't OWN.
+     This is the sharpest part of the boundary: the adaptee is third-party /
+     legacy code you cannot edit. You can't add a `play` method to
+     `OldMusicLibrary` — you don't control it. The adapter is the ONE place your
+     code is allowed to touch that foreign surface. That containment is the
+     value, and duck typing does nothing for it.
+
+THE RULE OF THUMB:
+  Wrapper that only renames a method on code YOU own → delete it, call directly.
+  Wrapper that translates meaning / pins a seam / fences off a dependency you
+  DON'T own → that's a genuine Adapter, and it earns its keep. The pattern isn't
+  the wrapper; it's the BOUNDARY the wrapper defends.
+
+
+=============================================================================
 6. ADAPTER vs DECORATOR vs PROXY vs FACADE
 =============================================================================
 

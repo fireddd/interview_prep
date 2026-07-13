@@ -216,9 +216,44 @@ class SortSpec:
 
 
 def _multi_key_sort(items: list[Listing], specs: list[SortSpec]) -> list[Listing]:
-    """Stable multi-key sort. Apply specs from LOWEST priority to HIGHEST so the
-    primary key wins; Python's sort is stable, so equal keys keep prior order.
-    Final tiebreak on id makes the result fully deterministic."""
+    """Stable multi-key sort by successive single-key passes.
+
+    WHY LOWEST PRIORITY FIRST (the whole trick — and it's easy to get backwards):
+    Python's sort is STABLE — records comparing equal on the current key keep
+    the order they already had going in. We exploit that: run one pass PER key,
+    from the LEAST important key up to the MOST important. Each later (more
+    important) pass reorders by its own key but, on ties, PRESERVES the order the
+    earlier (less important) passes established. So the last pass — the primary
+    key — dominates, and every pass beneath it survives only as the tiebreaker.
+    Result reads exactly like "primary, then secondary, then ...".
+
+    WHY THE FORWARD ORDER (high -> low) IS WRONG:
+    If you sorted by the PRIMARY key first and the secondary key last, the final
+    (secondary) pass would be free to move rows across primary-key boundaries
+    whenever their secondary keys differ — scrambling the primary ordering you
+    just paid for. The high-priority order must be applied LAST so nothing after
+    it can disturb it.
+
+    TINY 2-KEY EXAMPLE — "price asc, then rating desc" on:
+        A=(price 90, rating 4.5)
+        B=(price 90, rating 4.9)
+        C=(price 80, rating 4.0)
+
+      CORRECT (low prio first): sort by rating desc, THEN price asc.
+        after rating desc:  B(4.9), A(4.5), C(4.0)
+        after price asc (stable): C(80), then the 90s keep B-before-A
+          -> C(80), B(90,4.9), A(90,4.5)   # price asc, ties broken rating desc. RIGHT.
+
+      BROKEN (high prio first): sort by price asc, THEN rating desc.
+        after price asc:    C(80), A(90,4.5), B(90,4.9)
+        after rating desc (stable): B(4.9), A(4.5), C(4.0)
+          -> B(90), A(90), C(80)           # the final rating pass yanked C(80)
+                                           # to the BOTTOM — price is no longer
+                                           # sorted at all. WRONG.
+
+    Final tiebreak on id makes the result fully deterministic (it's the very
+    first, lowest-priority pass here, so any keys that tie on everything else
+    fall back to id order)."""
     ordered = sorted(items, key=lambda l: l.id)  # deterministic base tiebreak
     for spec in reversed(specs):
         ordered = sorted(ordered, key=spec.key, reverse=spec.descending)

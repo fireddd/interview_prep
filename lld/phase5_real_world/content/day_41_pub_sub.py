@@ -117,7 +117,51 @@ class Topic:
             logger.debug("topic=%s subscriber=%s unsubscribed", self.name, subscriber)
 
     def publish(self, message: Message) -> int:
-        """Publish to all subscribers. Returns number of successful deliveries."""
+        """Publish to all subscribers. Returns number of successful deliveries.
+
+        =====================================================================
+        DELIVERY SEMANTICS — what the bool ACK actually buys us (be honest)
+        =====================================================================
+        The requirements promise "at-least-once delivery" and on_message()
+        returns a bool ACK — which STRONGLY implies redelivery: a failed/False
+        handler should be retried until it succeeds (or lands in a dead-letter
+        queue). That retry is NOT implemented here. So it's worth pinning down
+        the three standard guarantees and stating exactly which one this code
+        gives:
+
+          - AT-MOST-ONCE: fire and forget. Deliver once; if the handler fails,
+            drop it. No duplicates ever, but messages CAN be lost.
+          - AT-LEAST-ONCE: keep retrying until the consumer ACKs. Never lost,
+            but the SAME message can arrive MORE THAN ONCE (a retry after a
+            handler that actually succeeded but whose ACK was lost) — so
+            consumers must be IDEMPOTENT.
+          - EXACTLY-ONCE: the hard one; needs dedup/transactional state on top.
+
+        WHAT THIS CODE ACTUALLY GUARANTEES TODAY: at-MOST-once. Each subscriber
+        is called exactly once per publish inside this loop. If on_message
+        returns False or raises, we merely DON'T count it (and log the
+        exception) — we never retry it. So a False return is observed but has
+        NO redelivery consequence. The bool is currently just a delivery TALLY,
+        not the ACK/retry signal the requirement implies.
+
+        HOW REDELIVERY-ON-NACK WOULD MAKE IT AT-LEAST-ONCE (design sketch):
+          Wrap each subscriber call in a bounded retry:
+            for attempt in range(max_retries):
+                try:
+                    if sub.on_message(message):   # True == ACK
+                        break                     # delivered
+                except Exception:
+                    logger.exception(...)         # treat as NACK
+                backoff(attempt)                  # sleep, growing
+            else:
+                dead_letter.append((sub, message))  # give up -> DLQ
+          Key consequences to say out loud: retries mean a handler that
+          succeeds but whose ACK we miss will run AGAIN, so consumers must be
+          idempotent; and per-subscriber retry state means one slow/broken
+          subscriber shouldn't block the others (in a real broker, delivery is
+          per-subscriber and async, not this synchronous fan-out loop). We stop
+          at the note rather than build the full retry+DLQ+async machinery here.
+        """
         with self._lock:
             self._message_log.append(message)
             logger.info("topic=%s message_id=%s publishing to %d subscribers",

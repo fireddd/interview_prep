@@ -185,6 +185,58 @@ class PriceCalculator:
 
 """
 =============================================================================
+5b. THE BOUNDARY — WHEN A "STATEFUL STRATEGY" HAS SECRETLY BECOME STATE
+=============================================================================
+
+WHY THIS MATTERS (the interview trap) —
+Strategy and State are structurally IDENTICAL: a context holds a reference to
+a swappable object and delegates a method to it. Because of that, once a
+strategy starts holding state, people ask "is this still Strategy, or is it
+State now?" The honest answer isn't about the code shape — it's about WHO
+drives the swap and WHETHER the objects know about each other.
+
+First, be precise about "stateful," because it's the word that causes the
+confusion. There are TWO different kinds of state:
+
+  - CONFIGURATION state — data fixed at construction that just parameterises
+    ONE algorithm. `PercentageDiscount(20)` above holds `_percent = 20`. It
+    never changes it, never swaps itself out, and has no idea `FixedDiscount`
+    exists. That is STILL Strategy. Holding config does NOT make it State.
+
+  - SUCCESSOR-AWARE state — the object, mid-run, decides "I am done being ME;
+    the context should now behave like THAT other object" and points at its
+    replacement. THAT is State, not Strategy.
+
+The line you cross — three tells, all of which must be TRUE for it to be State:
+
+  1. WHO CHOOSES: In Strategy the CLIENT picks the algorithm ONCE (up front,
+     or via set_strategy from outside) and the context just uses it. In State
+     the OBJECT transitions ITSELF between behaviours as events arrive; the
+     client never names the next behaviour.
+
+  2. SIBLING AWARENESS: A Strategy is an island — GroundShipping has never
+     heard of AirShipping and would work fine if every sibling were deleted.
+     A State knows its SUCCESSORS by name: DraftState literally references
+     ReviewState to transition into it (see day_28). Delete the siblings and
+     a State class won't even import.
+
+  3. DIRECTION OF THE SWAP: Strategy swaps point OUTWARD (client → context).
+     State swaps point INWARD (the current state → the context's next state).
+
+MENTAL MODEL:
+  Strategy = "You handed me a tool; I use the one tool you gave me."
+  State    = "I am a tool that, after you use me, hands you the NEXT tool."
+
+NAME THE MOMENT YOU'VE CROSSED THE LINE: the instant a strategy object calls
+something like `context.set_strategy(OtherStrategy())` — i.e. it names a
+sibling and installs it — you are no longer writing Strategy. You've built a
+State machine and should model it as one (day_28), or the "strategies" will
+quietly grow a hidden, undocumented transition graph nobody can follow.
+(None of the discount/shipping classes above do this — they only ever READ
+their own config — which is exactly why they are Strategy and not State.)
+
+
+=============================================================================
 6. REAL-WORLD: Sorting Strategies
 =============================================================================
 """

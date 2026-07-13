@@ -70,6 +70,56 @@ PESSIMISTIC vs OPTIMISTIC — the tradeoff (say this out loud)
 This mirrors the lock-free work in `concurrency/week7_lock_free` (CAS, the ABA
 problem, the optimistic retry loop) and `os` seqlocks — optimistic concurrency is
 the same idea from the hardware up to the database.
+
+-----------------------------------------------------------------------------
+THE ABA PROBLEM — why we compare a VERSION, not the VALUE (the deep cut)
+-----------------------------------------------------------------------------
+WHY THIS MATTERS: everything above hangs on one word in the CAS — "unchanged."
+The whole optimistic scheme is "read a snapshot, then swap only if nothing
+changed under me." So the make-or-break question is: how does CAS DECIDE that
+nothing changed? If it decides by comparing the VALUE it read against the
+value now, it can be fooled. That failure has a name: the ABA problem.
+
+THE SETUP (a value goes A -> B -> A behind a reader's back):
+  A thread reads value = A and prepares to CAS. Before its swap lands, OTHER
+  threads mutate the slot A -> B and then back B -> A. Our thread finally runs
+  its compare-and-swap:
+    - a bare VALUE-comparing CAS asks "is the value still A?" -> YES, so it
+      SUCCEEDS and installs its update.
+    - but the slot is NOT pristine: it churned through B and back. The reader's
+      "nothing changed" is a LIE — it missed the whole A->B->A episode.
+
+WHY THE LIE IS DANGEROUS (it's not always harmless):
+  For a plain integer counter, A->B->A landing back on A is often benign — the
+  arithmetic still adds up. ABA BITES when the value is a REFERENCE or a slot
+  whose identity carries hidden state:
+    - Lock-free stack (Treiber): thread reads top -> node X (next -> Y). Others
+      pop X, pop Y, then push X back. top is node X AGAIN (address reused), so
+      a value/pointer CAS "top == X?" succeeds — and sets top = Y, a node that
+      was already popped and freed. The stack is now corrupt. The pointer was
+      equal; the WORLD it pointed into was not.
+    - Reused memory / recycled IDs / a freed-then-reallocated object at the same
+      address are the classic ABA landmines: identity looks unchanged, meaning
+      changed.
+
+THE DEFENSE — a MONOTONIC VERSION NUMBER (exactly what this store uses):
+  Attach a counter to the slot that ONLY EVER INCREASES, and bump it on EVERY
+  successful write. CAS then compares the VERSION, not the value:
+    A(v0) -> B(v1) -> A(v2).
+  The value returned to A, but the version is now v2, not the v0 the reader
+  snapshotted. The stale-version CAS ("still v0?") FAILS, the reader retries on
+  fresh state, and the intervening mutation can no longer be missed. A raw
+  value comparison literally cannot express "it came back different" because
+  the value is byte-for-byte identical — only a monotone tag can, because it
+  records that WRITES HAPPENED, independent of what value they left behind.
+  (This is the @Version column, the seqlock counter, etcd's mod_revision, and
+  the "tagged pointer" / double-word CAS that hardware uses to dodge ABA.)
+
+  In THIS file: `_cas()` checks `self._versions[key] != expected_version` and
+  bumps `self._versions[key] += 1` on every commit. That version check — NOT a
+  value check — is precisely what makes the store ABA-immune. Demo 4 proves the
+  mechanism: an interferer bumps the version, and our CAS at the stale version
+  is rejected even though it would have to re-derive the same kind of value.
 =============================================================================
 """
 
@@ -279,6 +329,11 @@ if __name__ == "__main__":
 #   read-heavy load. Cost: wasted recompute on conflict; retry storms when hot.
 # - Choose by contention (same call as `dbms` Day 16b): hot key -> pessimistic;
 #   mostly-uncontended / read-heavy / want no held locks -> optimistic CAS.
+# - ABA: a bare VALUE-comparing CAS can be fooled when a slot goes A->B->A behind
+#   the reader — the value matches so CAS wrongly "succeeds," missing the churn
+#   (deadly for reused pointers/nodes, e.g. a Treiber stack). Defense: compare a
+#   MONOTONIC VERSION that bumps on every write (what this store's _cas does), so
+#   the stale-version CAS fails where a value check could not tell it apart.
 # - Fine-grained per-key state (a lock or a version per key) lets DISJOINT keys run
 #   in parallel; a single global lock would be correct but serialize everything.
 # - This is the same optimistic idea as `concurrency/week7_lock_free` (CAS + retry,

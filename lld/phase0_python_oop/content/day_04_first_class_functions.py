@@ -314,7 +314,6 @@ def timer(func):
         return result
     return wrapper
 
-
 @timer
 def slow_function():
     time.sleep(0.01)
@@ -325,22 +324,59 @@ def slow_function():
 
 # --- LEVEL 2: Decorator with arguments ---
 
+"""
+WHY THREE NESTED LAYERS? — this is the part everyone stumbles on.
+
+A LEVEL-1 decorator like `timer` takes ONE thing: the function to wrap. So
+`@timer` works because `timer(func)` is exactly the call the @ syntax makes.
+
+But now we want to CONFIGURE the decorator: `@retry(max_attempts=3)`. Notice
+that's a CALL — `retry(max_attempts=3)` runs FIRST, and whatever it RETURNS is
+then used as the decorator. So `retry` can't be the decorator itself; it must
+RETURN a decorator. That extra requirement adds one layer. Hence three:
+
+  retry(max_attempts, delay)      LAYER 1 — the "decorator factory".
+    │                             Takes the CONFIG. Returns `decorator`.
+    │                             Runs once, when you write @retry(...).
+    │
+    └─ decorator(func)            LAYER 2 — the actual decorator.
+         │                        Takes the FUNCTION. Returns `wrapper`.
+         │                        Runs once, at @-application time.
+         │
+         └─ wrapper(*args, **kw)  LAYER 3 — the replacement function.
+                                  Takes the CALL's args. Returns the result.
+                                  Runs every time you call the decorated func.
+
+Reading it as plain calls, `@retry(max_attempts=3)` on `flaky_api_call` means:
+
+    flaky_api_call = retry(max_attempts=3)(flaky_api_call)
+                     └── returns decorator ──┘└─ returns wrapper ─┘
+
+So `flaky_api_call` is now really `wrapper`. Each layer is a CLOSURE: `wrapper`
+closes over `max_attempts`/`delay` (from layer 1) and `func` (from layer 2),
+which is how it still "knows" the config and the original function at call time.
+
+WHY *args/**kwargs? — `wrapper` replaces functions of ANY signature, so it must
+accept whatever arguments the caller passes and forward them untouched to `func`.
+"""
+
+
 def retry(max_attempts=3, delay=0.1):
     """Decorator factory — returns the actual decorator."""
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
+            # Try up to max_attempts times. `attempt` runs 1..max_attempts.
             for attempt in range(1, max_attempts + 1):
                 try:
-                    return func(*args, **kwargs)
+                    return func(*args, **kwargs)   # success → return immediately, no more retries
                 except Exception as e:
                     if attempt == max_attempts:
-                        raise
+                        raise                      # last attempt failed → give up, re-raise the real error
                     print(f"Retry {attempt}/{max_attempts}: {e}")
-                    time.sleep(delay)
+                    time.sleep(delay)              # wait, then loop back for the next attempt
         return wrapper
     return decorator
-
 
 @retry(max_attempts=3)
 def flaky_api_call():

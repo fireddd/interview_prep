@@ -205,6 +205,57 @@ Adapter: Translates between two existing interfaces
 
 
 =============================================================================
+THE GOTCHA — "Bridge and Strategy are the same, both inject an object"
+=============================================================================
+
+THE MISCONCEPTION:
+  Look at the code and they seem identical. Strategy's context holds a strategy
+  object and delegates to it. Bridge's abstraction (`Shape`) holds an
+  implementation object (`Renderer`) and delegates to it. Same constructor
+  injection, same `self._thing.do(...)` call. So people conclude "Bridge is just
+  Strategy with fancier vocabulary" — and then can't tell interviewers apart.
+
+The mechanical difference is NOT how the object gets in — it's HOW MANY THINGS
+VARY, and whether they vary independently.
+
+  STRATEGY: ONE axis varies. There is a fixed context and a family of
+  interchangeable algorithms behind it. You swap the ONE algorithm:
+
+      sorter = Sorter(strategy=QuickSort())   # context is fixed: Sorter
+      sorter.strategy = MergeSort()           # only the algorithm changes
+
+  The context (`Sorter`) is not a growing hierarchy — it's one class. Only the
+  strategy side has variants. It's a 1×N picture: one context, N algorithms.
+
+  BRIDGE: TWO axes vary, and they're ORTHOGONAL — neither is a sub-case of the
+  other. In this file:
+
+      axis A (abstraction):     Circle,  Square,  Triangle...   (M of them)
+      axis B (implementation):  Vector,  Raster,  SVG...        (N of them)
+
+      Circle(VectorRenderer, r=5)     # pick one from EACH axis, independently
+      Square(RasterRenderer, s=10)
+
+  Any shape composes with any renderer → M×N combinations, but you only WRITE
+  M+N classes. Both hierarchies grow on their own: add `Triangle` and every
+  renderer already works with it; add `SVGRenderer` and every shape already
+  works with it. Neither side had to know the other grew.
+
+THE TEST THAT SEPARATES THEM:
+  Count the axes of variation.
+    - One thing swaps behind a stable context, context isn't a hierarchy
+      → STRATEGY (1×N).
+    - Two independent hierarchies you must pick from simultaneously, and writing
+      one class per combination would explode → BRIDGE (M×N as M+N).
+
+  A tell: if you catch yourself about to name a class `VectorCircle` (a pair
+  glued into one) that's the M×N explosion Bridge exists to prevent — you have
+  two axes, not one. If there's only ever one axis, Bridge is over-engineering
+  and Strategy is the honest answer (this file's "DON'T USE" list says exactly
+  that below).
+
+
+=============================================================================
 6. WHEN TO USE
 =============================================================================
 

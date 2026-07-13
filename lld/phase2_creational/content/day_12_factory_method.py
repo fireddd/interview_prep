@@ -233,6 +233,41 @@ RULE OF THUMB:
     - You need the Open/Closed principle for factories themselves
 
 
+WHEN CLASSIC SUBCLASS FACTORY METHOD ACTUALLY BEATS A DICT REGISTRY
+
+Be honest: for a plain name→class lookup, the dict registry (Approach 1/3 above)
+wins every time — it's less code and there's no subclassing ceremony. So why does
+the GoF subclass version exist at all? Two situations where the dict genuinely
+falls short:
+
+  1. CREATION IS COMPLEX / STATEFUL PER TYPE.
+     A dict stores `name -> Class` and calls `Class()` with nothing. That only
+     works when construction is a bare constructor call. The moment each product
+     needs a different multi-step build — wire up a connection pool, read config,
+     inject collaborators, validate, assemble sub-parts — that logic has to live
+     SOMEWHERE. `create_notification()` (the factory METHOD) is that home. Compare
+     `EmailFactory.create_notification()` here: today it's one line, but it's the
+     natural place to grow "load SMTP creds, open a session, retry on failure"
+     without touching any caller. A dict value can't hold that; you'd end up
+     storing factory FUNCTIONS in the dict — at which point you've reinvented a
+     clumsier version of the subclass factory.
+
+  2. A FRAMEWORK/TEMPLATE CALLS A SUBCLASS CREATION HOOK.
+     This is the real reason the pattern is named "method." Look at `notify()` on
+     NotificationFactory: it's a template that calls `self.create_notification()`
+     WITHOUT knowing the concrete type. The base class defines the ALGORITHM and
+     DEFERS the "which object" decision to whatever subclass it's running on. That
+     inversion — base code calling down into a subclass-supplied creation step —
+     is something a dict registry cannot express, because there's no subclass to
+     override and no `self` to dispatch on. Frameworks use exactly this: they ship
+     a base class with a `create_*` hook and YOU subclass to plug in your type.
+
+DECISION RULE:
+  • Simple name→class mapping, bare `Class()` construction  → DICT REGISTRY.
+  • Per-type construction is complex/stateful, OR a base-class template must call
+    a creation step you override in a subclass  → CLASSIC FACTORY METHOD.
+
+
 =============================================================================
 5. WHEN TO USE FACTORY METHOD
 =============================================================================

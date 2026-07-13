@@ -11,7 +11,9 @@ Functional:
   - Users can add expenses
   - Split types: Equal, Exact amount, Percentage
   - Track balances between users
-  - Simplify debts (minimize transactions)
+  - Simplify debts (FEWER transactions via a greedy heuristic — see the deep
+    dive on get_simplified_debts; this reduces transactions but does NOT
+    provably minimize them)
   - Show who owes whom and how much
 
 Non-Functional:
@@ -27,7 +29,7 @@ KEY CLASSES
     ├── Expense → payer, participants, amount, split_type
     ├── SplitStrategy (Strategy) → Equal, Exact, Percent
     ├── BalanceSheet → tracks all debts
-    └── DebtSimplifier → minimize transactions
+    └── DebtSimplifier → greedy min-cash-flow (FEWER, not provably fewest)
 """
 
 from abc import ABC, abstractmethod
@@ -132,7 +134,95 @@ class BalanceSheet:
         }
 
     def get_simplified_debts(self) -> list[tuple[str, str, float]]:
-        """Returns minimal list of (debtor, creditor, amount) to settle all debts."""
+        """Greedy debt simplification (min-cash-flow). Returns a SHORT list of
+        (debtor, creditor, amount) that settles everyone — FEWER transfers than
+        paying each pairwise IOU, but NOT a proven minimum. Read the walkthrough.
+
+        =====================================================================
+        WHY WE NEED THIS (the problem it solves)
+        =====================================================================
+        BalanceSheet stores debts pairwise: Alice owes Bob $10, Bob owes
+        Charlie $10, Charlie owes Alice $10. Settling those literally is THREE
+        transfers — yet everyone is square already (each owes and is owed $10),
+        so ZERO transfers are actually needed. Pairwise IOUs pile up cycles and
+        back-and-forth edges that cancel. We want the smallest set of real
+        cash transfers that leaves every balance at zero.
+
+        =====================================================================
+        HOW IT WORKS — two steps (net, then match extremes)
+        =====================================================================
+        STEP 1 — NET each person to a SINGLE number.
+          Collapse the whole pairwise graph into one balance per person:
+          net[p] = (total p is owed) - (total p owes).
+          Positive net = a CREDITOR (the group owes them money).
+          Negative net = a DEBTOR (they owe the group).
+          The nets always sum to 0 (every dollar owed is a dollar owned).
+          After netting, WHO originally owed whom is irrelevant — a debtor can
+          pay ANY creditor and the books still balance. That freedom is exactly
+          what lets us drop the redundant edges. In the cycle above every net
+          is 0, so the list comes back empty: zero transfers.
+
+        STEP 2 — repeatedly MATCH the biggest creditor with the biggest debtor.
+          Put creditors and debtors in two lists sorted by size (done below via
+          `sorted(..., key=lambda x: -x[1])`). Take the largest creditor C and
+          the largest debtor D; transfer settle = min(C_credit, D_debt).
+          That single transfer ZEROES at least one of them (whichever was
+          smaller), so each step removes a person from consideration. Advance
+          past whoever hit ~0 and repeat. With k people who have a non-zero
+          net, at most k-1 transfers settle everyone (each transfer retires one
+          node, and the last two zero out together).
+
+          Worked example — nets after step 1:
+            Alice -30, Bob +50, Charlie -20 (Bob is owed 50; Alice/Charlie owe).
+            biggest creditor Bob(50) vs biggest debtor Alice(30):
+              Alice pays Bob 30  -> Alice done, Bob still +20
+            biggest creditor Bob(20) vs biggest debtor Charlie(20):
+              Charlie pays Bob 20 -> both done.
+            => 2 transfers for 3 people. Paying raw pairwise IOUs could have
+               been more.
+
+        =====================================================================
+        THE GOTCHA — this is a HEURISTIC, not a minimum (say this out loud)
+        =====================================================================
+        Greedy "match the extremes" reliably gives FEW transactions, but it is
+        NOT guaranteed to give the FEWEST. Finding the provably minimum number
+        of transfers is NP-hard: it is the "optimal debt settlement" problem,
+        equivalent to partitioning the members into the largest possible number
+        of zero-sum groups (each group settles internally with size-1 transfers)
+        — a SUBSET-SUM / partition flavored search. Greedy can miss a lucky
+        partition that a subset-sum solver would find.
+
+          Counterexample where greedy is strictly suboptimal (verify by hand):
+            nets: [+4, +3, -1, -3, -3]  (sum 0, five people).
+            OPTIMAL = 3 transfers. There is a hidden partition into two
+            zero-sum groups: {+4, -1, -3} and {+3, -3}. The first settles with
+            2 transfers (the -1 and the -3 each pay the +4), the second with 1
+            transfer — 3 total.
+            GREEDY = 4 transfers. It grabs the extremes: +4 vs -3 (pay 3,
+            leaves +1); +1 vs -3 (pay 1, leaves -2); +3 vs -2 (pay 2, leaves
+            +1); +1 vs -1 (pay 1). Four transfers — it never "sees" the clean
+            {+4,-1,-3} grouping, because matching the biggest debtor first
+            split the +4 across two creditors.
+
+          The minimum number of transfers = (people with non-zero net) minus
+          (the MAXIMUM number of zero-sum subsets you can partition them into).
+          Finding that maximum partition is the NP-hard part: it needs an
+          exponential subset-sum search (or DP over 2^k bitmasks of the k
+          non-zero people). Production apps (Splitwise included) ship this same
+          greedy heuristic: O(k log k), transfers usually within one of optimal,
+          and trivial to reason about.
+
+        So: correct (everyone ends at zero), usually near-minimal, provably
+        optimal ONLY on the easy inputs — NOT in general.
+
+        =====================================================================
+        MENTAL MODEL
+        =====================================================================
+        Netting turns a tangled multigraph of IOUs into one balance per person;
+        then each greedy transfer is a "cancel the two most extreme balances"
+        move that retires at least one person. Minimizing transfers exactly is
+        the hard part we deliberately don't pay for.
+        """
         net = defaultdict(float)
         for user, debts in self._balances.items():
             for other, amount in debts.items():

@@ -157,6 +157,27 @@ class Logger:
     Logger library: accepts messages from clients, enriches with timestamp,
     routes to sinks based on level. Configure once at setup.
     Singleton: one Logger instance per process (get_instance()).
+
+    TRADE-OFF — global singleton state is HARD TO TEST (name this, don't hide
+    it). The single cached instance lives in the class attribute `_instance`
+    and PERSISTS across everything in the process, including across tests. That
+    convenience has real costs:
+      - No isolation between tests: test A calls configure() and mutates the
+        shared logger; test B inherits that config (and its file sinks). Tests
+        leak into each other and pass/fail depending on ORDER.
+      - No clean reset: because __init__ self-guards with _initialized (see the
+        gotcha below), you can't just do `Logger()` to get a fresh one — you
+        must reach in and reset the class internals (Logger._instance = None)
+        between tests, which is exactly the kind of global-state poking that
+        makes suites brittle.
+      - No injection: code that calls Logger.get_instance() deep inside can't be
+        handed a fake/spy logger; you can't easily assert "this function logged
+        an ERROR" without capturing global sinks.
+      The testable alternative is dependency injection: construct a Logger
+      normally and PASS it to the components that need it (or a module-level
+      default that tests can swap). Singleton buys one-line global access at the
+      cost of the seams that make unit testing clean — a deliberate trade, not a
+      free win.
     """
     _instance: Optional["Logger"] = None
 
@@ -167,6 +188,20 @@ class Logger:
         return cls._instance
 
     def __init__(self):
+        # GOTCHA — the Singleton double-__init__ trap (this guard is the fix).
+        # Intuition says "__new__ returns the cached instance, so __init__ won't
+        # re-run." WRONG. Python's object construction is TWO steps on EVERY
+        # `Logger()` call: it calls __new__ to GET an instance, then ALWAYS
+        # calls __init__ on whatever __new__ returned — it does not check
+        # whether that object is brand new. So the 2nd, 3rd, ... `Logger()` each
+        # hand back the same cached object but then run __init__ on it AGAIN,
+        # wiping self._config / self._sinks back to empty and silently
+        # de-configuring an already-configured logger.
+        # The `_initialized` flag is the standard defense: __new__ stamps it
+        # False on the real object the first time; the first __init__ does the
+        # setup and flips it True; every later __init__ sees True and bails out
+        # BEFORE clobbering state. (Set in __new__, not here, so it exists on
+        # the very first __init__ call — hence the getattr default too.)
         if getattr(self, "_initialized", False):
             return
         self._initialized = True

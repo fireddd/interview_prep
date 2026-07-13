@@ -213,6 +213,24 @@ EXAMPLES:
   ✅ Child: returns positive number (strengthened postcondition)
   ❌ Child: may return negative (weakened postcondition)
 
+WHY THESE RULES ARE JUST VARIANCE (the deeper "why" behind the checklist):
+These aren't two arbitrary rules — they're the SAME rule seen from the caller's
+side. A caller holds the base type and does `result = obj.method(input)`. It was
+written to satisfy the BASE's contract, so substitution is safe only if the
+subtype keeps accepting every `input` the caller might pass and keeps returning
+something the caller can use.
+  - Inputs (parameters) are CONTRAVARIANT: the subtype may accept the same type
+    or a WIDER one (a supertype), never a narrower one. Widening = weakening the
+    precondition (more inputs allowed). Narrowing would reject inputs the caller
+    is entitled to send → broken substitution.
+  - Outputs (return) are COVARIANT: the subtype may return the same type or a
+    NARROWER one (a subtype), never wider. Narrowing = strengthening the
+    postcondition (the caller still gets everything it relied on, and more).
+    Widening would hand back something the caller's code can't handle.
+So "weaken preconditions / strengthen postconditions" is literally "parameters
+contravariant / return covariant" — the type-system name for the same safety
+guarantee.
+
 
 =============================================================================
 5. DETECTING LSP VIOLATIONS

@@ -47,6 +47,87 @@ def chunks(lst, size):
 
 
 """
+HOW `yield` ACTUALLY WORKS — SUSPEND & RESUME (the mechanism)
+
+WHY you need to understand this: a generator looks like a function, but it does
+NOT run top-to-bottom and return once. Calling `fibonacci()` runs ZERO of the
+body — it just hands you a generator OBJECT with the function frozen at the top.
+The body only advances when someone calls `next()` on it (which `for` does under
+the hood). Grasping the suspend/resume mechanism is what makes the "it remembers
+where it was" behavior stop feeling like magic.
+
+Step by step, for `g = fibonacci()`:
+
+  1. `fibonacci()` builds a generator object. The function's FRAME — its local
+     variables `a`, `b`, and the instruction pointer — is created but PAUSED at
+     the very first line. Nothing has executed yet.
+  2. `next(g)` RESUMES the frame. It runs until it hits `yield a`. At `yield`,
+     the frame FREEZES exactly there: `a` and `b` keep their current values, and
+     Python remembers we're parked at that yield. The yielded value is handed
+     back to the caller.
+  3. `next(g)` again RESUMES from the line AFTER the yield — not from the top.
+     `a, b = b, a + b` runs, the loop goes around, we hit `yield a` again, freeze
+     again. Repeat forever.
+
+So the local state (`a`, `b`) lives INSIDE the frozen frame between calls. That
+is the whole trick: a generator is a function whose frame is kept alive and
+resumed, instead of being destroyed on return. This is why it replaces a
+hand-written Iterator class that would have stored `a`/`b` as instance
+attributes — `yield` stores them in the frame for you.
+"""
+
+
+def demo_suspend_resume():
+    def counter():
+        print("  start")          # only prints on the FIRST next()
+        n = 0
+        while True:
+            yield n               # freeze here, hand out n
+            n += 1                # resumes HERE on the next next()
+
+    g = counter()                 # body not run yet — no "start" printed
+    first = next(g)               # prints "start", runs to yield → 0
+    second = next(g)              # resumes after yield: n += 1, yield → 1
+    return first, second          # (0, 1)
+
+
+"""
+ONE-SHOT EXHAUSTION — the #1 generator gotcha
+
+A generator is SINGLE-USE. Once you've consumed it to the end, the frame is
+dead — re-iterating yields NOTHING (it does not restart). This bites people who
+treat a generator like a list. A list is a stored collection you can walk over
+and over; a generator is a one-time stream of "here's the next value, then I'm
+gone."
+
+  nums_list = [x * x for x in range(3)]     # a LIST — re-iterable
+  sum(nums_list)   → 5
+  sum(nums_list)   → 5   ✅ same answer, the list is still there
+
+  nums_gen = (x * x for x in range(3))      # a GENERATOR — one-shot
+  sum(nums_gen)    → 5
+  sum(nums_gen)    → 0   ❌ already exhausted! nothing left to yield
+
+The trap in real code — passing a generator somewhere that iterates it twice:
+
+    def report(rows):
+        total = sum(r["amt"] for r in rows)   # first pass drains `rows`...
+        count = len(list(rows))               # ...second pass sees nothing → 0
+
+  Call report with a generator and `count` is 0. Fixes: materialize once with
+  `rows = list(rows)` at the top, or accept the value eagerly. Rule of thumb: if
+  a value must be traversed more than once, it should be a list, not a generator.
+"""
+
+
+def is_exhausted_demo():
+    gen = (x * x for x in range(3))
+    first_pass = list(gen)        # [0, 1, 4] — drains the generator
+    second_pass = list(gen)       # []        — nothing left, one-shot
+    return first_pass, second_pass
+
+
+"""
 yield from — delegate to another generator:
 """
 
@@ -115,6 +196,49 @@ def transaction(connection):
     except Exception:
         print("ROLLBACK")
         raise
+
+
+"""
+HOW @contextmanager MAPS A GENERATOR ONTO __enter__/__exit__
+
+WHY this is worth understanding: a real context manager is a class with
+`__enter__` and `__exit__` methods. `@contextmanager` lets you write one as a
+single generator instead — but only if you follow two rules, and they only make
+sense once you see how the `with` statement drives the generator.
+
+The mechanism, for `with managed_resource("db") as r:`:
+
+  1. `__enter__`  →  the decorator calls `next()` on your generator, running the
+     body UP TO the `yield`. Whatever you `yield` becomes the `as r` value. The
+     generator is now FROZEN at the yield (same suspend mechanism as above),
+     holding the open resource alive in its frame.
+  2. the `with` body runs, using `r`.
+  3. `__exit__`  →  the decorator resumes your generator PAST the yield, running
+     the code after it (the `finally`/cleanup). Then the generator finishes.
+
+RULE 1 — EXACTLY ONE yield. Zero yields means there's no point to hand back to
+the body (RuntimeError). Two yields means `__exit__` would resume into a SECOND
+yield and the manager would try to "enter" twice — also a RuntimeError. The
+single yield is the seam between setup (before) and teardown (after).
+
+RULE 2 — an exception in the `with` body is THROWN INTO the generator AT the
+yield. This is the key insight. If the body raises, `__exit__` does not just
+call `next()` — it calls `gen.throw(exc)`, which makes the `yield` expression
+itself RAISE that exception inside your generator. That is precisely why wrapping
+the yield in `try/except/finally` gives you `__exit__` semantics for free:
+
+    try:
+        yield name          # body's exception re-raises HERE
+    except Exception:
+        ...                 # this IS your __exit__ error-handling branch
+        raise               # re-raise to propagate (or swallow to suppress)
+    finally:
+        release(name)       # this ALWAYS runs — guaranteed cleanup
+
+  So `except` around the yield = "handle an error from the with-block," and
+  `finally` around the yield = "cleanup that runs whether or not it errored."
+  The generator body literally reads as enter-code / yield / exit-code.
+"""
 
 
 """
