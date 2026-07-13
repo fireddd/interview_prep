@@ -86,6 +86,7 @@
 | 26 | Wide-column: DynamoDB ⭐ | ⬜ | ⬜ | |
 | 27 | Document: MongoDB | ⬜ | ⬜ | |
 | 27b | Graph: Neo4j / property graph | ⬜ | ⬜ | |
+| 27c | Graph processing frameworks (Pregel/BSP) | ⬜ | — | Vertex-centric "think like a vertex", supersteps + vote-to-halt, GraphFrames/GraphX/Giraph, edge-cut vs vertex-cut, BSP barrier stragglers, TigerGraph OLTP+OLAP |
 | 28 | Time-series DBs | ⬜ | ⬜ | |
 | 29 | Search: Elasticsearch ⭐ | ⬜ | ⬜ | |
 | 29b | Elasticsearch: the distributed layer | ⬜ | — | Segments/translog/refresh, coordinating→primary→replica, query-then-fetch, cluster health |
