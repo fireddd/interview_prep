@@ -108,7 +108,7 @@ out of runway:
 | 22d | Connection pools & failover ⭐ | Pool knobs (`socketTimeout`, `maxConnectionAge`, validation interval) and the sweeper; the **VIP-switch pool-exhaustion incident** where RTO is set by the client, not the DB; LVS/IPVS/keepalived/VRRP vs client-side discovery (Sentinel) |
 | — | **Capstone: e-commerce schema lab** | Design a schema, index it, run analytical queries, and demonstrate a transaction anomaly + its fix — all in `sqlite3` |
 
-## Phase 6 — NoSQL & Specialized Stores (Days 23–29, +24b/24c/25b/27b/29b)
+## Phase 6 — NoSQL & Specialized Stores (Days 23–29, +24b/24c/25b/27b/27c/29b)
 
 Non-relational families by workload fit. Each is a labeled in-process simulation
 of the engine's data model + access pattern (Python can't run the real engine).
@@ -124,6 +124,7 @@ of the engine's data model + access pattern (Python can't run the real engine).
 | 26 | Wide-column: DynamoDB ⭐ | Partition key + sort key, **single-table design**, GSI/LSI, hot partitions, capacity/throttling, eventual vs strong reads |
 | 27 | Document: MongoDB | Documents/collections, **embed vs reference**, schema flexibility, indexes, aggregation pipeline, sharding |
 | 27b | Graph: Neo4j / property graph | Property-graph model (nodes/edges + properties), **index-free adjacency** (O(degree) hop vs O(log N) relational join), the anchor lookup, Cypher vs Gremlin, k-hop traversal / shortest path / fraud-ring cycles / co-purchase recs, and **why graphs shard badly** (min-cut, supernodes, cross-partition hops) |
+| 27c | Graph processing frameworks (OLAP) | The OTHER half: whole-graph iterative analytics vs 27b's OLTP traversal. **Vertex-centric "think like a vertex" / Pregel BSP** (supersteps, message passing, vote-to-halt, barrier), why it beats an iterated SQL self-join, supersteps ≈ **diameter**, **edge-cut vs vertex-cut** partitioning (the supernode fix), BSP **barrier stragglers**; Pregel/**Giraph**/Spark **GraphX**/**GraphFrames** (motif finding) + **TigerGraph** (OLTP+OLAP in one) |
 | 28 | Time-series DBs | InfluxDB/TimescaleDB/Prometheus model: tags vs fields, retention & downsampling, why relational struggles with metrics |
 | 29 | Search: Elasticsearch ⭐ | Inverted index, analyzers/tokenization, **BM25 relevance**, aggregations, when search ≠ database |
 | 29b | Elasticsearch: the distributed layer | Shard = Lucene index; immutable segments, refresh vs flush, the translog; coordinating→primary→replica indexing; **query-then-fetch** and deep-pagination cost; red/yellow/green (and why adding a node does *not* go yellow); node roles, shard sizing |
