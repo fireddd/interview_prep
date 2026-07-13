@@ -72,12 +72,48 @@ class Elevator:
             self._update_direction()
 
     def _update_direction(self):
+        """
+        Pick a travel direction from the pending destinations.
+
+        GOTCHA (why the naive version stalls): an earlier version only set UP
+        when ALL destinations were above and DOWN when ALL were below:
+
+            elif all(d > cur ...): UP
+            elif all(d < cur ...): DOWN
+
+        When destinations STRADDLE the current floor (some above AND some below),
+        neither `all(...)` holds, so both branches are skipped and `direction`
+        silently keeps its previous value. There is a reachable sequence where
+        that stale value is IDLE (add the current floor, then floors on both
+        sides) — the elevator then sits at IDLE forever with destinations it
+        never serves. A latent deadlock hiding behind an `elif`.
+
+        FIX: branch on `above`/`below` independently. In the straddle case, a
+        real elevator commits to its current sweep (SCAN): keep going the way it
+        was already heading — there's a destination that way — and it will pick
+        up the others on the return leg. Only if we're not yet committed to a
+        direction do we head toward the nearest destination.
+        """
         if not self._destinations:
             self.direction = Direction.IDLE
-        elif all(d > self.current_floor for d in self._destinations):
+            return
+
+        above = any(d > self.current_floor for d in self._destinations)
+        below = any(d < self.current_floor for d in self._destinations)
+
+        if above and not below:
             self.direction = Direction.UP
-        elif all(d < self.current_floor for d in self._destinations):
+        elif below and not above:
             self.direction = Direction.DOWN
+        elif above and below:
+            # Straddling — commit to the current sweep; if idle, aim at nearest.
+            if self.direction not in (Direction.UP, Direction.DOWN):
+                nearest = min(self._destinations,
+                              key=lambda d: abs(d - self.current_floor))
+                self.direction = (Direction.UP if nearest > self.current_floor
+                                  else Direction.DOWN)
+        # else: the only destination(s) equal the current floor — nothing to
+        # travel; step() will serve it this tick, so leaving direction as-is is fine.
 
     def step(self) -> Optional[int]:
         """Move one floor in current direction. Returns floor if stopped."""

@@ -114,6 +114,57 @@ class EditorHistory:
 """
 
 
+"""
+-----------------------------------------------------------------------------
+THE GOTCHA: WHY `deepcopy` AND NOT A PLAIN COPY OF `__dict__`
+-----------------------------------------------------------------------------
+
+WHY THIS MATTERS —
+A snapshot is only trustworthy if it is FROZEN — decoupled from the live object
+so later mutations can't reach back and rewrite history. A shallow copy does NOT
+give you that when any field is a MUTABLE CONTAINER (list, dict, set, custom
+object), and this is the single most common Memento bug.
+
+THE ALIASING FAILURE, walked step by step. `self.__dict__` is
+`{'player': ..., 'health': 100, 'inventory': [], ...}`. Consider each option:
+
+  - `self.__dict__` (no copy): the snapshot IS the live dict. Useless — any
+    change to the object changes the "saved" state too.
+
+  - `self.__dict__.copy()` or `dict(self.__dict__)` (SHALLOW): you get a NEW
+    dict, but its VALUES are the SAME objects. For `health` (an int, immutable)
+    that's fine — reassigning `self.health = 10` rebinds the live dict's key and
+    the snapshot's `100` is untouched. But `inventory` is a LIST, and both the
+    live object and the snapshot hold the SAME list object. So:
+
+        snap = self.__dict__.copy()     # snap['inventory'] IS self.inventory
+        self.inventory.append("sword")  # mutates the ONE shared list
+        # snap['inventory'] is now ['sword'] too — the "old" save is corrupted!
+
+    You never touched the snapshot, yet it changed. `append` mutates in place,
+    and the shallow copy only duplicated the POINTER, not the list. Every save
+    would alias the same growing list — your entire history collapses to the
+    current inventory.
+
+  - `deepcopy(self.__dict__)`: recursively clones the dict AND the list AND
+    anything mutable inside it, so the snapshot shares NO mutable object with
+    the live state. Now `self.inventory.append(...)` touches a different list;
+    the saved one stays as it was. This is the only correct choice whenever a
+    field is mutable.
+
+RESTORE NEEDS IT TOO — note `restore` also deepcopies: `self.__dict__.update(
+deepcopy(state))`. Otherwise the RESTORED object would alias the saved list, and
+mutating the game after loading would silently rewrite the save you loaded from,
+breaking a second restore. Snapshot and restore must BOTH sever the aliasing.
+
+RULE OF THUMB: immutable-only state (ints, strs, tuples of immutables) is safe
+to shallow-copy; the moment a field can be mutated in place, snapshot it with
+deepcopy — or make the memento immutable (the frozen dataclass in section 1 is
+the other way to guarantee the snapshot can't be aliased into).
+-----------------------------------------------------------------------------
+"""
+
+
 class GameState:
     """Simple memento using __dict__ copy."""
     def __init__(self, player_name):

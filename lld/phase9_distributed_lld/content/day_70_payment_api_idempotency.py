@@ -496,8 +496,40 @@ class PaymentService:
 
     def create_charge(self, amount: Money, card: str,
                       idempotency_key: str) -> Charge:
+        """
+        THE RACE THIS VERSION DOES *NOT* CLOSE (and how a real one would).
+
+        Single-threaded, `lookup` → charge → `save` is correct: nothing runs
+        between the miss and the save. But this is a CHECK-THEN-ACT, and under
+        real concurrency that gap is a double-charge bug. Two requests carrying
+        the SAME idempotency_key arrive at once:
+
+            req A: lookup(key) -> miss ─┐
+            req B: lookup(key) -> miss ─┤ both miss (neither has saved yet)
+            req A: gateway.charge() ✗───┤ card charged
+            req B: gateway.charge() ✗───┘ card charged AGAIN  ← the bug
+            req A: save(key, chargeA)
+            req B: save(key, chargeB)   ← last writer wins; A's charge orphaned
+
+        The idempotency store didn't fail us — the check and the act weren't
+        ATOMIC. Two ways real systems make them atomic (both = "the lock seam"
+        the header waves at):
+          - RESERVE-THEN-CHARGE: INSERT the key in a `pending` state BEFORE
+            calling the gateway. A DB UNIQUE constraint on the key makes B's
+            insert FAIL, so only A proceeds to charge; B waits/polls for A's
+            result. The unique index IS the lock.
+          - A distributed lock on the key (Redis SETNX / row lock) held across
+            the whole charge, so B blocks until A has saved.
+        Either way the charge call must sit INSIDE the critical section — the
+        moment it's outside, the window above reopens. We keep the naive form
+        here because concurrency is out of scope (see header); this note is the
+        answer when the interviewer asks "what happens under retries in
+        parallel?" — the single most common follow-up.
+        """
         fp = IdempotencyStore.fingerprint(amount, card)
         # Idempotent replay (raises IdempotencyConflict on body mismatch).
+        # NB: the window between this lookup miss and the save() below is exactly
+        # the check-then-act gap the docstring warns about.
         cached = self._idem.lookup(idempotency_key, fp)
         if cached is not None:
             return cached

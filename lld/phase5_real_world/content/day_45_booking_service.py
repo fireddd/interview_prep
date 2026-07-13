@@ -175,6 +175,22 @@ class BookingService:
     sees HELD/BOOKED and is rejected. In production this same invariant is
     enforced by a DB row lock, a unique (show_id, seat_id) constraint, or a
     Redis SETNX — the *logic* is identical, only the lock lives elsewhere.
+
+    HOLD EXPIRY (why `HOLD_TTL` / `expires_at` exist — and must be ENFORCED):
+    A user who holds seats and then closes the tab never calls `release_hold`.
+    Without an expiry mechanism those seats stay HELD forever and are lost to
+    everyone — a slow leak that empties the theater. So every hold carries an
+    `expires_at`; after the TTL the hold is void and its seats must return to
+    AVAILABLE. Two ways to reap expired holds:
+      - BACKGROUND REAPER: a timer thread periodically sweeps. Prompt, but needs
+        a running loop and its own locking.
+      - LAZY EXPIRY (what we do): sweep expired holds at the top of every
+        operation that reads seat availability (`hold_seats`, `confirm_booking`).
+        No background thread; the cost is that an expired seat only visibly frees
+        up when *someone next touches the show*. That's the same trick Redis uses
+        for key TTLs (lazy + sampled). `_sweep_expired` below is that sweep, and
+        because it routes through `release_hold`, confirm-of-an-expired-hold then
+        finds the hold gone and fails cleanly via the existing "unknown hold" path.
     """
 
     HOLD_TTL = timedelta(minutes=5)
@@ -233,6 +249,7 @@ class BookingService:
 
     # -- seat holding (the anti-double-booking step) --
     def hold_seats(self, show_id: str, user_id: str, seat_ids: list) -> SeatHold:
+        self._sweep_expired()   # reclaim abandoned holds before checking availability
         show = self._shows.get(show_id)
         if show is None:
             raise ValueError(f"Unknown show: {show_id}")
@@ -272,8 +289,22 @@ class BookingService:
             if seat and seat.status == SeatStatus.HELD:
                 seat.status = SeatStatus.AVAILABLE
 
+    def _sweep_expired(self, now: Optional[datetime] = None) -> None:
+        """
+        Lazy expiry: release every hold whose TTL has lapsed (see class docstring).
+        Called at the top of every availability-touching operation, so an
+        abandoned hold can't pin seats past its TTL. `now` is injectable so tests
+        can simulate time passing without sleeping. We snapshot the expired ids
+        first because `release_hold` mutates `self._holds` mid-iteration.
+        """
+        now = now or datetime.now()
+        expired = [hid for hid, h in self._holds.items() if h.expires_at <= now]
+        for hid in expired:
+            self.release_hold(hid)
+
     # -- booking + payment --
     def confirm_booking(self, hold_id: str) -> Booking:
+        self._sweep_expired()   # an expired hold is swept away here, then fails the check below
         hold = self._holds.get(hold_id)
         if hold is None:
             raise ValueError(f"Unknown or expired hold: {hold_id}")
@@ -382,6 +413,22 @@ if __name__ == "__main__":
     svc.release_hold(hold_c.hold_id)
     print(f"  Released; B1 status = {svc._shows['SHOW-1'].seats['B1'].status.name}")
     assert svc._shows["SHOW-1"].seats["B1"].status == SeatStatus.AVAILABLE
+
+    # -- Abandoned hold (never released) is reclaimed once its TTL lapses --
+    print("\n--- Dave holds C1 then vanishes; TTL lapses ---")
+    hold_d = svc.hold_seats("SHOW-1", "dave", ["C1"])
+    print(f"  Held C1; status = {svc._shows['SHOW-1'].seats['C1'].status.name}")
+    # Simulate wall-clock passing beyond the hold's TTL, then someone touches the
+    # service (here, an explicit sweep with an injected 'now' just past expiry):
+    svc._sweep_expired(now=hold_d.expires_at + timedelta(seconds=1))
+    print(f"  TTL lapsed + swept; C1 status = {svc._shows['SHOW-1'].seats['C1'].status.name}")
+    assert svc._shows["SHOW-1"].seats["C1"].status == SeatStatus.AVAILABLE
+    # Confirming the now-expired hold fails cleanly (it was swept away):
+    try:
+        svc.confirm_booking(hold_d.hold_id)
+        raise AssertionError("Expired hold should not confirm!")
+    except ValueError as e:
+        print(f"  Confirm of expired hold rejected: {e}")
 
     remaining = len(svc._shows["SHOW-1"].available_seats())
     print(f"\nSHOW-1 now has {remaining} seats free (15 - 4 booked).")

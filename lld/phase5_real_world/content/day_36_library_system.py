@@ -187,6 +187,15 @@ class BorrowingService:
         member.borrowed_books.remove(isbn)
 
         if record.is_overdue:
+            # GOTCHA — silent truncation: timedelta.days FLOORS to whole days.
+            # A book 2 days and 23 hours late has (return - due).days == 2, so
+            # the borrower is fined for 2 days, not 3. That's a deliberate
+            # (lenient) policy choice here, but it's easy to miss: if the spec
+            # wanted "any part of a day counts," use math.ceil on the fractional
+            # days instead, e.g.
+            #   secs = (record.return_date - record.due_date).total_seconds()
+            #   days = math.ceil(secs / 86400)
+            # Flagging it rather than silently picking a rounding rule.
             days = (record.return_date - record.due_date).days
             return self._fine_strategy.calculate(days)
         return 0.0
@@ -251,6 +260,51 @@ EXTENSIONS:
   - Email notifications for due dates
   - Multiple fine strategies (weekend, holiday)
   - Book categories and recommendation
+
+=============================================================================
+SCOPE — what's actually built vs. what's a stub (be honest about this)
+=============================================================================
+BUILT and exercised by __main__:
+  - Catalog with add/merge copies and title/author/ISBN search.
+  - Member registry, borrow with copy accounting + max-books cap.
+  - Return with overdue detection and a Strategy-based fine (DailyFine).
+
+PROMISED IN THE REQUIREMENTS BUT NOT BUILT (deferred, called out so the gap
+isn't silent):
+  - RESERVATION QUEUE. The requirements say "reserve books that are currently
+    borrowed" and BookStatus even has a RESERVED state, but there is no
+    ReservationService and RESERVED is never set. Nothing today puts a member
+    in line for an unavailable title.
+  - NOTIFICATIONS. "Extensible ... notification" and the Observer pattern are
+    listed, but no NotificationService exists — no one is told when a held
+    title frees up or a due date approaches.
+
+  HOW THE RESERVATION QUEUE WOULD SLOT IN (design, not code):
+    * Give each Book (or each ISBN) a FIFO queue of member_ids:
+        reservations: dict[str, deque[str]]   # isbn -> waiting members
+    * borrow(): if book.is_available is False, instead of raising, append the
+      member to reservations[isbn] and return a "reserved" outcome. Set the
+      book's status to RESERVED so the state finally means something.
+    * return_book(): after available_copies += 1, check reservations[isbn]. If
+      someone is waiting, DON'T just make the copy available to everyone —
+      pop the head of the queue, hold the copy for them, and fire a
+      notification (see below). This is where BorrowingService and a future
+      ReservationService collaborate.
+
+  HOW A NOTIFICATION HOOK WOULD SLOT IN (Observer, the promised pattern):
+    * Define an interface `Notifier.notify(member, event, book)` and let
+      BorrowingService hold a LIST of notifiers (email, SMS, in-app) — the same
+      Strategy/Observer seam as FineStrategy, so adding a channel touches no
+      borrow/return logic.
+    * On the return_book() hand-off above, call notify(next_member,
+      "reserved_book_available", book). A due-date reminder is the same hook
+      driven by a periodic sweep over active BorrowRecords whose due_date is
+      near. We deliberately DON'T build the scheduler here.
+
+  The point of writing this down rather than coding it: an interviewer reads a
+  RESERVED enum value that is never assigned as a half-finished feature. Naming
+  what's deferred and sketching the seam it plugs into is stronger than either
+  silently ignoring it or spending the round building a queue + scheduler.
 """
 
 if __name__ == "__main__":

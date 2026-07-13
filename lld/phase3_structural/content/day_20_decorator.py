@@ -288,6 +288,64 @@ Different order = different behavior!
 
 
 =============================================================================
+THE GOTCHA — "A decorator can add a method or tweak a signature"
+=============================================================================
+
+THE MISCONCEPTION:
+  "A decorator EXTENDS the object, so surely it can add a shiny new method or
+   take an extra argument the base didn't." Tempting — and it quietly breaks the
+   entire pattern. Watch what makes decorators work: they stack transparently.
+
+      source = LoggingDecorator(EncryptionDecorator(FileDataSource()))
+
+  The client holds `source` and calls `source.write(...)`. It has NO IDEA whether
+  it's holding a raw `FileDataSource` or a three-deep wrapping. It can't tell,
+  and that's the whole point — every layer IS-A `DataSource` and is
+  substitutable for one. This is Liskov Substitution (LSP) in the flesh: a
+  decorator must be usable ANYWHERE the base type is used, indistinguishably.
+
+  That substitutability holds ONLY IF every decorator preserves the EXACT
+  interface — same methods, same signatures, same return contract. The base
+  decorator (`CoffeeDecorator`, `DataSourceDecorator`) exists precisely to
+  guarantee this: it re-declares every method and delegates, so a subclass that
+  overrides `write` still answers `read`, `cost`, `description` untouched.
+
+WHAT BREAKS IT — walk the failure:
+
+    class BrokenDecorator(DataSourceDecorator):
+        def write_twice(self, data):        # NEW method — not on DataSource
+            ...
+
+    src = LoggingDecorator(BrokenDecorator(FileDataSource()))
+    src.write_twice(...)                     # AttributeError!
+
+  `write_twice` lived on the inner wrapper, but `LoggingDecorator` on the outside
+  only knows the `DataSource` interface (write/read) — so from the outside the
+  new method is invisible. The moment a decorator ADDS to the interface, that
+  addition is unreachable through any layer stacked on top of it. Same story if
+  it CHANGES a signature (`write(data, mode)`): a caller holding the base type
+  calls `write(data)` and blows up — the wrapper is no longer substitutable.
+
+THE CONTRAST WITH SUBCLASSING (why this constraint is the point):
+  Subclassing is exactly where you're ALLOWED to grow the interface — a subclass
+  can add methods, and callers who WANT the richer type ask for it by name. But
+  that richer type is baked in at class-definition time and can't be composed at
+  runtime. Decorator trades that freedom away on purpose: by refusing to touch
+  the interface, it buys the ability to STACK wrappers in any order and any depth
+  with clients none the wiser. Add/remove methods → you get a subclass. Keep the
+  interface identical and wrap → you get a decorator. You can't have both.
+
+  (This is why `AutoDelegatingDecorator` uses `__getattr__` to forward EVERYTHING
+  by default — it's structurally defending interface preservation: unless you
+  deliberately override a method, the wrapper is transparent.)
+
+THE RULE:
+  A decorator may change WHAT a method does. It must never change WHICH methods
+  exist or WHAT they accept and return. Same interface in, same interface out —
+  or transparent stacking silently falls apart.
+
+
+=============================================================================
 KEY TAKEAWAYS
 =============================================================================
 

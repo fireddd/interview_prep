@@ -25,15 +25,17 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 **Planned**
 - Continue `lld/phase0_python_oop`: Days 3–6 (OOP features, first-class functions, idioms, imports). Run every file; do the exercises.
 
-**Done** _(as of 2026-07-12)_
+**Done** _(as of 2026-07-14)_
 - **Day 3** (Python-Specific OOP: property/dataclass/ABC/`Protocol`/multiple inheritance & MRO) — content + exercises ✅ _(exercises may have mistakes / be incomplete — not blocking)._
 - Deepened + condensed the `day_03` docs: property-object mechanics (setter/deleter, cache-invalidation deleter), **@dataclass vs Pydantic** (+ `pydantic.dataclasses`), **cooperative MI** (super()/MRO, `**kwargs` pack/unpack peel-and-forward, consumed-arg vs shared-`self`); added a pop-quiz Q on MRO-resolution failure.
+- **Day 4** (First-Class Functions & Closures) — content + exercises ✅. Deepened `day_04` well past the bar: closures (`nonlocal` vs `global`), the late-binding loop gotcha (*why* + default-arg and factory fixes), the decorator-factory 3-layer desugaring, and the class-decorator-on-a-method **descriptor gotcha** (why `__get__` is needed to bind `self`) + decorator chaining order. Added a `Validator` callable-class solution alongside the closure; +4 pop-quiz Qs (nonlocal/global, late-binding, decorator desugaring, pipeline/`*args`).
+- **Depth audit of the whole `lld/` track** — graded all 88 content files against the `day_04` bar (why + mechanism + named gotcha + mental model), then deepened ~25 thin/OK files (fanned across 4 agents) and fixed **4 latent bugs**: elevator `_update_direction` straddle-stall, booking-hold `HOLD_TTL` never swept, parking "nearest"=first-fit + unbuilt thread-safety honesty, idempotency check-then-act double-charge. 198 lld tests green. Stripped answer-leak `x` markers from phase-0 exercise quizzes.
 - Also this week: authored a **CPython + "why NumPy beats loops"** lesson (phase7 `day_52b`); ran a 6-agent ambiguity sweep and fixed 11 flagged references across tracks.
 
 **Rating (mid-week — finalize at week's end):** _ /10 — Scope _/Depth _/Ship _
 
 **Notes / blockers**
-- Next: Day 4 (First-Class Functions & Closures).
+- Next: Day 5 (Python idioms that replace patterns).
 
 ---
 

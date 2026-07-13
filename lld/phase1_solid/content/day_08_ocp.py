@@ -99,6 +99,47 @@ def register_area(shape_type):
     return decorator
 
 
+"""
+DESUGARING `@register_area("circle")` — why this is Open/Closed at RUNTIME
+
+Notice `@register_area("circle")` has parentheses — it's a decorator FACTORY, the
+exact three-layer shape from Day 4's `@retry(...)`. The `@` line is just sugar;
+Python rewrites it into plain calls. For:
+
+    @register_area("circle")
+    def circle_area(radius): ...
+
+Python does, top to bottom:
+
+    circle_area = register_area("circle")(circle_area)
+                  └──── call #1 ────────┘└──── call #2 ────┘
+
+  Call #1  register_area("circle")     runs FIRST. Takes the CONFIG (the shape
+                                        name) and RETURNS the inner `decorator`
+                                        function, which has closed over
+                                        shape_type="circle".
+  Call #2  decorator(circle_area)      runs next. Takes the FUNCTION, stores it
+                                        in AREA_CALCULATORS["circle"], and returns
+                                        `func` UNCHANGED (note: not a wrapper — we
+                                        only wanted the side effect of registering).
+
+So after the two calls, `circle_area` is still the original function AND the
+registry now has "circle" → circle_area. Two layers of parentheses = two calls =
+the factory pattern; the config (`"circle"`) is baked into the returned decorator
+via a closure, which is how `decorator` still "knows" the name at call #2.
+
+WHY THIS IS OPEN/CLOSED. Look at `calculate_area` below — it does NOT contain a
+single `if shape_type == ...`. It just looks the name up in the dict. To add a
+new shape (see the triangle further down) you write a NEW function with a NEW
+`@register_area(...)` line — and you EDIT NOTHING that already exists. No dispatch
+code changes, no existing calculator changes. New behavior arrives purely by
+ADDING code. Contrast `calculate_area_bad` at the top: every new shape forced an
+edit to its `if/elif` chain. The registry moved the dispatch table from
+hardcoded-branches (closed only) to a dict you extend at import time (open for
+extension). That is OCP achieved at runtime, by registration rather than editing.
+"""
+
+
 @register_area("circle")
 def circle_area(radius):
     return math.pi * radius ** 2

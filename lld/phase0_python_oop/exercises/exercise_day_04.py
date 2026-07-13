@@ -2,14 +2,14 @@
 Module 0.4: First-Class Functions & Closures
 Exercises & Solutions
 """
-
+import datetime
 # ============================================================================
 # QUIZ SECTION
 # ============================================================================
 
 # Q1: What does "first-class function" mean in Python?
 # A) Functions that are defined first in the file
-# B) Functions can be passed as arguments, returned, and assigned to variables  x
+# B) Functions can be passed as arguments, returned, and assigned to variables
 # C) Functions that have priority in execution
 # D) Functions defined in the main class
 
@@ -40,7 +40,7 @@ Exercises & Solutions
 
 # Q5: What does a Python decorator fundamentally do?
 # A) Adds colors to function output
-# B) Wraps a function with another function, modifying its behavior x
+# B) Wraps a function with another function, modifying its behavior
 # C) Decorates the class hierarchy
 # D) Marks a function as deprecated
 
@@ -68,6 +68,9 @@ Exercises & Solutions
 # --- YOUR CODE HERE ---
 
 from abc import ABC, abstractmethod
+from turtledemo.penrose import start
+from warnings import catch_warnings
+
 
 class DiscountStrategy(ABC):
 	def calculate(self, price):
@@ -96,7 +99,7 @@ print(fc.calculate(100))
 # SOLUTION 1
 # ============================================================================
 from abc import ABC, abstractmethod
-from functools import partial
+from functools import partial, cache
 
 
 class DiscountStrategy(ABC):
@@ -137,7 +140,6 @@ def percentage_discount(price, percent):
 def fixed_discount(price, amount):
     return max(0, price - amount)
 
-
 DISCOUNT_STRATEGIES = {
     "none": no_discount,
     "percent_10": partial(percentage_discount, percent=10),
@@ -163,16 +165,44 @@ def make_validator(min_val, max_val):
 	verify.calls = 0
 	return verify
 
+
+def validator(tmin, tmax):
+    def verify(value):
+        verify.calls = verify.calls + 1
+        return value >= tmin and value <= tmax
+    verify.calls = 0
+    return verify
 # ============================================================================
 # SOLUTION 2
 # ============================================================================
 
+# --- Way A: closure (state lives as an attribute ON the function object) ---
+# `validate.calls = 0` (below the def) is where the counter is DEFINED — once
+# per make_validator() call. It needs no `nonlocal`: we mutate an ATTRIBUTE of
+# the function object, not a variable binding in the enclosing scope.
 def make_validator(min_val, max_val):
     def validate(value):
         validate.calls += 1
         return min_val <= value <= max_val
     validate.calls = 0
     return validate
+
+
+# --- Way B: callable class (same behavior; state is explicit instance attrs) ---
+# A closure carrying state is a "poor man's object" — so the class just makes it
+# explicit. __init__ replaces the factory; self.calls replaces validate.calls;
+# __call__ makes the instance callable exactly like the returned closure.
+# Prefer this when the state should be discoverable (v.calls, v.min_val), when
+# you may add methods later (reset(), hit_rate()), or when you'd subclass it.
+class Validator:
+    def __init__(self, min_val, max_val):
+        self.min_val = min_val
+        self.max_val = max_val
+        self.calls = 0
+
+    def __call__(self, value):
+        self.calls += 1
+        return self.min_val <= value <= self.max_val
 
 
 # ============================================================================
@@ -182,7 +212,37 @@ def make_validator(min_val, max_val):
 #   1. @timer — prints how long the function took
 #   2. @retry(max_attempts=3) — retries function on exception
 #   3. @memoize — caches results based on arguments
+def timer(func):
+    def wrapper(*args, **kwargs):
+        start = datetime.datetime.now()
+        result = func(*args, **kwargs)
+        end = datetime.datetime.now()
+        print("time", end-start)
+        return result
+    return wrapper
 
+def retry(max_attempts=5):
+    def decorator(func):
+        def wrapper(*args, **kwargs):
+            for i in range(max_attempts):
+                try:
+                    result = func(*args, **kwargs)
+                    return result
+                except:
+                    time.sleep(1)
+        return wrapper
+    return decorator
+
+def memoize(func):
+    cache = {}
+    def wrapper(*args, **kwargs):
+        if not args in cache:
+            result = func(*args, **kwargs)
+            cache[args] = result
+            return result
+        return cache[args]
+    wrapper.cache = cache
+    return wrapper
 # --- YOUR CODE HERE ---
 
 	# ============================================================================
@@ -275,7 +335,18 @@ def retry(max_attempts=3):
         return wrapper
     return decorator
 
-
+'''
+def memoize(func):
+    cache = {}
+    def wrapper(*args, **kwargs):
+        if not args in cache:
+            result = func(*args, **kwargs)
+            cache[args] = result
+            return result
+        return cache[args]
+    wrapper.cache = cache
+    return wrapper
+'''
 def memoize(func):
     cache = {}
 
@@ -298,6 +369,13 @@ def memoize(func):
 
 # --- YOUR CODE HERE ---
 
+def pipeline(functions):
+    def wrapper(value):
+        result = value
+        for func in functions:
+            result = func(result)
+        return result
+    return wrapper
 
 # ============================================================================
 # SOLUTION 4
@@ -329,6 +407,12 @@ def _verify():
     assert v(200) is False
     assert v(-1) is False
     assert v.calls == 3
+    # Exercise 2 (class form): identical behavior via a callable class
+    cv = Validator(0, 150)
+    assert cv(25) is True
+    assert cv(200) is False
+    assert cv(-1) is False
+    assert cv.calls == 3
     # Exercise 3: decorators
     @memoize
     def fib(n):

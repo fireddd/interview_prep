@@ -52,6 +52,80 @@ class CountUpIterator:
 
 """
 =============================================================================
+1b. ITERABLE vs ITERATOR — THE DISTINCTION THAT TRIPS EVERYONE
+=============================================================================
+
+THE INTERVIEW TRAP: "what's the difference between an iterable and an
+iterator?" People blur them because a `for` loop hides the machinery. But the
+two classes above are DELIBERATELY the two halves, and telling them apart
+explains a bug you WILL hit: "why did my loop run empty the second time?"
+
+WHAT THE PROTOCOL ACTUALLY SAYS —
+
+  ITERABLE  = "I can PRODUCE an iterator on demand." It implements `__iter__`,
+              and each call returns a FRESH iterator. It does NOT have
+              `__next__`. It is the COLLECTION — a reusable source.
+
+  ITERATOR  = "I am the one-time cursor walking a sequence." It implements
+              `__next__` (hand me the next value or raise StopIteration) AND,
+              by convention, `__iter__` that returns SELF. It holds the
+              POSITION (`self._current`). Advancing it MUTATES it.
+
+Map that onto our two classes and the design becomes obvious:
+
+  CountUp          → ITERABLE. `__iter__` builds and returns a BRAND-NEW
+                     CountUpIterator every call. It stores no cursor, only the
+                     bounds. So it is RE-LOOPABLE: two `for` loops over the same
+                     CountUp(1, 5) each get their own fresh cursor from 1.
+
+  CountUpIterator  → ITERATOR. Has `__next__`, holds `self._current`, and its
+                     `__iter__` returns `self` (NOT a fresh object). Looping it
+                     ADVANCES the one shared cursor. Once `_current > _end`, it
+                     is EXHAUSTED and stays that way — it never resets.
+
+-----------------------------------------------------------------------------
+ONE-SHOT EXHAUSTION — why the second loop yields nothing
+-----------------------------------------------------------------------------
+
+HOW A `for` LOOP WORKS: `for x in obj:` first calls `iter(obj)` ONCE to get an
+iterator, then calls `next()` on THAT iterator until StopIteration. The crux is
+what `iter(obj)` returns:
+
+  - Loop a LIST (an iterable): `iter([...])` mints a FRESH list_iterator each
+    time, so every `for` restarts at the front. Lists re-iterate forever.
+
+  - Loop an ITERATOR directly (a generator, or CountUpIterator): `iter(it)`
+    returns `it` ITSELF — the SAME already-advanced cursor. There is no rewind.
+    So a SECOND `for` starts from wherever the first one left it: at the end.
+    It calls `next()`, immediately gets StopIteration, and the loop body never
+    runs. The iterator isn't "empty" — it is SPENT.
+
+  it = CountUpIterator(1, 3)
+  list(it)   # → [1, 2, 3]   (drains the cursor to the end)
+  list(it)   # → []          (SAME cursor, already exhausted — NOT [1, 2, 3])
+
+  gen = count_up(1, 3)       # the generator in section 2 below
+  list(gen)  # → [1, 2, 3]
+  list(gen)  # → []          (generators are iterators → one-shot, same trap)
+
+  countup = CountUp(1, 3)    # the ITERABLE
+  list(countup)  # → [1, 2, 3]
+  list(countup)  # → [1, 2, 3]  ✓ fresh iterator each time — re-loopable
+
+MENTAL MODEL: an iterable is a BOOK; an iterator is a BOOKMARK. You can open
+the book (get a bookmark) as many times as you like, but a bookmark only moves
+forward and once it reaches the last page it stays there. A generator hands you
+a bookmark, never the book — which is exactly why `sum(gen)` then `max(gen)`
+silently gives max() of nothing. If you need to walk it twice, materialise it
+(`data = list(gen)`) or build an ITERABLE that yields a fresh iterator per loop.
+
+WHY MAKE `CountUp` SEPARATE FROM ITS ITERATOR AT ALL, then? Precisely so it is
+re-loopable and safe to hand to code that loops it more than once. Collapsing
+them (making CountUp its own iterator by giving it `__next__` and returning
+`self`) would make CountUp itself one-shot — the very trap above.
+
+
+=============================================================================
 2. GENERATORS — Python's Built-In Iterator Pattern
 =============================================================================
 

@@ -7,6 +7,29 @@ GOAL: A systematic checklist to verify your LLD designs follow SOLID
       principles. Use this to review any code you write.
 
 =============================================================================
+HOW TO READ THIS FILE (and what it deliberately is NOT)
+=============================================================================
+
+This is a REVIEW tool, not a lesson — the actual teaching of each principle
+lives in phase 1 (days 07–11). Here we consolidate them into (a) a human
+checklist you run by eye, and (b) small "smell detector" functions.
+
+IMPORTANT — the detectors are HEURISTICS, not proofs. Every one of them works
+by reading the class's SOURCE TEXT (`inspect.getsource`) and pattern-matching
+strings like `isinstance(`, `elif`, `import `, or `self.x = SomeClass()`. That
+means:
+  - They flag *smells* (statistical hints of a problem), not violations. A class
+    with 11 methods might be perfectly cohesive; a class with 3 might not be.
+  - They produce FALSE POSITIVES (a legit `isinstance` guard) and FALSE
+    NEGATIVES (a DIP violation hidden behind a factory call they can't see).
+  - Real SOLID conformance is a judgment call about RESPONSIBILITIES and
+    CONTRACTS, which no regex can decide. Use the numbers to start a
+    conversation, never to end one.
+
+One detector has a sharper caveat worth calling out — see `verify_lsp` below,
+which constructs instances via `cls.__new__(cls)` (bypassing `__init__`).
+
+=============================================================================
 1. SRP — Single Responsibility Principle
 =============================================================================
 
@@ -112,7 +135,14 @@ def verify_lsp(base_class, subclasses, test_fn):
     results = {}
     for cls in [base_class] + subclasses:
         try:
-            # This assumes parameterless construction or mock
+            # CAVEAT: `cls.__new__(cls)` allocates the object but SKIPS __init__,
+            # so `instance` has NONE of the attributes __init__ would set. We do
+            # this so the helper works without knowing each subclass's constructor
+            # signature — but it means `test_fn` must only exercise behavior that
+            # doesn't depend on initialized instance state (e.g. a pure method, or
+            # a contract like `area() >= 0` on a class that reads no __init__ attrs).
+            # For classes whose invariants live in __init__, construct real
+            # instances (or fixtures) and pass them in instead.
             instance = cls.__new__(cls)
             test_fn(instance)
             results[cls.__name__] = "✅ Pass"

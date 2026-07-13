@@ -122,6 +122,37 @@ print(c())  # 2
 print(c())  # 3 — it remembers `count`!
 
 
+"""
+ASIDE — `nonlocal` vs `global` (the two "let me reassign an outer var" keywords):
+
+By DEFAULT, a function can READ variables from any enclosing scope, but the
+moment it ASSIGNS to a name, Python treats that name as a brand-new LOCAL.
+So to reassign a variable that lives OUTSIDE the function, you must declare
+which outer scope you mean:
+
+  - `nonlocal x` → reassign `x` in the nearest ENCLOSING FUNCTION scope
+                   (this is what closures use — see make_counter above).
+  - `global x`   → reassign `x` at the MODULE (top-level / global) scope.
+
+They are mutually exclusive: `nonlocal` needs an enclosing *function*,
+`global` skips straight to module level. Reaching for `global` to mutate
+shared state is usually a code smell — prefer returning values or a class.
+"""
+
+hits = 0    # a module-level (global) variable
+
+
+def record_hit():
+    global hits       # without this, `hits += 1` would make a NEW local and crash
+    hits += 1
+    return hits
+
+
+print(record_hit())  # 1
+print(record_hit())  # 2
+print(hits)          # 2 — the MODULE-level `hits` was mutated (no closure involved)
+
+
 def make_multiplier(factor):
     def multiply(x):
         return x * factor    # `factor` is captured from enclosing scope
@@ -138,10 +169,21 @@ CLOSURE RULES:
   1. Inner function references a variable from the outer function
   2. The outer function returns the inner function
   3. The returned function "closes over" the outer variables
-  4. Use `nonlocal` to MODIFY a closure variable (read-only by default)
+  4. Use `nonlocal` to MODIFY a closure variable (read-only by default);
+     the `global` keyword is the analogous tool for MODULE-level variables
+     (see the nonlocal-vs-global aside above the multiplier example)
 
 
 CLASSIC GOTCHA — late binding in loops:
+
+WHY this happens — a closure captures the VARIABLE, not its VALUE.
+It does NOT take a snapshot of `i` when the lambda is defined. It keeps a
+live reference to the one loop variable `i`, and only looks up "what is `i`
+now?" at CALL time. In a `for` loop, `i` is a SINGLE variable reassigned each
+pass (0, then 1, then 2) — not three separate variables. So all three lambdas
+share the same `i`, and by the time we actually call them the loop has ended
+with `i == 2`. Hence [2, 2, 2]. This is what "late binding" means: the name
+is bound to a value late, at call time — not when the function was created.
 """
 
 
@@ -155,14 +197,45 @@ def make_functions_wrong():
 # [f() for f in make_functions_wrong()]  → [2, 2, 2]  NOT [0, 1, 2]!
 
 
+"""
+FIX 1 — capture the VALUE now via a default argument.
+
+Default arguments are evaluated ONCE, at definition time (i.e. during the
+loop), not at call time. We name the parameter `x` (instead of reusing `i`) to
+make the two roles obvious: `lambda x=i: x` means "parameter `x`, defaulting to
+whatever the loop variable `i` is RIGHT NOW." Each lambda gets its own private
+`x` frozen to 0, 1, 2 respectively.
+
+  (You'll often see this written `lambda i=i: i` — same mechanism, but the
+   repeated name hides which `i` is the parameter and which is the loop var.)
+"""
+
+
 def make_functions_right():
     funcs = []
     for i in range(3):
-        funcs.append(lambda i=i: i)  # default arg captures current value
+        funcs.append(lambda x=i: x)  # default arg freezes current value of i into x
     return funcs
 
 
 # [f() for f in make_functions_right()]  → [0, 1, 2]  ✓
+
+
+"""
+FIX 2 — a factory function gives each lambda a FRESH variable to close over.
+
+Every call to make() creates a brand-new local `x`, so the three lambdas close
+over three DIFFERENT variables (not one shared loop variable). This is the
+cleaner pattern in real code — default-arg abuse can look cryptic.
+"""
+
+
+def make(x):
+    return lambda: x        # closes over make()'s own local x — one per call
+
+
+funcs_factory = [make(i) for i in range(3)]
+# [f() for f in funcs_factory]  → [0, 1, 2]  ✓
 
 
 """
@@ -241,7 +314,6 @@ def timer(func):
         return result
     return wrapper
 
-
 @timer
 def slow_function():
     time.sleep(0.01)
@@ -252,22 +324,59 @@ def slow_function():
 
 # --- LEVEL 2: Decorator with arguments ---
 
+"""
+WHY THREE NESTED LAYERS? — this is the part everyone stumbles on.
+
+A LEVEL-1 decorator like `timer` takes ONE thing: the function to wrap. So
+`@timer` works because `timer(func)` is exactly the call the @ syntax makes.
+
+But now we want to CONFIGURE the decorator: `@retry(max_attempts=3)`. Notice
+that's a CALL — `retry(max_attempts=3)` runs FIRST, and whatever it RETURNS is
+then used as the decorator. So `retry` can't be the decorator itself; it must
+RETURN a decorator. That extra requirement adds one layer. Hence three:
+
+  retry(max_attempts, delay)      LAYER 1 — the "decorator factory".
+    │                             Takes the CONFIG. Returns `decorator`.
+    │                             Runs once, when you write @retry(...).
+    │
+    └─ decorator(func)            LAYER 2 — the actual decorator.
+         │                        Takes the FUNCTION. Returns `wrapper`.
+         │                        Runs once, at @-application time.
+         │
+         └─ wrapper(*args, **kw)  LAYER 3 — the replacement function.
+                                  Takes the CALL's args. Returns the result.
+                                  Runs every time you call the decorated func.
+
+Reading it as plain calls, `@retry(max_attempts=3)` on `flaky_api_call` means:
+
+    flaky_api_call = retry(max_attempts=3)(flaky_api_call)
+                     └── returns decorator ──┘└─ returns wrapper ─┘
+
+So `flaky_api_call` is now really `wrapper`. Each layer is a CLOSURE: `wrapper`
+closes over `max_attempts`/`delay` (from layer 1) and `func` (from layer 2),
+which is how it still "knows" the config and the original function at call time.
+
+WHY *args/**kwargs? — `wrapper` replaces functions of ANY signature, so it must
+accept whatever arguments the caller passes and forward them untouched to `func`.
+"""
+
+
 def retry(max_attempts=3, delay=0.1):
     """Decorator factory — returns the actual decorator."""
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
+            # Try up to max_attempts times. `attempt` runs 1..max_attempts.
             for attempt in range(1, max_attempts + 1):
                 try:
-                    return func(*args, **kwargs)
+                    return func(*args, **kwargs)   # success → return immediately, no more retries
                 except Exception as e:
                     if attempt == max_attempts:
-                        raise
+                        raise                      # last attempt failed → give up, re-raise the real error
                     print(f"Retry {attempt}/{max_attempts}: {e}")
-                    time.sleep(delay)
+                    time.sleep(delay)              # wait, then loop back for the next attempt
         return wrapper
     return decorator
-
 
 @retry(max_attempts=3)
 def flaky_api_call():
@@ -314,11 +423,17 @@ GOOD TO KNOW (depth, not something to chase):
   what the *name* say_hello points to. The original function object is untouched
   and still lives on as self.func, metadata intact.
 
-- Gotcha if you ever use a class-decorator on a METHOD: `c.method` won't bind
-  `self` correctly, because functions are descriptors (they define __get__) and a
-  plain instance isn't. You'd have to implement __get__ too. This is the main
-  reason decorators are usually written as functions/closures — reach for a class
-  only when you need inspectable state like `.count`.
+- Gotcha if you ever use a class-decorator on a METHOD: `instance.method` won't
+  bind `self`, because binding is the DESCRIPTOR protocol. A function object
+  defines __get__, so `instance.method` triggers `func.__get__(instance, Cls)`,
+  which returns a BOUND method with `self` pre-filled — that's the machinery that
+  makes `self` appear "for free." A CountCalls *instance* has no __get__, so
+  `instance.method` hands back the raw instance, unbound; the call then reaches
+  __call__ with no `instance`, and the wrapped method is missing its `self`. See
+  the runnable BROKEN-vs-FIXED demo below. This is the main reason decorators are
+  usually written as functions/closures — a wrapper function is ALREADY a
+  descriptor, so methods just work. Reach for a class only when you need
+  inspectable state like `.count`.
 
 
 DECORATOR CHAINING — decorators stack bottom-up:
@@ -329,7 +444,109 @@ DECORATOR CHAINING — decorators stack bottom-up:
 
 Is equivalent to: func = decorator_a(decorator_b(func))
 
+Two orderings people conflate — and they're OPPOSITE:
+  - APPLICATION (at def time): bottom-up. `decorator_b` (closest to def) wraps
+    first, then `decorator_a` wraps that — so `decorator_a` is the OUTER layer.
+  - EXECUTION (at call time): outer-first. Calling func() runs decorator_a's
+    wrapper first, which calls decorator_b's wrapper, which calls the real func.
+The order is a correctness knob, not cosmetics: `@require_login` OUTSIDE
+`@log_call` rejects an unauthenticated request BEFORE it's logged; swap them and
+you log every unauthorized probe. See the bold/italic demo below.
+"""
 
+
+# --- Class-decorator on a METHOD: the descriptor gotcha (broken vs fixed) ---
+
+class CountCallsBroken:
+    """Class decorator WITHOUT __get__ — fine on functions, breaks on methods."""
+    def __init__(self, func):
+        functools.update_wrapper(self, func)
+        self.func = func
+        self.count = 0
+
+    def __call__(self, *args, **kwargs):
+        self.count += 1
+        return self.func(*args, **kwargs)
+
+
+class GreeterBroken:
+    def __init__(self, name):
+        self.name = name
+
+    @CountCallsBroken
+    def greet(self):
+        return f"Hi, {self.name}"
+
+
+# `GreeterBroken.greet` is a CountCallsBroken instance with no __get__, so
+# `g.greet` is unbound — the call reaches __call__ with zero args and the wrapped
+# `greet` never receives `self`.
+try:
+    GreeterBroken("Ana").greet()
+except TypeError as e:
+    print(f"CountCallsBroken on a method → {type(e).__name__}: {e}")
+
+
+class CountCalls2:
+    """Same idea, but a proper descriptor: __get__ binds `self` like a function."""
+    def __init__(self, func):
+        functools.update_wrapper(self, func)
+        self.func = func
+        self.count = 0
+
+    def __call__(self, *args, **kwargs):
+        self.count += 1
+        return self.func(*args, **kwargs)
+
+    def __get__(self, obj, objtype=None):
+        if obj is None:
+            return self                               # accessed on the class itself
+        return functools.partial(self.__call__, obj)  # pre-fill `self` = obj
+
+
+class Greeter:
+    def __init__(self, name):
+        self.name = name
+
+    @CountCalls2
+    def greet(self):
+        return f"Hi, {self.name}"
+
+
+g = Greeter("Ana")
+print(g.greet(), "|", g.greet())          # now `self` binds correctly
+# NOTE: one CountCalls2 object per decorated method, so `.count` is SHARED across
+# all Greeter instances — it's a per-method counter, not per-object.
+print("greet call count (shared):", Greeter.greet.count)
+
+
+# --- Decorator chaining: application is bottom-up, execution is outer-first ---
+
+def bold(func):
+    @functools.wraps(func)
+    def wrapper(*a, **k):
+        return "<b>" + func(*a, **k) + "</b>"
+    return wrapper
+
+
+def italic(func):
+    @functools.wraps(func)
+    def wrapper(*a, **k):
+        return "<i>" + func(*a, **k) + "</i>"
+    return wrapper
+
+
+@bold        # outer → runs first at call time, so <b> ends up outermost
+@italic      # inner → wraps greet_html first at def time
+def greet_html():
+    return "hello"
+
+
+# greet_html = bold(italic(greet_html))
+print(greet_html())          # <b><i>hello</i></b>
+
+
+"""
 =============================================================================
 6. WHY THIS MATTERS FOR DESIGN PATTERNS
 =============================================================================

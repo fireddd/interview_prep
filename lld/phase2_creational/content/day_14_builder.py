@@ -272,6 +272,32 @@ class SimpleBuilder:
 =============================================================================
 
 When steps MUST happen in a specific order:
+
+THE TYPESTATE IDEA — encoding "what's allowed next" in the TYPE
+
+A normal fluent builder lets you call methods in any order (and forget some). A
+step builder makes ILLEGAL ORDERINGS UNTYPEABLE. The trick: each step's RETURN
+TYPE is a different protocol that only exposes the NEXT legal method. The type,
+not a runtime check, walks you through the sequence.
+
+Read the return annotations as a state machine — the "state" is which protocol
+you currently hold:
+
+    NeedsCpu ──.cpu()──▶ NeedsRam ──.ram()──▶ NeedsStorage ──.storage()──▶ CanBuild ──.build()──▶ dict
+
+  - You start holding a `NeedsCpu`. Its ONLY method is `cpu()`, so the only move
+    a type checker permits is calling `cpu()`.
+  - `cpu()` is annotated `-> NeedsRam`. Now you hold a `NeedsRam`, whose only
+    method is `ram()`. You literally cannot call `storage()` or `build()` yet —
+    those names don't exist on `NeedsRam`, so mypy/pyright flags it as an error.
+  - …and so on until `CanBuild`, the only state that exposes `build()`.
+
+So "you must call cpu before ram before storage before build" is not written as
+validation logic — it's woven into the chain of return types. Skipping or
+reordering a step is a TYPE ERROR, caught by the checker before the code runs.
+This is the "typestate" pattern: the object's type changes as it progresses
+through its lifecycle, and each type permits only the operations legal in that
+state.
 """
 
 from typing import Protocol
@@ -316,6 +342,37 @@ class StepBuilder:
             if key not in self._config:
                 raise ValueError(f"Missing required: {key}")
         return dict(self._config)
+
+
+"""
+THE SUBTLETY — the ordering guarantee is COMPILE-TIME ONLY (look closely)
+
+Here's the part that trips people up if they think the object enforces the order.
+It doesn't. Look at the concrete `StepBuilder`: every method just mutates
+`self._config` and `return self` — the SAME object each time. The four protocols
+(`NeedsCpu` … `CanBuild`) are only ANNOTATIONS the type checker reads; at runtime
+`StepBuilder` has all four methods available on one instance, all the time.
+
+Consequences to be honest about:
+  - The clean forced chain — `StepBuilder().cpu("M2").ram(16).storage("512GB")
+    .build()` — is guaranteed IN ORDER only because a type checker verified it
+    against the protocol return types. That guarantee is supplied by the
+    ANNOTATIONS, not by the runtime object.
+  - At runtime, nothing stops `StepBuilder().build()` or `.storage(...).cpu(...)`.
+    Python won't complain about the order — every method exists on the instance.
+    The ONLY runtime safety net is the explicit completeness check inside
+    `build()` (the `required = [...]` loop), which raises if a field is missing.
+    That catches "you skipped a step," but it does NOT catch "you called them out
+    of order," and it only fires at `build()` time, not at the offending call.
+
+So the two mechanisms are doing different jobs: the Protocol return types give a
+COMPILE-TIME ordering guarantee (and only if you actually run a type checker),
+while the runtime object gives only a COMPLETENESS check at `build()`. A truly
+runtime-enforced step builder would return DIFFERENT small objects per step
+(each exposing only the next method) instead of `self` — more classes, more
+allocation, which is why the annotate-`self` shortcut is the common Python
+compromise.
+"""
 
 
 """

@@ -248,6 +248,30 @@ DESIGN DECISIONS EXPLAINED
 4. Spots hold vehicle reference → simple state tracking
 5. Ticket as a data class → immutable-ish record of the transaction
 
+TWO HONEST CAVEATS (the requirements above promise more than this code delivers —
+in an interview, SAY this out loud; hand-waving the gap is what loses points):
+
+  A. "NEAREST spot" is actually FIRST-FIT, not nearest.
+     `find_available_spot` returns the first available matching spot in list
+     order, scanning floors in list order. That's only "nearest" if you PRE-SORT
+     each floor's `_spots` by walking distance from the entrance/elevator and
+     order `_floors` ground-first — then first-fit == nearest-fit for free. True
+     distance-aware assignment would instead score every candidate spot by a
+     distance function and take the min (a Strategy, like pricing) — worth it
+     only if spots aren't cleanly orderable up front. This file takes the
+     pre-sorted shortcut; the demo's spot lists are already in that order.
+
+  B. "THREAD-SAFE (concurrent entry/exit)" is a stated NFR that is NOT
+     implemented. `park_vehicle` does a check-then-act: it finds an available
+     spot, then calls `spot.park()`. With two threads, BOTH can see the same
+     spot as available before either parks — a classic TOCTOU race. The loser
+     hits `park()`'s `ValueError` (occupied) at best, or silently overwrites
+     `spot.vehicle` if that guard were absent. The fix is to make find-and-claim
+     ATOMIC: hold a `threading.Lock` (one per lot, or finer-grained per floor)
+     around the find→park section, or CAS the spot's `vehicle` field. We leave
+     it single-threaded here for clarity; the concurrency-safe version of exactly
+     this pattern is built in phase 10 (see the thread-safe pool days).
+
 EXTENSIONS:
   - Add Observer for "lot full" notifications
   - Add handicapped spots with priority

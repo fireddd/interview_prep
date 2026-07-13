@@ -208,6 +208,58 @@ class TextDocument:
 
 """
 =============================================================================
+THE GOTCHA — the shared-flyweight identity trap
+=============================================================================
+
+THE MISCONCEPTION:
+  "A flyweight is just a normal object I happen to reuse — so I can tweak its
+   fields whenever I need to." No. The defining fact of a flyweight is that ONE
+   object is shared by many contexts. Mutate it for one context and you've
+   mutated it for EVERY context that shares it — silently, at a distance.
+
+WALK THE TRAP (using this file's own `TreeType`):
+
+    oak = TreeTypeFactory.get("Oak", "green", "standard")
+    t1 = Tree(0, 0, oak)          # tree in the sunny meadow
+    t2 = Tree(50, 50, oak)        # tree deep in the shade
+    #   the factory handed BOTH trees the SAME object:
+    assert t1.type is t2.type     # True — one shared TreeType
+
+    # "It's autumn for the meadow tree only" — seems local:
+    t1.type.color = "orange"
+
+    # ...but t2 was never touched, and yet:
+    t2.render()   # 🌳 Oak(orange) at (50,50)   ← shade tree turned orange too!
+
+  You changed one context's flyweight and every context sharing it flipped with
+  it. There was no second object to change — `is` was True the whole time. The
+  bug shows up far from the line that caused it, which is what makes it vicious.
+
+THE IDENTITY SURPRISE:
+  Because the factory returns the SAME instance, `is` behaves in ways that catch
+  people out. `TreeTypeFactory.get("Oak","green","standard") is
+  TreeTypeFactory.get("Oak","green","standard")` is True — two "different" trees
+  test as identical by identity, exactly like Python's own `42 is 42` and
+  `"hello" is "hello"` interning (section 3). Great for equality-by-value; a trap
+  the instant any code assumes distinct objects have distinct identity, or tries
+  to stash per-tree data on the shared flyweight.
+
+THE RESOLUTION — the discipline that makes sharing safe:
+  1. INTRINSIC state (the shared part) must be IMMUTABLE. Once a `TreeType` /
+     `CharacterStyle` is built, nobody edits it. Freeze it: no setters, and in
+     Python lean on `__slots__` with write-through-only construction, or a frozen
+     dataclass / read-only properties. If it can't change, sharing it is safe.
+  2. EXTRINSIC state (the varying part) is NEVER stored on the flyweight — it's
+     PASSED IN per call. Notice `render(self, x, y)` and
+     `render(self, char, position)` take position as ARGUMENTS. The flyweight is
+     stateless w.r.t. context; the context (`Tree.x`, `Tree.y`) owns what varies.
+
+  The trap and the discipline are two sides of one rule: the only reason you're
+  allowed to share is that the shared part can't be mutated. Break immutability
+  and you've traded a memory win for a spooky-action-at-a-distance bug.
+
+
+=============================================================================
 6. WHEN TO USE FLYWEIGHT
 =============================================================================
 

@@ -178,6 +178,46 @@ IMPORTANT: Facade doesn't prevent direct subsystem access.
 
 
 =============================================================================
+THE GOTCHA — the Facade that rots into a God Object
+=============================================================================
+
+THE FAILURE MODE:
+  A Facade starts honest: `place_order` above just calls the subsystem services
+  in the right order and hands back the result. But facades sit at the most
+  convenient place in the codebase — the one entry point everyone already imports
+  — so pressure accumulates to "just add the logic here." Tax math creeps in.
+  Then a discount engine. Then retry-and-refund rules, then the fraud checks the
+  PaymentService "should" have done. Six months later `OrderFacade` is 800 lines,
+  the subsystem services are anemic data-holders, and every feature touches this
+  one class. That is the anti-pattern: the Facade has degraded into a GOD OBJECT
+  — a leaky orchestrator that no longer simplifies the subsystem, it IS the
+  subsystem, badly.
+
+WHY IT'S SEDUCTIVE (and why it's wrong):
+  Adding the code to the facade "works" and is right there. But a facade's job is
+  to be a THIN, forgettable convenience layer. The instant it holds business
+  rules, you've lost the property that made it worth having: you could delete the
+  facade and still reach the subsystem directly (section 4 above). If deleting
+  the facade would delete behavior that lives nowhere else, it isn't a facade
+  anymore — it's a swollen middle where logic goes to hide from tests.
+
+THE LINE THAT KEEPS IT THIN — coordinate, don't implement:
+  A method on a facade should read as a SHORT SCRIPT of calls to subsystem
+  objects — sequencing, passing results along, translating one simplified call
+  into several. Every real decision (how tax is computed, when to retry a
+  charge, what "in stock" means) belongs to a subsystem class. Concretely:
+
+    ✅ facade: `total = qty * price + self._shipping.calculate_cost(addr)`
+       — it ASKS shipping for the cost; shipping owns the how.
+    ❌ facade: 40 lines computing shipping tiers, zones, and surcharges inline
+       — that logic belongs in ShippingService; the facade should only call it.
+
+  Litmus test: if a subsystem service is anemic (just getters/setters) while the
+  facade is fat, the logic is in the wrong place — push it DOWN into the service.
+  A facade delegates and orchestrates; it must not be the thing that KNOWS.
+
+
+=============================================================================
 5. FACADE vs ADAPTER vs MEDIATOR
 =============================================================================
 

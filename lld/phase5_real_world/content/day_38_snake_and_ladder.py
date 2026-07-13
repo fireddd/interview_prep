@@ -24,6 +24,44 @@ KEY CLASSES
     ├── Player[] → name, position
     ├── Dice → roll()
     └── Rules → move validation
+
+=============================================================================
+KEY DESIGN DECISIONS — read this BEFORE the code
+=============================================================================
+
+1. WHY store snakes/ladders as flat dicts, not a 2D grid?
+   The board is logically a 1..N number line (the zig-zag 10x10 layout is just
+   how it's *drawn* — it doesn't change the math). A snake or ladder is nothing
+   more than "if you land on X, you're teleported to Y." That's a map lookup.
+   So `head → tail` and `bottom → top` dicts give O(1) "where does this square
+   send me?" with no grid, no coordinates. `get_final_position` is one dict hit.
+
+2. WHY the invariant "no snake head where a ladder sits" (and vice versa)?
+   A single square can only teleport you to ONE place. If a square were both a
+   snake head AND a ladder bottom, `get_final_position` would be ambiguous.
+   `add_snake`/`add_ladder` reject the overlap at construction time so the lookup
+   later is unconditional — push the validation to the edge, keep the hot path clean.
+
+3. THE TWO SUBTLE RULES everyone gets wrong — the overshoot rule and the
+   exact-win rule. They're linked:
+
+     - OVERSHOOT: if your roll would take you PAST the final square
+       (`new_pos > size`), you do NOT move at all — you stay put and forfeit
+       the turn. You can't "bounce back."
+     - EXACT WIN: because of overshoot, the only way `position` ever reaches
+       `size` is by landing EXACTLY on it. In the code, the win check
+       `position >= size` lives inside the `else` branch (the "did move" path),
+       where `new_pos` is already guaranteed `<= size` — so in practice you win
+       only by landing precisely on the last square. (Some rule variants let you
+       bounce back off the end instead; this file implements the stay-put variant.)
+
+   Miss either half and the game either never ends (players stuck one square
+   short can never roll the exact number... which IS the real behavior here — a
+   known way S&L games stall, hence the 1000-turn safety cap in `play_game`).
+
+4. WHY rotate turns with `(idx + 1) % len(players)`?
+   Modulo wraps the index back to 0 after the last player — the standard
+   circular-turn idiom, works for any number of players with no branching.
 """
 
 from dataclasses import dataclass, field
@@ -116,14 +154,17 @@ class SnakeLadderGame:
         result = f"  {player.name} rolled {roll}"
 
         if new_pos > self._board.size:
+            # OVERSHOOT RULE: rolling past the last square wastes the turn — no move.
             result += f" → stays at {player.position} (would exceed {self._board.size})"
         else:
+            # new_pos is guaranteed <= size here, so a snake/ladder may still relocate us.
             final_pos, event = self._board.get_final_position(new_pos)
             player.position = final_pos
             result += f" → moved to {new_pos}"
             if event:
                 result += f" {event}"
 
+            # EXACT-WIN RULE: reachable only by landing on `size` (see design note #3).
             if player.position >= self._board.size:
                 self._winner = player
                 result += f" 🏆 {player.name} WINS!"

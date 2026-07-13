@@ -187,6 +187,66 @@ class FullRepository(ReadRepository, WriteRepository, Protocol):
     ...
 
 
+"""
+WHY `FullRepository` MUST RE-INHERIT `Protocol` (the easy-to-miss part)
+
+You'd think inheriting from two Protocols (`ReadRepository`, `WriteRepository`)
+would keep the result a Protocol automatically. It does NOT. `Protocol` is a
+special base with a rule: a class is only treated as a protocol if `Protocol`
+appears DIRECTLY in its own bases list. Inheriting from protocol subclasses is
+not enough — the "protocol-ness" is not transitive.
+
+  class FullRepository(ReadRepository, WriteRepository):          # ← no Protocol
+      ...
+  # This is now a CONCRETE class (an ordinary ABC-like class) whose methods
+  # happen to have empty bodies. You can no longer use it for structural typing:
+  # `isinstance(obj, FullRepository)` won't do structural matching, and a plain
+  # duck-typed object that has all four methods won't be accepted as one.
+
+  class FullRepository(ReadRepository, WriteRepository, Protocol):  # ← correct
+      ...
+  # Listing `Protocol` again re-asserts "this is still a protocol," so it keeps
+  # merging the two method sets STRUCTURALLY: anything with find_by_id/find_all/
+  # save/delete matches, no explicit inheritance required. This is exactly how
+  # you compose small protocols into a bigger one under ISP.
+"""
+
+
+"""
+DUCK TYPING GIVES ISP "FOR FREE" — a runnable demonstration
+
+The claim from Section 3 ("you often get ISP for free") is easy to assert and
+easy to doubt. Here it is DEMONSTRATED. `print_report` is typed against only the
+NARROW `ReadRepository` protocol — the two methods it actually calls. The object
+we pass, `ChattyRepo`, has FOUR methods (read AND write). ISP is satisfied
+automatically: the function literally cannot touch save()/delete(), because its
+parameter type only exposes the read surface. The client depends on the minimum
+it needs, and nothing forced us to declare that — duck typing did it.
+"""
+
+
+def print_report(repo: ReadRepository) -> str:
+    # Only find_all() is reachable through the ReadRepository type. The extra
+    # write methods on the real object are invisible here — that IS ISP.
+    return f"rows: {len(repo.find_all())}"
+
+
+class ChattyRepo:
+    """A concrete repo with BOTH read and write methods (no inheritance!)."""
+    def __init__(self):
+        self._rows = [{"id": "1"}, {"id": "2"}]
+
+    def find_by_id(self, entity_id): return {"id": entity_id}
+    def find_all(self): return self._rows
+    def save(self, entity): self._rows.append(entity)
+    def delete(self, entity_id): self._rows = [r for r in self._rows if r["id"] != entity_id]
+
+
+# print_report(ChattyRepo())  → "rows: 2"
+# Passes structurally: ChattyRepo has find_all(), so it satisfies ReadRepository.
+# The client never sees save()/delete() — the narrow type segregated them away.
+
+
 # Read-only service only depends on ReadRepository:
 class ReportService:
     def __init__(self, repo: ReadRepository):
@@ -298,6 +358,11 @@ if __name__ == "__main__":
     print(f"Human CanRecharge? {isinstance(human, CanRecharge)}")
     print(f"Robot CanWork? {isinstance(robot, CanWork)}")
     print(f"Robot CanRecharge? {isinstance(robot, CanRecharge)}")
+
+    print("\n=== Duck typing gives ISP for free ===")
+    # print_report only sees the narrow ReadRepository surface, even though
+    # ChattyRepo also has save()/delete().
+    print(f"  {print_report(ChattyRepo())}")
 
 # =============================================================================
 # FURTHER READING

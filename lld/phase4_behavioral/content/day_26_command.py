@@ -192,6 +192,47 @@ class DepositCommand(Command):
         self._account.balance -= self._amount
 
 
+"""
+-----------------------------------------------------------------------------
+WHAT STATE MUST A COMMAND CAPTURE TO UNDO *SAFELY*?
+-----------------------------------------------------------------------------
+
+WHY THIS MATTERS —
+`undo()` runs LATER, against an object whose world has moved on. So a command
+cannot re-derive how to reverse itself at undo time — it must have SNAPSHOTTED,
+back at execute() time, everything needed to reverse itself DETERMINISTICALLY.
+Two distinct hazards, two distinct pieces of state:
+
+  1. LOST INFORMATION — some effects destroy the data needed to reverse them.
+     DeleteCommand above is the canonical case: once you delete "World", the
+     text is gone, so `undo()` can't reconstruct it. The fix is to CAPTURE the
+     destroyed data during execute() — `self._deleted_text = self._doc.delete(...)`
+     — and re-insert exactly that. A command's job is to store enough that its
+     inverse depends on NOTHING it can no longer see.
+
+  2. PARTIAL FAILURE — the effect may NOT have happened at all. If execute()
+     can fail (or be skipped), a blind `undo()` will reverse an effect that was
+     never applied — here, refunding money that was never withdrawn, minting
+     cash from nothing. So the command must also RECORD WHETHER IT ACTUALLY RAN.
+
+That second hazard is what the `_succeeded` guard below solves. Walk it:
+
+  - `_succeeded` starts False. execute() sets it True ONLY on the line AFTER
+    the balance is actually debited. If the balance check fails, it stays
+    False and we raise — the debit never happened.
+  - undo() is GUARDED: `if self._succeeded:` — it refunds ONLY if the withdraw
+    genuinely took money. A never-executed (or failed) withdraw is a no-op to
+    undo, which is exactly correct: you cannot un-do what was never done.
+
+This is why TransferCommand (withdraw + deposit) is safe to roll back: if the
+withdraw raised, execute() never reached the deposit, and undoing the failed
+withdraw is a guarded no-op. The rule: **an effect and the record that it
+happened must be set together, and undo must never reverse an effect its own
+bookkeeping doesn't confirm.**
+-----------------------------------------------------------------------------
+"""
+
+
 class WithdrawCommand(Command):
     def __init__(self, account: BankAccount, amount: float):
         self._account = account

@@ -38,7 +38,7 @@ Exercises & Solutions
 # D) Using @private decorator
 
 # Q4: What does name mangling do in Python (double underscore prefix)?
-# A) Makes the attribute truly private and inaccessible x
+# A) Makes the attribute truly private and inaccessible
 # B) Renames the attribute to _ClassName__attribute internally
 # C) Raises an error if accessed outside the class
 # D) Encrypts the attribute value

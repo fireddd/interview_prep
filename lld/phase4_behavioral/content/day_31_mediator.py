@@ -216,6 +216,57 @@ Mediator: Components talk TO the mediator, mediator coordinates between them
 Observer: Subject notifies observers (observers don't talk to each other)
 Facade: Simplifies access to a subsystem
 
+-----------------------------------------------------------------------------
+WHY MEDIATOR AND OBSERVER GET CONFUSED (and where the line really is)
+-----------------------------------------------------------------------------
+They overlap because Mediator is often BUILT ON Observer: our EventBus above
+is literally publish/subscribe — the Observer mechanism. The distinction isn't
+the wiring, it's the INTENT and the topology of knowledge:
+
+  - Observer answers "who wants to know when X happens?" — a subject fans a
+    notification OUT to observers that registered interest. The subject doesn't
+    care who they are or coordinate them; it's a one-to-many broadcast.
+  - Mediator answers "how should these peers INTERACT?" — the peers are mutually
+    dependent and the mediator owns the COORDINATION rules between them (enable
+    the button WHEN both fields are filled). It's the hub of a many-to-many mesh.
+
+So: Observer removes the subject's knowledge of its listeners. Mediator removes
+the peers' knowledge of EACH OTHER by absorbing the interaction policy. You can
+implement the second with the first — the label "Mediator" is earned by holding
+inter-component RULES, not by the broadcast plumbing.
+
+
+=============================================================================
+5b. THE GOD-OBJECT RISK — KEEP THE MEDIATOR A ROUTER, NOT A COMPUTER
+=============================================================================
+
+WHY THIS MATTERS —
+The mediator's whole value is that it's the ONE place components meet. That same
+gravity is its failure mode: because every interaction already flows through it,
+it's the path of least resistance to also dump business logic there. Do that a
+few times and `notify()` becomes a swelling if/elif ladder that knows every
+component's internals — a GOD OBJECT. You've traded N tightly-coupled components
+for one omniscient class that is now the real coupling, just hidden in one file.
+
+Watch LoginFormMediator drift: today it decides "enabled when both non-empty."
+Add "and password ≥ 8 chars," "and username is a valid email," "and call the
+auth service, hash the token, persist the session…" — now the mediator VALIDATES,
+AUTHENTICATES, and PERSISTS. None of that is coordination; it's business logic
+that belongs to a validator, an auth service, a session store.
+
+THE RULE — a mediator ROUTES; it does not COMPUTE. Keep it to three jobs:
+  1. RECEIVE an event from a component ("text_changed", "clicked").
+  2. DECIDE which components that event concerns (the wiring/topology).
+  3. FORWARD by calling their OWN methods with data they need.
+Anything that is a DECISION ABOUT DOMAIN RULES (is this password valid? is this
+transfer allowed?) should be DELEGATED to a component or a service the mediator
+merely calls — not inlined into notify().
+
+QUICK SMELL TEST: if you can't describe `notify()` as "when A happens, tell B
+and C," and instead find yourself computing values, enforcing domain rules, or
+reaching into another object's fields, the logic has leaked INTO the mediator
+and should be pushed back OUT to the piece that owns it.
+
 
 =============================================================================
 KEY TAKEAWAYS
