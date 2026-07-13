@@ -122,6 +122,37 @@ print(c())  # 2
 print(c())  # 3 — it remembers `count`!
 
 
+"""
+ASIDE — `nonlocal` vs `global` (the two "let me reassign an outer var" keywords):
+
+By DEFAULT, a function can READ variables from any enclosing scope, but the
+moment it ASSIGNS to a name, Python treats that name as a brand-new LOCAL.
+So to reassign a variable that lives OUTSIDE the function, you must declare
+which outer scope you mean:
+
+  - `nonlocal x` → reassign `x` in the nearest ENCLOSING FUNCTION scope
+                   (this is what closures use — see make_counter above).
+  - `global x`   → reassign `x` at the MODULE (top-level / global) scope.
+
+They are mutually exclusive: `nonlocal` needs an enclosing *function*,
+`global` skips straight to module level. Reaching for `global` to mutate
+shared state is usually a code smell — prefer returning values or a class.
+"""
+
+hits = 0    # a module-level (global) variable
+
+
+def record_hit():
+    global hits       # without this, `hits += 1` would make a NEW local and crash
+    hits += 1
+    return hits
+
+
+print(record_hit())  # 1
+print(record_hit())  # 2
+print(hits)          # 2 — the MODULE-level `hits` was mutated (no closure involved)
+
+
 def make_multiplier(factor):
     def multiply(x):
         return x * factor    # `factor` is captured from enclosing scope
@@ -138,10 +169,21 @@ CLOSURE RULES:
   1. Inner function references a variable from the outer function
   2. The outer function returns the inner function
   3. The returned function "closes over" the outer variables
-  4. Use `nonlocal` to MODIFY a closure variable (read-only by default)
+  4. Use `nonlocal` to MODIFY a closure variable (read-only by default);
+     the `global` keyword is the analogous tool for MODULE-level variables
+     (see the nonlocal-vs-global aside above the multiplier example)
 
 
 CLASSIC GOTCHA — late binding in loops:
+
+WHY this happens — a closure captures the VARIABLE, not its VALUE.
+It does NOT take a snapshot of `i` when the lambda is defined. It keeps a
+live reference to the one loop variable `i`, and only looks up "what is `i`
+now?" at CALL time. In a `for` loop, `i` is a SINGLE variable reassigned each
+pass (0, then 1, then 2) — not three separate variables. So all three lambdas
+share the same `i`, and by the time we actually call them the loop has ended
+with `i == 2`. Hence [2, 2, 2]. This is what "late binding" means: the name
+is bound to a value late, at call time — not when the function was created.
 """
 
 
@@ -155,14 +197,45 @@ def make_functions_wrong():
 # [f() for f in make_functions_wrong()]  → [2, 2, 2]  NOT [0, 1, 2]!
 
 
+"""
+FIX 1 — capture the VALUE now via a default argument.
+
+Default arguments are evaluated ONCE, at definition time (i.e. during the
+loop), not at call time. We name the parameter `x` (instead of reusing `i`) to
+make the two roles obvious: `lambda x=i: x` means "parameter `x`, defaulting to
+whatever the loop variable `i` is RIGHT NOW." Each lambda gets its own private
+`x` frozen to 0, 1, 2 respectively.
+
+  (You'll often see this written `lambda i=i: i` — same mechanism, but the
+   repeated name hides which `i` is the parameter and which is the loop var.)
+"""
+
+
 def make_functions_right():
     funcs = []
     for i in range(3):
-        funcs.append(lambda i=i: i)  # default arg captures current value
+        funcs.append(lambda x=i: x)  # default arg freezes current value of i into x
     return funcs
 
 
 # [f() for f in make_functions_right()]  → [0, 1, 2]  ✓
+
+
+"""
+FIX 2 — a factory function gives each lambda a FRESH variable to close over.
+
+Every call to make() creates a brand-new local `x`, so the three lambdas close
+over three DIFFERENT variables (not one shared loop variable). This is the
+cleaner pattern in real code — default-arg abuse can look cryptic.
+"""
+
+
+def make(x):
+    return lambda: x        # closes over make()'s own local x — one per call
+
+
+funcs_factory = [make(i) for i in range(3)]
+# [f() for f in funcs_factory]  → [0, 1, 2]  ✓
 
 
 """
