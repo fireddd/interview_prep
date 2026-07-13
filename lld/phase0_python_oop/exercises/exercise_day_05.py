@@ -28,11 +28,11 @@ Exercises & Solutions
 # Q4: Which pattern does Python's `with` statement most closely replace?
 # A) Strategy Pattern
 # B) Observer Pattern
-# C) Template Method Pattern (for resource management) x
+# C) Template Method Pattern (for resource management)
 # D) Factory Pattern
 
 # Q5: What does __slots__ do?
-# A) Limits which attributes an instance can have, saving memory x
+# A) Limits which attributes an instance can have, saving memory
 # B) Creates time slots for method execution
 # C) Defines available methods
 # D) Restricts inheritance

@@ -423,11 +423,17 @@ GOOD TO KNOW (depth, not something to chase):
   what the *name* say_hello points to. The original function object is untouched
   and still lives on as self.func, metadata intact.
 
-- Gotcha if you ever use a class-decorator on a METHOD: `c.method` won't bind
-  `self` correctly, because functions are descriptors (they define __get__) and a
-  plain instance isn't. You'd have to implement __get__ too. This is the main
-  reason decorators are usually written as functions/closures — reach for a class
-  only when you need inspectable state like `.count`.
+- Gotcha if you ever use a class-decorator on a METHOD: `instance.method` won't
+  bind `self`, because binding is the DESCRIPTOR protocol. A function object
+  defines __get__, so `instance.method` triggers `func.__get__(instance, Cls)`,
+  which returns a BOUND method with `self` pre-filled — that's the machinery that
+  makes `self` appear "for free." A CountCalls *instance* has no __get__, so
+  `instance.method` hands back the raw instance, unbound; the call then reaches
+  __call__ with no `instance`, and the wrapped method is missing its `self`. See
+  the runnable BROKEN-vs-FIXED demo below. This is the main reason decorators are
+  usually written as functions/closures — a wrapper function is ALREADY a
+  descriptor, so methods just work. Reach for a class only when you need
+  inspectable state like `.count`.
 
 
 DECORATOR CHAINING — decorators stack bottom-up:
@@ -438,7 +444,109 @@ DECORATOR CHAINING — decorators stack bottom-up:
 
 Is equivalent to: func = decorator_a(decorator_b(func))
 
+Two orderings people conflate — and they're OPPOSITE:
+  - APPLICATION (at def time): bottom-up. `decorator_b` (closest to def) wraps
+    first, then `decorator_a` wraps that — so `decorator_a` is the OUTER layer.
+  - EXECUTION (at call time): outer-first. Calling func() runs decorator_a's
+    wrapper first, which calls decorator_b's wrapper, which calls the real func.
+The order is a correctness knob, not cosmetics: `@require_login` OUTSIDE
+`@log_call` rejects an unauthenticated request BEFORE it's logged; swap them and
+you log every unauthorized probe. See the bold/italic demo below.
+"""
 
+
+# --- Class-decorator on a METHOD: the descriptor gotcha (broken vs fixed) ---
+
+class CountCallsBroken:
+    """Class decorator WITHOUT __get__ — fine on functions, breaks on methods."""
+    def __init__(self, func):
+        functools.update_wrapper(self, func)
+        self.func = func
+        self.count = 0
+
+    def __call__(self, *args, **kwargs):
+        self.count += 1
+        return self.func(*args, **kwargs)
+
+
+class GreeterBroken:
+    def __init__(self, name):
+        self.name = name
+
+    @CountCallsBroken
+    def greet(self):
+        return f"Hi, {self.name}"
+
+
+# `GreeterBroken.greet` is a CountCallsBroken instance with no __get__, so
+# `g.greet` is unbound — the call reaches __call__ with zero args and the wrapped
+# `greet` never receives `self`.
+try:
+    GreeterBroken("Ana").greet()
+except TypeError as e:
+    print(f"CountCallsBroken on a method → {type(e).__name__}: {e}")
+
+
+class CountCalls2:
+    """Same idea, but a proper descriptor: __get__ binds `self` like a function."""
+    def __init__(self, func):
+        functools.update_wrapper(self, func)
+        self.func = func
+        self.count = 0
+
+    def __call__(self, *args, **kwargs):
+        self.count += 1
+        return self.func(*args, **kwargs)
+
+    def __get__(self, obj, objtype=None):
+        if obj is None:
+            return self                               # accessed on the class itself
+        return functools.partial(self.__call__, obj)  # pre-fill `self` = obj
+
+
+class Greeter:
+    def __init__(self, name):
+        self.name = name
+
+    @CountCalls2
+    def greet(self):
+        return f"Hi, {self.name}"
+
+
+g = Greeter("Ana")
+print(g.greet(), "|", g.greet())          # now `self` binds correctly
+# NOTE: one CountCalls2 object per decorated method, so `.count` is SHARED across
+# all Greeter instances — it's a per-method counter, not per-object.
+print("greet call count (shared):", Greeter.greet.count)
+
+
+# --- Decorator chaining: application is bottom-up, execution is outer-first ---
+
+def bold(func):
+    @functools.wraps(func)
+    def wrapper(*a, **k):
+        return "<b>" + func(*a, **k) + "</b>"
+    return wrapper
+
+
+def italic(func):
+    @functools.wraps(func)
+    def wrapper(*a, **k):
+        return "<i>" + func(*a, **k) + "</i>"
+    return wrapper
+
+
+@bold        # outer → runs first at call time, so <b> ends up outermost
+@italic      # inner → wraps greet_html first at def time
+def greet_html():
+    return "hello"
+
+
+# greet_html = bold(italic(greet_html))
+print(greet_html())          # <b><i>hello</i></b>
+
+
+"""
 =============================================================================
 6. WHY THIS MATTERS FOR DESIGN PATTERNS
 =============================================================================
