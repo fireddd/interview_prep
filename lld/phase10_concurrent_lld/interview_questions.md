@@ -60,3 +60,16 @@ _Compiled from commonly reported thread-safety / locking machine-coding rounds a
 | Confluent | Bounded blocking queue & backpressure under burst load | D76 |
 | LinkedIn | Fair/FIFO resource pool, starvation-free waiting | D79 |
 | Microsoft | Executor shutdown/shutdownNow semantics, worker interruption | D78 |
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. The follow-up "twist" — usually 'now make it run / thread-safe / handle this edge case' — is what's actually graded. Items carrying a `↳ Src:` link trace to a first-person Medium interview write-up (2024–2026)._
+
+- "Implement a ScheduledExecutorService / in-memory task-scheduler library: schedule(task, time), scheduleAtFixedRate, scheduleWithFixedDelay; configurable worker-thread count; thread-safe; use design patterns." — Uber (Day 78)
+  - ↳ Twist: the grading is on thread-safety and a correct worker pool, not the scheduling API — a delay queue guarded by a lock + condition variable, with named patterns (Strategy for the schedule policy, Command for the task).
+- "Implement a class to manage trade products with properties and parameters, using self-selected data structures — then make it thread-safe and optimized." — Optiver (Day 77)
+  - ↳ Src: [Optiver CDC intern (Roopak)](https://medium.com/@priydarshiroopak/my-cdc-intern-story-a-slow-prep-event-3a7482da0cb5) — started with STL maps; the multithreading requirement was introduced mid-interview as a constraint; candidate was asked to switch from Python to pseudo-C++.
+  - ↳ Lesson: the "now make it thread-safe" pivot mid-round is the signature Optiver move — design the single-threaded class so a lock (or finer-grained per-bucket locking) drops in cleanly, and don't skip the `empty()`/boundary checks.
+- "Design a durable single-node in-memory key-value store that survives crash / reboot." — Databricks
+  - ↳ Src: "design a high-concurrency, in-memory KV store that mirrors the operational integrity of production systems like Redis or RocksDB" with ACID + snapshot isolation — [Transactional KV deep-dive (Dilip Kumar)](https://dilipkumar.medium.com/design-and-implement-transactional-style-key-value-stores-a-deep-dive-into-time-travel-and-2c12a1d18eb3).
+  - ↳ Twist: the canonical progression — survive a crash → write-ahead log (WAL) + recovery on restart; make it thread-safe → `std::shared_mutex` reader-writer locking (readers don't block writers); distribute it → consistent hashing + sharding. Show the recovery path never races a concurrent writer.

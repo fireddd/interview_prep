@@ -79,6 +79,15 @@
 10. What is the oplog, why is it capped, and what's the 3am page?
 11. Why is a monotonic shard key dangerous — what's a jumbo chunk?
 
+## Graph Databases — `day_27b_graph_databases.py`
+1. What is index-free adjacency, and why does one hop cost O(degree) instead of O(log N)?
+2. Does "index-free adjacency" mean a graph DB has no indexes? What is the ANCHOR?
+3. Why does a graph DB beat a relational multi-hop query as the data grows?
+4. Describe the property-graph model, and contrast Cypher vs Gremlin.
+5. When should you use a graph DB — and when should you NOT (name the alternative)?
+6. Why are graph databases hard to shard? What is a supernode and why does it hurt?
+7. Name three things you'd monitor / the 3am pages on a graph DB.
+
 ## Time-Series Databases — `day_28_timeseries.py`
 1. What are the four parts of a time-series point?
 2. Tags vs fields — which is indexed, and what's the golden rule for what goes where?
@@ -219,6 +228,15 @@
 9. It's a knob, not a verdict. With `w:1` (acked once the PRIMARY has it) a failover CAN roll your write back: a new primary elected from the majority never saw it, and the old primary discards the diverged writes on rejoin. With `w:majority` (acked once a majority holds it) + `readConcern:majority` the write survives failover and you never read a write that will later roll back; `j:true` adds on-disk journal durability. WiredTiger's journal fsyncs ~every 100ms.
 10. The oplog is a CAPPED collection (fixed-size ring) of IDEMPOTENT operations the primary records and secondaries tail and replay in order — idempotent so replay is safe (an `$inc` is rewritten as an absolute `$set`). Capped so it can't grow unbounded; the trade is a bounded WINDOW. The 3am page is replication lag approaching the oplog window — a secondary offline longer than the window falls off and needs a full initial resync.
 11. RANGED sharding on a MONOTONIC key (a timestamp, an ObjectId whose high bits are time) sends every new insert to the TOP chunk — a write hotspot on one shard (the same skew as DynamoDB). Worse, if a single shard-key value has more data than the chunk size it becomes a JUMBO CHUNK the balancer CANNOT split or move, permanently pinning load. Prefer a high-cardinality / hashed key.
+
+## Graph Databases
+1. Each node stores DIRECT POINTERS to its edges, so going to a neighbor is following a reference — O(degree of that node) — with no index lookup and no dependence on the total node count |V|. A relational hop is a B-tree index lookup on the `edge(src,dst)` table, O(log N), and that per-hop cost rises as the table grows.
+2. No. You still index PROPERTIES to FIND the start node(s) — that lookup is the ANCHOR. Index-free adjacency applies only to the HOPS between already-located nodes; no usable anchor index means a full node scan (the graph equivalent of a missing index).
+3. A graph hop is O(degree) regardless of total size; a relational hop is O(log N) and grows with the edge table, and k hops compound it. So the graph's cost tracks the data you actually touch while the relational cost tracks the whole table — the two curves diverge as N grows. That's why deep/variable-depth traversals (friend-of-friend, fraud rings) belong in a graph DB.
+4. Property graph = nodes (a LABEL + properties) and directed, TYPED edges (also carrying properties): Neo4j / Neptune / JanusGraph. (RDF triple stores queried with SPARQL are the knowledge-graph cousin.) Cypher is DECLARATIVE ASCII-art pattern matching — `MATCH (a)-[:FRIEND]->(b)-[:FRIEND]->(c)`; Gremlin is IMPERATIVE traversal steps — `g.V().out('FRIEND').out('FRIEND')`.
+5. USE it for relationship-first, VARIABLE/DEEP (3+ hop) traversals: social graphs (mutual friends, friend-of-friend), recommendations (2-hop co-purchase), fraud (rings/cycles, shared device/card/address), knowledge graphs, permission/reachability. DON'T use it for shallow FIXED joins — a relational DB with a foreign key is simpler and scales better; for high-write / massive horizontal scale — a wide-column/KV store (Cassandra/DynamoDB), since graphs shard badly; for analytics/aggregations — a columnar/OLAP warehouse. Relationships alone are a foreign key, not a reason to adopt a graph DB.
+6. A good partition is MIN-CUT (NP-hard); every partition cuts edges, and a cut edge turns an in-memory pointer hop into a NETWORK round-trip in the middle of a traversal. A SUPERNODE is a node with enormous degree (a celebrity, a shared 'USD' node); any traversal touching it fans out over all its edges (latency spike) and it pins load to one partition. Dense connectivity — the very thing that makes traversal cheap — is what makes clean sharding impossible, so many graph DBs scale UP + read replicas rather than sharding writes.
+7. Supernode degree (a hot node stalls every query that touches it); page-cache hit ratio (if the graph spills out of cache, hops become disk seeks and deep traversals fall off a cliff); unbounded/deep traversal blow-ups (a variable-length pattern with no depth cap fans out exponentially); whether the planner ANCHORED on an index or fell back to a full node scan; and, on distributed engines, the cross-partition traversal ratio.
 
 ## Time-Series Databases
 1. A point is: measurement (the metric name, e.g. "cpu"), tag-set (indexed key=value identity), field-set (the measured values), and a timestamp.

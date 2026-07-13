@@ -40,3 +40,12 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 - "How do you synchronize clocks across co-lo facilities in Amsterdam, Frankfurt, and London using PTP? What accuracy can you achieve across European exchange data centers and what are the limiting factors?" — Flow Traders (Day 69)
 - "Design a network performance monitoring system for a high-throughput research infrastructure that processes 100TB of market data daily. What metrics do you collect and how do you detect degradation before it impacts research pipelines?" — AQR Capital Management (Day 72)
 - "Compare kernel bypass approaches for receiving multicast feeds from European exchanges. How does your telemetry pipeline capture per-packet latency metrics without interfering with the bypass data path?" — QRT (Day 66-67, 72)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+
+- "Profile a feed handler that occasionally spikes to 5ms. You then improved median latency but p99 regressed — what are your first three hypotheses?" — HRT (Day 64-72)
+  - ↳ Twist: tail-latency reasoning, not average. Candidates: a GC / allocator pause or page fault (JVM full GC, madvise, THP compaction); NIC interrupt coalescing or moderation batching packets so median drops but occasional batches stall; buffer bloat / socket-buffer queueing and TCP retransmit on the recovery path; plus scheduler jitter / core migration / C-state wakeups. The point is that an optimization that helps the common case (e.g. bigger batches) can move work into rarer, larger stalls.
+- "Kernel bypass: why do it, and how? Compare DPDK vs Solarflare Onload vs the plain kernel stack." — HRT / Optiver / IMC (Day 66)
+  - ↳ Twist: the kernel adds ~20-50μs (interrupts, context switches, per-copy user↔kernel transitions). DPDK gives a user-space poll-mode driver and zero-copy but forces you off the sockets API and burns a full core spinning; Onload/ef_vi keeps the BSD-sockets API (often no recompile) so it's easy to adopt but is vendor/NIC-locked; the kernel stack is portable and safe but slow — pick per team size and the latency budget, and remember you pay the tail (jitter), not the median.

@@ -47,6 +47,15 @@ _AI/ML Systems Design, Phase 2: Retrieval & RAG (the Glean core). Firm-attribute
 - "You proved a big model can do the task but it's too slow/expensive. Now what?" — DE Shaw (Day 5b) *(answer: distill it into a small student)*
 - "Can you fine-tune facts into a model so you can drop RAG?" — Anthropic (Day 5b) *(answer: no — facts go stale, confabulate, can't be access-controlled; keep RAG)*
 
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / interviewing.io and company engineering blogs. ML-system-design rounds reward the data/serving/eval path, not model math; the follow-up "twist" is the point._
+
+- "Design a RAG system for retrieval over our internal data assets — Delta tables of documents, an embedding step, a vector index, and generation. Make retrieval permission-aware and keep results fresh as the lakehouse changes." — Databricks (Day 3)
+  - ↳ Twist: chunking strategy, embedding-model choice, ACL-filtered retrieval enforced at query time (never in the prompt), and how a just-updated Delta table becomes searchable — freshness + governance are the follow-ups. (Day 5)
+- "A single multi-tenant vector index backs RAG for many customers. Prove one tenant's query can never retrieve another tenant's passage." — Databricks (Day 5)
+  - ↳ Twist: partition or pre-filter by tenant BEFORE the ANN search, not after — post-filter can leak a forbidden chunk into the prompt and the logs.
+
 ## Drill notes
 
 - Phase 2 IS the enterprise-search / Glean round. The permission-leak question (Day 5) is the one candidates forget — RAISE IT YOURSELF before being asked.

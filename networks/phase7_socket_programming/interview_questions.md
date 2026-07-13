@@ -32,3 +32,12 @@ _Networks curriculum. Firm-attributed questions for this phase, extracted from `
 - "What is the difference between SO_BUSY_POLL and busy-waiting in userspace on a raw socket? For an ultra-low-latency market data path, when would you choose each approach and what are the CPU tradeoffs?" — Headlands Technologies (Day 54)
 - "Implement an event loop that manages TCP/FIX connections to 6 European exchanges and UDP multicast receivers for their market data feeds simultaneously. How do you prioritize events when multiple exchanges fire at once?" — Flow Traders (Day 52-53)
 - "Design a socket-level monitoring framework that tracks connection health, throughput, and error rates across thousands of connections in a distributed research infrastructure without impacting application performance." — AQR Capital Management (Day 56)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / HackerPrep. The HFT firms probe low-latency networking hardest; the follow-up "twist" is the point._
+
+- "You need to hold ~1M persistent connections for real-time location updates. How do you scale that across a fleet of gateway servers, and how does a backend service find the right server to push to a given user?" — Uber (Day 52-53, 56)
+  - ↳ Twist: an epoll/event-loop per gateway box holds tens of thousands of sockets, but the hard part is the routing layer — a connection-manager registry maps user → gateway instance so a dispatch event reaches the one box that owns that socket; handle reconnect churn (a dropped phone re-registers on a different box) and thundering-herd reconnect storms.
+- "A single gateway process must service both order-entry TCP sockets and market-data UDP sockets on one event loop. How do you keep a burst of order acks from delaying market data?" — HFT (Day 52-53)
+  - ↳ Twist: prioritize readiness handling (drain the market-data fd first each loop iteration), or isolate the hot feed onto a busy-polled socket / dedicated core so it never queues behind the TCP path.

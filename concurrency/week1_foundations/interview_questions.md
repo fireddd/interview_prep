@@ -43,3 +43,22 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Compare the latency characteristics of mutexes, spin locks, and lock-free CAS for protecting a shared counter updated by two threads. Under what conditions does each win?" — QRT (Day 5)
 - "What happens at the CPU level when a thread acquires a lock that another thread on a different core holds? Trace through cache coherence and context switching." — QRT (Day 4-5)
 - "Design a low-latency event notification mechanism for waking a sleeping consumer thread. Compare condition variables, futex, and eventfd. Which minimizes wake-up latency?" — QRT (Day 7)
+
+## From reported interview experiences (2024–2026)
+
+_Sourced from Medium interview write-ups; each item carries an `↳ Src:` link. DE Shaw's Medium footprint is unusually rich (heavy India-campus recruiting) and its loops are repeatedly described as "asking a lot of OS." (HRT/IMC concurrency depth is off-Medium, so their items above keep no Medium link.)_
+
+- "What is a thread and a process?" (deep dive) → "What is concurrency? How is it different from parallelism? What hardware is needed for it?" — DE Shaw (Day 1)
+  - ↳ Src: [How I got Internship 2021 at DE Shaw](https://medium.com/@hverma1/how-i-got-internship-2021-at-de-shaw-fec5d7e5ed41)
+  - ↳ Twist: the same round drilled process synchronization, lock types, data races, and compound instructions, then an advanced follow-up on the connection between CPU cache and data races / critical sections.
+- "What is shared and what is not between threads vs processes? Heap vs stack memory?" — DE Shaw (Day 1)
+  - ↳ Src: [CDC Internship — DE Shaw](https://medium.com/@suryan535/cdc-internship-de-shaw-9597bae7eb56)
+- "Discuss synchronization, concurrency and deadlocks; then deadlock detection vs prevention, and ACID." — DE Shaw (Day 9)
+  - ↳ Src: [On-Campus Placement Experience Part III (QTE)](https://sid200026.medium.com/on-campus-placement-experience-and-preparation-strategy-part-iii-a06696283247)
+  - ↳ Lesson: DE Shaw rounds are repeatedly described as "a lot of OS," and some are on paper/whiteboard with no IDE — so your concurrent code must compile from memory, not just be directionally correct. ([Foresight 2025 — Shahil Gupta](https://medium.com/@swgiitkgp/foresight-2025-internship-at-d-e-shaw-shahil-gupta-025cf90e810d))
+
+- "Bug-bash a buggy payment processor with intentional flaws: no lock (race on concurrent payments), no idempotency check (double charge), non-atomic check-then-act on balance (can go negative), retries not deduplicated." — Stripe (Day 2)
+  - ↳ Twist: reproduce the failure first, one small change to test the hypothesis (not a rewrite); fix = a Lock + a dict keyed on idempotency_key + atomic check-and-update inside the lock.
+- "Rapid-fire Java concurrency: Runnable vs Thread, wait vs notify, ThreadPoolExecutor, volatile; multithreading vs multiprocessing; thread pooling; thread affinity (CPU pinning)." — DE Shaw
+- "Mutex vs spinlock — when is each right on the hot path?" — HRT (Day 5)
+  - ↳ Twist: spin when the critical section is nanoseconds and contention is low; mutex to avoid burning cores otherwise.

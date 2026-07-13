@@ -89,3 +89,12 @@ _Concurrency curriculum. Firm-attributed questions for this phase, extracted fro
 - "Design a hybrid concurrency pipeline for a trading system: async I/O for market data, lock-free queues between stages, and CPU-pinned threads for strategy execution. How do you minimize inter-stage latency?" — QRT (Day 38-39)
 - "Your low-latency system has a p50 of 2 microseconds but a p99.9 of 5 milliseconds. Identify five potential concurrency-related causes and your debugging approach for each." — QRT (Day 39-41)
 - "Implement a load-shedding strategy for a concurrent event processing system where events have different priorities. How do you ensure high-priority events are never dropped while allowing graceful degradation?" — QRT (Day 36)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Several firms grade whether your concurrent code actually COMPILES and runs, not just pseudocode — the follow-up "twist" is the point._
+
+- "How is ConcurrentHashMap's locking implemented, and why is a plain HashMap not thread-safe?" — Databricks
+  - ↳ Twist: pure internals interrogation — one candidate spent ~50 min and wrote ~4 lines of code; know the Java memory model, happens-before, volatile.
+- "Explain false sharing: symptoms, how you'd DETECT it (perf counters / flamegraph) before 'fixing' it, then how you fix it (cache-line padding)." — HRT (Day 39)
+  - ↳ Twist: diagnosis before the fix — they don't want 'just pad to a cache line' as a reflex.

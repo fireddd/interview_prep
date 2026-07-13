@@ -26,3 +26,10 @@ _DBMS curriculum. Firm-attributed questions are representative of the firm's STY
 - "What is SQLite's type affinity, and when would it bite you versus Postgres?" — DE Shaw (Day 4)
 - "Design a wallet/ledger table and the deposit/withdraw operations so an overdraft can never be stored." — Stripe (Day 4)
 - "Given a schema, how do you decide which columns get a UNIQUE constraint versus a full-blown separate table?" — Databricks (Day 1, 2)
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Stripe drills transactional correctness, Databricks the Spark/Delta internals; the follow-up "twist" is the point._
+
+- "Design a double-entry ledger schema and the API that records a transaction plus its immutable transaction log." — Stripe (Day 4)
+  - ↳ Twist: pick the invariants BEFORE the schema — every event's signed amounts sum to zero, entries are append-only (a correction is a new reversing entry, never an UPDATE or DELETE), and an account balance is a fold over its entries (optionally a maintained snapshot you can always recompute from the log). Let those drive the tables, not the other way around.

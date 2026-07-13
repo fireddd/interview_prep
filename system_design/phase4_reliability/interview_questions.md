@@ -35,3 +35,24 @@ _High-Level System Design curriculum. Firm-attributed questions are representati
   - _On restart the reader resumes from its last committed offset (LSN), so the last few events are redelivered — that's at-least-once delivery, which guarantees no loss. To avoid double-applying, the consumer applies idempotently: track the highest LSN applied per key (or use an upsert) and drop any event whose LSN ≤ the one already applied. at-least-once delivery + idempotent apply = effectively-once EFFECT. Exactly-once end-to-end is still a myth; don't promise it._
 - "Name three systems you'd keep in sync via CDC instead of dual writes, and the guarantee each consumer must uphold." — Netflix (Day 17b)
   - _Cache invalidation, search-index sync (DB → Elasticsearch), warehouse/data-lake ingestion, cross-region replication, and event-driven microservices are the standard consumers. Each must apply events in commit order (per key/partition) and idempotently — tracking the last-applied LSN or using upserts — because CDC delivery is at-least-once and events may be redelivered after a crash. It's the generalization of the outbox pattern: same guarantee, zero application change._
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / GeeksforGeeks. Closer to actually-reported prompts than the style-representative list above; the interviewer's follow-up ("the twist") is the valuable part. `↳ Src` links point to the source Medium interview write-ups._
+
+- "Design the core of our payments API. A merchant wants to charge a card. Walk me through it." — Stripe (Day 17)
+  - ↳ Src: [The Stripe SD Question That Separates Senior From Staff Engineers — T3CH](https://medium.com/h7w/the-stripe-system-design-question-that-separates-senior-from-staff-engineers-ecb9a98af1fd)
+  - ↳ Twist (verbatim): "Now the network flakes on the merchant's side and they retry the exact same request. What happens?" then "How do you guarantee this payment executes exactly once? Not at-least-once. Not at-most-once. Exactly once." The retry hits a DIFFERENT instance while the first is still processing and hasn't written its idempotency record yet.
+  - ↳ Lesson: seniors optimize the happy path + scaling; staff obsess over financial invariants ("no double charges", "no lost money") *before* architecture — a `PaymentIntent` state machine, a transactional upsert that CLAIMS the idempotency record before any card-network call, double-entry ledger in the same transaction, an outbox for async webhooks, DB (not Redis) as source of truth, and timeout windows to reap zombie "Processing" requests.
+- "Design a payment refund service supporting high concurrency, idempotency, and eventual consistency." — Stripe (Day 17)
+  - ↳ Src: [Stripe VO — Coding + System Design + Behavioral (neat_lava_bear)](https://medium.com/@neat_lava_bear_388/stripe-vo-interview-experience-interview-experience-coding-system-design-behavioral-a7bf34b1abcb)
+  - ↳ Twist (verbatim): "What if the network is jittery? What if the user clicks the refund button multiple times?" — no duplicate refunds via message queue + retry + idempotency keys + dead-letter queue.
+- "How would you handle a payment that times out?" — Stripe (Day 17)
+  - ↳ Twist: distributed transactions, saga pattern, idempotency keys, reconciliation.
+- "Machines A and B communicate with a server to perform tasks. If either fails, the other must take over from the failure point or restart from the beginning — design it." — DE Shaw
+  - ↳ Twist: checkpoint/resume vs restart tradeoff (final-round design problem).
+- "Design pre-trade risk checks that are fast, correct, and safe under partial failures." — HRT (Day 16)
+  - ↳ Twist: safe failure modes / backpressure.
+- "Design a market-data system that can recover from packet loss / sequence gaps." — HRT
+  - ↳ Twist: gap detection + retransmission/recovery + operational visibility.
+- "Design a system to route network packets between one hub and multiple node servers." — HRT

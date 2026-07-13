@@ -141,3 +141,62 @@ question → 10 seconds to map it to one of your stories → 2-minute answer._
 - "Tell me one hard technical fact from your own work in full depth." — any quant-literate interviewer (know your headline numbers cold before citing them)
 - "Teach me one concept from your domain at full depth." — DE Shaw / HFT (one thing, all the way down)
 - "What did your longest solo stretch teach you about how you work?" — any
+
+## From reported interview experiences (2024–2026)
+
+_Distilled from Medium interview write-ups; the behavioral/HM round is a real gate at these firms. Links point to the write-ups. Firm + level tagged where given._
+
+### Uber — Collaboration/Leadership + Hiring-Manager round
+
+- "What did you do when you pushed a bug to production and broke the system, and how did your team react?" — Uber (SDE-2 FullStack, HM round)
+  - ↳ Src: [My Uber SDE-2 FullStack Interview Experience](https://medium.com/@mohitkr.mnnit/uber-sde-2-fullstack-interview-experience-834c8ddd3698)
+  - ↳ Note: paired with situational follow-ups; the HM probes ownership of the incident and how you handled the team fallout, not just the fix.
+- "Tell me about a time you disagreed with a technical decision." — Uber (Senior SDE, behavioral round)
+  - ↳ Src: [I Failed Uber's System Design Interview — Every Question They Asked](https://medium.com/@emilyhustlenyc/i-failed-ubers-system-design-interview-last-month-here-s-every-question-they-asked-bdaf1bd6e64b)
+  - ↳ Note: strong answer used STAR-L (advocated Kafka event-driven over polling); candidate lesson — "Data wins arguments, not opinions."
+- "Have you faced any difficulties while working on your projects? How did you handle them?" + "What did you learn from those challenges?" — Uber (New-Grad, opened the DSA round)
+  - ↳ Src: [My Uber On-Campus Interview Experience](https://medium.com/@sujal21102004/my-uber-on-campus-interview-experience-8688ccde0938)
+- "Walk me through your past projects, the design decisions you took there, and what the learnings were." — Uber (L5A / Sr SWE, 75-min manager-led round)
+  - ↳ Src: [My Interview Experience at Uber (L5A Offer)](https://medium.com/@rajatgoyal715/my-interview-experience-at-uber-l5a-offer-sr-software-engineer-c8f9fc8451b7)
+  - ↳ Note: first 45 min was a deep cross-examination of prior projects/design decisions; final 30 min covered leadership challenges, conflict resolution, and cultural fit — no new technical problem.
+- "Give at least two examples for each: Leadership, Resilience, Teamwork, Influencing, Ethical behavior." — Uber (New-Grad, Behavioral/Leadership round, mapped to Uber values)
+  - ↳ Src: [My interview process at Uber](https://medium.com/@beatrizdile/my-interview-process-at-uber-069acd04e01e)
+  - ↳ Note: the round is explicitly scored against Uber's cultural values; multiple candidates flagged behavioral as their most under-prepared round.
+
+### Databricks — Behavioral (BQ) round, verbatim prompts
+
+- "Describe the most complex or challenging data-related project you have handled. What specific difficulties did you encounter, and how did you ultimately resolve them?" — Databricks (VO, BQ)
+  - ↳ Src: [Just finished the interview for Databricks — the questions](https://medium.com/@caoxinyi945/just-finished-the-interview-for-databricks-share-the-interview-questions-2593ee2b863b)
+- "Please share a major optimization project you worked on that significantly improved system performance, reliability, or scalability." — Databricks (VO, BQ)
+  - ↳ Src: [Just finished the interview for Databricks — the questions](https://medium.com/@caoxinyi945/just-finished-the-interview-for-databricks-share-the-interview-questions-2593ee2b863b)
+- "Can you tell me about an example where your work had a direct and significant positive impact on customers or end users?" — Databricks (VO, BQ)
+  - ↳ Src: [Just finished the interview for Databricks — the questions](https://medium.com/@caoxinyi945/just-finished-the-interview-for-databricks-share-the-interview-questions-2593ee2b863b)
+- "Describe a project that you led end-to-end — from initial concept and technical design all the way through to final delivery." — Databricks (VO, BQ)
+  - ↳ Src: [Just finished the interview for Databricks — the questions](https://medium.com/@caoxinyi945/just-finished-the-interview-for-databricks-share-the-interview-questions-2593ee2b863b)
+  - ↳ Note: BQ "goes smoothly as long as answers are logical and demonstrate professionalism"; expect a STAR resume deep-dive plus "why Databricks." Know every project on your CV cold.
+
+### Stripe — Behavioral / Hiring-Manager gate
+
+- "Where do you see yourself in 5 years?" · "Why Stripe?" (why fintech infrastructure specifically) · "How do you handle team collaboration?" · "Tell me about a time you had to take a difficult decision." · "How do you take feedback?" — Stripe (SWE Intern, HM round → offer)
+  - ↳ Src: [Stripe SWE Intern Interview Experience (Off Campus)](https://medium.com/nybles/stripe-software-engineering-intern-interview-experience-off-campus-a83b30aabed4)
+  - ↳ Note: candidate insight — "Stripe cares deeply about humility and collaboration. They want to know if you are someone who seeks feedback or gets defensive." The managerial round is a real rejection gate.
+- "Tell me about a time you had to resolve a conflict within your team." — Stripe (VO, behavioral segment)
+  - ↳ Src: [Stripe VO — Coding + System Design + Behavioral](https://medium.com/@neat_lava_bear_388/stripe-vo-interview-experience-interview-experience-coding-system-design-behavioral-a7bf34b1abcb)
+  - ↳ Note: a generic first answer was rescued with STAR (architectural disagreement under deadline → whiteboard pros/cons with data → on-time delivery).
+- "What excites you about working at Stripe?" — Stripe (Backend, phone screen)
+  - ↳ Src: [Backend Engineer @ Stripe Interview Experience](https://medium.com/career-drill/backend-engineer-stripe-interview-experience-2082ba52ae50)
+
+### Optiver — Behavioral / motivation & culture fit
+
+- "Why Optiver?" — Optiver (New-Grad SWE, behavioral round)
+  - ↳ Src: [Optiver SDE Interview Experience 2026 | 3 Rounds](https://medium.com/@yourhome1106/optiver-sde-interview-experience-2026-3-rounds-6c3b6f85976c)
+  - ↳ Note: generic praise fails — research firm-specific strategy (e.g. Optiver's APAC market-making expansion, tech-driven culture). Trading firms prize speed, accuracy, and decision stability over sophisticated modeling.
+- "What should a new graduate focus on preparing before joining Optiver?" — Optiver (New-Grad SWE, behavioral round)
+  - ↳ Src: [Optiver SDE Interview Experience 2026 | 3 Rounds](https://medium.com/@yourhome1106/optiver-sde-interview-experience-2026-3-rounds-6c3b6f85976c)
+  - ↳ Note: interviewer's parting advice — "Don't waste time on fancy models; instead, practice mental arithmetic, logical reasoning, and game theory thinking." A conflict-story ("describe a work conflict") also came up.
+
+### DE Shaw — HR round + project cross-examination
+
+- "Describe a challenging project you worked on." · "Tell us about a time you failed and what you learned." · "Explain a complex concept to someone non-technical." — DE Shaw (behavioral, per ex-recruiter guide)
+  - ↳ Src: [How to Ace the DE Shaw Interview (ex-DE Shaw recruiter)](https://useinterviewstudy.medium.com/how-to-ace-the-de-shaw-interview-written-by-an-ex-de-shaw-recruiter-d803b3a37ee4)
+  - ↳ Note: at DE Shaw the real behavioral surface is deep project cross-questioning inside the technical rounds — interviewers cross-examine your tech choices (e.g. "why Node.js here?") and expect you to know your projects for detailed discussion. HR rounds themselves are short (communication, optimism, priorities).
