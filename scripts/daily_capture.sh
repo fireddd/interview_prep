@@ -66,14 +66,16 @@ if ! grep -qF "$MARKER" "$PROGRESS"; then
   echo "ERROR: marker not found in $PROGRESS" >&2
   exit 1
 fi
-# Skip if a row for this day already exists (idempotent re-runs).
-if grep -qE "^\| ${DAY} \|" "$PROGRESS"; then
-  echo "Row for ${DAY} already present — replacing it."
-  grep -vE "^\| ${DAY} \|" "$PROGRESS" > "${PROGRESS}.tmp" && mv "${PROGRESS}.tmp" "$PROGRESS"
-fi
-awk -v row="$ROW" -v marker="$MARKER" '
+# Insert the new row directly under the marker, and (for idempotent re-runs)
+# drop a prior auto-capture row for the same day. IMPORTANT: the dedup is scoped
+# to lines AFTER the marker — i.e. only the auto-capture table. A manual
+# Progress-Log entry written on the same IST day starts with the same "| <date> |"
+# prefix, and an unscoped delete once wiped a hand-written row. Never touch
+# anything above the marker.
+awk -v row="$ROW" -v marker="$MARKER" -v day="$DAY" '
+  index($0, marker) { print; print row; after=1; next }
+  after && $0 ~ ("^[|] " day " [|]") { next }   # old auto-capture row for this day → drop
   { print }
-  index($0, marker) { print row }
 ' "$PROGRESS" > "${PROGRESS}.tmp" && mv "${PROGRESS}.tmp" "$PROGRESS"
 echo "Inserted row: $ROW"
 
