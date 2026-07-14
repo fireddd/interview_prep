@@ -193,6 +193,7 @@ DIY version. Practice each against a real 90-minute clock.
 | Day | Problem | Firms (representative) | Patterns / focus |
 |-----|---------|------------------------|------------------|
 | 59 | **Machine Coding Playbook** | all | the round format, rubric, 90-min time budget, skeleton, common mistakes |
+| 59b | **Data-Structure Design Playbook** ("design a StickyList") | Akuna, Optiver, IMC, Jane Street, HRT, DE Shaw, Uber | decode the ADJECTIVE not the noun; derive structure from the operation profile; slot map (stable handles) vs vector vs flat/node hashmap; API + invalidation contract; tail-latency reserve() |
 | 60 | Digital Wallet & UPI Payments | PhonePe, Paytm, CRED, Razorpay | atomic transfer, **idempotency**, double-entry ledger, Strategy |
 | 61 | E-commerce Order & Inventory | Flipkart, Meesho, Amazon, Myntra | State (order lifecycle), atomic stock reservation, Repository |
 | 62 | Coupon / Offer Engine | Flipkart, Meesho, Swiggy, Zomato | Strategy + rules pipeline, offer stacking, OCP |
