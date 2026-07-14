@@ -53,11 +53,14 @@ the people operating it every day aren't specialists.
 
 **Infra and migration (owned end-to-end):**
 
-- **Onboarded onto the Olympus system and built the Epoch infra components** for
-  OM, then stood up a **dedicated staging environment** so scripts could be
-  tested end-to-end *before* prod, plus the **production Epoch instance**. The
-  staging env was a deliberate call — you don't validate money-adjacent
-  scheduled jobs by running them in prod.
+- **Stood up my team's Epoch instance from nothing.** Onboarded onto the Olympus
+  system and **built the Epoch infra components** for OM. This included getting
+  the **Drove and auth permissions provisioned — and chasing every approval those
+  required** — before a single job could run; that access/approval path was a real
+  part of the work, not a footnote. Then a **dedicated staging environment** so
+  scripts could be tested end-to-end *before* prod, plus the **production Epoch
+  instance**. The staging env was a deliberate call — you don't validate
+  money-adjacent scheduled jobs by running them in prod.
 - **Migrated all the scripts from Apache Mesos to Epoch** — **over 20 scheduled
   jobs, each owned by a different owner.** Standing up the Epoch instance and infra
   took about **a week**; the job migration itself took **3–4 weeks**, and most of
@@ -73,10 +76,13 @@ the people operating it every day aren't specialists.
   redeploying code.
 - Wired it so a **job failure now auto-raises a support ticket** — failures
   became actionable instead of silent.
-- Wrote a **user guide and documentation** covering cluster health and repo
-  hygiene. This out-ran its original purpose: **my docs are now used org-wide**
-  for onboarding people to Epoch and debugging it, and **I helped other teams
-  stand up their own Epoch instances** off the same docs and patterns.
+- Wrote a **user guide and documentation** covering setup, cluster health and repo
+  hygiene. Written for my team; it **outgrew them entirely**. The docs were
+  **circulated widely across the org** and became the standard reference for
+  onboarding onto Epoch and debugging it, and **other teams stood up their own
+  Epoch instances off them** — I helped several do it. The setup path I had to
+  fight through once (infra components, Drove + auth permissions, approvals) was
+  documented well enough that nobody else had to rediscover it.
 - Net effect: **operational overhead of the scripts dropped by ~80%**, mostly
   because people could now test end-to-end before shipping.
 
@@ -138,6 +144,12 @@ the people operating it every day aren't specialists.
 
 - [x] Number of jobs/scripts migrated: **20+ scheduled jobs, each with a different
       owner**; also helped other teams stand up their own Epoch instances. ✓ RESOLVED.
+- [x] Setup scope (don't undersell this in the room): stood up the team's Epoch
+      instance end-to-end — infra components, **Drove + auth permissions and the
+      approvals for them**, staging env, prod instance. The access/approval chase
+      is real scope; say it. ✓ RESOLVED.
+- [x] Docs reach: **circulated org-wide**, became the standard onboarding/debugging
+      reference, and **other teams set up their own instances off them**. ✓ RESOLVED.
 - [x] Duration: Epoch instance/infra stood up in **~1 week**; job migration took
       **3–4 weeks** (mostly per-owner coordination, not the port). ✓ RESOLVED.
 - [x] Incident count during migration: **no reliable number — we had no proactive
@@ -239,9 +251,11 @@ the people operating it every day aren't specialists.
 ## 2-minute spoken compression (outline)
 
 1. **Ownership (15s):** I owned Epoch — PhonePe's job scheduler — for online
-   merchants: infra, staging + prod, and the migration of 20+ scheduled jobs off
-   Apache Mesos (instance up in ~a week; 3–4 weeks to migrate, mostly per-owner
-   coordination).
+   merchants. Stood the instance up from nothing: infra components, Drove + auth
+   permissions and their approvals, staging + prod. Then migrated 20+ scheduled
+   jobs off Apache Mesos (instance up in ~a week; 3–4 weeks to migrate, mostly
+   per-owner coordination). My docs went org-wide and other teams set up their own
+   instances off them.
 2. **Invent & Simplify (35s):** the scripts were run by non-specialist operators,
    so I rewrote the whole framework — dynamic refresh, parameterized args, a
    staging env to test before prod, docs that ended up used org-wide — and cut
