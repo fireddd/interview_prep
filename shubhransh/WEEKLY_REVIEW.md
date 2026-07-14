@@ -1,7 +1,7 @@
 # Weekly Review
 
-Each week: what was planned, what actually got done, and an honest rating.
-Weekend-paced (~1–2 productive sessions/week), so the bar is **consistency +
+Each week: an honest rating out of 10 up top, then what was planned and what
+actually got done. Weekend-paced (~1–2 productive sessions/week), so the bar is **consistency +
 real building**, not volume. Newest week at the top.
 
 ## Rating rubric (out of 10)
@@ -22,6 +22,8 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 
 ## Week 2 · 2026-07-11 → 2026-07-17
 
+**Rating (mid-week — finalize at week's end):** _ /10 — Scope _/Depth _/Ship _
+
 **Planned**
 - Continue `lld/phase0_python_oop`: Days 3–6 (OOP features, first-class functions, idioms, imports). Run every file; do the exercises.
 
@@ -32,14 +34,17 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 - **Depth audit of the whole `lld/` track** — graded all 88 content files against the `day_04` bar (why + mechanism + named gotcha + mental model), then deepened ~25 thin/OK files (fanned across 4 agents) and fixed **4 latent bugs**: elevator `_update_direction` straddle-stall, booking-hold `HOLD_TTL` never swept, parking "nearest"=first-fit + unbuilt thread-safety honesty, idempotency check-then-act double-charge. 198 lld tests green. Stripped answer-leak `x` markers from phase-0 exercise quizzes.
 - Also this week: authored a **CPython + "why NumPy beats loops"** lesson (phase7 `day_52b`); ran a 6-agent ambiguity sweep and fixed 11 flagged references across tracks.
 
-**Rating (mid-week — finalize at week's end):** _ /10 — Scope _/Depth _/Ship _
-
 **Notes / blockers**
 - Next: Day 5 (Python idioms that replace patterns).
 
 ---
 
 ## Week 1 · 2026-07-04 → 2026-07-10
+
+**Rating (provisional — finalize at week's end):** ~7/10 — Scope 2/Depth 9/Ship 6
+- **Scope:** 2 of the planned 6 phase-0 lessons — behind the "all 6" plan, but on the ~2-lessons/weekend pace.
+- **Depth:** strong — went well past the surface on dunders/decorator internals.
+- **Ship:** committed real work (exercise attempt + doc improvements), but the matching-engine build hasn't started (still Stage 0 content).
 
 **Planned** — learn it properly, no rushing.
 - Work through **`lld/phase0_python_oop`** (all 6): classes, dunders, OOP features,
@@ -54,11 +59,6 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 - Content contributed to the docs: moved `__exit__` param explanation before the code; added `__call__` "why we need it" + full RateLimiter decorator-flow walkthrough.
 - Repo hygiene: stripped answer-leak `X` markers from LLD quiz options (7 exercise files); removed retired Actions Hub story; synced branch with main.
 
-**Rating (provisional — finalize at week's end):** ~7/10
-- **Scope:** 2 of the planned 6 phase-0 lessons — behind the "all 6" plan, but on the ~2-lessons/weekend pace.
-- **Depth:** strong — went well past the surface on dunders/decorator internals.
-- **Ship:** committed real work (exercise attempt + doc improvements), but the matching-engine build hasn't started (still Stage 0 content).
-
 **Notes / blockers**
 - My Exercise-1 Money attempt has 3 bugs to fix: `raise NotImplemented` → `return`, inverted `isinstance` guard, stray `from operator import and_`.
 - Next: Day 3 (property/dataclass/ABC/Protocol/MRO).
@@ -69,13 +69,13 @@ Building beats reading. A week of reading with zero commits caps at ~6.
 
 ## Week N · YYYY-MM-DD → YYYY-MM-DD
 
+**Rating:** _ /10 — Scope _/Depth _/Ship _
+
 **Planned**
 -
 
 **Done**
 -
-
-**Rating:** _ /10 — Scope _/Depth _/Ship _
 
 **Notes / blockers**
 -
