@@ -124,6 +124,13 @@ _Distilled from candidate write-ups on Medium / LeetCode-discuss / Glassdoor / G
   - ↳ Src: "insert, delete, find and get random in O(1) time" in [DE Shaw CDC (Jothi Prakash)](https://medium.com/@suryan535/cdc-internship-de-shaw-9597bae7eb56); a "Design a DATA STRUCTURE with O(1) operations" round also in [DE Shaw off-campus (Sushant)](https://medium.com/@sushantiiita123/amazon-interview-experience-off-campus-cdb43af470d8).
   - ↳ Twist: interviewers follow up on internals — hash-function conflict resolution and STL `map`/`set` implementation (balanced BST / red-black tree).
 
+**Abstract data-structure design ("design a `<made-up-name>`") — decode the ADJECTIVE, derive the structure from the operation profile (Day 59b)**
+- "Design a StickyList." — Akuna Capital (Day 59b)
+  - ↳ The whole test is the adjective, not the noun: "List" is generic (every container is a list); "Sticky" is the requirement. Pin it with a scenario — "if I hold a handle to X and erase a neighbour Y, is my handle to X still valid and pointing at X?" The likely reading is STABLE HANDLES → a slot map (contiguous storage + free-list + generational handles), NOT a plain vector (erase shifts indices, growth reallocates → handles invalidated) and NOT a naive node-based hashmap (throws away the cache locality you'd want at an HFT firm).
+  - ↳ Twist / trap: candidates anchor on "List" → pick a vector for locality, then discover late that keyed access wants a map and run out of time. Recovery = resolve the ambiguity in the first ~5 min, commit, and land ONE complete design: representation + API + the invalidation contract ("erase invalidates only that handle") + Big-O per op + "when I'd switch to Z".
+  - ↳ Live extension: add O(1) lookup by an external key on top → the vector+index-map hybrid (`dict{key→Handle}` over the slot map). Dissolves the "vector vs hashmap" false binary.
+- "Design a data structure with O(1) insert, delete, and getRandom." — DE Shaw / common (Day 64, 59b) — same genre: the constraint set (not a domain) defines the ADT; the array + value→index map + swap-and-pop is the canonical answer.
+
 **Trading-firm OA machine-coding (Optiver / IMC / HRT)**
 - "Supermarket Checkout (event-driven simulation): track customers across numbered checkout lines; implement `OnCustomerEnter`, `OnBasketChange`, `OnlineService`, `OnLinesService`, and notify exits via `OnCustomerExit`. A customer cannot switch lines before exit; lines with smaller IDs are closer to the exit." — Optiver (Day 59)
   - ↳ Src: [Optiver SWE test 2024 OA (noinsights)](https://noinsights.medium.com/optiver-software-engineer-test-2024-c51cb8c14d61) (verbatim rules).

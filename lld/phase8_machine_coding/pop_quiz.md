@@ -23,6 +23,16 @@
 7. Which clarifying questions are usually load-bearing?
 8. What does over-engineering cost you, and how is "just enough design" scored?
 
+## Data-Structure Design Playbook ("design a StickyList") — `day_59b_data_structure_design_playbook.py`
+1. In "design a `<made-up-name>`", what is the actual test — the noun or the adjective — and why?
+2. How do you disambiguate "Sticky" in one move before choosing any representation?
+3. What is the operation-profile method, and what does it protect you from?
+4. Why is a plain vector wrong for "sticky = stable handles", and what structure is right?
+5. Draw the vector / node-hashmap / flat-hashmap / slot-map tradeoff — where does reference stability live?
+6. Two senior signals: what's the hashmap subtlety, and what's the tail-latency fix?
+7. What is the actual deliverable candidates run out of time before, and what one sentence expresses "sticky"?
+8. What's the time budget for a ~35-45 min ADT round, and what's the recovery line if you've stalled on vector-vs-hashmap?
+
 ## Digital Wallet & UPI Payments — `day_60_digital_wallet.py`
 1. What are the core entities and interfaces you'd sketch first?
 2. What is THE thing PhonePe/Paytm/Razorpay/CRED probe, and how do you build it?
@@ -164,6 +174,41 @@
    reads as poor judgement (AbstractCouponFactoryBuilderVisitor for a 90-min
    build). "Just enough design" is itself a scored signal, so you match seams to
    the actual axes of change, no more.
+
+## Data-Structure Design Playbook ("design a StickyList")
+1. The ADJECTIVE. The noun is just the rough shape — every container is some
+   kind of "list"/map/queue. The adjective ("Sticky", "versioned", "LRU")
+   compresses the ONE property they want you to design around. Anchoring on the
+   noun (List → vector) is the classic miss.
+2. State its 2-3 candidate meanings (stable handles / access-affinity / tombstone)
+   and force a yes-no scenario the interviewer must answer: "if I hold a handle
+   to X and then erase a neighbour Y, is my handle to X still valid and pointing
+   at X?" That single question collapses the ambiguity — asking it is the signal.
+3. Derive the structure from the OPERATION PROFILE = operations × frequency ×
+   guarantees (index vs key lookup, ordered vs access-order iteration, handle
+   STABILITY, ordering, p50-vs-tail latency, allocation, concurrency). It stops
+   the name from picking the representation and makes the choice falsifiable.
+4. Vector erase shifts every later element's index and growth reallocates the
+   buffer — both invalidate outstanding handles, so locality is moot. Right
+   answer: a SLOT MAP — contiguous storage + free-list + generational handles
+   (index, generation): O(1) erase, stable handles, safe stale detection (no ABA).
+5. vector: O(1) index, no key lookup, best locality, NO stability. node hashmap:
+   O(1) key, pointer-chasing/worst locality, stable. flat hashmap: O(1) key, good
+   locality, NOT stable (rehash moves). slot map: O(1) handle, best locality,
+   STABLE. Reference stability lives in node-hashmap and slot-map only.
+6. (a) "Hashmap" is underspecified: a node-based `unordered_map` pointer-chases
+   and destroys the cache locality you wanted — the locality-preserving choice is
+   a FLAT/open-addressing map. (b) vector realloc AND hashmap rehash are both p99
+   spikes; pre-size/`reserve()` an arena so growth never hits the hot path.
+7. The API + INVALIDATION CONTRACT — for an ADT the interface IS the design
+   (signatures + per-op Big-O). The one sentence that expresses "sticky":
+   "erase invalidates ONLY that handle; every other handle stays valid and keeps
+   pointing at the same element."
+8. ~5 disambiguate / ~10 profile + tradeoff / ~15 implement one structure /
+   ~5 API + Big-O / ~5 edge cases. Recovery line: "Given usage X I commit to a
+   slot map; here's the API and Big-O; if lookups were by external key I'd add a
+   flat index map — let me build the slot map fully." Commit, land one complete
+   design, don't explore two forever.
 
 ## Digital Wallet & UPI Payments
 1. Money (value object, integer paise), Wallet (owns balance, only credit/debit

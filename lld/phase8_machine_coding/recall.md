@@ -13,6 +13,18 @@
 - Q: Name three anti-patterns that each cost a specific rubric point.
   A: No working `main()` (fails "working demo first"); premature abstraction / a pattern with no extension behind it (fails "don't over-engineer"); God classes and `if/elif`-on-type chains (fail SRP and OCP seams). Also: hard-coded rates, no enums.
 
+## Day 59b — The Data-Structure Design Playbook (ambiguous ADT / "design a StickyList")
+- Q: In "design a `<made-up-name>`", what is the actual test, and what's the first move?
+  A: The ADJECTIVE encodes the requirement; the NOUN is just the rough shape (every container is a "list"). First move: decode the adjective into 2-3 candidate meanings and disambiguate with a concrete scenario ("if I hold a handle to X and erase a neighbour Y, is my handle to X still valid?") BEFORE picking any representation.
+- Q: What's the method that keeps you from letting the name pick the structure?
+  A: Derive structure from the OPERATION PROFILE = operations × frequency × guarantees. Extract ops (index vs key lookup, ordered vs access-order iteration), reference/handle STABILITY, ordering, latency shape (p50 vs tail), allocation, concurrency — then the container falls out and the choice is falsifiable.
+- Q: For "sticky = stable handles", why is a vector wrong and what's the right structure?
+  A: Vector erase shifts indices and growth reallocates — both invalidate outstanding handles, regardless of cache locality. Right answer: a SLOT MAP — contiguous storage (keeps locality) + a free-list (O(1) reuse) + generational handles (index, generation) giving O(1) erase, stable handles, and safe stale-handle detection (no ABA).
+- Q: Two senior signals in the vector-vs-hashmap tradeoff?
+  A: (1) "Hashmap" is underspecified — a node-based `unordered_map` pointer-chases and kills the cache locality you valued; the locality-preserving choice is a FLAT/open-addressing map. (2) Tail latency: vector realloc AND hashmap rehash are both p99 spikes — pre-size/`reserve()` an arena so growth never hits the hot path.
+- Q: What's the deliverable candidates most often run out of time before, and why does it matter?
+  A: The API + INVALIDATION CONTRACT. For an ADT the interface IS the design: signatures, per-op Big-O, and the rule "erase invalidates ONLY that handle; all others stay valid" — that sentence expresses the "sticky" property as a contract. Budget ~5 min to disambiguate, commit early, and land ONE complete design.
+
 ## Day 60 — Digital Wallet & UPI-style Payments
 - Q: How is money modeled to make illegal states unrepresentable, and where can a balance change?
   A: `Money` = frozen value object in integer paise; `__sub__` raises rather than going negative. A balance mutates ONLY inside `Wallet.credit/debit` (debit enforces non-negative). No floats.
