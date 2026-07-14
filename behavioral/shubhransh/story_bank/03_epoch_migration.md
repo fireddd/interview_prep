@@ -131,6 +131,16 @@ the people operating it every day aren't specialists.
   whether epoch-cli could support **primary→secondary DC backup of recons**, I
   had them write a **one-page requirement doc**, we worked through feasibility,
   and now there's a supported way to back up recons.
+- **The CLI paid off for real during the India–Pakistan conflict.** When the
+  **entire PhonePe ecosystem was migrated to the secondary datacenter**, epoch-cli
+  **already had import/export of topologies** — so moving every service's schedules
+  across was a solved problem, not a manual scramble under wartime time pressure.
+  Nobody had to write anything; the capability existed because I'd closed the gap
+  months earlier, while it was still theoretical. **This is the single strongest
+  proof point in the story**: I argued epoch-cli was a BCP/DR risk mitigation
+  *before* there was an incident, and then the incident came and it held.
+  *(Ties to the DR story's NBX cutover — same event, told from the tooling side.
+  Don't tell both cold in one loop.)*
 - Incident record during the migration: **honest answer — I can't give a clean
   number, and that's the point.** We had no visibility into how many jobs failed
   or when; we only knew when someone raised an incident and folks verified it
@@ -150,6 +160,10 @@ the people operating it every day aren't specialists.
       is real scope; say it. ✓ RESOLVED.
 - [x] Docs reach: **circulated org-wide**, became the standard onboarding/debugging
       reference, and **other teams set up their own instances off them**. ✓ RESOLVED.
+- [x] **Real-world payoff**: during the India–Pakistan conflict the entire PhonePe
+      ecosystem moved to the secondary DC, and epoch-cli's **import/export topologies**
+      made the schedule cutover a solved problem. Lead with this when asked "did it
+      actually matter?" ✓ RESOLVED.
 - [x] Duration: Epoch instance/infra stood up in **~1 week**; job migration took
       **3–4 weeks** (mostly per-owner coordination, not the port). ✓ RESOLVED.
 - [x] Incident count during migration: **no reliable number — we had no proactive
@@ -195,7 +209,15 @@ the people operating it every day aren't specialists.
    what they get — testability, visible failures, auto-ticketing — not with
    "you must." `[If there was a hard holdout, name it and how it resolved —
    STILL NEEDED.]`
-3. *"Why open-source epoch-cli at all?"*
+3. *"Did the CLI ever actually matter, or was it a nice-to-have?"*
+   → "It mattered on the worst possible day. During the India–Pakistan conflict the
+   entire PhonePe ecosystem was moved to the secondary datacenter. Every service
+   with scheduled work needed its topologies to come across with it — and epoch-cli
+   already had **import/export of topologies**, so that part was a solved problem
+   instead of a hand-cranked scramble under real time pressure. I'd argued the
+   manual-only path was a BCP/DR risk months before, when it was still hypothetical.
+   Then it stopped being hypothetical."
+4. *"Why open-source epoch-cli at all?"*
    → PhonePe has a real OSS culture, and a CLI for a scheduler has no proprietary
    secret in it. Open-sourcing it made it a first-class, documented artifact the
    whole org (and outside) could trust and extend — which is exactly why it
@@ -268,5 +290,9 @@ the people operating it every day aren't specialists.
 5. **epoch-cli (25s):** no programmatic way to drive Epoch was a DR risk, so I
    took a one-pager to the chief architect, ran a design review, built it, and
    open-sourced it; teams now use it for cross-DC topology cutovers.
+6. **The payoff (20s) — land this:** during the India–Pakistan conflict the whole
+   PhonePe ecosystem moved to the secondary DC. epoch-cli already had
+   import/export of topologies, so the schedule cutover was solved rather than
+   manual. I closed that gap while it was still theoretical; then it wasn't.
 6. *(Reserve: ZK-per-DC topology detail, the recon-backup req-doc follow-on, the
    Tushar Naik `#dev` announcement.)*
