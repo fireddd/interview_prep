@@ -35,6 +35,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-07-17 | 0 | — |
 | 2026-07-16 | **3** — Longest Increasing Subsequence;Sum of GCD of Formed Pairs Uncrossed Lines | — |
 | 2026-07-15 | 0 | **1** — WEEKLY_REVIEW: put the rating out of 10 as the first line of each week |
 | 2026-07-14 | 0 | **5** — epoch story: the CLI paid off during the DC cutover;epoch story: capture the setup scope and the docs' org-wide reach track: mark Phase 0 Day 4 complete (content + exercises);lld(day04): class-decorator __get__ gotcha, chaining demo, Validator, quiz Q9 lld: deepen content to the day-04 depth bar + fix 4 latent bugs |
