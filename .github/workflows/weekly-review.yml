@@ -1,0 +1,45 @@
+name: Weekly review
+
+# Friday-night scoring of the week that just ended, written to
+# shubhransh/WEEKLY_REVIEW.md and pushed to Telegram.
+#
+# Weeks run SATURDAY -> FRIDAY (Week 1 = 2026-07-04 Sat -> 2026-07-10 Fri), so
+# this fires Friday night once the day's work is in.
+#
+# Scores are fully automatic — see scripts/weekly_review.sh. The review used to
+# be hand-written in a session, which is why it silently stopped happening.
+# Scheduled workflows only fire from the default branch — this must be on `main`.
+
+on:
+  schedule:
+    # 16:30 UTC Friday = 22:00 IST — one hour after the 9pm daily capture, so
+    # Friday's own LeetCode row is already in PROGRESS.md when we read it.
+    - cron: '30 16 * * 5'
+  workflow_dispatch:
+    inputs:
+      week_start:
+        description: 'Week-start Saturday (YYYY-MM-DD). Blank = the week just ended.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+# Never let two review runs push over each other.
+concurrency:
+  group: weekly-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # full history so `git log --since` sees the week
+      - name: Score the week and write the review
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WEEK_START: ${{ github.event.inputs.week_start }}
+        run: bash scripts/weekly_review.sh

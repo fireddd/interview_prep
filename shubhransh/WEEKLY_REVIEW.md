@@ -1,8 +1,13 @@
 # Weekly Review
 
-Each week: an honest rating out of 10 up top, then what was planned and what
-actually got done. Weekend-paced (~1–2 productive sessions/week), so the bar is **consistency +
+Each week: a rating out of 10 up top, then the evidence it was derived from.
+Weekend-paced (~1–2 productive sessions/week), so the bar is **consistency +
 real building**, not volume. Newest week at the top.
+
+**Written automatically** every Friday at 22:00 IST by
+`.github/workflows/weekly-review.yml` → `scripts/weekly_review.sh`, on GitHub's
+servers, so it lands whether or not there's a session that week. That is the
+point: the review used to be hand-written and quietly stopped happening.
 
 ## Rating rubric (out of 10)
 
@@ -14,11 +19,23 @@ real building**, not volume. Newest week at the top.
 | 3–4  | Token effort — a little, easily distracted |
 | 0–2  | Nothing / skipped |
 
-Three sub-scores feed the number: **Scope** (did you do the planned work),
-**Depth** (quality, not skim), **Ship** (did you build/commit vs only consume).
-Building beats reading. A week of reading with zero commits caps at ~6.
+Four sub-scores feed the overall number, each out of 10 and each measured on
+something git or the LeetCode capture can see:
 
----
+| Attribute | Measured on | Why this proxy |
+|-----------|-------------|----------------|
+| **Speed** | New lesson files landed · LeetCode solved | Pace against the curriculum, not effort spent |
+| **Consistency** | Distinct days touched, out of 7 | Catches the one-big-Saturday pattern; 2 days already scores 6 at this pace |
+| **Depth** | Lines added to `content/` `exercises/` `capstone/` | Reading leaves no trace in git; writing a lesson does |
+| **Ship** | Commits, and how many days they span | Building beats consuming |
+
+Overall is their mean, and **a week of reading with zero commits caps at 6** —
+the rule the hand-written reviews already used.
+
+The scores are deliberately mechanical. A number derived from evidence and
+published on time beats a better number that never gets written.
+
+<!-- WEEKLY-REVIEW:INSERT-BELOW — the weekly job inserts new sections immediately under this line -->
 
 ## Week 2 · 2026-07-11 → 2026-07-17
 
