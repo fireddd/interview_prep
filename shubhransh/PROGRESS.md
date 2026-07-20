@@ -35,6 +35,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-07-20 | 0 | — |
 | 2026-07-19 | **3** — Random Pick with Weight;Smallest Subsequence of Distinct Characters Sorted GCD Pair Queries | **2** — weekly-review: Week 3 (2026-07-18→2026-07-24) — 2/10;weekly-review: automate the weekly rating (Fri 22:00 IST, GitHub Actions) |
 | 2026-07-18 | **1** — Find Greatest Common Divisor of Array | — |
 | 2026-07-17 | 0 | — |
