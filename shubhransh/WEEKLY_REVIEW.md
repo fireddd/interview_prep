@@ -39,17 +39,17 @@ published on time beats a better number that never gets written.
 
 ## Week 3 · 2026-07-18 → 2026-07-24
 
-**Overall: 2/10** — auto-scored from the week's evidence.
+**Overall: 3/10** — auto-scored from the week's evidence.
 
 | Attribute | Score | Measured on |
 |-----------|-------|-------------|
-| Speed | 2/10 | 0 new lesson file(s) · 1 LeetCode solved |
-| Consistency | 4/10 | 1 of 7 days active |
+| Speed | 3/10 | 0 new lesson file(s) · 5 LeetCode solved |
+| Consistency | 7/10 | 3 of 7 days active |
 | Depth | 0/10 | 0 lines added to content/exercises |
 | Ship | 0/10 | 0 commit(s) across 0 day(s) |
 
 **Evidence**
-- LeetCode: **1** solved across 1 day(s)
+- LeetCode: **5** solved across 3 day(s)
 - Commits: **0** across 0 day(s)
   - none
 - New lessons:
@@ -57,6 +57,7 @@ published on time beats a better number that never gets written.
 - Matching engine: Stage 0 — learn the LLD fundamentals properly
 
 ---
+
 
 ## Week 2 · 2026-07-11 → 2026-07-17
 
