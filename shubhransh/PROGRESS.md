@@ -36,6 +36,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-07-28 | 0 | — |
 | 2026-07-27 | 0 | — |
 | 2026-07-26 | 0 | — |
 | 2026-07-25 | **3** — Find the Safest Path in a Grid;Maximum Product of Two Digits Shift 2D Grid | **1** — dsa: add advanced-topics question bank (14 topics, 348 problems) |
