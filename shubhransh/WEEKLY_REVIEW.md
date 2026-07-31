@@ -37,6 +37,27 @@ published on time beats a better number that never gets written.
 
 <!-- WEEKLY-REVIEW:INSERT-BELOW — the weekly job inserts new sections immediately under this line -->
 
+## Week 4 · 2026-07-25 → 2026-07-31
+
+**Overall: 3/10** — auto-scored from the week's evidence.
+
+| Attribute | Score | Measured on |
+|-----------|-------|-------------|
+| Speed | 3/10 | 0 new lesson file(s) · 3 LeetCode solved |
+| Consistency | 4/10 | 1 of 7 days active |
+| Depth | 0/10 | 0 lines added to content/exercises |
+| Ship | 3/10 | 1 commit(s) across 1 day(s) |
+
+**Evidence**
+- LeetCode: **3** solved across 1 day(s)
+- Commits: **1** across 1 day(s)
+  - dsa: add advanced-topics question bank (14 topics, 348 problems)
+- New lessons:
+  - none
+- Matching engine: Stage 0 — learn the LLD fundamentals properly
+
+---
+
 ## Week 3 · 2026-07-18 → 2026-07-24
 
 **Overall: 3/10** — auto-scored from the week's evidence.
