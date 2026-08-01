@@ -1,84 +1,154 @@
 # Weekly Review
 
 Each week: a rating out of 10 up top, then the evidence it was derived from.
-Weekend-paced (~1–2 productive sessions/week), so the bar is **consistency +
-real building**, not volume. Newest week at the top.
+Newest week at the top.
 
 **Written automatically** every Friday at 22:00 IST by
 `.github/workflows/weekly-review.yml` → `scripts/weekly_review.sh`, on GitHub's
 servers, so it lands whether or not there's a session that week. That is the
 point: the review used to be hand-written and quietly stopped happening.
 
+## The bar is backtracked from the targets
+
+The rubric is not calibrated against how a week *felt*, or against a
+weekend pace. It is calibrated backwards from two dates:
+
+| Target | Interview-ready by | Weeks from 2026-08-01 |
+|--------|--------------------|------------------------|
+| **DE Shaw / Uber** | 2027-02-01 | ~26 |
+| **Jane Street** | 2028-02-01 | ~78 |
+
+The nearer date binds. In 26 weeks Stage 0 has to be finished, the matching
+engine has to be *built* (Stages 1–5), and the design/DSA surface has to be at
+senior bar. A week that does not move that cannot score respectably, however
+busy it was. Every section carries a **Runway** line so the remaining count is
+never abstract, and a **Track record** line so a run of bad weeks is visible in
+one place.
+
 ## Rating rubric (out of 10)
 
 | Band | Meaning |
 |------|---------|
-| 9–10 | Hit the plan **and** shipped/built something real (code committed, not just read) |
-| 7–8  | Solid week — most of the plan done, some hands-on work |
-| 5–6  | Showed up, but mostly passive (read content, little/no building) |
-| 3–4  | Token effort — a little, easily distracted |
-| 0–2  | Nothing / skipped |
+| 9–10 | Jane Street pace — real engine code shipped, across multiple days, with depth written down |
+| 7–8  | DE Shaw / Uber pace. Fine for Feb 2027; **not** enough for 2028 |
+| 5–6  | Below the pace the 6-month date requires. On this trajectory you interview under-prepared |
+| 3–4  | Off-pace — nothing you could put in front of an interviewer |
+| 1–2  | A wasted week. This is where LeetCode-only weeks live |
+| 0    | Nothing recorded at all |
 
-Four sub-scores feed the overall number, each out of 10 and each measured on
-something git or the LeetCode capture can see:
+### Sub-scores and their weights
 
-| Attribute | Measured on | Why this proxy |
-|-----------|-------------|----------------|
-| **Speed** | New lesson files landed · LeetCode solved | Pace against the curriculum, not effort spent |
-| **Consistency** | Distinct days touched, out of 7 | Catches the one-big-Saturday pattern; 2 days already scores 6 at this pace |
-| **Depth** | Lines added to `content/` `exercises/` `capstone/` | Reading leaves no trace in git; writing a lesson does |
-| **Ship** | Commits, and how many days they span | Building beats consuming |
+Five sub-scores feed the overall number. They are **weighted, not averaged** —
+the old flat mean let curriculum volume drown out the fact that the portfolio
+piece hadn't moved.
 
-Overall is their mean, and **a week of reading with zero commits caps at 6** —
-the rule the hand-written reviews already used.
+| Attribute | Weight | Measured on | Why this proxy |
+|-----------|--------|-------------|----------------|
+| **Flagship** | ×4 | Lines into `shubhransh/matching_engine/`; `lld/` gives partial credit **capped at 5** | The engine is what gets the interview. Studying is not building — 8000 lines of lessons read is still not a matching engine |
+| **Speed** | ×1 | New lesson files landed | Pace against the curriculum. Weight 1 because it's the least load-bearing signal against the targets — and LeetCode no longer counts here |
+| **Consistency** | ×2 | Days **work landed**, out of 7 | One big Saturday is not a week. A LeetCode solve no longer makes a day "active" |
+| **Depth** | ×2 | Lines added to `content/` `exercises/` `capstone/` | Reading leaves no trace; writing the lesson proves it landed |
+| **Ship** | ×2 | Commits, and how many days they span | Output that actually landed in git |
+
+### Hard caps
+
+Caps are statements about the targets, not penalty knobs. The lowest applicable
+one wins.
+
+| Condition | Ceiling |
+|-----------|---------|
+| Engine untouched 6+ weeks | **4** |
+| No matching-engine code shipped this week | **6** |
+| Worked on fewer than 2 distinct days | **5** |
+| Zero commits | **1** |
+| Nothing recorded at all | **0** |
+
+### LeetCode is not scored
+
+At 794 solved / 1734 rating, volume is not the gap — so it contributes **zero
+points** and cannot make a day count as active. It stays in the evidence block
+as context only. A week of nothing but LeetCode scores **1/10**, deliberately.
+
+Each section also lists **What was missing** — the specific thresholds that
+weren't cleared, worst first — so the number is actionable rather than just
+discouraging.
 
 The scores are deliberately mechanical. A number derived from evidence and
-published on time beats a better number that never gets written.
+published on time beats a better number that never gets written, and an
+automatic score has the one property a self-assessment never does: it does not
+negotiate.
 
 <!-- WEEKLY-REVIEW:INSERT-BELOW — the weekly job inserts new sections immediately under this line -->
 
 ## Week 4 · 2026-07-25 → 2026-07-31
 
-**Overall: 3/10** — auto-scored from the week's evidence.
+**Overall: 1/10**
+
+> A wasted week. 26 weeks left to DE Shaw / Uber and one of them is gone.
+
+**Runway:** 26 weeks to DE Shaw / Uber (2027-02-01) · 78 weeks to Jane Street (2028-02-01)
+**Track record:** 2 weeks scored · mean 1.0/10 · 0 at target pace (≥7) · 0 at top pace (≥9)
 
 | Attribute | Score | Measured on |
 |-----------|-------|-------------|
-| Speed | 3/10 | 0 new lesson file(s) · 3 LeetCode solved |
-| Consistency | 4/10 | 1 of 7 days active |
+| Flagship | 0/10 | 0 lines into `shubhransh/matching_engine/` · 0 into `lld/` |
+| Speed | 0/10 | 0 new lesson file(s) · 3 LeetCode _(not scored)_ |
+| Consistency | 2/10 | 1 of 7 days active |
 | Depth | 0/10 | 0 lines added to content/exercises |
-| Ship | 3/10 | 1 commit(s) across 1 day(s) |
+| Ship | 2/10 | 1 commit(s) across 1 day(s) |
+
+_Weighted ×4 / ×1 / ×2 / ×2 / ×2 — see the rubric at the top of this file._
+
+**What was missing**
+- **Ship matching-engine code.** Untouched since 2026-07-04 (3w). Nothing above 6 is reachable until this moves — it is the portfolio piece, the curriculum is not.
+- **Work on ≥2 distinct days.** 1 this week. One session a week does not reach 2027-02-01 in 26 weeks.
+- **Land ≥10 commits** (this week: 1) — that is the Ship 5/10 line.
+- **Write ≥3000 lines of content/exercises** (this week: 0). Reading leaves no trace; only writing proves the theory landed.
 
 **Evidence**
-- LeetCode: **3** solved across 1 day(s)
 - Commits: **1** across 1 day(s)
   - dsa: add advanced-topics question bank (14 topics, 348 problems)
-- New lessons:
+- New lessons: 0
   - none
-- Matching engine: Stage 0 — learn the LLD fundamentals properly
+- Matching engine: Stage 0 — learn the LLD fundamentals properly — last touched 2026-07-04 (3w ago)
+- LeetCode: 3 solved across 1 day(s) — _not scored, not the gap_
 
 ---
 
 ## Week 3 · 2026-07-18 → 2026-07-24
 
-**Overall: 3/10** — auto-scored from the week's evidence.
+**Overall: 1/10**
+
+> A wasted week. 27 weeks left to DE Shaw / Uber and one of them is gone.
+
+**Runway:** 27 weeks to DE Shaw / Uber (2027-02-01) · 79 weeks to Jane Street (2028-02-01)
+**Track record:** 1 week scored · mean 1.0/10 · 0 at target pace (≥7) · 0 at top pace (≥9)
 
 | Attribute | Score | Measured on |
 |-----------|-------|-------------|
-| Speed | 3/10 | 0 new lesson file(s) · 5 LeetCode solved |
-| Consistency | 7/10 | 3 of 7 days active |
+| Flagship | 0/10 | 0 lines into `shubhransh/matching_engine/` · 0 into `lld/` |
+| Speed | 0/10 | 0 new lesson file(s) · 5 LeetCode _(not scored)_ |
+| Consistency | 0/10 | 0 of 7 days active |
 | Depth | 0/10 | 0 lines added to content/exercises |
 | Ship | 0/10 | 0 commit(s) across 0 day(s) |
 
+_Weighted ×4 / ×1 / ×2 / ×2 / ×2 — see the rubric at the top of this file._
+
+**What was missing**
+- **Ship matching-engine code.** Untouched since 2026-07-04 (2w). Nothing above 6 is reachable until this moves — it is the portfolio piece, the curriculum is not.
+- **Work on ≥2 distinct days.** 0 this week. One session a week does not reach 2027-02-01 in 27 weeks.
+- **Write ≥3000 lines of content/exercises** (this week: 0). Reading leaves no trace; only writing proves the theory landed.
+- **LeetCode is not the gap.** 5 solved this week bought exactly 0 points. 794 solved at 1734 already — more volume is not what Jane Street is testing.
+
 **Evidence**
-- LeetCode: **5** solved across 3 day(s)
 - Commits: **0** across 0 day(s)
   - none
-- New lessons:
+- New lessons: 0
   - none
-- Matching engine: Stage 0 — learn the LLD fundamentals properly
+- Matching engine: Stage 0 — learn the LLD fundamentals properly — last touched 2026-07-04 (2w ago)
+- LeetCode: 5 solved across 3 day(s) — _not scored, not the gap_
 
 ---
-
 
 ## Week 2 · 2026-07-11 → 2026-07-17
 
