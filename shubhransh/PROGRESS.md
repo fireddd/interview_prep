@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-08-05 | 0 | — |
 | 2026-08-04 | **2** — Stone Game;Stone Game III | — |
 | 2026-08-03 | **1** — Maximum Number of Events That Can Be Attended | — |
 | 2026-08-02 | **1** — Maximum Product of Two Elements in an Array | — |
