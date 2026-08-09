@@ -1,0 +1,120 @@
+{
+  "source": "https://crackingwalnuts.com/low-level-design",
+  "count": 90,
+  "archetypes": {
+    "Booking & Reservation": [
+      ["airbnb", "Airbnb"],
+      ["car-rental", "Car Rental"],
+      ["hotel-management", "Hotel Management"],
+      ["restaurant-management", "Restaurant Management"],
+      ["airline-management", "Airline Management"],
+      ["concert-ticket-booking", "Concert Ticket Booking"],
+      ["movie-ticket-booking", "Movie Ticket Booking"],
+      ["meeting-scheduler", "Meeting Scheduler"],
+      ["course-registration", "Course Registration"],
+      ["amazon-locker", "Amazon Locker"]
+    ],
+    "Cache & Storage": [
+      ["lru-cache", "LRU Cache"],
+      ["lfu-cache", "LFU Cache"],
+      ["multi-level-cache", "Multi-Level Cache"],
+      ["hashmap", "HashMap"],
+      ["in-memory-file-system", "In-Memory File System"],
+      ["dropbox", "File Storage (Dropbox)"],
+      ["pastebin", "Pastebin"],
+      ["connection-pool", "Connection Pool"],
+      ["url-shortener", "URL Shortener"]
+    ],
+    "Catalog & Search": [
+      ["search-index", "Search Index Engine"],
+      ["typeahead-autocomplete", "Typeahead Autocomplete"],
+      ["inventory-management", "Inventory Management"],
+      ["online-shopping", "Online Shopping"],
+      ["library-management", "Library Management"],
+      ["music-streaming", "Music Streaming (Spotify)"]
+    ],
+    "Game & Simulation": [
+      ["tic-tac-toe", "Tic Tac Toe"],
+      ["chess", "Chess"],
+      ["snake-and-ladder", "Snake & Ladder"],
+      ["minesweeper", "Minesweeper"],
+      ["sudoku-solver", "Sudoku Solver"],
+      ["hangman", "Hangman"],
+      ["deck-of-cards", "Deck of Cards"],
+      ["bowling-alley", "Bowling Alley"],
+      ["game-world", "Game World (Tile Engine)"]
+    ],
+    "Matching / Feed": [
+      ["ride-sharing", "Ride Sharing (Uber)"],
+      ["food-delivery", "Food Delivery (Swiggy)"],
+      ["social-media-feed", "Social Media Feed"],
+      ["linkedin", "LinkedIn"],
+      ["stack-overflow", "Stack Overflow"],
+      ["cricinfo", "CricInfo"]
+    ],
+    "Parser / Framework": [
+      ["mvc-framework", "MVC Framework"],
+      ["orm-data-mapper", "ORM Data Mapper"],
+      ["di-container", "Dependency Injection Container"],
+      ["aop-framework", "AOP Framework"],
+      ["plugin-architecture", "Plugin Architecture"],
+      ["middleware-pipeline", "Middleware Pipeline"],
+      ["api-gateway", "API Gateway"],
+      ["expression-evaluator", "Expression Evaluator"],
+      ["regex-matcher", "Regex Matcher"],
+      ["spreadsheet-engine", "Spreadsheet Engine"],
+      ["logging-framework", "Logging Framework"],
+      ["ui-toolkit", "Cross-Platform UI Toolkit"],
+      ["game-framework", "Game Framework"],
+      ["text-editor", "Text Editor"],
+      ["document-builder", "Document Builder"],
+      ["form-validation", "Form Validation Engine"]
+    ],
+    "Payment & Ledger": [
+      ["payment-system", "Payment System"],
+      ["digital-wallet", "Digital Wallet"],
+      ["splitwise", "Splitwise"],
+      ["invoice-billing", "Invoice & Billing"],
+      ["stock-brokerage", "Stock Brokerage"],
+      ["atm", "ATM"]
+    ],
+    "Pub/Sub & Notification": [
+      ["pub-sub-system", "Pub/Sub System"],
+      ["notification-system", "Notification System"],
+      ["chat-room", "Chat Room"],
+      ["video-conferencing", "Video Conferencing"],
+      ["collaborative-editor", "Collaborative Editor"],
+      ["event-sourcing", "Event Sourcing System"],
+      ["online-auction", "Online Auction"]
+    ],
+    "Rate Limiting / Throttling": [
+      ["rate-limiter", "Rate Limiter"],
+      ["circuit-breaker", "Circuit Breaker"]
+    ],
+    "Resource Allocation & Scheduling": [
+      ["elevator-system", "Elevator System"],
+      ["parking-lot", "Parking Lot"],
+      ["thread-pool", "Thread Pool Executor"],
+      ["job-scheduler", "Job Scheduler"],
+      ["printer-spooler", "Printer Spooler"],
+      ["traffic-signal", "Traffic Signal"],
+      ["hospital-management", "Hospital Management"],
+      ["smart-home", "Smart Home Controller"]
+    ],
+    "Rule / Pricing Engine": [
+      ["discount-engine", "Discount Engine"],
+      ["feature-flags", "Feature Flag System"],
+      ["rbac-permissions", "RBAC Permission System"],
+      ["coffee-shop", "Coffee Shop Ordering"]
+    ],
+    "Workflow / State Machine": [
+      ["workflow-engine", "Workflow Engine"],
+      ["vending-machine", "Vending Machine"],
+      ["task-management", "Task Management"],
+      ["undo-redo-manager", "Undo/Redo Manager"],
+      ["browser-history", "Browser History"],
+      ["online-coding-judge", "Online Coding Judge"],
+      ["file-compression", "File Compression System"]
+    ]
+  }
+}
