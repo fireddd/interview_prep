@@ -2,26 +2,31 @@
 A study repo covering all **90 low-level-design problems** catalogued at [crackingwalnuts.com/low-level-design](https://crackingwalnuts.com/low-level-design), organised by the same 12 *archetypes* the source uses.
 Every problem folder contains:
 - `README.md` — problem statement, functional & non-functional requirements, core abstractions, a **design evolution** that starts naive and lets each version break until the shipped design falls out, the design patterns that carry the solution, common mistakes, and follow-up questions an interviewer will actually ask.
+- `question.md` — the problem as an interviewer would hand it to you: statement, requirements, and
+  the client contract. Nothing else, so a first attempt is not primed by the answer.
 - `solution.py` — a self-contained, runnable reference implementation (standard library only) ending in a `__main__` demo you can execute directly.
+- `extensions.md` plus `extension_1..3.py` — three follow-ups written as questions, escalating
+  SDE-1 → Senior → Staff, each with a runnable solution.
 
-- Twelve problems (one per archetype) additionally carry a **grading layer**: expectations by
-  SDE level, the problem's named hard case, and a weighted self-review rubric. See
-  [docs/grading.md](docs/grading.md).
+Every problem also carries a **client contract** (what a caller may rely on, fixed across all three
+levels) and a **grading layer** — expectations by level, the problem's named hard case, and a
+weighted self-review rubric. See [docs/grading.md](docs/grading.md).
 
 ```bash
 python3 problems/parking-lot/solution.py
-python3 run_all.py   # smoke-test every solution
+python3 run_all.py          # smoke-test every solution
+python3 run_extensions.py   # smoke-test every extension
 ```
 
 ## Practising rather than reading
 
 Reading a reference solution teaches the design but never tells you whether *your* attempt would
-have passed. The grading layer exists to close that loop: read a problem through Requirements,
-write down the ambiguity you'd raise and the case you expect to break your design, implement
-against the API contract, then score yourself before opening `solution.py`.
+have passed. The grading layer exists to close that loop: read `question.md`, write down the
+ambiguity you'd raise and the case you expect to break your design, implement against the client
+contract, then score yourself before opening `solution.py`.
 
 ## Why archetypes matter
-Ninety problems are not ninety designs. They are twelve recurring shapes wearing different domain clothes. A hotel, a cinema seat, an airline row and a locker are the same *hold → confirm → release* reservation core. An elevator, a printer spooler and a thread pool are the same *queue → dispatch → allocate* scheduler. Learn the twelve shapes and the ninety collapse into a handful. See [docs/framework.md](docs/framework.md) for the 45-minute attack plan and [docs/patterns.md](docs/patterns.md) for the pattern cheat sheet.
+Ninety problems are not ninety designs. They are twelve recurring shapes wearing different domain clothes. A hotel, a cinema seat, an airline row and a locker are the same *hold → confirm → release* reservation core. An elevator, a printer spooler and a thread pool are the same *queue → dispatch → allocate* scheduler. Learn the twelve shapes and the ninety collapse into a handful. See [docs/framework.md](docs/framework.md) for the 90-minute attack plan and [docs/patterns.md](docs/patterns.md) for the pattern cheat sheet.
 
 ## Index
 | # | Archetype | Problems |
@@ -171,7 +176,7 @@ Ninety problems are not ninety designs. They are twelve recurring shapes wearing
 .
 ├── catalog.json          # machine-readable list of all 90 problems
 ├── docs/
-│   ├── framework.md      # how to attack any LLD question in 45 minutes
+│   ├── framework.md      # how to attack any LLD question in 90 minutes
 │   └── patterns.md       # design patterns, when each one earns its keep
 ├── problems/<slug>/
 │   ├── README.md

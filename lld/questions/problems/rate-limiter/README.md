@@ -147,16 +147,15 @@ You advertised 100/min and you enforce 200 per instant.
 boundary artefact exists because there is no boundary; this is the reference the others are
 checked against.
 
-**What breaks.** Memory. A 1000/min limit across 50,000 keys is fifty million floats resident, and
-the eviction walk scales with the traffic in the window. Exactness is the one thing you cannot
-afford at the front door.
+**What breaks.** Memory. A 1000/min limit across 50,000 keys is fifty million floats resident.
+Exactness is the one thing you cannot afford at the front door.
 
 ### V3 — constant memory behind one interface
 
 `try_acquire(now, cost)` takes time as an argument, so every algorithm is a pure function of
 state, time and cost. `TokenBucketStrategy` refills lazily and tolerates a burst up to capacity;
 `SlidingWindowCounterStrategy` keeps two integers and weights the previous window by its remaining
-overlap. `FakeClock` replaces every sleep.
+overlap.
 
 **What breaks.** The clock. `_refill` derives budget from `now - _updated_at`. Point a naive
 version at `time.time()`, let NTP step it back four seconds, and `_updated_at` is left in the

@@ -164,8 +164,7 @@ thirty seconds. The shape everyone draws on the whiteboard, and the right shape.
 
 **What breaks.** It trips on the wrong signal. Five requests for items that do not exist raise
 `NotFound` — five *correct* answers from a healthy dependency — and the breaker takes the service
-out for everybody. Rejected calls also count as failures, so the streak never clears and the
-circuit cannot recover from its own outage.
+out for everybody. Rejected calls count as failures too, so the streak never clears.
 
 ### V2 — classify the exception, keep rejections separate
 
@@ -180,24 +179,23 @@ raw failure *rate* and the first failed call is 1 out of 1 — 100% — and it f
 ### V3 — a pluggable trip policy with a sample floor
 
 `FailureRatePolicy` evicts samples older than `window_seconds` and refuses to trip below
-`minimum_calls`, which is the difference between a working breaker and one that opens on the first
-request after a deploy. The cool-down is checked lazily in `_maybe_half_open` — no timer thread.
+`minimum_calls` — the difference between a working breaker and one that opens on the first request
+after a deploy. The cool-down is checked lazily in `_maybe_half_open`, with no timer thread.
 
 **What breaks.** Recovery. The cool-down elapses, all four hundred waiting threads see HALF_OPEN
-at once, and the "probe" is a second stampede onto a convalescing dependency. And a breaker
-holding its lock across `fn()` queues every thread on the mutex, turning a partial outage total.
+at once, and the "probe" is a second stampede onto a convalescing dependency.
 
 ### V4 — reserve the probe under the lock, call outside it
 
 `_admit` increments `_probes_started` inside the critical section, so N threads arriving together
 admit exactly `half_open_max_probes` and the rest get `TooManyProbesError`. `call` then releases
-the lock before invoking `fn`. One failed probe reopens immediately, and `_transition` is the sole
-mutation point — a breaker that opens silently is an unexplainable outage.
+the lock before invoking `fn` — holding a mutex across a sick dependency turns a partial outage
+total. One failed probe reopens immediately.
 
 **What it costs.** With the call outside the lock, `_probes_started` counts dispatch and
-`_probes_in_flight` counts completion — a probe that never returns holds its slot forever, and
+`_probes_in_flight` counts completion, so a probe that never returns holds its slot forever and
 there are no timeouts here. Listeners *are* notified under the lock, so a slow one stalls the
-breaker. And a configured `fallback` swallows the exception, so callers see degraded as normal.
+breaker. And a configured `fallback` swallows the exception: callers see degraded as normal.
 
 ## Design patterns
 

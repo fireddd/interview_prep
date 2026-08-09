@@ -183,9 +183,8 @@ Start naive and let each version break under real pressure.
 audit row describing what happened. This is what most systems ship.
 
 **What breaks.** The two can disagree and nothing notices. A withdrawal that updates the balance
-but dies before the audit row leaves a number nobody can explain, and nothing ever checks that
-folding the rows reproduces the column. "What was this balance on the 3rd?" is unanswerable — the
-log records what happened, not what the state was.
+but dies before the audit row leaves a number nobody can explain. "What was this balance on the
+3rd?" is unanswerable — the log records what happened, not what the state was.
 
 ### V2 — the log is the only state
 
@@ -194,15 +193,15 @@ log records what happened, not what the state was.
 disagree with, and `load(stream_id, at_version=12)` gives you history for free.
 
 **What breaks.** Two withdrawals arrive together. Both replay to version 7, both find ₹500, both
-decide their ₹400 is legal, and both append a version 8. The invariant the aggregate enforces was
-checked against state that was stale by the time it was written.
+decide their ₹400 is legal, and both append a version 8. The invariant was checked against state
+already stale by the time it was written.
 
 ### V3 — check the version and append in one critical section
 
 `InMemoryEventStore.append` compares `len(stream)` with `expected_version` inside the lock and
-raises `ConcurrencyError` carrying both numbers, so the loser knows what it missed. `with_retry`
-reloads, re-decides and retries — safe *only* because the command re-validates: the withdrawal
-that was legal against the stale balance is now correctly refused.
+raises `ConcurrencyError` carrying both numbers. `with_retry` reloads, re-decides and retries —
+safe *only* because the command re-validates: the withdrawal that was legal against the stale
+balance is now correctly refused.
 
 **What breaks.** Cost. A busy account with 200,000 events replays all of them on every load, and
 a "list my accounts" screen loads every aggregate to read one number off each.
@@ -210,9 +209,9 @@ a "list my accounts" screen loads every aggregate to read one number off each.
 ### V4 — snapshots as a cache, projections as the read side
 
 `SnapshotPolicy` is injected — `NeverSnapshot` is the default, because a cache you do not need is
-a liability — and `load` restores the latest snapshot then replays only the tail. `rebuild` makes
-deleting a read model boring, and `FraudMonitorProjection` is registered long after its events
-were written and still sees every one of them.
+a liability — and `load` restores the latest snapshot then replays only the tail.
+`FraudMonitorProjection` is registered long after its events were written and still sees every one
+of them.
 
 **What it costs.** Reads are eventually consistent: `BalanceProjection` can trail the aggregate,
 so read-your-writes across the two is not on offer. The catch-up read and the live subscription

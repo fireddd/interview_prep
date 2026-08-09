@@ -187,18 +187,17 @@ did.
 
 ## Design evolution
 
-Start naive and let each version break under real pressure. Every pattern below arrives because
-something forced it, which is the only honest reason to add one.
+Start naive and let each version break under real pressure.
 
 ### V1 — a function that calls the steps in order
 
 `validate(); reserve(); charge(); ship()` inside one `try`, with an `except` that undoes whatever
-it can. It reads top to bottom, which is genuinely the best thing about it.
+it can. It reads top to bottom, which is the best thing about it.
 
 **What breaks.** `reserve-inventory` and `charge-payment` are independent and each takes hundreds
-of milliseconds, and they run one after the other for no reason. Worse, the `except` block has to
-remember by hand which undos apply at which line, and it grows every time a step is inserted — the
-day someone adds a step in the middle, the rollback is silently wrong.
+of milliseconds, and they run one after the other for no reason. Worse, the `except` block tracks
+by hand which undos apply at which line — the day someone inserts a step in the middle, the
+rollback is silently wrong.
 
 ### V2 — the steps become a validated DAG
 
@@ -212,7 +211,7 @@ below it never fires.
 
 ### V3 — guards on edges, and SKIPPED as a real status
 
-Each `Edge` carries a `Guard`, `_has_live_input` decides whether a step has any live incoming edge,
+Each `Edge` carries a `Guard`, `_has_live_input` decides whether a step has a live incoming edge,
 and `JoinPolicy` distinguishes ALL (wait for the fork) from ANY (merge after a branch). Skipping
 propagates, so an unselected arm prunes its whole subgraph with no special case.
 
@@ -230,12 +229,11 @@ it. `_checkpoint` writes the whole `RunState` through a `RunStore` after every t
 `resume(run_id)` needs nothing but the id; a step left `RUNNING` by a crash is reset to `PENDING`.
 `ProcessCrash` is a `BaseException` the retry loop deliberately refuses to catch.
 
-**What it costs.** The store sits on the hot path, so the state has to stay small — right for a
-row in a database, wasteful for a large context. Resume replays anything that was mid-flight, which
-makes the guarantee at-least-once and pushes idempotence onto the step author. Parallel branches
-share one `Context` that is locked but not transactional: "forked branches write disjoint keys" is
-a rule the engine states and does not check. And a retry sleeps in-thread, holding its executor
-slot while it waits.
+**What it costs.** The store sits on the hot path, so the state must stay small — right for a row
+in a database, wasteful for a large context. Resume replays anything mid-flight, which makes the
+guarantee at-least-once and pushes idempotence onto the step author. Parallel branches share one
+`Context` that is locked but not transactional: "forked branches write disjoint keys" is a rule the
+engine states and does not check.
 
 ## Design patterns
 

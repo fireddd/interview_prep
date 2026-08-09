@@ -5,39 +5,72 @@ the thing does, they invent five interfaces nobody asked for, or they build some
 that cannot absorb the follow-up question. The fix is a script you run every time, so the only
 thing you have to think about is the domain.
 
-## The 45-minute shape
+## The 90-minute shape
 
-**Minutes 0–5 — clarify and shrink.** Ask what is in scope and, more importantly, say out loud
+Ninety minutes with a keyboard is a machine-coding round, not a whiteboard one. The deliverable
+is code that **runs and demonstrates itself**, so the plan has a different centre of gravity: you
+are not sketching a design and defending it, you are shipping a small working system and then
+explaining the choices inside it.
+
+One rule dominates the others. **Keep something runnable at all times.** From about minute 25
+there should never be a window where you could not hit run and show output. Candidates lose this
+round far more often by having 400 lines of half-finished code at minute 88 than by having a
+modest system that works.
+
+**Minutes 0–10 — clarify and shrink.** Ask what is in scope and, more importantly, say out loud
 what you are leaving out. "I will model seat holds and confirmation; I will assume payment is an
 external service that returns success or failure." An interviewer almost never objects to a
-narrowed scope that is stated deliberately, and they almost always object to one that is narrowed
-silently. Nail down the read/write ratio, whether concurrency is in play, and whether persistence
-matters — those three answers determine most of your structure.
+narrowed scope stated deliberately, and almost always objects to one narrowed silently. Settle
+three things that determine most of your structure: is concurrency in play, does money appear, and
+does anything expire. Then say which parts you intend to *stub* — naming a stub up front is a
+scoping decision; discovering one at minute 85 is a failure.
 
-**Minutes 5–12 — write the API before the classes.** List the five or six operations the outside
-world performs: `park(vehicle) -> Ticket`, `unpark(ticket) -> Fee`, `availability(type) -> int`.
-This is the contract you will be graded against, and it forces the nouns to appear on their own
-instead of you guessing at them. If an operation needs a parameter you have not modelled yet, you
-just discovered an entity.
+**Minutes 10–20 — write the contract before the classes.** List the five or six operations the
+outside world performs, with real signatures and the errors they raise:
+`park(vehicle) -> Ticket`, `checkout(ticket_id) -> Receipt`, `availability() -> dict[SpotSize, int]`.
+This is what you are graded against, and it makes the nouns appear on their own instead of you
+guessing at them. If an operation needs a parameter you have not modelled, you just found an
+entity. Write it as actual code — a class with `...` bodies — not as a comment block, so the file
+already imports and runs.
 
-**Minutes 12–25 — entities and relationships.** Turn the nouns into classes with real fields.
-Prefer composition over inheritance until you have three concrete cases that genuinely differ in
-behaviour, not just in data — a `Vehicle` with a `size` enum beats `Car`/`Truck`/`Bike`
-subclasses that override nothing. Mark ownership: who creates what, who holds the only mutable
-reference, what happens when a parent dies. Draw the class diagram even if it is ugly; the
-interviewer is reading your decomposition, not your handwriting.
+**Minutes 20–35 — a thin skeleton that executes end to end.** Domain types with real fields,
+enums for the closed sets, and every method stubbed so the happy path runs from top to bottom and
+prints something. It will be wrong; that is fine. What you have bought is a harness: from here
+every change is verifiable in seconds, and you will never be debugging three interacting unknowns
+at once.
 
-**Minutes 25–38 — behaviour, and the one hard part.** Every problem has exactly one genuinely
-hard piece: seat allocation under contention, elevator dispatch policy, eviction order, cycle
-detection in spreadsheet formulas. Spend your remaining time there and implement it properly.
-The CRUD around it can stay as method stubs with a one-line comment; nobody has ever been
-rejected for not writing a getter.
+Prefer composition over inheritance until you have three cases that genuinely differ in
+*behaviour*, not just in data — a `Vehicle` with a `size` enum beats `Car`/`Truck`/`Bike`
+subclasses that override nothing.
 
-**Minutes 38–45 — extensibility and failure.** Answer the question they were going to ask:
-"how would you add X?" Show the seam — the interface, the registry, the strategy slot — where X
-plugs in without editing existing classes. Then name two or three things that break: what happens
-on a double-booking race, on a crash between hold and confirm, on a clock that moves backwards.
-Naming the failure is most of the credit.
+**Minutes 35–65 — the one hard part, properly.** Every problem has exactly one genuinely hard
+piece: allocation under contention, dispatch policy, eviction order, cycle detection, rounding
+that has to land somewhere deterministic. This is the half hour that decides the round. Implement
+it for real — the lock in the right place, the residue allocated by a stated rule, the state
+machine refusing illegal transitions — and grow the demo as you go so each part is exercised the
+moment it exists.
+
+The CRUD around it stays stubbed, with a one-line comment saying so. Nobody has ever been rejected
+for not writing a getter.
+
+**Minutes 65–78 — make it demonstrable.** A `main()` that builds a small scenario and asserts real
+values, not truthiness. Interviewers key in their own cases and watch what happens, so make that
+easy: deterministic output, an injectable clock rather than `sleep`, and a printed trace a reader
+can follow. If a number in your demo is surprising — a residue, a bound, an off-by-one that is
+actually correct — say why in a comment before they ask.
+
+**Minutes 78–90 — extensibility and failure.** Answer the question they were going to ask: "how
+would you add X?" Point at the seam — the interface, the registry, the strategy slot — where X
+plugs in without editing existing classes, and if you have two minutes, actually add it. Then name
+two or three things that break: a double-booking race, a crash between hold and confirm, a clock
+that moves backwards. Naming the failure is most of the credit, and naming what you deliberately
+did *not* build is most of the rest.
+
+### If you are running out of time
+
+Cut in this order, and say you are cutting: extra strategy implementations, persistence,
+observability, input validation beyond the contract. Never cut the demo, and never cut the hard
+part — a system with one policy that correctly handles contention beats three policies that race.
 
 ## Getting the first class list out of the prompt
 

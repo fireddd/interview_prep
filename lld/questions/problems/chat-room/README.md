@@ -173,8 +173,7 @@ Start naive and let each version break under real pressure.
 ### V1 — rooms are sets of participants, broadcast inline
 
 `rooms: dict[str, set[Participant]]`, and `broadcast` loops the set calling
-`participant.on_message(text)`. Nobody holds a reference to anyone else, which is already the
-mediator's main win.
+`participant.on_message(text)`. Nobody holds a reference to anyone else.
 
 **What breaks.** A `str` has no identity and no order. Two members' clients render the same two
 lines in opposite orders, and "delivered to 3 of 5" cannot be expressed because there is nothing
@@ -182,9 +181,9 @@ to key a receipt on. An offline member simply misses the message.
 
 ### V2 — frozen `Message`, per-thread `seq`, receipts
 
-`Thread` is append-only with its own counter, so ordering is per thread and pagination never has
-to filter. `_fan_out` creates a `Receipt` for *every* recipient before delivering — an offline
-user is `SENT`, not missing — and queues offline members for `set_presence` to replay.
+`Thread` is append-only with its own counter, so ordering is per thread. `_fan_out` creates a
+`Receipt` for *every* recipient before delivering — an offline user is `SENT`, not missing — and
+queues offline members for `set_presence` to replay.
 
 **What breaks.** The fan-out loop calls `on_message` while holding the server lock, and
 `InMemoryClient.on_message` auto-acks straight back into `mark_delivered`. An `RLock` lets that
@@ -194,8 +193,8 @@ and a second room's fan-out is stuck behind one slow client.
 ### V3 — resolve under the lock, deliver outside it
 
 `_fan_out` builds its `targets` list under the server lock, writes the receipts there, then loops
-`on_message` with the lock released; `set_presence` pops the backlog inside and replays outside.
-Each `Thread` carries its own lock, so two busy rooms do not serialise.
+`on_message` with the lock released. Each `Thread` carries its own lock, so two busy rooms do not
+serialise.
 
 **What breaks.** Delivery is fine; reads are not. Paging history by offset shows a duplicate the
 moment a message arrives between page one and page two — the bug every infinite scroll ships once.
@@ -204,12 +203,12 @@ moment a message arrives between page one and page two — the bug every infinit
 
 `Thread.page` walks backwards from `before` exclusive, using `bisect` over a parallel `_seqs` list
 to find the cursor in O(log n), so a concurrent append cannot shift the window. `_publish` runs an
-ordered `MessageInterceptor` chain before acceptance: `ProfanityMask` rewrites, `MaxLengthPolicy`
-raises, `BlockList` returns `None` and the sender is never told.
+ordered `MessageInterceptor` chain: `ProfanityMask` rewrites, `MaxLengthPolicy` raises, `BlockList`
+returns `None` and the sender is never told.
 
 **What it costs.** `Message` is frozen, so every rewrite allocates a new one, and a dropped
-message burns its sequence number — history legitimately jumps from seq 6 to seq 8. The offline
-queue and the receipt table are both unbounded in memory, and fan-out outside the lock means a
+message burns its sequence number — history legitimately jumps from seq 6 to seq 8. The offline queue
+and the receipt table are unbounded, and fan-out outside the lock means a
 member who joins mid-broadcast may or may not receive that message.
 
 ## Design patterns

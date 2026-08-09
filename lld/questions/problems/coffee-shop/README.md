@@ -171,36 +171,32 @@ real question), `order.items`, `order.drink_count`, `order.subtotal`, `order.tax
 
 ## Design evolution
 
-Start naive and let each version break under real pressure. Every pattern below arrives because
-something forced it, which is the only honest reason to add one.
+Start naive and let each version break under real pressure.
 
 ### V1 — a class per drink on the menu
 
-`Latte`, `OatLatte`, `OatLatteExtraShot`. Each one knows its own price and prep time, and the menu
-is a dict of them. Nothing is clever and nothing is wrong for a shop selling eight drinks.
+`Latte`, `OatLatte`, `OatLatteExtraShot`. Each knows its own price and prep time, and the menu is a
+dict of them. Nothing is wrong here for a shop selling eight drinks.
 
 **What breaks.** Six bases × five milks × four syrups × shots × whipped cream is a class list
 nobody can maintain, and "grande latte, oat, two pumps vanilla and one hazelnut" has no class at
-all — the customisations *compose*, and a class hierarchy cannot.
+all — the customisations *compose*, and a hierarchy cannot.
 
 ### V2 — condiments wrapping a beverage
 
 A `Condiment` wraps a `Beverage`, implements `label()` and `surcharge()`, and inherits recursion,
-receipts and resizing. `components()` builds the itemised receipt by walking the chain, and
-`resized()` rebuilds it. Delegating `size` rather than storing it is what lets `Syrup._included()`
+receipts and resizing. Delegating `size` rather than storing it is what lets `Syrup._included()`
 reach the `BaseDrink` and charge five pumps of vanilla differently in a venti (four included) than
 in a tall (three).
 
 **What breaks.** The bar. An order of five drinks is one unit of work, so one barista makes all
-five while three stand idle, and there is no defined moment at which the order becomes ready —
-"is it done?" is answered by looking.
+five while three stand idle, and there is no defined moment at which the order becomes ready.
 
 ### V3 — one ticket per drink on a shared queue
 
 `place` sets `_outstanding` to the drink count and fans the order out into `Ticket`s; baristas pull
-from a `WorkQueue`. `complete_one` decrements and transitions to `READY` inside one critical
-section, so two baristas finishing the last two drinks of an order neither both fire it nor
-both miss it.
+from a `WorkQueue`. `complete_one` decrements and transitions to `READY` in one critical section, so
+two baristas finishing the last two drinks neither both fire it nor both miss it.
 
 **What breaks.** A plain FIFO deque is fair and the shop still wants mobile pre-orders first at
 08:00 and shortest-first during the rush. Closing time is worse: baristas parked in `take()` either
@@ -209,18 +205,17 @@ already in the queue, where cancellation cannot reach them.
 
 ### V4 — a policy-keyed queue with an explicit close
 
-Shipped. `QueuePolicy.key(ticket)` returns a tuple that always ends in `ticket.sequence`, so
-ordering is total and two tickets are never compared by object identity. The alternatives are named
-with their cost stated rather than hidden: `MobileFirstPolicy` starves the customer standing at the
-counter, `ShortestDrinkFirstPolicy` starves the elaborate drink. `close()` flips a flag and
-`notify_all`s, and `take()` returns `None` only once the queue is closed **and drained**, so
-baristas exit having made every ticket. Cancellation is handled where it can be: `Barista._make`
-re-checks the order state on pickup and discards.
+Shipped. `QueuePolicy.key(ticket)` returns a tuple always ending in `ticket.sequence`, so ordering
+is total and two tickets are never compared by identity. The alternatives are named with their cost
+stated rather than hidden: `MobileFirstPolicy` starves the customer at the counter,
+`ShortestDrinkFirstPolicy` starves the elaborate drink. `take()` returns `None` only once the queue
+is closed **and drained**, so baristas exit having made every ticket rather than blocking forever
+or abandoning work. `Barista._make` re-checks the order state on pickup and discards.
 
 **What it costs.** Discarding at pickup means a cancelled order's tickets still sit in the heap and
-still get popped — cheap, and honest about the fact that a heap has no removal. `Syrup._included`
-walks the chain to the base on every price, O(depth) per lookup. And a drink already begun when the
-order is cancelled is still made: you cannot un-pour a shot, so the counter simply stops.
+still get popped — honest about the fact that a heap has no removal. `Syrup._included` walks the
+chain to the base on every price. And a drink already begun when the order is cancelled is still
+made: you cannot un-pour a shot.
 
 ## Design patterns
 

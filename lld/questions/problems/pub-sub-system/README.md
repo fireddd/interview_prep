@@ -185,7 +185,7 @@ Start naive and let each version break under real pressure.
 ### V1 — dict of topic to callbacks, called inline
 
 `subscribers: dict[str, list[Callable]]`. `publish` looks the topic up and invokes each handler in
-turn. Observer, textbook, twelve lines.
+turn.
 
 **What breaks.** One subscriber writes to a webhook that takes two seconds, so every publisher
 blocks for two seconds — and if that handler raises, fan-out stops mid-list and the three
@@ -196,8 +196,7 @@ publishing `orders.eu.created` matches nobody who subscribed to `orders`.
 
 `SubscriptionIndex` walks topic segments with `*` and `#` as ordinary keyed children, so matching
 costs O(segments) rather than O(subscriptions). `publish` holds the broker lock only long enough
-to resolve ids, then `offer`s into each `Subscription`'s own `deque` under its own lock. A slow
-consumer now falls behind on its own queue.
+to resolve ids, then `offer`s into each `Subscription`'s own `deque` under its own lock.
 
 **What breaks.** That queue is unbounded. An audit consumer offline for twenty minutes at 5k
 msg/s is six million `Message` objects, and the slow subscriber takes the broker's memory with it.
@@ -215,13 +214,11 @@ removed it from the deque, so it is gone. Fine for a metrics feed, wrong for a b
 
 `AtLeastOnceDelivery.on_dequeue` records `(message, now + ack_timeout)` in `_in_flight` instead of
 forgetting it. `Broker.sweep` requeues anything past deadline at the *head* of the deque with
-`attempt` bumped; past `max_attempts` it becomes a `DeadLetter`, which only the broker writes. All
-timing comes from an injected clock, so `FakeClock.advance` replaces a sleep.
+`attempt` bumped; past `max_attempts` it becomes a `DeadLetter`, which only the broker writes.
 
 **What it costs.** At-most-once quietly became at-least-once: an ack that races the sweeper
-redelivers a message the consumer already handled, so consumers must be idempotent. One sweeper
-instead of a timer per message means redelivery is late by up to one sweep interval — and nothing
-schedules `sweep`, so at-least-once is only as correct as the caller's cadence.
+redelivers a message the consumer already handled, so consumers must be idempotent. And nothing schedules `sweep`, so at-least-once is
+only as correct as the caller's cadence.
 
 ## Design patterns
 

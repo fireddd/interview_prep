@@ -165,11 +165,11 @@ Start naive and let each version break under real pressure.
 ### V1 — one `send`, an `if` per transport
 
 `send(user, template_id, context)` renders once, then: if the user has an email, call SMTP; if a
-phone, call the carrier; if a token, call APNs. Straight-line and readable.
+phone, call the carrier; if a token, call APNs.
 
 **What breaks.** SMTP times out for one user and the notification is simply gone — no record it
 was attempted, so "why didn't I get my receipt" is unanswerable. Adding WhatsApp means editing
-`send` and re-testing the other three, and an SMS body has to truncate where an email does not.
+`send` and re-testing the other three.
 
 ### V2 — `Channel` subclasses and a retry loop
 
@@ -178,14 +178,13 @@ transient failures retry three times with `time.sleep(30)` between attempts.
 
 **What breaks.** The provider blips for ten thousand users and all ten thousand retries land in
 the same second, thirty seconds later — the retry *is* the outage. Meanwhile a
-`MissingTemplateVariableError` retries three times to render the same hole, and the test proving
-backoff works takes ninety seconds, so nobody runs it.
+`MissingTemplateVariableError` retries three times to render the same hole.
 
 ### V3 — schedule on an injected clock, classify the failure
 
 Nothing sleeps. `_schedule` pushes `(due_at, seq, receipt, request)` onto a heap and `run_due`
-drains what is due. `ExponentialBackoffRetry` adds seeded full jitter, so the herd spreads.
-`PermanentChannelError` and template bugs go straight to `FAILED`, never rescheduled.
+drains what is due. `ExponentialBackoffRetry` adds seeded full jitter, so the herd spreads, and
+`PermanentChannelError` and template bugs go straight to `FAILED`.
 
 **What breaks.** Correctness is fine and the user is furious: a marketing push at 03:00, two
 hundred alerts in a minute from a runaway upstream. Nothing here knows what the user wants.
@@ -194,14 +193,14 @@ hundred alerts in a minute from a runaway upstream. Nothing here knows what the 
 
 `notify` emits a `DeliveryReceipt` per channel *even when nothing is sent*, carrying the reason —
 opted out, no template, transport not configured. Quiet hours **defer** rather than drop,
-rescheduling at `QuietHours.ends_at`. `UserRateLimiter` holds a lazily created `TokenBucket` per
-(user, channel), so muting email cannot starve SMS. `Priority.CRITICAL` bypasses both gates.
+rescheduling at `QuietHours.ends_at`. `UserRateLimiter` holds a `TokenBucket` per (user, channel),
+so muting email cannot starve SMS, and `Priority.CRITICAL` bypasses both gates.
 
 **What it costs.** Every deadline — backoff, quiet-hours release, bucket refill — is an absolute
-time on one injected clock, defaulting to `time.monotonic`. `TokenBucket` clamps `elapsed` at zero
+time on one injected clock. `TokenBucket` clamps `elapsed` at zero
 and never rewinds `_updated_at`, so a wall clock stepped backwards throttles harder rather than
-minting free tokens; that clamp is the only thing standing between you and a free-token bug. And
-nothing schedules `run_due`: a deferred message sits in the heap until a worker calls it.
+minting free tokens; that clamp is all that stands between you and a free-token bug. And nothing
+schedules `run_due`: a deferred message sits in the heap until a worker calls it.
 
 ## Design patterns
 
