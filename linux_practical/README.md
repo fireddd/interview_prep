@@ -1,6 +1,6 @@
 # Practical Linux & Networking
 
-This track covers the questions that actually get asked in a 45-minute phone screen or an on-site systems round. Not "explain the CFS vred-black tree" — but "the server is slow, what do you type first?" and "what does `mv *` do?". These are the questions an interviewer uses to find out whether you have *lived* on a Linux box or only read about one. The answers are short, mechanical, and verifiable: you can run every command in here yourself and watch it behave.
+This track covers the questions that actually get asked in a 45-minute phone screen or an on-site systems round. Not "explain the CFS red-black tree" — but "the server is slow, what do you type first?" and "what does `mv *` do?". These are the questions an interviewer uses to find out whether you have *lived* on a Linux box or only read about one. The answers are short, mechanical, and verifiable: you can run every command in here yourself and watch it behave.
 
 It differs from the `os/` and `networks/` curricula in this repo by altitude, not by topic. `os/` goes down into the kernel: page tables, the scheduler, VFS internals, the block layer. `networks/` goes down into the protocols: congestion control state machines, TCP header fields, cipher construction. This track sits one layer up, where the two meet the terminal — shell mechanics (globbing, redirection, signals), filesystem reality (inodes, hard links, deleted-but-open files, `df -i`), the end-to-end path of a request (URL → DNS → TCP → TLS → HTTP → pixels), and live production debugging (USE method, the 60-second checklist). Where a question has real depth behind it, the answer points down into the other tracks rather than duplicating them.
 
@@ -14,8 +14,21 @@ linux_practical/
 ├── 02_inodes_and_ls/          # what an inode is, hard links, df -i, and the full syscall path of `ls`
 ├── 03_url_to_pixels_and_dns/  # URL → pixels end to end, and DNS resolution in detail
 ├── 04_tls_handshake/          # TLS 1.3 and 1.2 handshakes, cert validation, resumption, s_client
-└── 05_debugging_a_slow_server/# USE method, the 60-second checklist, CPU/mem/disk/net triage
+├── 05_debugging_a_slow_server/# USE method, the 60-second checklist, CPU/mem/disk/net triage
+│
+│   # --- internals depth, for senior and staff rounds ---
+├── 06_memory_internals/       # page faults, RSS/PSS, malloc arenas, OOM killer, swap, THP, cgroup memory
+├── 07_networking_internals/   # TIME_WAIT vs CLOSE_WAIT, accept queues, Nagle, PMTU, epoll, conntrack
+├── 08_tracing_and_profiling/  # strace, perf, flame graphs, eBPF/bpftrace, py-spy, coordinated omission
+├── 09_containers_and_cgroups/ # namespaces, CPU throttling, exit 137, PID 1 signals, overlayfs
+├── 10_processes_and_scheduling/ # fork/COW, D state, zombies, load average, CFS/EEVDF, run queue latency
+├── 11_filesystem_and_storage/ # the write path, fsync durability, journaling, disk-full triage, NFS
+└── 12_incident_scenarios/     # 8 worked staff-level scenarios, from vague report to root cause
 ```
+
+The first five answer the questions as asked. `06`–`11` go a layer deeper into the areas an
+interviewer drills into once you've answered well, and `12` is the format those drills usually
+take at staff level: a deliberately vague symptom you have to narrow yourself.
 
 - **01_shell_and_globbing** — what the shell does before any program runs: glob expansion, file descriptor plumbing, and how processes are asked (or forced) to die.
 - **02_inodes_and_ls** — the filesystem's real data model, and a syscall-level walkthrough of the single most-asked "what happens when you type X" question.
@@ -40,6 +53,21 @@ linux_practical/
 | What happens when you type `ls` in a Linux shell? | [02_inodes_and_ls/answer.md](02_inodes_and_ls/answer.md) |
 
 Then test yourself with [pop_quiz.md](pop_quiz.md) — 30 questions, weighted toward the counterintuitive ones.
+
+### Going deeper — the senior and staff rounds
+
+The table above is the surface. These are the follow-ups, and each file closes with a
+**"Questions you'll actually get"** list drawn from what these questions look like in real loops.
+
+| Area | Representative questions | Where |
+| --- | --- | --- |
+| Memory | Why does RSS keep climbing when the heap is flat? Why did the OOM killer pick the database? Why is `free` the wrong column? | [06_memory_internals](06_memory_internals/answer.md) |
+| Networking | Thousands of `TIME_WAIT` — is that a problem? What's in `CLOSE_WAIT` and whose bug is it? Why does the handshake succeed then hang? | [07_networking_internals](07_networking_internals/answer.md) |
+| Tracing | Why won't you run `strace` on a hot production process? How do you read a flame graph? Where does blocked time hide? | [08_tracing_and_profiling](08_tracing_and_profiling/answer.md) |
+| Containers | What *is* a container? Why does p99 spike while average CPU looks fine? Why did `docker stop` take 10 seconds? | [09_containers_and_cgroups](09_containers_and_cgroups/answer.md) |
+| Processes | Load average is 40 but CPU is idle — what's happening? Why won't `kill -9` kill this process? | [10_processes_and_scheduling](10_processes_and_scheduling/answer.md) |
+| Storage | `write()` returned success — is the data safe? Why must you fsync the directory too? Disk full but `du` disagrees? | [11_filesystem_and_storage](11_filesystem_and_storage/answer.md) |
+| Scenarios | Eight worked incidents: the clarifying questions, the narrowing order, ranked causes, and the staff-level move. | [12_incident_scenarios](12_incident_scenarios/answer.md) |
 
 ## How to use this
 
