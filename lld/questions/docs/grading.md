@@ -61,6 +61,26 @@ Bands are set by level, not by problem — a passing Staff answer is a strong SD
 | 12–17 | lean hire | no hire | no hire |
 | < 12 | no hire | no hire | no hire |
 
+### Gates
+
+The total is weighted, so it can be bought. Six strong dimensions and two zeros lands in the same
+cell as eight decent ones, and those are not the same interview. Apply these before reading the
+table — a gate caps the band, it never raises it.
+
+- **A zero on dimension 2 (correctness) caps you at `no hire`**, at every level. The problem's
+  named hard case is the problem. Everything else is commentary on code that does not work.
+- **On a problem with real contention, a zero on dimension 3 caps you at `lean hire`.** Silent
+  concurrency is the single most common gap, and a design that never mentions two callers racing
+  has not been finished. A defended single-threaded choice scores 2, not 0 — the gate is for
+  saying nothing, not for choosing simplicity.
+- **Staff requires a 2 on dimension 8.** Naming the spec's real conflict is not a bonus at Staff,
+  it is the level. Without it, cap at `hire` no matter what the total says.
+- **Senior requires at least a 1 on dimension 5.** An `if/elif` on type from someone who has been
+  asked to extend it twice is the whole senior signal, inverted.
+
+If a gate fires, write down which one. "Strong on modelling, gated at lean hire for unaddressed
+contention" is a useful note to yourself; a bare 27/36 is not.
+
 ## Using it
 
 1. Read the README through **Requirements**. Stop before **Core abstractions**.
@@ -69,7 +89,7 @@ Bands are set by level, not by problem — a passing Staff answer is a strong SD
 3. Implement against the **Client contract** section. The boundary is binding; internals are yours,
    and what you build behind it is what the level bands actually measure.
 4. Run the problem's asserts.
-5. Score all eight dimensions. Then read `solution.py` and re-score honestly.
+5. Score all eight dimensions, apply the gates, then read `solution.py` and re-score honestly.
 
 A 6-point gap between your two scores is normal. A 15-point gap means you were grading your
 intentions rather than your code.

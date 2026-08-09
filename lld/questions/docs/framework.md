@@ -35,7 +35,16 @@ already imports and runs.
 
 **Minutes 20–35 — a thin skeleton that executes end to end.** Domain types with real fields,
 enums for the closed sets, and every method stubbed so the happy path runs from top to bottom and
-prints something. It will be wrong; that is fine. What you have bought is a harness: from here
+prints something.
+
+Upgrade the `...` bodies from the previous block as you go. A `...` body compiles but returns
+`None`, so nothing downstream of it can run; what you want here is a stub that *returns a
+plausible value of the right type* — a hardcoded `Ticket`, an empty dict, a fixed price. That is
+the difference between a file that imports and a file that demonstrates something, and it is why
+this block exists at all. Two kinds of stub, and the distinction matters for the rest of the hour:
+signature placeholders die by minute 35, returning stubs survive to the end.
+
+It will be wrong; that is fine. What you have bought is a harness: from here
 every change is verifiable in seconds, and you will never be debugging three interacting unknowns
 at once.
 
@@ -50,8 +59,10 @@ it for real — the lock in the right place, the residue allocated by a stated r
 machine refusing illegal transitions — and grow the demo as you go so each part is exercised the
 moment it exists.
 
-The CRUD around it stays stubbed, with a one-line comment saying so. Nobody has ever been rejected
-for not writing a getter.
+The CRUD around it keeps its returning stub — permanently, with a one-line comment saying so.
+Nobody has ever been rejected for not writing a getter. This is the one place a stub is a finished
+deliverable rather than a step, which is why it is worth naming out loud rather than leaving the
+interviewer to wonder whether you ran out of time.
 
 **Minutes 65–78 — make it demonstrable.** A `main()` that builds a small scenario and asserts real
 values, not truthiness. Interviewers key in their own cases and watch what happens, so make that
@@ -68,9 +79,22 @@ did *not* build is most of the rest.
 
 ### If you are running out of time
 
-Cut in this order, and say you are cutting: extra strategy implementations, persistence,
-observability, input validation beyond the contract. Never cut the demo, and never cut the hard
-part — a system with one policy that correctly handles contention beats three policies that race.
+Cut in this order, and say you are cutting:
+
+1. Extra implementations of a strategy you have already built one of. One `PricingPolicy` proves
+   the seam; the second only proves you can type.
+2. Persistence and serialisation.
+3. Observability — metrics, structured logging, tracing.
+4. Input validation *beyond* what the contract promises to raise.
+
+That last one needs a line of its own, because it is the one people cut wrong. The errors your
+contract documents are not validation, they are behaviour: if you said `park` raises
+`LotFullError`, that is a feature and it stays. What you may drop is everything you never
+promised — type checks on arguments, defensive `assert`s, null guards on your own internals.
+Cutting the first kind is cutting the contract, and the contract is what you are graded against.
+
+Never cut the demo, and never cut the hard part — a system with one policy that correctly handles
+contention beats three policies that race.
 
 ## Getting the first class list out of the prompt
 
