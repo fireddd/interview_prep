@@ -44,7 +44,7 @@ SNI is the server hostname and it is sent **in the clear** — the client hasn't
   {} = encrypted
 ```
 
-**0-RTT resumption.** On a later connection, the client can send a pre-shared key identity (from a `NewSessionTicket`) plus **early data** in the very first flight — zero round trips. The tradeoffs are real and interviewers push on them: early data is **not forward-secret** (it's encrypted under a key derived from the PSK, not a fresh ECDHE exchange) and it is **replayable** — a network attacker can capture and re-send that flight, and the server has no handshake state to reject it with. Rule: only idempotent requests in 0-RTT. `GET`, never `POST`. Cloudflare and others gate it to GETs without cookies for exactly this reason.
+**0-RTT resumption.** On a later connection, the client can send a pre-shared key identity (from a `NewSessionTicket`) plus **early data** in the very first flight — zero round trips. The tradeoffs are real and interviewers push on them: early data is **not forward-secret** (it's encrypted under a key derived from the PSK, not a fresh ECDHE exchange) and it is **replayable**. Be precise about why: RFC 8446 §8 *requires* a server accepting early data to implement an anti-replay defense — single-use tickets, ClientHello recording, or `obfuscated_ticket_age` freshness checks — so it is not that no defense exists. It is that every one of those is per-terminator and very hard to make sound across a distributed fleet of edge nodes, so protection is best-effort. Hence the rule: only idempotent requests in 0-RTT, `GET` never `POST`. Cloudflare allows 0-RTT for GET/HEAD/OPTIONS with no query string, and the protocol-level tools are the `Early-Data: 1` request header and a `425 Too Early` response.
 
 **Key schedule.** TLS 1.3 uses HKDF: `Extract` folds in the PSK and the ECDHE output, `Expand-Label` derives each key from the current secret plus a label plus the transcript hash. You get separate traffic secrets per direction (`client_application_traffic_secret`, `server_application_traffic_secret`), separate handshake and application secrets, and a resumption secret. Because the input is an *ephemeral* DH key that both sides discard, compromising the server's long-term private key later does not decrypt recorded sessions. That's **forward secrecy**, and in 1.3 it's not optional.
 
@@ -84,9 +84,14 @@ This is the part candidates skip and interviewers care about. Getting a shared k
 ## Debugging it
 
 ```bash
-# Full handshake dump. -servername is MANDATORY on SNI vhosts —
-# omit it and you get the default vhost's cert and a confusing mismatch.
+# Full handshake dump. On OpenSSL 1.1.1+ SNI is sent automatically from the
+# -connect host when it looks like a DNS name (-noservername suppresses it), so
+# -servername is only REQUIRED when you connect by IP, or when you want to
+# request a name different from the host you are connecting to. Keep the habit:
 openssl s_client -connect example.com:443 -servername example.com </dev/null
+
+# the case where it genuinely matters -- test one backend behind a vhost:
+openssl s_client -connect 10.0.0.5:443 -servername www.example.com </dev/null
 
 # See the chain the server actually sends (catches missing intermediates)
 openssl s_client -connect example.com:443 -servername example.com -showcerts </dev/null

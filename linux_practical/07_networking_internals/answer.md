@@ -112,7 +112,7 @@ Retransmits and dup-ACKs → fast retransmit / fast recovery halves the window; 
 
 Nagle (`TCP_NODELAY` off, i.e. Nagle on): don't send a small segment while an earlier small segment is unacknowledged — coalesce instead.
 
-Delayed ACK: don't ACK immediately, wait up to 40 ms (Linux `TCP_DELACK_MAX`, 200 ms on some stacks) hoping to piggyback the ACK on response data.
+Delayed ACK: don't ACK immediately, wait for response data to piggyback the ACK on. Get the constants the right way round, because this is the detail an interviewer checks: `TCP_DELACK_MAX` is `HZ/5` = **200 ms** (the ceiling) and `TCP_DELACK_MIN` is `HZ/25` = **40 ms** (the floor). The famous 40 ms stall is the *minimum* ATO, not the maximum.
 
 Interact them and you get the classic pathology: the sender writes a small header, then a small body in a second `write()`. Nagle holds the second write waiting for an ACK; the receiver holds the ACK waiting for data. Deadlock breaks only when the 40 ms delayed-ACK timer fires. Symptom: a request path that is fast in isolation and shows a suspiciously constant ~40 ms floor in production.
 

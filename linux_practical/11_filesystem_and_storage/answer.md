@@ -186,7 +186,7 @@ Bind mounts expose one subtree at another path without a second device; they're 
 
 ## NFS specifics
 
-`hard` (the default) means an RPC that times out is retried **forever**. If the server dies, every process touching that mount goes into uninterruptible sleep — `D` state — and cannot be killed, not even with `SIGKILL`, because it's blocked in the kernel holding a reference. Load average climbs with zero CPU use. `df` and even shell tab-completion hang, because they stat every mountpoint. `ls` on an unrelated directory is fine; `df` is not.
+`hard` (the default) means an RPC that times out is retried **forever**. If the server dies, every process touching that mount goes into uninterruptible sleep — `D` state. Whether you can kill it depends on which wait it is parked in: NFS converted most of its waits to `TASK_KILLABLE`, so `SIGKILL` **usually does** work (that is what a `wchan` like `nfs_wait_bit_killable` is telling you), while an RPC already in flight or an older path can still be genuinely unkillable. Load average climbs with zero CPU use. `df` and even shell tab-completion hang, because they stat every mountpoint. `ls` on an unrelated directory is fine; `df` is not.
 
 - `soft` returns `EIO` after `retrans` timeouts. Sounds better, is dangerous: a write that times out returns an error the application probably mishandles, and you can get silent data corruption. Use `soft` only for read-only, idempotent data.
 - `intr` (historic) allowed signals to interrupt hard mounts; since Linux 2.6.25 it's a no-op — hard mounts are interruptible by fatal signals in most paths anyway.

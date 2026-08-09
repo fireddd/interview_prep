@@ -143,7 +143,8 @@ dig @8.8.8.8 example.com        # bypass local config, ask a specific resolver
 dig +short example.com A        # just the answer
 dig example.com MX +noall +answer
 dig -x 93.184.216.34            # reverse lookup via in-addr.arpa
-host example.com                # quick, NSS-based
+host example.com                # quick -- but a BIND tool, so it bypasses NSS exactly like dig
+getent hosts example.com        # THIS is the NSS path: /etc/hosts + nsswitch.conf
 nslookup example.com            # legacy but universally present
 resolvectl status               # systemd-resolved: per-link resolvers, DNSSEC state
 resolvectl query example.com    # goes through the NSS/stub path

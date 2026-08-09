@@ -4,7 +4,9 @@ This track covers the questions that actually get asked in a 45-minute phone scr
 
 It differs from the `os/` and `networks/` curricula in this repo by altitude, not by topic. `os/` goes down into the kernel: page tables, the scheduler, VFS internals, the block layer. `networks/` goes down into the protocols: congestion control state machines, TCP header fields, cipher construction. This track sits one layer up, where the two meet the terminal — shell mechanics (globbing, redirection, signals), filesystem reality (inodes, hard links, deleted-but-open files, `df -i`), the end-to-end path of a request (URL → DNS → TCP → TLS → HTTP → pixels), and live production debugging (USE method, the 60-second checklist). Where a question has real depth behind it, the answer points down into the other tracks rather than duplicating them.
 
-Every answer is written to be **said out loud in 3-5 minutes**. That is the actual constraint in an interview: not what you know, but what you can sequence coherently under mild pressure without a whiteboard. Each answer therefore leads with a 30-second version, expands into the layered version, and ends with the follow-ups the interviewer will reach for next. If you cannot deliver the 30-second version cold, you do not know the answer yet.
+The thing you are training for is a **3-5 minute spoken answer** — that is the real constraint in an interview: not what you know, but what you can sequence coherently under mild pressure without a whiteboard.
+
+Be clear that the files themselves are much longer than that. They run 1,800 to 5,700 words, which is 15 to 40 minutes of reading, because they are written as *reference* — the spoken answer plus the follow-ups an interviewer reaches for next, plus the commands to verify each claim yourself. Your job on the second pass is to compress each one down to the 3-5 minutes you would actually say. If you cannot deliver a 30-second version cold, you do not know the answer yet.
 
 ## Layout
 
@@ -23,12 +25,22 @@ linux_practical/
 ├── 09_containers_and_cgroups/ # namespaces, CPU throttling, exit 137, PID 1 signals, overlayfs
 ├── 10_processes_and_scheduling/ # fork/COW, D state, zombies, load average, CFS/EEVDF, run queue latency
 ├── 11_filesystem_and_storage/ # the write path, fsync durability, journaling, disk-full triage, NFS
-└── 12_incident_scenarios/     # 8 worked staff-level scenarios, from vague report to root cause
+├── 12_incident_scenarios/     # 8 worked staff-level scenarios, from vague report to root cause
+│
+│   # --- interview framing ---
+├── 13_firm_questions_hft/     # quant and HFT firms: what each probes, and what is actually sourced
+├── 14_firm_questions_ai_and_bigtech/ # AI labs, SRE/PE ladders, and the GPU/distributed-training cluster
+├── 15_when_to_use_what/       # the router: symptom -> tool, decision tree, 60s/5min/30min budgets
+└── 16_more_scenarios/         # 10 further scenarios, chosen for shapes 12 doesn't cover
 ```
 
 The first five answer the questions as asked. `06`–`11` go a layer deeper into the areas an
-interviewer drills into once you've answered well, and `12` is the format those drills usually
-take at staff level: a deliberately vague symptom you have to narrow yourself.
+interviewer drills into once you've answered well. `12` and `16` are the format those drills
+usually take at staff level — 18 deliberately vague symptoms you have to narrow yourself.
+`15` is the router that sits above every per-topic playbook: given a symptom, which tool, in
+what order, and when to stop. `13` and `14` are about the interview rather than the machine:
+what each employer actually probes, with sourced questions kept strictly separate from
+representative ones.
 
 - **01_shell_and_globbing** — what the shell does before any program runs: glob expansion, file descriptor plumbing, and how processes are asked (or forced) to die.
 - **02_inodes_and_ls** — the filesystem's real data model, and a syscall-level walkthrough of the single most-asked "what happens when you type X" question.
@@ -68,6 +80,10 @@ The table above is the surface. These are the follow-ups, and each file closes w
 | Processes | Load average is 40 but CPU is idle — what's happening? Why won't `kill -9` kill this process? | [10_processes_and_scheduling](10_processes_and_scheduling/answer.md) |
 | Storage | `write()` returned success — is the data safe? Why must you fsync the directory too? Disk full but `du` disagrees? | [11_filesystem_and_storage](11_filesystem_and_storage/answer.md) |
 | Scenarios | Eight worked incidents: the clarifying questions, the narrowing order, ranked causes, and the staff-level move. | [12_incident_scenarios](12_incident_scenarios/answer.md) |
+| Tool choice | Symptom is X — what do you run first, and when do you stop? | [15_when_to_use_what](15_when_to_use_what/answer.md) |
+| More scenarios | Flat throughput ceiling, degrades-after-a-week, 502s with no backend log, errors up after adding a replica. | [16_more_scenarios](16_more_scenarios/answer.md) |
+| Firms — HFT | What DE Shaw, HRT, Jane Street, Citadel and peers actually probe. | [13_firm_questions_hft](13_firm_questions_hft/answer.md) |
+| Firms — AI / big tech | Google SRE, Meta PE, OpenAI/Anthropic infra, and the GPU debugging cluster. | [14_firm_questions_ai_and_bigtech](14_firm_questions_ai_and_bigtech/answer.md) |
 
 ## How to use this
 
@@ -82,10 +98,12 @@ Three passes, in order, and the second two are the ones that matter:
 ```bash
 docker run -it --rm ubuntu bash
 # then, inside:
-apt-get update && apt-get install -y strace procps iproute2 dnsutils curl openssl file
+apt-get update && apt-get install -y \
+  strace procps iproute2 dnsutils curl openssl file \
+  sysstat lsof linux-tools-generic bpfcc-tools conntrack chrony
 ```
 
-That gets you `strace`, `free`/`ps`/`vmstat`, `ss`/`ip`, `dig`, `curl`, and `openssl s_client` — everything the five answers reference. Use `--privileged` if you want `strace` to attach to other processes.
+That gets you `strace`, `free`/`ps`/`vmstat`, `ss`/`ip`, `dig`, `curl`, `openssl s_client`, plus `sysstat` (`pidstat`/`mpstat`/`iostat`/`sar`), `lsof`, `perf`, the bcc tools (`biolatency`, `runqlat`, `offcputime`), and `conntrack` — covering the commands used across all sixteen answers. `py-spy` needs `pip install py-spy`, and `kubectl` only matters for `09`. Use `--privileged` if you want `strace` to attach to other processes.
 
 ## Related tracks
 

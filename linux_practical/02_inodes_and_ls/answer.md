@@ -106,7 +106,9 @@ mkfs.ext4 -i 8192 /dev/sdb1       # one inode per 8KB of space
 Find the offender:
 
 ```bash
-find /var -xdev -type d -printf '%h\n' | sort | uniq -c | sort -rn | head
+# count FILES per parent directory -- not `-type d`, which counts subdirectories
+# and reports 1 for the mail spool with a million files in it
+find /var -xdev -type f -printf '%h\n' | sort | uniq -c | sort -rn | head
 ```
 
 Modern caveat, and it's a good one to volunteer: XFS and btrfs allocate inodes **dynamically**, so inode exhaustion is largely an ext-family problem. On XFS you can still hit `imaxpct` limits, but the classic failure mode is much rarer.

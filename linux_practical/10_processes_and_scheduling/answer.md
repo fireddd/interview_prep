@@ -105,7 +105,7 @@ uptime
 
 Three things people get wrong:
 
-1. **It is not CPU utilization.** On Linux, load counts tasks in state `R` (running or runnable) **plus tasks in state `D` (uninterruptible sleep)**. Torvalds made this change deliberately in 1993 so the number reflected total system demand, not just CPU demand. Consequence: **a load of 40 with 95% idle CPU means I/O, not CPU.** A dying disk or a hung NFS server will drive load to hundreds while the box is bored.
+1. **It is not CPU utilization.** On Linux, load counts tasks in state `R` (running or runnable) **plus tasks in state `D` (uninterruptible sleep)**. This was a deliberate 1993 change by Matthias Urlichs, merged by Linus, so the number reflected total system demand rather than CPU demand alone. Consequence: **a load of 40 with 95% idle CPU means I/O, not CPU.** A dying disk or a hung NFS server will drive load to hundreds while the box is bored.
 2. **It is an exponentially damped moving average**, sampled roughly every 5 seconds, with 1/5/15-minute time constants. It is not a mean over the interval — it is EWMA, so it lags. Compare the three numbers for direction: 1min ≫ 15min means the problem is arriving; 1min ≪ 15min means it is clearing.
 3. **It is not normalized by core count.** Load 8 on 8 cores is saturated; on 64 cores it is 12% busy. Always divide by `nproc`.
 
@@ -138,11 +138,11 @@ sysctl -a | grep '^kernel.sched'
 
 On many distros these live under `/sys/kernel/debug/sched/` rather than sysctl.
 
-**`nice` is a weight, not a priority.** Each nice level is ~1.25× CPU share; nice −20 to +19 spans roughly a 1:1000 weight ratio. Two tasks at nice 0 and nice 5 do not queue-jump; they get roughly 3:1 of CPU. `cpu.weight` / `cpu.shares` in cgroups is the same mechanism at group granularity.
+**`nice` is a weight, not a priority.** Each nice level is ~1.25× CPU share; nice −20 to +19 spans `sched_prio_to_weight[]` from 88761 down to 15 — roughly **1:5900**, not the 1:1000 often quoted. Two tasks at nice 0 and nice 5 do not queue-jump; they get roughly 3:1 of CPU. `cpu.weight` / `cpu.shares` in cgroups is the same mechanism at group granularity.
 
 ### EEVDF (Linux 6.6+)
 
-EEVDF — Earliest Eligible Virtual Deadline First — replaced CFS's core picking logic in 6.6. Each task accumulates **lag**: positive lag means it is owed CPU, negative means it has overrun its share. A task is *eligible* when its lag ≥ 0; among eligible tasks the scheduler picks the **earliest virtual deadline**, where deadline = eligible time + request size (slice). This gives latency-sensitive tasks (short, frequent slices) better wakeup latency without needing the wakeup-preemption heuristics CFS accumulated, and it made `sched_latency_ns` directly meaningful as the slice basis. Per-task slice hints are settable via `sched_setattr()` `sched_runtime`. Practically: same fairness model, better tail latency, and several CFS tunables became no-ops or moved.
+EEVDF — Earliest Eligible Virtual Deadline First — replaced CFS's core picking logic in 6.6. Each task accumulates **lag**: positive lag means it is owed CPU, negative means it has overrun its share. A task is *eligible* when its lag ≥ 0; among eligible tasks the scheduler picks the **earliest virtual deadline**, where deadline = eligible time + request size (slice). This gives latency-sensitive tasks (short, frequent slices) better wakeup latency without needing the wakeup-preemption heuristics CFS accumulated, and it let the scheduler drop most of CFS's tunables rather than reinterpret them. Get this the right way round: 6.6 **removed** `sched_latency_ns`, `sched_min_granularity_ns` and `sched_wakeup_granularity_ns`, replacing them with a single `sysctl_sched_base_slice` (`/sys/kernel/debug/sched/base_slice_ns`, default 3 ms). Per-task slice hints via `sched_setattr()`'s `sched_runtime` for `SCHED_NORMAL` landed later still, in **6.12**. Practically: same fairness model, better tail latency, and several CFS tunables became no-ops or moved.
 
 ### Real-time classes
 
@@ -319,7 +319,7 @@ Decision table: `r >> nproc` → CPU. `b > 0` + `wa` high + D-state tasks → I/
 *Checking:* that you know Linux load includes D-state (uninterruptible I/O), so this is almost certainly blocked I/O — not CPU pressure.
 
 **"A process is stuck and `kill -9` does nothing. Why, and what do you do?"**
-*Checking:* D state cannot receive signals; you diagnose with `wchan`/`/proc/PID/stack` and fix the underlying I/O (NFS, disk), not the process.
+*Checking:* that you describe the mechanism correctly — a `D`-state task can have signals *recorded as pending*, it just never returns to userspace to act on them (and `TASK_KILLABLE` waits are the exception that does take SIGKILL). You diagnose with `wchan`/`/proc/PID/stack` and fix the underlying I/O (NFS, disk), not the process.
 
 **"What actually happens when you call `fork()` on a process using 100 GB of RAM?"**
 *Checking:* copy-on-write vs the eager page-table copy, and that overcommit settings can make it fail with `ENOMEM` on a box with free memory.

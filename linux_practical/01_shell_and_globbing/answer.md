@@ -118,7 +118,7 @@ sort file > tmp && mv tmp file
 ```
 
 `>>` opens `O_APPEND`, so each write is positioned at EOF atomically. Two processes
-appending to a log with `>>` interleave safely for writes under `PIPE_BUF`; with `>`
+appending to a log with `>>` interleave safely because `O_APPEND` makes the seek-to-EOF and the write one atomic step per `write()` call on a local filesystem — this is an `O_APPEND` guarantee, not a `PIPE_BUF` one (`PIPE_BUF`'s 4 KiB atomicity applies to pipes and FIFOs, never to regular files), and it does not hold over NFS; with `>`
 they race and clobber each other because each holds its own offset. `set -o noclobber`
 makes `>` refuse to overwrite an existing file (`>|` to force).
 

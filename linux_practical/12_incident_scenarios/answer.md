@@ -23,6 +23,8 @@ The single most important thing to internalise: **the clarifying questions are t
 3. `p50` vs `p99` vs request rate on one chart. p99 only + flat p50 = queueing, GC, or one bad instance.
 4. Trace one slow request end to end. Where did the extra time land — app CPU, DB, downstream call, or *waiting to be picked up*?
 5. Check restart effects: cold caches, JIT warmup, and empty connection pools all produce a 5-15 minute post-deploy hump that self-resolves.
+6. Diff the *config* in the release, not only the code — timeouts, pool sizes, feature flags, sampling rates. This is what separates cause 3 from cause 4, and step 2 cannot: a flag flipped globally makes old-version hosts slow too, so it looks identical to an unrelated coincidence. The tell is that rolling back the binary changes nothing while flipping the flag back fixes it at once.
+7. Check the *downstream* accept queues across the deploy window: `nstat -az | grep -i listen` for `TcpExtListenOverflows` and `ListenDrops`, plus connection counts per backend. A rolling restart reconnects everything at once, and a downstream with a small backlog drops the surge silently.
 
 **Likely causes, ranked**
 1. **New code path is genuinely slower** — an N+1 query, a lost index hint, a sync call that used to be async. Tell: latency delta is confined to the new version and to specific endpoints.
@@ -52,6 +54,7 @@ The single most important thing to internalise: **the clarifying questions are t
 3. `top -H -p <pid>`, then map the thread ID to a stack: `jstack`/`py-spy`/`perf top -p <pid>`.
 4. GC check: for JVM/Go/Node, is CPU in the collector? GC threads at 100% with flat application throughput is the tell.
 5. Ask what makes this host different — LB stickiness, consistent-hash shard, a single expensive tenant.
+6. Rule out the hypervisor and the hardware before you blame your own code: `vmstat 1` and read the `st` column (steal — non-zero means the host is being descheduled by a neighbour), and check for thermal or power throttling via `dmesg -T | grep -i therm` and the `MHz` column of `lscpu`/`turbostat`. On a fleet where only one box is hot, this is a genuinely common answer and costs ten seconds to eliminate.
 
 **Likely causes, ranked**
 1. **Poison-pill request** — one pathological input (regex backtracking, huge payload, unbounded pagination) parked on a worker. Tell: one thread, one endpoint, one customer ID in the access log, and the CPU started at a specific request.
@@ -101,7 +104,7 @@ The single most important thing to internalise: **the clarifying questions are t
 **The report.** "It restarts overnight and nobody noticed for a month. Now it's every six hours and it's dropping requests."
 
 **Questions you ask first** (graded)
-- Does the sawtooth reset to the same floor each cycle, or is the floor rising? Same floor = growth within a cycle. Rising floor = a true leak across restarts of nothing.
+- What is the *shape* between kills — linear, stepped, or flat-then-sudden? An OOMKill destroys the address space, so RSS always restarts from the same floor; there is no "rising floor" to look for, and anyone who offers you one is describing a process that is being restarted, not killed. The slope is the signal: linear with traffic = per-request retention, linear with time = a timer or poller, stepped = a cache admitting on a schedule, flat-then-cliff = a single large allocation.
 - Is the growth proportional to traffic or to time? Traffic-proportional suggests per-request retention; time-proportional suggests a timer or a background accumulator.
 - Heap or RSS? If heap is flat and RSS grows, it's off-heap: native buffers, mmap, thread stacks, or allocator fragmentation.
 - Did the six hours change because of a deploy, or because traffic grew? Same leak + more traffic = shorter period.
@@ -170,12 +173,12 @@ The single most important thing to internalise: **the clarifying questions are t
 1. Read the exact error string. "Pool exhausted / timeout acquiring" = client-side queueing; the DB genuinely is fine and both parties are correct.
 2. App side: `ss -tanp | grep :5432 | awk '{print $1}' | sort | uniq -c` — how many ESTABLISHED, how many in CLOSE_WAIT. A pile of CLOSE_WAIT means the app isn't closing connections the server already closed.
 3. DB side: `pg_stat_activity` grouped by `state`. Many `idle in transaction` is the smoking gun — connections checked out, doing nothing, holding locks.
-4. Compare the two counts. If the app thinks it has 100 checked out and the DB sees 12, the pool is leaking handles that were never returned.
+4. Compare the two counts, and be careful reading them. A *leaked* checkout is still a live TCP connection — the DB sees it sitting in `idle`, so the counts still **match**. App-count matching DB-count therefore rules nothing out. What app-count ≫ DB-count actually means is the opposite: the pool is holding entries whose server side is already gone (an idle reaper on the DB, a firewall dropping idle flows, a `pg_terminate_backend`), and the app will only discover it on next use. Cross-check against step 2 — dead entries show up as `CLOSE_WAIT` on the app side.
 5. Pool metrics: active, idle, waiting, mean acquire time. If these don't exist, that's the finding.
 6. `pg_locks` joined to `pg_stat_activity` for blocking chains; `pg_stat_statements` for a query that got slower and now holds connections longer.
 
 **Likely causes, ranked**
-1. **Connections leaked on an exception path** — a `close()` outside a `finally`/`try-with-resources`, so only the error path leaks. Tell: pool depletes in proportion to error rate, not traffic; restart fixes it temporarily; DB sees far fewer connections than the pool claims.
+1. **Connections leaked on an exception path** — a `close()` outside a `finally`/`try-with-resources`, so only the error path leaks. Tell: pool depletes in proportion to error rate, not traffic; restart fixes it temporarily; and on the DB side the leaked connections are visible and `idle` — never in a transaction, never running a query, and never returning to the pool. The count matching is not evidence against a leak.
 2. **Pool too small for actual concurrency.** Tell: acquire-wait rises smoothly with load, no leak, restart doesn't help for long.
 3. **A slow query holding connections longer** — nothing leaked, everything just takes 10x longer, so effective pool capacity collapsed. Tell: DB p99 query time rose first; Little's Law explains the rest.
 4. **`idle in transaction`** — a transaction opened and left open across an external call. Tell: `pg_stat_activity` state, plus lock waits piling behind it.
