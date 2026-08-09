@@ -200,7 +200,7 @@ Many `[anon]` mappings of ~64 MB each is the glibc-arena fingerprint. One giant 
 
 Tools:
 - **Native:** `valgrind --leak-check=full` (dev only, 20–50× slowdown), ASAN/LSAN (`-fsanitize=address`), `heaptrack`, jemalloc heap profiles (`MALLOC_CONF=prof:true,prof_prefix:/tmp/jeprof`), `bpftrace` on `malloc`/`free` for a production-safe sample.
-- **Managed runtimes:** the key distinction is **GC heap vs RSS**. A flat JVM heap with growing RSS means it's *not* a Java leak — look at Metaspace, thread stacks, direct `ByteBuffer`s, JNI, code cache, or glibc arenas. Use `jcmd <pid> VM.native_memory summary` (needs `-XX:NativeMemoryTracking=summary`). Same shape in Python: `tracemalloc` shows flat Python objects while RSS climbs → C extension or fragmentation. Go: `runtime.MemStats`/pprof heap vs RSS; Go returns memory to the OS lazily (`MADV_FREE`), so RSS lags real usage.
+- **Managed runtimes:** the key distinction is **GC heap vs RSS**. A flat JVM heap with growing RSS means it's *not* a Java leak — look at Metaspace, thread stacks, direct `ByteBuffer`s, JNI, code cache, or glibc arenas. Use `jcmd <pid> VM.native_memory summary` (needs `-XX:NativeMemoryTracking=summary`). Same shape in Python: `tracemalloc` shows flat Python objects while RSS climbs → C extension or fragmentation. Go: `runtime.MemStats`/pprof heap vs RSS. Note the folklore here is stale — Go 1.12–1.15 used `MADV_FREE`, which made RSS lag real usage badly, but **1.16 reverted the default to `MADV_DONTNEED`** precisely so RSS tracks promptly. On any modern Go, `GODEBUG=madvdontneed=1` is unnecessary and rising RSS means rising usage.
 
 ## cgroup v2 memory
 

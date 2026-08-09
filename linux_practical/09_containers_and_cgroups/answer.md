@@ -56,7 +56,7 @@ v1 gave each controller (`cpu`, `cpuacct`, `memory`, `blkio`, `pids`, `devices`�
 
 One tree. A process belongs to exactly one cgroup, and controllers are enabled per-subtree via `cgroup.subtree_control`. Key rules: only leaf cgroups may contain processes ("no internal process" constraint), and delegation to unprivileged users is a supported first-class feature (this is what makes systemd user slices and rootless containers work).
 
-v2 is the default on essentially everything modern: systemd 232+ defaults, Fedora 31+, Ubuntu 21.10+, RHEL 9, Amazon Linux 2023, and Kubernetes has had cgroup v2 GA since 1.25.
+v2 is the default on essentially everything modern: systemd 243+ defaults (v243 flipped the build-time default to the unified hierarchy; 232-era systemd was still legacy/hybrid), Fedora 31+, Ubuntu 21.10+, RHEL 9, Amazon Linux 2023, and Kubernetes has had cgroup v2 GA since 1.25.
 
 ```bash
 stat -fc %T /sys/fs/cgroup      # cgroup2fs = v2, tmpfs = v1 (or hybrid)
@@ -103,7 +103,7 @@ kubectl exec POD -- sh -c 'cat /sys/fs/cgroup/cpu.stat || cat /sys/fs/cgroup/cpu
 
 ### The runtimes don't know they're in a container
 
-`nproc`, `runtime.NumCPU()`, `os.cpus()`, and older JVMs read the **host's** CPU count, because `/proc/cpuinfo` is not namespaced. A Go binary with `GOMAXPROCS=96` and a 1-CPU limit creates 96 P's that thrash and instantly exhaust quota.
+`nproc`, `runtime.NumCPU()`, `os.cpus()`, and older JVMs all report the **host's** CPU count — but get the mechanism right, because interviewers probe it. coreutils `nproc` and Go's `runtime.NumCPU()` use `sched_getaffinity(2)`; only Node's `os.cpus()` actually reads `/proc/cpuinfo` (which is indeed not namespaced). They see every host CPU because `cpu.max` is a **bandwidth** limit, not an affinity mask, and `sched_getaffinity` is untouched by CFS quota. A `cpuset` limit, by contrast, *would* change what `nproc` reports. A Go binary with `GOMAXPROCS=96` and a 1-CPU limit creates 96 P's that thrash and instantly exhaust quota.
 
 - Go: set `GOMAXPROCS` from the limit, or use `go.uber.org/automaxprocs` (Go 1.25+ is container-aware by default).
 - JVM: `-XX:+UseContainerSupport` (default since 8u191/10) sizes heap and CPU from cgroups; `-XX:ActiveProcessorCount=N` to force it. Confirm with `java -XshowSettings:system -version`.
@@ -314,7 +314,7 @@ Order matters: verdict → memory → throttling → CPU-bound? → blocked on w
 
 **"What does PID 1 do besides run your app?"** — zombie reaping; consequences of not doing it (`pids.max`, `<defunct>` pileup).
 
-**"Why does my Java/Go app see 96 CPUs when the limit is 1?"** — `/proc/cpuinfo` isn't namespaced; `GOMAXPROCS`, `UseContainerSupport`, `ActiveProcessorCount`.
+**"Why does my Java/Go app see 96 CPUs when the limit is 1?"** — `cpu.max` is a bandwidth limit, not an affinity mask, so `sched_getaffinity` (what `nproc` and `runtime.NumCPU()` actually call) still returns every host CPU; a cpuset *would* change it. Fix with `GOMAXPROCS`, `UseContainerSupport`, `ActiveProcessorCount`.
 
 **"Should you set CPU limits in Kubernetes?"** — requests vs limits, `cpu.weight` vs `cpu.max`, the "requests yes, CPU limits usually no, memory limits yes" position and its tradeoffs.
 
