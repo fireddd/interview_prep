@@ -148,6 +148,55 @@ The entire framework, from the server's point of view.
 `Response.text()` decodes the body. `Request` is frozen — `with_params` returns a new one — while
 `Response` is mutable precisely so middleware may decorate headers on the way out.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — one dispatch with an if-chain
+
+`dispatch(request)` checks the path against a chain of string comparisons, calls the right
+function, `json.dumps` the result and sets `Content-Type`. Forty lines, no indirection, and every
+new endpoint is one more `elif`.
+
+**What breaks.** `/users/42` has no fixed string to compare, so every branch grows its own
+`path.split("/")` and its own `int()`. And the framework exists so application developers can add
+endpoints — but adding one means editing the framework's only method. That is the wrong direction
+for a thing whose whole job is to be extended.
+
+### V2 — a router of compiled patterns
+
+`Router` compiles `/users/<int:uid>` to a regex at registration, `@route` registers, and `resolve`
+returns the route plus the extracted params. Two-phase matching remembers that a path matched even
+when the verb did not, so a POST to a GET-only rule is 405 and not 404.
+
+**What breaks.** Handlers do not agree on a signature. Some want the whole `Request`, some want
+`uid` as a typed keyword. `dispatch` sprouts an `if len(sig.parameters) == 1`. Return values
+disagree too — dict, string, `ModelAndView` — so the encoder grows a parallel chain.
+
+### V3 — adapters in, resolvers out
+
+`AdapterRegistry` picks the first `HandlerAdapter` that claims a handler, so `_dispatch` has one
+call site whatever the signature. `ViewResolverChain` asks each resolver `supports(value)`, and
+`ViewResolver.render` fixes serialise-then-wrap so no resolver can forget its content type.
+
+**What breaks.** Ordering. Auth wants to reject before anything expensive runs; the access log
+wants to see the final status, including errors. Both want to be outermost, and a flat list of
+before/after hooks cannot express "wrap". Worse, if exception translation sits *outside* the chain,
+a 404 never reaches the log at all.
+
+### V4 — the chain is an onion, and translation lives inside it
+
+`handle` folds middleware into nested closures, so the code after `next(request)` is the "after"
+half — no second hook to keep in sync — and `auth_middleware` short-circuits by returning rather
+than calling on. `_guarded_dispatch` sits at the centre, so a 404 is an ordinary `Response` before
+`AccessLogMiddleware` sees it.
+
+**What this costs.** Containment is only partial: a middleware that *raises* skips the translator
+and lands in the outer `except FrameworkError` as a 500. That is deliberate — an exception escaping
+middleware is a framework bug, not an application error — but it means registration order is
+load-bearing and nothing in the type system says so.
+
 ## Design patterns
 
 **Front Controller.** `FrontController.handle` is the only method a server needs to call. Every

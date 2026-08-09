@@ -158,6 +158,45 @@ Returns the new position, clamped to the track's duration so it can never exceed
 - `Library` is **read-only after construction** and carries no lock. Concurrent reads are safe;
   there is no supported way to mutate it while a player is running.
 
+## Design evolution
+
+### V1 — the playlist is the queue
+
+`Player` holds a `Playlist` and an integer cursor; `next_track` is `cursor += 1`. For sequential
+listening nothing about this is wrong.
+
+**What breaks.** Shuffle. The obvious implementation shuffles the playlist's own list, so hitting
+shuffle on "Evening Mix" permanently rewrites the order the user saved.
+
+### V2 — shuffle a private copy
+
+The player copies `track_ids` and permutes the copy, leaving the saved playlist alone.
+
+**What breaks.** Toggle shuffle 30 seconds into "Take Five" and the cursor is still index 3 — but
+index 3 in a new permutation is a different song, so your track visibly restarts as something
+else. The cursor's real meaning is *a track*, not a position.
+
+### V3 — source and order held apart
+
+`PlaybackQueue` keeps `_source` (what the user chose) and `_order` (how it plays), with
+`QueueStrategy` producing the second from the first; `set_strategy` re-orders and re-finds the
+current track by id. "Play next" gets its own `_up_next`, spliced into `_order` when consumed so
+no track is reachable forwards but not backwards.
+
+**What breaks.** The ordering is right and the *listening* is a lie: a counter bumped once per
+`next_track` records a 10-second bail out of a 180-second track as a play, and every
+recommendation derives from that counter.
+
+### V4 — the transport reports seconds, subscribers judge them
+
+`Player._flush` emits `(user, track, seconds_played)` exactly once before the cursor moves —
+including under repeat-one, where the cursor does not move but the listen ended. Policy lives in
+the subscriber: `ListeningHistory` applies a 0.5 threshold, `RoyaltyMeter` bills every second.
+
+**What it costs.** Listeners run inside the transport lock, so a slow one stalls playback. And the
+shuffle re-find is by track id, so a source list holding the same track twice resolves to the
+first copy.
+
 ## Design patterns
 
 **Strategy** appears twice, on the two things that genuinely vary. `QueueStrategy` decides

@@ -143,6 +143,52 @@ reservation actually expired.
 **belief about hardware**, not the hardware itself: a free-looking compartment can physically contain
 a parcel if a courier's drop crashed mid-flight.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — first free compartment that is big enough
+
+`reserve` walks the compartment list, compares the parcel's length, width and height against each
+box, and takes the first where all three are smaller.
+
+**What breaks.** A 28×24×34 kettle is refused by the 45×35×25 medium because 34 > 25 — turned on its
+side it fits easily, but comparing axes in the order someone typed them cannot see that. And a
+24×18×3 paperback takes whichever box comes first: give it the large one and the bank is full of
+paperbacks by noon and turns away the microwave at two.
+
+### V2 — sorted-axis fit, and a policy that ranks candidates
+
+`Dimensions.fits_in` sorts both triples before comparing, so rotation is free.
+`SlotSelectionPolicy.choose` collects every compartment that fits and `SmallestAdequateSlot` takes
+the smallest by `SlotSize.rank`; `AccessibleFirstSlot` reorders the same candidates without touching
+the fitting rule.
+
+**What breaks.** Compartments are allocated and never reclaimed. The courier reserves B1 and the van
+never arrives — B1 is dead forever. Separately, the parcel *is* delivered and nobody collects it.
+Two different clocks with two different consequences, and neither exists.
+
+### V3 — two expiries, one sweep
+
+`reserve_expires_at` covers depot-to-door; `pickup_expires_at` starts when the courier shuts the
+door. `sweep` returns both lists separately because the outcomes differ: a lapsed reservation just
+frees the box, while an uncollected parcel frees the box *and* becomes physical work, so it waits
+for `mark_returned`. `SizeAwareRetention` gives a large box a shorter fuse than a small one.
+
+**What breaks.** The door. Six digits stored in plaintext beside the reservation means one database
+dump opens every compartment in the network, and someone at the keypad can simply count upwards.
+
+### V4 — a hashed one-time code with an attempt budget
+
+`PickupCode` stores a salted SHA-256 digest and compares with `hmac.compare_digest`, so a near-miss
+cannot be narrowed down by timing. The plaintext is returned once by `stock` and never kept. Three
+misses lock the compartment, and `reissue_code` — deliberately a support call — is the only way out.
+
+**What it costs.** A lost text cannot be resent, only replaced, and the lockout is a denial of
+service the real recipient can suffer — accepted, because the alternative is a keypad anyone can
+walk. `sweep` also rescans every reservation ever taken, on every entry point.
+
 ## Design patterns
 
 **Strategy** appears at `SlotSelectionPolicy` and `RetentionPolicy`. Selection is the interesting

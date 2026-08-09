@@ -156,6 +156,52 @@ the **live** car, not a copy: its floor, direction and door state move under you
 Everything else is a snapshot taken at the tick boundary. Never read `waiting_count` and then
 decide whether to call `request` — the tick loop is the only thing allowed to act on that value.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a FIFO queue of floors per car, nearest car wins
+
+Each car visits floors in the order they were pressed; a hall call goes to the nearest car.
+
+**What breaks.** Order. A car at floor 2 with `[10, 3]` queued travels 2→10→3 — fifteen floors of
+travel for eight floors of work, passing floor 3 twice. And it stops for a *down* call while
+sweeping up, carrying a lobby-bound rider to the tenth floor first.
+
+### V2 — LOOK sweep with hall calls split by direction
+
+`ElevatorCar` keeps three stop sets: `_cabin`, `_hall_up`, `_hall_down`. `_stop_direction_here`
+opens only when the call's direction matches the sweep, or at the turnaround; `_next_direction`
+reverses only once the leg is exhausted.
+
+**What breaks.** Dispatch, which is still distance. A car idle two floors below you beats one
+already ascending that will pass your landing anyway, so the ascending car goes by empty. Under
+lobby traffic every call lands on whichever car is nearest the lobby, and the rider on 14 waits
+while a car sits parked on 15.
+
+### V3 — score the arrival, not the distance
+
+`LookDispatch._cost` charges a car moving your way distance plus pending load, one heading away
+the full detour to its extreme plus `reverse_penalty`, and an idle car only `idle_penalty` — so
+the car passing anyway wins. `DestinationDispatch` subtracts `shared_stop_bonus` when a car
+already stops at your destination, removing a stop rather than reordering one.
+
+**What breaks.** Physics. Eight riders are sent to a car with four free spaces, four are squeezed
+out, and their call has already been consumed — they wait at a landing whose button reads as
+answered.
+
+### V4 — capacity and doors as first-class facts
+
+`_exchange` boards only riders matching `serving_direction`, only while `free_space > 0`, then
+re-issues a `HallCall` for whoever was left behind. `step()` orders door-close ahead of movement
+so the safety invariant holds by construction, and the bank asserts every tick that no car moved
+with its doors open or left the shaft.
+
+**What it costs.** One lock spans the whole tick, so every landing's calls serialise behind the
+simulation — which is why dispatch must be O(cars), not a search. And a re-issued call goes back
+through the same policy and may pick the same full car: `_retry_deferred` is retry, not a
+starvation guarantee.
+
 ## Design patterns
 
 **Strategy** carries the variation that matters. `DispatchStrategy.select(cars, call)` has three

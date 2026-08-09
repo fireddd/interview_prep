@@ -149,6 +149,41 @@ point-in-time snapshot and it is **not** a reservation — never check depth and
 against it; submit and read the fills you actually got. The book itself carries no lock of its
 own; it is safe only because the engine serialises every mutation.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it.
+
+### V1 — two sorted lists, fill the head
+
+Bids sorted descending, asks ascending, prices as floats. An incoming order takes the head of the
+opposite list if it crosses, otherwise it is inserted in place.
+
+**What breaks.** A 500-share buy meets 100 @ 50.10 and 400 @ 50.11. It fills 100 and rests the
+other 400 at its own limit — above the best ask — so the book is now crossed and stays that way.
+Filling is a *sweep* across levels with a partial fill at each stop, not one exchange. Meanwhile
+50.10 entered twice as a float lands in two different levels that never match each other.
+
+### V2 — price heaps over FIFO deques, `Money` in ticks
+
+Each side is a min/max heap of integer prices over a `deque` per price, so time priority is the
+queue and best price is the heap head. `Order` tracks `filled` and `remaining`; every fill prints
+at the *resting* price, so the taker keeps the improvement.
+
+**What breaks.** Cancellation, which is the most common operation on a real book. Unlinking an
+order from the middle of its deque is O(n), and emptying the level forces a heap rebuild.
+
+### V3 — tombstone the cancel, sweep levels lazily
+
+`cancel` flips `is_open` and leaves the order in place; `best_price` pops prices only when it
+finds their level empty. One `RLock` on `MatchingEngine` serialises find-and-fill — re-entrant
+because `_fire_stops` calls `_execute` again for a stop the print just tripped.
+
+**What it costs.** A cancelled order holds memory until something sweeps its price, and the whole
+engine serialises on one lock. And the short-sell check lives in `Portfolio.apply`, *after* the
+book has mutated and the tape has been appended — so `InsufficientPositionError` leaves a trade
+printed. That is why real brokers check risk pre-trade. Name that gap; do not build it unprompted.
+
 ## Design patterns
 
 **Strategy** is `Allocator`. Price-time priority is the rule almost everywhere, but pro-rata

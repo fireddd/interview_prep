@@ -137,6 +137,45 @@ being different is how a watcher knows a jump fired.
 - **Snapshot vs live:** `snakes` and `ladders` are freshly sorted copies, but `game.winner` and
   `Player` objects are **live** — a player's position changes under a caller holding the reference.
 
+## Design evolution
+
+### V1 — two dicts and an inline die roll
+
+`snakes = {16: 6, ...}`, `ladders = {1: 38, ...}`, and a loop doing `pos += randint(1, 6)` then
+`pos = snakes.get(pos, ladders.get(pos, pos))`.
+
+**What breaks.** A board where 47 is both a snake head and a ladder foot resolves by whichever
+`get` you wrote first, and nothing says so. With `randint` inline you cannot reproduce the game
+that exposed it.
+
+### V2 — one validated jump map, dice behind an interface
+
+A snake and a ladder are the same directed edge, so `Jump` derives `kind` from the sign of
+`end - start` and `add_jump` rejects off-board targets, self-loops, two jumps from one square, and
+anything starting on the winning square.
+
+**What breaks.** A maximum roll grants another roll, so one turn is several moves — and cancelling
+on the third six must undo *the whole turn*. A loop remembering only the previous position gives
+the player two free sixes.
+
+### V3 — the turn remembers where it started
+
+`play_turn` captures `turn_start` before the first roll and restores it on cancellation, so the
+extra-roll chain and the rollback compose. `FinishRule` and a frozen `GameRules` take the
+remaining variants out of the loop.
+
+**What breaks.** Even-only dice on an exact-finish board of 11 squares can never land on 11 — a
+legal configuration that is unwinnable, and the loop spins forever.
+
+### V4 — the loop reports, it does not print
+
+Every roll becomes a frozen `TurnEvent`: `Narrator` prints a bounded commentary, `StatsCollector`
+counts jumps across ten thousand games silently.
+
+**What it costs.** Observers run inside the loop, so a slow one slows the game. And `resolve`
+applies exactly one jump — land on 84 when 84 is also a snake head and you stay. Chaining needs a
+terminating-cycle proof nobody asked for.
+
 ## Design patterns
 
 **Strategy** appears twice, on the two axes that genuinely vary. `Dice` abstracts randomness, which

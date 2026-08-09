@@ -171,6 +171,50 @@ every mutation on the board.
 the live object, not a copy. `downstream_count` walks the graph on every call, which is why sorting
 by it is superlinear.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a task dict with a status field
+
+Tasks live in a registry keyed by id, `status` is a field you assign, and an epic stores its own
+status beside its children's ids.
+
+**What breaks.** A dropdown moves a ticket from BACKLOG straight to DONE, skipping review, and
+there is nowhere to forbid it because every write is an assignment. An epic whose last child just
+closed still reads IN_PROGRESS until a human closes it by hand.
+
+### V2 — a transition table and derived rollups
+
+`TaskStatus` closes, `_LEGAL` declares every permitted move in one place, and `transition` becomes
+the only mutating path. `Epic.status()` is computed from its children on every read.
+
+**What breaks.** Legality is only about *shape*. T-9 is blocked by T-4, and TODO -> IN_PROGRESS is
+a legal shape, so T-9 starts anyway. A blockers list on the task catches nothing either: A blocks
+B blocks C blocks A goes in unnoticed and the queue simply comes back empty.
+
+### V3 — a dependency graph and contextual refusals
+
+`DependencyGraph` rejects a cycle at insert and names the path it would have created; `transition`
+layers `DependencyNotMetError` and `WipLimitExceededError` on top of the table; completing a task
+sweeps its dependents back to TODO.
+
+**What breaks.** Two threads complete T-4 and T-5, both blockers of T-9. Each writes DONE, then
+each reads the other as still open, and T-9 stays BLOCKED with nothing blocking it. The write and
+the sweep have to be one critical section.
+
+### V4 — one lock, with policy and strategy pulled out
+
+Shipped: an `RLock` spans the status write and the sweep; `BoardPolicy` holds the WIP limit and the
+auto-block flag; `TaskFilter` composes queries with `&` and `~`; `WorkQueueStrategy` answers "what
+next" three genuinely disagreeing ways.
+
+**What it costs.** Listeners run inside the board lock, so a slow subscriber stalls every mutation,
+and rollups are not snapshot-consistent. `startable` skips the WIP check deliberately, so the
+check-then-act race is real and `transition` is the only authority. Per-project workflows would
+make `_LEGAL` configurable rather than a constant — name that; do not build it unprompted.
+
 ## Design patterns
 
 **Composite** is `TaskComponent` with `Task` as leaf and `Epic` as branch. The three rollup

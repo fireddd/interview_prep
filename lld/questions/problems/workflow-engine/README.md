@@ -185,6 +185,58 @@ engine does **not** enforce — steps on parallel branches of a fork must write 
 branches from overwriting each other's value for the same key, and nothing here will tell you they
 did.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a function that calls the steps in order
+
+`validate(); reserve(); charge(); ship()` inside one `try`, with an `except` that undoes whatever
+it can. It reads top to bottom, which is genuinely the best thing about it.
+
+**What breaks.** `reserve-inventory` and `charge-payment` are independent and each takes hundreds
+of milliseconds, and they run one after the other for no reason. Worse, the `except` block has to
+remember by hand which undos apply at which line, and it grows every time a step is inserted — the
+day someone adds a step in the middle, the rollback is silently wrong.
+
+### V2 — the steps become a validated DAG
+
+`WorkflowDefinition` holds steps and edges, Kahn's algorithm rejects cycles at build time, and the
+engine dispatches waves of ready steps through a `StepExecutor` — sequential for determinism, a
+thread pool for a real fork.
+
+**What breaks.** Conditional flow. A digital order must not ship, but readiness is "all
+predecessors terminal", so `ship-parcel` either runs anyway or sits `PENDING` forever and the merge
+below it never fires.
+
+### V3 — guards on edges, and SKIPPED as a real status
+
+Each `Edge` carries a `Guard`, `_has_live_input` decides whether a step has any live incoming edge,
+and `JoinPolicy` distinguishes ALL (wait for the fork) from ANY (merge after a branch). Skipping
+propagates, so an unselected arm prunes its whole subgraph with no special case.
+
+**What breaks.** Failure. `charge-payment` gives up permanently while `reserve-inventory` has
+already succeeded and is still holding stock. Unwinding in reverse *topological* order is wrong
+once a fork has run two steps in parallel. And the engine's own process can die between two steps,
+at which point everything above is gone.
+
+### V4 — checkpoint every transition, compensate in reverse completion order
+
+Shipped. `completion_order` records what actually finished, and `_compensate` walks it backwards —
+the only ordering that is definitely safe under a fork. Compensation failures are collected rather
+than raised, because abandoning the sweep halfway leaves more orphaned side effects than finishing
+it. `_checkpoint` writes the whole `RunState` through a `RunStore` after every transition, so
+`resume(run_id)` needs nothing but the id; a step left `RUNNING` by a crash is reset to `PENDING`.
+`ProcessCrash` is a `BaseException` the retry loop deliberately refuses to catch.
+
+**What it costs.** The store sits on the hot path, so the state has to stay small — right for a
+row in a database, wasteful for a large context. Resume replays anything that was mid-flight, which
+makes the guarantee at-least-once and pushes idempotence onto the step author. Parallel branches
+share one `Context` that is locked but not transactional: "forked branches write disjoint keys" is
+a rule the engine states and does not check. And a retry sleeps in-thread, holding its executor
+slot while it waits.
+
 ## Design patterns
 
 **Command**, in its saga form, is the shape of `Step`. Every step carries both the forward

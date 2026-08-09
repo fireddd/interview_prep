@@ -160,6 +160,53 @@ Everything takes and returns `bytes`. **There is no streaming**: compressing a f
 the file and its output in memory at the same time, and a real implementation grows a
 reader/writer form of the interface plus a shared header across chunks.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — Huffman that hands back the tree
+
+Count frequencies, merge the two smallest nodes, walk the tree for a code per symbol, pack the
+bits. `encode` returns the packed bytes and the tree; `decode` takes both.
+
+**What breaks.** Write those bytes to a file and the tree stays in a variable that dies with the
+process — the file is undecodable tomorrow. And the last byte is zero-padded, so a decoder walking
+the tree until the bits run out emits one spurious symbol on most inputs.
+
+### V2 — a self-describing blob
+
+The header carries a u32 original length and one `(symbol, code length)` pair per symbol; canonical
+coding rebuilds the identical table from lengths alone, so it is `2n + 5` bytes whatever the tree's
+shape. Stopping on the count means the pad bits decode into nothing. Ties merge on
+`(weight, min_symbol)`, making the archive a pure function of the input.
+
+**What breaks.** Huffman is not always the answer. A million repeats of one byte costs a run-length
+encoder about six bytes and Huffman about 125 KB. Feed it JPEG bytes, already near-random, and the
+header alone makes the output *larger* than the input.
+
+### V3 — several codecs behind one interface
+
+`Codec` becomes the seam, with `StoreCodec` as the floor that keeps output from ever growing by
+more than a constant, and a `CodecSelector` choosing per input — exhaustive or heuristic — rather
+than once at construction.
+
+**What breaks.** Selection is not decoding. An archive written a year ago by a three-codec build is
+opened by today's two-codec build, whose selector reasons about the payload afresh, picks a
+different codec, and returns plausible garbage. Nothing in the payload says what wrote it.
+
+### V4 — the archive names its own codec
+
+Shipped: `Archive` stores `codec_id` and `decompress` dispatches through `_by_id` on *that* id,
+never on the current configuration. An unknown id raises `UnknownCodecError` rather than guessing,
+and `BitReader` raises the moment it runs off the end.
+
+**What it costs.** Truncation is detected; mutation is not. There is no checksum, and a flipped bit
+inside a Huffman payload usually decodes into a different byte string of exactly the right length.
+`TryAllSelector`'s memory high-water mark is every candidate output, not the winner's.
+`CodeLengthOverflowError` asserts the one-byte length field rather than truncating it; the real
+fix, a length-limited package-merge Huffman capped at 15 bits, is named and not built.
+
 ## Design patterns
 
 **Strategy** is the spine, and it appears twice at two different levels. `Codec` is the algorithm

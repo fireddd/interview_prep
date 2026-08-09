@@ -160,6 +160,45 @@ linear query left), `tile_map.render(overlay)`, `world.render()`, `vec.chebyshev
   scaling answer is region ownership with cross-region handoff, or an immutable end-of-tick snapshot
   for read-only systems — not a lock.
 
+## Design evolution
+
+### V1 — a `Tile` object per cell, a `Monster` subclass per creature
+
+The map is a grid of `Tile(x, y, walkable, move_cost)` instances; creatures are a hierarchy under
+`Monster`. Both are the shapes the domain suggests.
+
+**What breaks.** A 1000x1000 map is a million objects whose entire content is four fields
+identical across every grass cell. Nothing varies per cell except which kind of terrain it is.
+
+### V2 — tile types shared, cells are references
+
+`TileType` is frozen intrinsic state, `TileRegistry` hands back one instance per name, and
+`TileMap` is a flat list of references into it.
+
+**What breaks.** The creature hierarchy. A crate has a glyph and blocks; a plate has a glyph, does
+not block, and fires on contact; a guard has all of it plus a patrol route. Four independent axes
+means a class per combination, and "a guard that is also a trigger" has nowhere to live.
+
+### V3 — entities are bags of components, behaviour lives in systems
+
+`Entity` is an id and a dict keyed by component type. `PatrolSystem` selects on
+`with_components(Patrol, Transform)` and never asks what an entity *is*. Even blocking is data:
+`Collider` carries a `CollisionPolicy`, so solid versus trigger is a field.
+
+**What breaks.** Every query is a full scan. "What is within two cells of the hero" walks all
+entities, once per interested entity per tick. A few dozen hides it; a few thousand and the scan
+*is* the frame.
+
+### V4 — a uniform-grid spatial hash
+
+`SpatialIndex` buckets entities by `cell_size`, so `within(centre, radius)` touches roughly
+`r²/c²` buckets instead of N entities — the demo asserts a radius-1 query scans at most four. A
+grid rather than a quadtree, because everything moves every tick.
+
+**What it costs.** Position now exists twice, in `Transform` and in the index, and they stay in
+step only because `World.move_to` is the single writer of both. And draw order is spawn order — a
+z-index component is the obvious fix, deliberately not built.
+
 ## Design patterns
 
 **Flyweight** for tile types, which is the pattern this problem exists to teach. `TileType` holds

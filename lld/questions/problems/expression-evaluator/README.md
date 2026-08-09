@@ -144,6 +144,54 @@ alerting threshold. `Environment` is the surface for configuring what an express
 - An environment mutated with `define` while other threads read it has the ordinary race. Use
   `child`.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — substitute the variables and call `eval`
+
+Regex the identifiers, replace them from a dict, hand the string to `eval`. Python already has a
+correct precedence table, so `2 + 3 * 4` is 14 and you wrote four lines.
+
+**What breaks.** The author of the expression now runs code in your process — one
+`__import__("os")` in a feature-flag rule and the flag service is a shell. Blacklisting cannot fix
+it, which is why the design starts over.
+
+### V2 — recursive descent, one function per precedence level
+
+`parse_equality` calls `parse_comparison` calls `parse_term` calls `parse_factor`, each computing
+its value as it goes. Familiar, explicit, and precedence is visible in the call graph.
+
+**What breaks.** Twelve precedence tiers means twelve nearly identical functions, and inserting `%`
+edits two of them. Right-associative `^` is not a tweak but a structurally different rule. Worse,
+computing during the parse makes `x != 0 && 10 / x > 1` divide by zero at `x = 0` — both operands
+exist before anything looks at the operator — and there is nothing left over to cache, so a rule
+evaluated a million times is parsed a million times.
+
+### V3 — a table of binding powers, and a tree
+
+The Pratt loop is one function: absorb the next operator while it binds at least as tightly as the
+caller allows. `INFIX` holds binding power and `Associativity`, so adding `>>` is a dictionary
+entry and associativity is an expression rather than a rule shape. It produces an immutable `Expr`
+tree, and `Evaluator.visit_binary` calls `accept` on its children itself — which is precisely what
+makes short-circuiting possible.
+
+**What breaks.** The tree now has six node types and every new thing you want to do with it —
+print it back to verify the precedence table, collect free variables to decide what to fetch —
+means a seventh method added to all six classes.
+
+### V4 — operations live outside the nodes
+
+`Visitor` gives `Evaluator`, `Printer` and `VariableCollector` one method per node type, and the
+collector was added without touching a node class. `ExpressionEngine` caches parsed trees, safe
+because trees are immutable and all mutable state sits in the evaluator. `Function` checks arity on
+the interface, so `sqrt(1, 2)` is an `ArityError` rather than a `TypeError` from inside `math`.
+
+**What this costs.** Visitor inverts the cheap direction: a seventh node type now edits three
+visitors. One numeric type keeps the dispatch tables small but makes `"admin" == role` — the thing
+users most want to write — inexpressible, which is the first decision to revisit.
+
 ## Design patterns
 
 **Interpreter, built on Composite.** The `Expr` hierarchy is a composite tree where `Binary` and

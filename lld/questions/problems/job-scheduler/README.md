@@ -164,6 +164,53 @@ handling applies to **first attempts only** — a retry that arrives late is a r
 snapshots. `topological_order` is deterministic — sorted at every choice point — so it is safe to
 assert on in a test.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a thread per job that sleeps
+
+Each job gets a thread running `while True: sleep(period); fn()`. No scheduler at all, and for six
+background jobs it works.
+
+**What breaks.** Drift: a 60-second job whose body takes four seconds fires every 64 seconds, so by
+noon it has lost five firings. Two jobs due at 09:00 run in whatever order the OS wakes them, and
+"what runs next?" has no answer — the schedule exists only as sleeping threads.
+
+### V2 — one heap, one trigger interface
+
+Every future firing is an `_Entry` on a heap keyed by `fire_at`, and
+`Trigger.next_fire_time(after)` is the whole seam — so `IntervalTrigger` anchors to the original
+grid rather than the last finish, and `CronTrigger` is a pure function testable alone.
+
+**What breaks.** Ties. Three jobs due at the same minute pop in heap-comparison order, so priority
+is decoration and two identical replays produce two different run logs. A scheduling bug you cannot
+reproduce is one you cannot fix.
+
+### V3 — a total sort key, and failure as data
+
+`sort_key` becomes `(fire_at, -priority, sequence)`. Priority is deliberately only a tie-break: a
+priority-9 job cannot pull ahead of its own `fire_at`, so a low-priority job never starves, it just
+loses at 09:00. A raising job is re-pushed with `attempt + 1` after `backoff * 2**(attempt-1)`.
+
+**What breaks.** Pipelines. With no dependency edge you write "extract at 09:00, report at 09:05",
+and the offset is wrong both ways — too small and the report reads a half-written table, too large
+and you are slow by construction. A failed extract still fires the report on yesterday's data.
+
+### V4 — an epoch-scoped DAG over the heap
+
+Shipped. `add_dependency` runs Kahn's on every edge, so a cycle is refused at wiring time.
+`_release_children` enqueues a child only once every parent has succeeded *in the same `epoch`*,
+making "did the 09:00 pipeline complete?" answerable; a failure calls `_skip_descendants`, recording
+`SKIPPED` runs rather than quietly producing nothing. `_succeeded_slots`, keyed on
+`(job_id, scheduled_for)`, turns a duplicate entry into `DEDUPLICATED` instead of a second
+charge.
+
+**What it costs.** A DAG child cannot own a trigger. `remove_job` deletes lazily, so a removed
+job's entries hold memory until their time comes. The idempotency log is at-most-once *in one
+process*: a second scheduler needs that set in shared storage behind an atomic insert, which is a
+different problem.
+
 ## Design patterns
 
 **Strategy** appears twice, and the second one is easy to miss. `Trigger` is the obvious axis: one

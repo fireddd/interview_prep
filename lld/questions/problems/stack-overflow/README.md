@@ -151,6 +151,57 @@ not an id, so it can filter without calling back into the service.
 then act — reputation is read without a lock, so a user sitting exactly on a gate may briefly pass
 a check they should fail. For a 15-point gate that is a deliberate trade, not a bug.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a score counter and an if-chain
+
+Posts carry `score: int`. `upvote` does `post.score += 1` and `author.reputation += 10`; downvote
+does the reverse. It is four lines and it demos perfectly.
+
+**What breaks.** Nothing remembers who voted, so one user upvotes an answer forty times and the
+author is up four hundred reputation. Add a `voted` set and the next bug appears immediately: a
+user who upvoted and then downvotes moves the score from +1 to 0 rather than to -1, because a flip
+is a reversal *and* a new vote, and people write only the new vote.
+
+### V2 — the vote set is the score
+
+`Votable` holds `dict[user_id, Vote]` and `score` sums it, so the count cannot disagree with the
+votes. `cast_vote` owns the fixed algorithm — reject self-votes, reject an identical recast, record
+or flip — and `Question`/`Answer` supply only `reputation_delta`, since an upvote on an answer is
+worth more than one on a question everywhere.
+
+**What breaks.** The numbers are still literals in the vote path. An internal company deployment
+wants no downvote penalty and no privilege gates at all, and delivering that means forking the
+voting code. Meanwhile a brand-new user sits at reputation 1 and is gated out of every action that
+would earn them more.
+
+### V3 — rules as a policy object
+
+`ReputationRules` answers "what deltas, what thresholds"; `StandardReputationRules` and
+`LenientReputationRules` are two deployments of one binary. `SearchStrategy` is a `Protocol`, not
+an ABC, because the real implementation will be an adapter around Elasticsearch that should not
+inherit from us.
+
+**What breaks.** A hot answer takes many simultaneous votes. `cast_vote` guards its own vote dict,
+but `author.reputation = author.reputation + delta` in the service is a read-modify-write on a
+counter two threads share — reputation silently goes missing. And the duplicate-vote check is a
+separate step from recording it.
+
+### V4 — two locks, one per level of the invariant
+
+`Votable._lock` makes the vote-set mutation atomic; `ForumService._lock` spans the legality check,
+the delta lookup and both reputation writes, with `max(1, ...)` flooring reputation so a brigade
+cannot lock someone out permanently. `answers_ranked` sorts on `(not accepted, -score, created_at)`
+so acceptance pins regardless of votes.
+
+**What this costs.** `score` is O(V) per read — at a thousand votes on a hot page you would cache
+it inside `Votable`, so the invariant stays in one class. Flip reversal also uses today's
+constants, so changing the rules between a vote and its flip drifts the balance; recording the
+applied delta on the `Vote` is the fix, and would be mandatory if reputation were money.
+
 ## Design patterns
 
 **Template Method** is `Votable.cast_vote`. The algorithm — reject self-votes, reject an identical

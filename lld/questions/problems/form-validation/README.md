@@ -151,6 +151,52 @@ Frozen, and the whole answer for one submission.
   is the one place in the API that can throw, and it throws on the user's screen rather than in a
   test — the honest statement of the trade that codes-plus-parameters buys.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — one function, first error wins
+
+`validate(data)` walks the fields and returns as soon as something is wrong:
+`return "Email is required"`. Every signup form starts here and it is perfectly readable.
+
+**What breaks.** The user fixes the email, resubmits, and is told the password is too short;
+fixes that, resubmits, and is told it does not match the confirmation. One bad form becomes five
+round trips. The signature can only carry one answer, so this is not a bug to patch.
+
+### V2 — rules as objects, failures accumulated
+
+A `Rule` returns a `Violation` or `None`, a `FieldValidator` runs a list of them, and
+`FormValidator` collects everything. `Length(minimum=8)` is written once and reused by signup,
+profile and password reset.
+
+**What breaks.** A blank email now reports `required` *and* `malformed` — the form tells the user
+their empty box is badly formatted. Meanwhile `weak_password` is advice, not a defect, and there is
+nowhere to say so: everything in the list blocks submission equally.
+
+### V3 — the chain carries policy
+
+`Required.blocking = True` ends *that field's* chain and no other, so a blank email reports only
+`required` while `plan` still runs. Every other rule treats absence as not-its-job.
+`Severity.WARNING` lets `weak_password` appear on an `ok` result. Cross-field rules run last and
+skip fields that already failed, so two empty passwords do not also claim they fail to match.
+
+**What breaks.** The `Violation` still holds an English sentence. The French site, the JSON API and
+the log line each want different text from the identical failure, and none of them can reword
+`must be at least 8 characters (got 5)` after the fact.
+
+### V4 — codes and parameters, rendered later
+
+A `Violation` carries `code` plus `params` and never any prose. `CatalogResolver` renders per
+locale with a fallback chain; `CodeResolver` emits `confirm.must_match[other=password]` for the
+API.
+
+**What it costs.** Two artifacts must now stay in step. A new rule needs a catalog entry in every
+locale, and a gap surfaces at render time rather than at build — French silently falls back for
+`not_allowed` and records the miss. A catalog template naming a parameter its code does not emit
+raises `KeyError` in front of the user. That is the deliberate price of never freezing text early.
+
 ## Design patterns
 
 **Chain of Responsibility** is `FieldValidator.validate`. The rules for a field form an ordered

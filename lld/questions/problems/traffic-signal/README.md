@@ -176,6 +176,54 @@ reflected until the next one.
 threads inside a phase change is a cabinet that can display conflicting greens. Single-threaded
 operation is a safety property of this design, not an omission — call `tick` from one thread only.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a table of green durations
+
+A list of `(movement, seconds)` and a loop that sets one head green, waits, sets it red, moves on.
+Round robin, thirty seconds each, and the junction visibly works.
+
+**What breaks.** Nothing in the program says which movements may share green — that property lives
+in the durations, so one plausible edit puts `NORTH_LEFT` and `EAST_THROUGH` green together and the
+code is delighted. And greens butt straight against each other: the driver crossing on the tail of
+one meets the driver launching on the next.
+
+### V2 — phases, a conflict matrix, and clearance
+
+A `Phase` is a set of movements that may run together, and `__post_init__` refuses to construct one
+whose members conflict. Every change runs green → amber → all-red, and `Signal.set` rejects
+green-straight-to-red at the head itself.
+
+**What breaks.** Not safety — allocation. At 03:00 the empty side street still takes its thirty
+seconds while one car waits on the main road, and every timing decision is welded into the
+sequencer, so "be smarter at night" means rewriting the state machine.
+
+### V3 — allocation behind a selector
+
+`PhaseSelector` splits the two questions worth asking: `next_phase` skips phases nobody has called
+and rests in the current one when the junction is empty; `should_extend` buys more green while
+detectors report arrivals inside a 3-second gap.
+
+**What breaks.** Extension has no ceiling, so a saturated main road buys three more seconds forever
+and the cross street never goes green. Then an ambulance calls, and the tempting answer — jump to
+its phase now — hands the allocation policy the power to cut an amber.
+
+### V4 — a timing envelope policy cannot cross
+
+Shipped. `_maybe_end_green` returns before `should_extend` is consulted if `min_green` has not
+elapsed, and `max_green` forces a max-out because fairness beats throughput. Preemption only sets
+`self.preemption`: the minimum green, the full amber and the full all-red still run, so it reorders
+phases and never shortens an interval. A latched walk raises `_min_green` to `walk + ped_clear` so
+the crossing finishes inside its own green. Above all of it, `_assert_safe` runs on **every** tick,
+counting amber as live, because a conflict monitor that trusts the sequencer is not a monitor.
+
+**What it costs.** That check is O(live²) every second, forever, on a box that would otherwise be
+idle. There is no lock, so a button press lands on a counter read at the next tick. And each policy
+split is a class, not a flag: `PedestrianPrioritySelector` exists because "pedestrians outrank
+cars" is right at a school and wrong on a ring road.
+
 ## Design patterns
 
 **State machine**, twice and at two levels. Each `Signal` owns a transition table

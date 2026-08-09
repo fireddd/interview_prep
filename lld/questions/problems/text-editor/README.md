@@ -151,6 +151,52 @@ empty. Both are safe to call at any time.
 `PositionError` is raised for an edit whose range falls outside the document, and the buffer is
 left untouched. It is the only exception this API raises.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — the document is a string, undo is a snapshot
+
+`text = text[:pos] + typed + text[pos:]`, and before each edit push a copy of the whole document
+onto a list. Correct, obvious, and about fifteen lines.
+
+**What breaks.** Both halves are O(document). Typing one character into a 2 MB file copies 2 MB to
+insert and another 2 MB to snapshot, so a paragraph of typing moves gigabytes and the caret lags
+behind the keyboard.
+
+### V2 — a piece table over append-only buffers
+
+Keep the original text immutable, append every typed run to a second buffer, and represent the
+document as an ordered list of `Piece` spans. Inserting at offset 9 splits one span into three —
+a list splice, no character copying. Consecutive keystrokes extend the previous piece instead of
+adding one, so typing does not grow the list per character.
+
+**What breaks.** Undo is still a snapshot, now of the piece list, and it records state rather than
+intent. It cannot restore the caret to where the user's hand was, and it has no idea that "type
+over a selection" was one gesture.
+
+### V3 — every mutation is a command that knows its inverse
+
+`InsertText` and `DeleteRange` each store their position, their payload and the caret from before
+they ran. `PieceTable.delete` returns the removed text precisely so the command can put it back.
+`UndoStack` holds two stacks and clears redo on a new edit.
+
+**What breaks.** `replace_all("red", "blue")` over three hits pushes six commands. Undo takes six
+keystrokes and walks through states the user never saw — `blue car, red bike, red van`. Typing over
+a selection has the same defect at size two.
+
+### V4 — commands that contain commands
+
+`MacroCommand` is an `EditCommand` holding a list of them, undoing in reverse because each undo
+shifts the offsets of the ones before it. Replace-all and replace-selection both become one entry.
+`SearchStrategy` splits out separately, since match-case is a matching question, not an edit.
+
+**What it costs.** Reading is now the slow direction: `text()` walks every piece and joins, and
+`substring` materialises the whole document first. The add buffer never shrinks, so deleted text
+stays resident. And history is capped at 500 commands, dropping the oldest silently — the
+alternative is unbounded memory, and neither answer is free.
+
 ## Design patterns
 
 **Command** is the backbone. `InsertText` and `DeleteRange` each capture exactly what is needed to

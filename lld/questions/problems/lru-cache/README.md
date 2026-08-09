@@ -95,6 +95,54 @@ Reclaims memory eagerly; returns the count swept.
 
 ### `keys() -> Iterator[K]` — live keys only, most-recent first. Snapshot semantics.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — dict plus a last-used timestamp
+
+Values live in a dict; every touch stamps the entry with the current time. When a write overflows
+capacity, scan for the smallest stamp and drop that key. Reads and writes are one dict lookup and
+the whole thing fits on a whiteboard.
+
+**What breaks.** Eviction is an O(n) scan. At capacity 100 000 with a write-heavy stream, every
+insert walks the entire dict to find one victim, so the cache that exists to hide a slow
+dependency becomes the slow dependency. A heap of stamps does not rescue it either: a hit changes
+a key's position, and repositioning inside a heap means finding it first.
+
+### V2 — dict plus an intrusive doubly linked list
+
+Each key gets a `_Node` in a sentinel-bounded `_LinkedList`, and a dict indexes key to node. A hit
+is `move_to_front` — unlink, push front, a handful of pointer writes, no search. The victim is
+`back()`. Both `get` and `put` are genuinely O(1).
+
+**What breaks.** The cache now has exactly one hard-wired opinion, and the follow-up arrives within
+thirty seconds: "now make it FIFO." Recency and insertion order differ in one line — whether a read
+reorders the list — but with that line inlined in `get` you rewrite the cache class to change it.
+
+### V3 — ordering behind `EvictionPolicy`
+
+Ordering moves out to `EvictionPolicy` (`note_insert`, `note_access`, `note_remove`, `evict`).
+`_ListPolicy` keeps the shared plumbing; `LRUPolicy` splices on access, `FIFOPolicy` deliberately
+does not, `ClockPolicy` flips a reference bit instead. The policy sees keys, never values.
+
+**What breaks.** TTL. A session written with a 10s TTL and read at t=11 is still in `_store` and
+still in the policy's list, so it is served as a hit *and* it holds a slot. A capacity-3 cache can
+be full of three dead sessions and evict the one live key to admit a fourth — full of nothing.
+
+### V4 — expiry as a first-class miss
+
+`_Entry` carries `expires_at`. `get` checks it before it touches the policy and routes an expired
+entry through `_discard`, which drops it from store *and* policy, increments `stats.expirations`,
+and counts a miss — an expired hit is never a hit, so `hit_rate` stays honest. Expiry is lazy, with
+`purge_expired()` as the opt-in sweep. One lock covers every method; the eviction listener fires
+outside it so a slow write-back cannot stall readers.
+
+**What it costs.** Two lookups on a hit — store, then policy index — a node and an expiry float per
+entry, and a virtual call on every access. Lazy expiry still lets an unread dead entry hold its slot
+until somebody reads or sweeps. A heap-driven reaper closes that; name it, do not build it unasked.
+
 ## Design patterns
 
 **Strategy** is the load-bearing pattern. `EvictionPolicy` declares four notifications

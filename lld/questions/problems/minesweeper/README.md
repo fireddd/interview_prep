@@ -129,6 +129,45 @@ when the game ends, and reads 0.0 before the first click).
   `cell.state = REVEALED` directly bypasses the revealed-safe counter and silently stops the win
   condition from ever firing.
 
+## Design evolution
+
+### V1 — scatter the mines, recurse on reveal
+
+Build the grid, drop the mines, precompute neighbour counts. `reveal` opens a cell and recurses
+into its eight neighbours.
+
+**What breaks.** The cascade opens the mine next to the 1. A numbered cell must be *opened but not
+expanded from* — it is the border of the empty region. One way a click detonates a mine you never
+touched; the other way every region stays ringed by unopened 1s.
+
+### V2 — an explicit stack that stops at the border
+
+`reveal` pushes the start cell, pops, opens, and pushes neighbours only when `adjacent_mines` is
+zero. Iterative, because an expert cascade opens hundreds of cells.
+
+**What breaks.** The first click. With mines already down, 99 of 480 expert cells end the game
+before the player has seen a single number — and a survivable first click on a 3 gives them
+nothing to reason from.
+
+### V3 — arm the board on the first click
+
+`arm(first_click)` runs once, from the first `reveal`, with the click *and its eight neighbours*
+declared safe, so the clicked cell is necessarily a zero and necessarily cascades.
+`FirstClickSafePlacer` *relocates* offenders rather than resampling, keeping the count exact.
+
+**What breaks.** Winning. The obvious wrong check is "flags placed equals mine count" — a player
+who flags nothing must still win, and one who flags nine wrong cells must not.
+
+### V4 — a running count of revealed safe cells
+
+The fill increments `_revealed_safe` at the one place a cell changes state, so `all_safe_revealed`
+is an integer comparison. `GameStatus` splits READY from IN_PROGRESS, which starts the timer on
+the first click.
+
+**What it costs.** `_revealed_safe` is derived state held true by exactly one increment site; undo
+would have to re-derive it. And the injected clock buys exact timer assertions at the cost of
+every caller passing one.
+
 ## Design patterns
 
 **Strategy** for mine placement. `MinePlacer` takes the grid dimensions, the count, and the set of

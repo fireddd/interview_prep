@@ -166,6 +166,50 @@ The whole pipeline in one call, and the only method with interesting failure sem
 - Promotions are evaluated at checkout, not at add-to-cart, so a total shown on a cart page and a
   total returned by `checkout` may legitimately differ if a campaign ends in between.
 
+## Design evolution
+
+### V1 — a cart of lines and a float total
+
+`Cart` holds `(product, quantity)`, the total is `sum(price * qty)`, checkout decrements stock and
+charges the card. Repeat adds merge; the unit price is captured at add time.
+
+**What breaks.** The money is wrong in a way that only surfaces in accounting. Floats cannot hold
+₹19.99, and the itemised lines the customer sees do not sum to the amount charged. There is no
+rounding *point*, so error accumulates through every multiplication.
+
+### V2 — `Money` in integer minor units
+
+Frozen, currency-checked, built from a major-unit string through `Decimal`, with one half-up
+rounding at each percentage application — the demo asserts the totals reconcile in paise. Discount,
+shipping and tax are computed inline in `checkout`.
+
+**What breaks.** Three campaigns land at once — 15% off electronics, buy-2-get-1 on a SKU, a coupon
+over ₹5,000. Applied in sequence each rule sees the previous one's discounted price, so the order of
+the `if` branches silently changes the price and stacking can go below cost.
+
+### V3 — additive rules into a context, steps in a list
+
+Each `PricingRule` computes against the original subtotal and appends a labelled `Discount` to
+`PricingContext`, which derives `discount_total`, `taxable_base` and `total`. Order-independent and
+itemisable for free, with `PricingEngine` capping stacking via a *visible* negative adjustment.
+Checkout becomes an ordered list of `CheckoutStep`s.
+
+**What breaks.** Everything after pricing. Two concurrent checkouts for the last unit both pass a
+per-line availability check and both decrement, and a three-line order can half-succeed. A declined
+card after stock was taken leaves the stock consumed.
+
+### V4 — atomic take, then charge, then a guarded order
+
+`InventoryView.take` holds its lock across *both* the check loop and the decrement loop, so it is
+all-or-nothing across lines. Stock is taken before the charge, because paid-but-unfulfillable is a
+refund and an apology while held-but-unpaid is a restock. `charge` returns a `PaymentResult` —
+a decline is a business outcome — and `CheckoutService` restocks before raising.
+
+**What it costs.** The restock is a compensating action, not a rollback: crash between `take` and
+the decline handler and the stock stays consumed until a sweeper that does not exist here notices.
+A gateway timeout is ambiguous and needs an idempotency key this code lacks. And promotions run at
+checkout, so the cart page and the checkout page disagree when a campaign ends.
+
 ## Design patterns
 
 **Strategy** appears three times, which is unusual and justified: `PricingRule`,

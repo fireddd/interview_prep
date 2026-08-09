@@ -137,6 +137,44 @@ puzzle" an assertion rather than a claim.
 - **Snapshot vs live:** `grid.empties()` is a generator over the live grid. Assigning while iterating
   it is undefined; materialise it first.
 
+## Design evolution
+
+### V1 — reading-order backtracking with a legality scan
+
+Walk to the first empty cell, try 1 through 9, and for each scan the row, the column and the box.
+It solves a newspaper puzzle instantly.
+
+**What breaks.** Inkala's puzzle, built to defeat reading-order search. It needs hundreds of
+thousands of assignments, each paying a 27-cell rescan to re-derive what one placement changed by
+one bit in three units.
+
+### V2 — three bitmasks instead of three scans
+
+`ConstraintModel` holds row, column and box occupancy as integers: `candidates` is one AND of
+three ints, `place` three ORs, `retract` three AND-NOTs.
+
+**What breaks.** Cheap moves, still stupid ones. The search branches on the *first* empty cell
+even when it has eight candidates and one three rows down has a single candidate nobody noticed.
+
+### V3 — propagate to a fixed point, then branch where it hurts least
+
+Assign every forced cell first — naked then hidden singles — and branch on `most_constrained`.
+Propagation assigns many cells per node, so a failed branch needs a `trail` to retract everything
+it forced, not just the guess.
+
+**What breaks.** Generating puzzles. Digging a hole is legal only while exactly one solution
+remains, and a solver returning the first answer it finds cannot tell you that.
+
+### V4 — count solutions, but stop at two
+
+`count_solutions(grid, limit=2)` reuses the propagation and MRV machinery and stops the moment a
+second solution appears. Generation is that solver run twice: an injected `rng` makes the full
+grid, then each dug group is restored if it breaks uniqueness.
+
+**What it costs.** A full search per group, so an easy symmetric puzzle is dozens of them. And
+some four-cell sets — the deadly rectangle in the demo — can never all be blank, so digging
+genuinely stalls.
+
 ## Design patterns
 
 **Strategy** twice, on the two genuinely varying axes. `SolverStrategy` lets the naive and the

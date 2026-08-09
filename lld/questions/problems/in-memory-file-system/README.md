@@ -116,6 +116,47 @@ symlink.
 ### `glob(pattern)` / `tree(path)` / `disk_usage(path)` / `visit(visitor, path)`
 Reads. `disk_usage` counts each inode **once** regardless of how many hard links point at it.
 
+## Design evolution
+
+### V1 — nested dicts keyed by name
+
+`{"src": {"app": {"main.py": "print(1)"}}}`. `mkdir` walks the segments creating dicts, `write`
+assigns a string, `ls` returns the keys. It passes a surprising number of tests.
+
+**What breaks.** There is nowhere to put anything that is not content. Size, timestamps and link
+count have no home, a file is distinguished from a directory only by `isinstance(value, str)`, and
+the segment walk — including `.`, `..` and "component was a file" — is copy-pasted into every
+operation.
+
+### V2 — Composite nodes plus a resolver
+
+`FSNode` with `Directory` and `File` subclasses, and `PathResolver` owning the walk so `..`, `.`
+and `NotADirectoryFsError` are written once. `move` splices a leaf and a subtree identically.
+
+**What breaks.** `link("/src/app/main.py", "/backup/main.py")`. Copy the `File` and a write through
+one name is invisible through the other. Alias the same `File` into two directories and it has one
+`parent` and one `name`, so `path` lies for one of them and `unlink` on either destroys content the
+other still needs.
+
+### V3 — `Inode` under the entry, symlinks resolved lazily
+
+Bytes, timestamps and `links` move to `Inode`; a `File` is an entry pointing at one, and `unlink`
+frees only at zero. `SymLink` stores a path *string* resolved at use, so dangling is legal and a
+16-hop budget stops `a -> b -> a`.
+
+**What breaks.** Traversals. `du` must count each inode once — two hard links are not two files —
+while the tree renderer must not follow symlinks at all. Hanging each new question on the node
+classes means editing all three of them every time, for policies that are not properties of a node.
+
+### V4 — Visitor over the Composite
+
+`accept` double-dispatches, so `DiskUsageVisitor` keeps its own `_seen` set of inode ids and
+`ExtensionCountVisitor` was added without touching a node class.
+
+**What it costs.** A new *node kind* now means editing every visitor — acceptable only because
+POSIX fixes that set. The facade's coarse `RLock` (needed because `move` edits two directories)
+serialises writes in unrelated subtrees, and moving a directory into its own subtree is unguarded.
+
 ## Design patterns
 
 **Composite** is the tree. `Directory` holds `FSNode` children and is itself an `FSNode`, so a

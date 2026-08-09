@@ -113,6 +113,50 @@ Legal from held **or** confirmed. **Guarantees** the run returns to the map befo
 "which seats are free", which is *not* the same question as "can a group of four sit together" — ask
 that by calling `hold`.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a set of taken seats per show
+
+The show owns `taken: set[str]`. Booking four tickets pops four seat ids that are not in it. It
+never double-sells a seat.
+
+**What breaks.** A family of four is handed A1, C5, D2 and E7. "Adjacent" cannot be bolted on as a
+filter afterwards — it changes what a bookable unit *is*. The unit is a run of neighbouring seats,
+not a seat.
+
+### V2 — one bitmask per row, `SeatRun` as the unit
+
+Each row is an integer; bit *c* set means seat *c* is taken. Four free adjacent seats is
+`(mask >> start) & 0b1111 == 0` — a shift and a mask instead of a walk over objects.
+
+**What breaks.** The mask does not know the room. Row C is 4 seats, walkway, 4 seats, and the scan
+reports a run of five spanning seats 4 and 5 — a party seated across the aisle. And it takes the
+first legal run it finds: booking C2–C4 strands C1, a seat no one will ever buy.
+
+### V3 — aisle segments, and ranking the runs
+
+`_compute_segments` splits each row at the aisles and `runs_of` searches inside one segment only, so
+a party of five in a 4+4 row is refused rather than split. `SeatAllocator` then ranks every legal
+run: `CentredAllocator` scores orphan risk first, then distance from the middle;
+`CheapSeatsFirstAllocator` fills the front rows so the recliners stay sellable.
+
+**What breaks.** The seat map is half the inventory. Two customers on the same show compute the same
+best run and both take it. And the screen is a resource too: Paddington at 20:45 on S1 collides with
+a Dune that holds the room until 21:10 once you count trailers and clean-down.
+
+### V4 — a per-show lock, a screen timeline, expiring holds
+
+`choose` and `take` happen inside one `show.lock`, per show, because two showings never contend.
+`Screen.can_host` bisects a sorted block list where a block runs
+`start → start + trailers + runtime + clean_down`. `_sweep_expired` returns whole runs at once.
+
+**What it costs.** The bitmask buys speed by giving up per-seat attributes — a broken seat or a
+wheelchair space has nowhere to live, which is why tiers are per row. And `hold_specific` skips the
+allocator, so a customer clicking the map is free to strand the orphans the ranker exists to avoid.
+
 ## Design patterns
 
 **Strategy** appears at `SeatAllocator` and `PricingStrategy`. The allocator is the important one:

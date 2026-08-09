@@ -172,6 +172,53 @@ snapshots of a moving total order.
 operation. A selection spanning a remote delete is **not** collapsed correctly here — a real and
 visible gap, named rather than hidden.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — send `(offset, text)`, server applies in arrival order
+
+Each keystroke becomes an edit with an offset. The server applies whatever arrives to the
+authoritative string and broadcasts it; clients apply what they receive.
+
+**What breaks.** Take `"abc"`. Alice inserts `"X"` at 0; Bob concurrently deletes offset 2 — the
+`c`. The server applies Alice, then Bob's *raw* delete at 2, which in `"Xabc"` is the `b`, giving
+`"Xac"` while Bob's own client shows `"Xab"`. He deleted the wrong character and the documents
+disagree forever, with nothing detecting it.
+
+### V2 — transform each submission past the history since its base
+
+`transform(a, b)` rewrites an operation for a state where `b` has already landed — nine cases,
+including two deletes of the same character annihilating into `Noop`. `OTServer.submit` transforms
+past `history[base:]`, applies, appends and broadcasts under one lock, so transform-and-append is
+atomic.
+
+**What breaks.** The client. Wait for the round trip and typing feels dead at 80 ms; apply locally
+*and* apply the broadcast and your own operation lands twice.
+
+### V3 — one operation in flight, buffer and rebase the rest
+
+`_apply_local` updates the document synchronously and appends to `_buffer`; `_send_next` keeps at
+most one operation on the wire, and your own operation coming back *is* the ack. A remote
+broadcast goes through `transform_sequences` against `outstanding`, rebasing the unsent operations
+in place.
+
+**What breaks.** Two sites insert at offset 4 of the same revision. Both transforms must agree
+which goes left, or client and server end up one swap apart — and a caret transformed as an
+operation jumps on every remote keystroke.
+
+### V4 — a total tie-break, position mapping, offline and undo
+
+`InsertTieBreaker` is injected: `SiteOrderTieBreaker` compares site ids, total and clock-free but
+systematically seating `alice` left of `bob`; `LamportTieBreaker` is fairer for a counter per
+operation. Cursors move by `transform_position`, never by transform, and `undo` transforms the
+inverse of the last local operation past everything applied since.
+
+**What it costs.** Nothing truncates: `OTServer.history` and every `_undo` stack grow for the life
+of the session, and `Delete` retains the character it removed so it can be inverted — deleted text
+stays in the log. The single lock makes the server a sequencer by construction; peer-to-peer needs
+TP2, which is where CRDTs win. Name that; do not build it unprompted.
+
 ## Design patterns
 
 **Command** is the `Operation` hierarchy. Each operation knows how to apply itself to a string and

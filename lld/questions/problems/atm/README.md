@@ -158,6 +158,42 @@ caller cannot mutate the real cassettes, and `vault.total` sums them; both are s
 that a refill may change a microsecond later. `journal` is append-only and is the only complete
 record of what happened, including the attempts that raised.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it.
+
+### V1 — debit, then count notes greedily
+
+`withdraw` checks the balance, debits the account, then walks denominations high to low taking as
+many of each as the amount allows, decrementing each cassette as it goes.
+
+**What breaks.** The demo machine holds 2×₹2000, 3×₹500, 6×₹200 and an *empty* ₹100 cassette. Ask
+for ₹600: greedy takes a 500, then needs 100 and there is none, so the machine refuses cash it is
+plainly holding — 3×₹200 is right there. And it refuses *after* the debit.
+
+### V2 — plan before you touch the account
+
+`DispenseStrategy.plan` tries greedy first, and on failure runs a depth-first search over note
+counts memoised on `(denomination index, remaining)`. Planning happens before the debit, so a
+machine that cannot make the amount refuses without moving money.
+
+**What breaks.** `JammingDispenser` fails on the nth call. The cassettes were already decremented
+and the account already debited, so the notes exist nowhere — not in the machine, not in the
+customer's hand — and the ledger says they were paid.
+
+### V3 — reserve, debit, dispense, commit
+
+`CashVault.reserve` moves notes into a `Reservation`: out of inventory, not yet out of the
+machine. `ATM.withdraw` unwinds in reverse at each step — release on `InsufficientFundsError`,
+release *and* credit back on `HardwareError` — then drops to `OUT_OF_SERVICE` so the next customer
+does not meet the same jam. `TxStatus` records exactly how far it got; `release` is idempotent.
+
+**What it costs.** A third place a note can be, an `RLock` on the vault and another on the ATM,
+and a journal that lives in memory — a power cut between debit and dispense loses the compensation
+record entirely. Real machines write the journal to nonvolatile storage before each step. Name
+that; do not build it unprompted.
+
 ## Design patterns
 
 **State machine** is the backbone. `_LEGAL` maps each `ATMState` to the states reachable from it,

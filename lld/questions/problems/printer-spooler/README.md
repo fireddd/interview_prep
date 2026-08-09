@@ -175,6 +175,54 @@ injected — forty minutes of print room costs microseconds.
 order **without consuming it** — what the printer-queue dialog renders. All snapshots; never read
 `queued_ids` and then act on position, because a completion between the two changes it.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — one FIFO queue, first idle printer
+
+Spooled documents go on a `deque`; when a device frees up, pop the head and hand it over. Right for
+a room with one printer.
+
+**What breaks.** The head is a 200-page A3 colour duplex report and the free device is the mono A4
+in the corner. Meanwhile a two-page boarding pass sits behind a 400-page manual. Capability is not
+a check you bolt on after popping — it changes what "next" means.
+
+### V2 — priority heap plus a capability filter
+
+Jobs sort on `(-priority.value, sequence)`: higher priority first, FIFO inside a class. The
+tiebreak is the sequence and not `submitted_at`, because a burst spools four jobs in one clock tick
+and a timestamp tie hands the order to heap comparison. Dispatch considers only printers where
+`available and can_print(job)`.
+
+**What breaks.** Three printers pass the filter and the code takes whichever the dict yields — a
+choice made by accident, when the office wants the fastest device for an urgent job and the one on
+your own floor for a payslip. And an A3 job in an all-A4 room queues forever, silently.
+
+### V3 — a selection strategy, and a fairness decision
+
+`PrinterSelector` becomes an interface with three implementations, and `submit` rejects up front
+what no device could ever satisfy. The pointed choice is in `dispatch`: when the head cannot run it
+**returns** rather than scanning past it, because skipping ahead starves that job behind an endless
+stream of A4 work.
+
+**What breaks.** The device lies. A printer jams at page 180 of 200, or goes offline mid-job — and
+the job was popped from the queue, so it exists only inside the `Printer`. It is lost, and its
+owner is told nothing.
+
+### V4 — the job owns a state machine
+
+Shipped. `PrintJob.status` runs queued → held → printing → completed/cancelled/failed, so a popped
+job is still the spooler's property. `take_offline` hands back whatever was running and `_requeue`
+returns it with `attempts` incremented; after `MAX_ATTEMPTS` it becomes `FAILED` with a reason,
+because unbounded retry means the top-priority job cycles against a jamming device forever. `hold`
+never reassigns the sequence, so releasing restores a job's place.
+
+**What it costs.** Held jobs stay in the heap, popped and re-pushed on every dispatch. A requeued
+job keeps its original sequence, re-entering ahead of newer work — right for latency, wrong when
+that job is what jams the device. And one undispatchable head blocks the whole pool: fairness
+bought with throughput, on purpose.
+
 ## Design patterns
 
 **Strategy** is `PrinterSelector`, and the interesting part is what it is *not* responsible for.

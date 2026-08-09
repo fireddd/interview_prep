@@ -128,6 +128,53 @@ Returns the name of the **first tier that denied**, or `None` when every tier al
 `tracked_keys` is the current registry size, for monitoring the unbounded-growth failure mode.
 A snapshot; do not assert on it in a concurrent test.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a counter per key, reset each window
+
+`dict[str, int]` plus the window index: increment on each request, refuse past the limit, zero it
+when the window rolls. `FixedWindowStrategy` is still exactly this, kept on purpose.
+
+**What breaks.** The boundary. A client with a 100/min limit sends 100 requests at 11:59:59.9 and
+another 100 at 12:00:00.1 — 200 requests inside 200 milliseconds, both windows perfectly legal.
+You advertised 100/min and you enforce 200 per instant.
+
+### V2 — keep a timestamp per admitted request
+
+`SlidingWindowLogStrategy` appends `now` to a deque and evicts anything older than the window. No
+boundary artefact exists because there is no boundary; this is the reference the others are
+checked against.
+
+**What breaks.** Memory. A 1000/min limit across 50,000 keys is fifty million floats resident, and
+the eviction walk scales with the traffic in the window. Exactness is the one thing you cannot
+afford at the front door.
+
+### V3 — constant memory behind one interface
+
+`try_acquire(now, cost)` takes time as an argument, so every algorithm is a pure function of
+state, time and cost. `TokenBucketStrategy` refills lazily and tolerates a burst up to capacity;
+`SlidingWindowCounterStrategy` keeps two integers and weights the previous window by its remaining
+overlap. `FakeClock` replaces every sleep.
+
+**What breaks.** The clock. `_refill` derives budget from `now - _updated_at`. Point a naive
+version at `time.time()`, let NTP step it back four seconds, and `_updated_at` is left in the
+future: the next call computes a huge elapsed and mints a full bucket. The limiter stops limiting
+precisely while the clock is being corrected.
+
+### V4 — clamp time, split the locks, sweep the keys
+
+`_refill` uses `elapsed = max(0.0, now - _updated_at)` and `_updated_at = max(_updated_at, now)`,
+so time only ever moves forward from the bucket's view, and the default clock is `time.monotonic`.
+`RateLimiter` holds a registry lock for the dictionary lookup alone and a per-`_Bucket` lock for
+the strategy, so two keys never contend. `evict_idle` sweeps cold keys.
+
+**What it costs.** Two lock acquisitions per request rather than one. Eviction is caller-driven
+and resets budget, so a client idle past `idle_for` returns to a full bucket — an unbounded leak
+traded for a small exploit. And tiers are deliberately not two-phase: a denial at tier two has
+already spent tier one's budget.
+
 ## Design patterns
 
 **Strategy** is the spine of the design. `RateLimitStrategy.try_acquire(now, cost) -> Decision` is

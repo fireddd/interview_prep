@@ -136,6 +136,48 @@ can straddle a write and yield an idf that never actually existed. `postings` on
 returns an empty list rather than raising; `document` on an unknown id raises `KeyError`.
 `analyze` is exposed so a caller can see exactly what a string becomes before trusting a result.
 
+## Design evolution
+
+### V1 — keep the documents, scan them per query
+
+A list of `Document`s; a query is `term in text.lower()` over every field of every document. No
+index to keep consistent, and instant at a hundred documents.
+
+**What breaks.** It is O(corpus × document length) per query — fine at 100 documents, hopeless at
+100,000. It is also wrong in both directions: `cat` matches `concatenate`, and `Searching` misses a
+document that says `search`, because matching substrings is not matching words.
+
+### V2 — an inverted index, and one analyzer for both sides
+
+`term -> set(doc_id)`, built by an `Analyzer` that tokenizes, lowercases, drops stop words and
+stems. The *same* analyzer analyses queries — the only reason `Searching` and `search` meet.
+
+**What breaks.** A set answers "which documents", not "which one first". A term appearing forty
+times in a 20,000-word manual ranks identically to the same term in a twelve-word title that is
+obviously the better hit. Ordering needs the numbers the set threw away.
+
+### V3 — postings with counts, and TF-IDF over corpus statistics
+
+`Posting` records frequency and positions; `InvertedIndex` tracks document count, per-term document
+frequency, per-document length and the corpus average. Ties break by ascending `doc_id`.
+
+**What breaks.** Raw term frequency does not saturate — a page repeating `python` two hundred times
+beats the one explaining it, which is BM25's `k1`. Relevance turns out to be a policy. Meanwhile
+`python OR java NOT lucene` is not a lookup at all, and an `if` per operator makes every new
+operator edit retrieval.
+
+### V4 — a query tree, a pluggable scorer, one lock
+
+`Query` is a composite interpreter: `TermQuery`, `AndQuery` intersecting smallest-first, `OrQuery`,
+`NotQuery`; `QueryParser` stays separate because grammars get rewritten and evaluation does not.
+`Scorer` is injected, and one index yields two orderings. An `RLock` makes a multi-field `add`
+atomically absent or present.
+
+**What it costs.** Mutual exclusion, not a reader-writer lock, so concurrent queries serialise; the
+real fix is immutable segments. `delete` is O(vocabulary) and `NotQuery` materialises the whole
+corpus id set. And nothing detects analyzer drift: change the stemmer and recall degrades silently
+until you re-index.
+
 ## Design patterns
 
 **Strategy** governs ranking. `Scorer` is an ABC with `TfIdfScorer` and `Bm25Scorer` behind it,

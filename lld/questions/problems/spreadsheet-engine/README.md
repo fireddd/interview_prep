@@ -147,6 +147,48 @@ nothing and computes nothing that `get` would not.
 sees it, so no function can skip a branch. This is a real limitation of the contract, not an
 implementation gap — short-circuiting would change what a function receives.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — store text, evaluate on read
+
+Each cell keeps its source. `get` tokenizes, parses into an `Expr` tree and evaluates, recursing
+into whatever cells the formula names. Values are always fresh because nothing is cached.
+
+**What breaks.** `A1: =F1+1` while `F1: =A1+1` recurses until the interpreter dies. And the grid has
+no idea what an edit touched: changing `A2` means re-evaluating all 10,000 cells on every
+keystroke, because reads are the only thing that knows about references.
+
+### V2 — record who reads whom
+
+`expr.references()` yields each formula's precedents; `DependencyGraph` stores those and the
+reverse edges. `find_cycle` runs before the edit commits and restores the old source and
+precedents, so the rejected cycle leaves `A1` at 120 rather than half-written.
+
+**What breaks.** The dependents are a *set*. Editing `A2` yields `{C1, C2, C3, D1}`, and set order
+can evaluate `C3 = C2-C1` before `C2` refreshes — a delta computed from two generations, and `D1`
+reading "decline" off a number that never existed.
+
+### V3 — topological recalculation of the affected subgraph
+
+`affected_order` collects the transitive dependents, then runs Kahn over that subset only. Each
+cell recomputes once, after its precedents.
+
+**What breaks.** Nothing on a live grid, and this is the version to ship. But loading a workbook
+calls `set` ten thousand times, each eagerly recomputing its whole downstream — the demo's 11-cell
+chain pays 1+2+…+11 recomputes to load, and off-screen cells pay too.
+
+### V4 — recalculation timing as a policy
+
+Order is an invariant; *when* is not. `EagerRecalculator` recomputes on change so reads are O(1)
+cache hits; `LazyRecalculator` marks dirty and recomputes on read, loading that chain for zero.
+
+**What it costs.** `Sheet` must expose `compute`, `cached` and `store_value` for a strategy to
+drive, which widens the class. `LazyRecalculator` holds a mutable dirty set, so it is per-sheet
+state, and the first read after an edit pays for the entire chain at once.
+
 ## Design patterns
 
 **Interpreter** is the `Expr` hierarchy. Each node knows how to evaluate itself against an

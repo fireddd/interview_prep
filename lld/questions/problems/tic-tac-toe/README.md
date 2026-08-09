@@ -118,6 +118,43 @@ position and cost O(1) except `legal_moves` and `render`, which are O(N²).
   passed to a move chooser. A caller that mutates it mutates the game. Treat `legal_moves()` as a
   snapshot and do not check-then-act across a turn boundary.
 
+## Design evolution
+
+### V1 — eight hard-coded winning triples
+
+A 3x3 list of lists; after each move check the eight triples. Nine cells, so scanning is free.
+
+**What breaks.** N x N. The triples become 2N+2 generated lines, and checking them reads the whole
+board: a 12x12 move re-derives 26 line totals from 144 cells to learn about the four lines it
+touched.
+
+### V2 — signed counters per line
+
+X adds +1 to every line it touches and O adds -1, so a line is won when `_rows`, `_cols`, `_diag`
+or `_anti` reaches +n or -n. `place` becomes four increments and four comparisons.
+
+**What breaks.** Those counters are derived state beside `_cells`, and minimax unwinds thousands
+of times. Copying the board per node keeps them honest but allocates an n x n grid at each one;
+mutating `_cells` and missing a counter reports a win nobody played.
+
+### V3 — undo as a board operation
+
+`_history` records `(move, mark)`; `undo` pops it, applies the inverse delta to the same four
+counters, and clears `_winner`. They can drift only if `place` and `undo` disagree.
+
+**What breaks.** `Game` now has to know *how* each player decides. A loop branching on
+human-vs-random-vs-bot is edited every time a new bot appears.
+
+### V4 — one move-chooser interface
+
+`PlayerStrategy.choose_move(board, mark)` is the only seam: scripted stands in for a human at a
+keyboard, random takes an injected RNG so games replay, minimax subtracts depth so it prefers a
+win in two over a win in four.
+
+**What it costs.** The board is passed mutable — minimax places and undoes on the very board it
+was asked to evaluate, and a strategy that fails to unwind corrupts the live game. The counters
+also assume K equals N, which is why gomoku stays a named follow-up.
+
 ## Design patterns
 
 **Strategy** is the load-bearing pattern. `PlayerStrategy` has one method, and `Game.play_turn`

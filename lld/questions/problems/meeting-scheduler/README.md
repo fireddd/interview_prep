@@ -130,6 +130,53 @@ before any calendar is touched, so a crash mid-cancel leaves a record that recon
 `calendar(owner)` hands back the live calendar object. Treat it as read-only: mutating it directly
 bypasses the lock ordering that makes `hold` atomic.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a busy list per person, and the organizer guesses
+
+Every attendee owns a sorted list of booked slots. The organizer proposes Tuesday 10:00 and the
+system checks each list for an overlap.
+
+**What breaks.** With six attendees the organizer gives up and sends the invite blind. And the
+honest answers are useless: 21:00 Tuesday is free on ana's list and she stops working at 17:00,
+while dee does not start until 13:00. Free time is the complement of busy time **inside working
+hours**, and the system can verify a time but not find one.
+
+### V2 — interval algebra: merge, subtract, intersect
+
+`merge` unions each person's entries, `subtract` removes them from `WorkingHours.windows`, and
+`intersect_all` folds the free lists across attendees with a two-pointer merge that stops the moment
+the common list empties. 09:45–10:45 is offered the instant the 09:30 standup ends, because
+`TimeSlot` is half-open.
+
+**What breaks.** Recurrence. A daily standup means materialising 250 entries per person per year,
+and cancelling one Wednesday means hunting down the right copy. A weekly sprint planning booked
+today silently collides with a sprint review six weeks out.
+
+### V3 — `RecurrenceRule` as a strategy, expanded per query
+
+An `Entry` stores a base slot plus a rule; `occurrences(window)` expands only what the query needs,
+and `exceptions` skips the cancelled Wednesday without touching the series. `hold` therefore
+validates a recurring booking against every occurrence inside a 90-day horizon, not just the first.
+
+**What breaks.** Two organizers with overlapping invite lists both see Tuesday 12:00 and both write
+— and locking calendars in invite-list order lets ana-then-bo deadlock against bo-then-ana. Besides,
+a slot everyone is free for is not a meeting: nobody has said yes, and there is nowhere to sit.
+
+### V4 — one ordered lock set, a tentative hold, a room
+
+`_Locks` acquires every attendee calendar sorted by owner name, so the conflict check and the N
+writes are one critical section. The booking lands `TENTATIVE` — the time is defended while people
+reply — and turns `CONFIRMED` only when everyone accepts. `RoomPolicy` uses the same free/busy
+machinery, because a room is a calendar.
+
+**What it costs.** The meeting is written and removed N+1 times, and the 90-day horizon is a
+deliberate truncation — a clash on occurrence 200 is missed. A single "no" also cancels nothing: the
+meeting sits tentative until the TTL sweep.
+
 ## Design patterns
 
 **Strategy** appears at `RecurrenceRule` and `RoomPolicy`. Recurrence is the right seam because

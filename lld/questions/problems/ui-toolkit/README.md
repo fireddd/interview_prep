@@ -159,6 +159,52 @@ testable rather than a claim.
 `widget.children()`, `Button.clicks`. `bounds` is a live snapshot of a value the next layout will
 overwrite — do not cache it across a mutation.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — widgets know their own coordinates
+
+Every widget stores `x, y, width, height` and a `draw()` that writes into the character grid. The
+form is built by giving the panel `(0,0)`, the title `(2,1)`, the hint `(2,2)` and the button row
+`(2,3)`. It renders correctly on the first try.
+
+**What breaks.** Set `hint.visible = False`. The hint vanishes and leaves a blank line; the button
+row is still at `y=3` because nothing recomputed it. Every conditional widget forces the author to
+hand-edit the coordinates of everything below it, and one missed edit is a hole in the UI.
+
+### V2 — measure, then arrange
+
+Two passes. `measure(constraints, renderer)` runs bottom-up and returns the size a widget wants;
+`arrange(rect)` runs top-down and tells it where it actually is. `Container` stacks children and
+skips invisible ones, so hiding the hint moves the button row up on the next `layout()`.
+
+**What breaks.** Save and Cancel must sit side by side inside a column. Stacking is baked into
+`Container`, so the fix is a second container class — and then a third for grids — each
+re-implementing padding, the invisible-child filter and the recursion into sub-containers.
+
+### V3 — stacking as a strategy
+
+`LayoutStrategy` takes `(children, constraints, renderer)`; `ColumnLayout` and `RowLayout` are
+instances with a `spacing` field. `Container` keeps the composite duties — children, padding,
+visibility — and delegates placement.
+
+**What breaks.** `paint_self` still writes characters, and `measure` needs to know how wide "Save"
+is, which only the platform knows. Shipping to the browser means a per-platform branch inside every
+widget class: widgets × platforms.
+
+### V4 — one renderer interface, one event path
+
+`Renderer` is the seam: `measure_text`, `draw_box`, `draw_text`, plus frame hooks. The same tree
+drives `TerminalRenderer` and `HtmlRenderer`. Input mirrors it — `hit_test` finds the target,
+`dispatch` walks the ancestor chain down in capture and back up in bubble.
+
+**What it costs.** The renderer interface is a treaty every platform must implement in full, which
+is why it stays four methods and why a native date picker is unreachable. Layout also measures
+twice: `arrange` re-measures each child rather than caching the measure pass, and there is no dirty
+flag — `layout()` re-runs the whole tree. Fine at this size; the named next step, not built.
+
 ## Design patterns
 
 **Bridge** is the point of the exercise. `Widget` is the abstraction hierarchy and `Renderer` is

@@ -133,6 +133,45 @@ the common path correct and leaves a lingering party unprotected. `close_for_mai
 - **Nothing below the lane is thread-safe, deliberately.** A session, its games and its frames are
   reached by exactly one party; locking them would be decoration.
 
+## Design evolution
+
+### V1 — one flat list of rolls, scored by walking an index
+
+`rolls: list[int]`, and a `score()` that walks it: a ten adds ten plus the next two entries and
+steps one, otherwise take two.
+
+**What breaks.** It only works on a *finished* card. Nothing in a flat list refuses 6 then 5 in
+one frame, and the scoreboard must print frame 1's box while frame 2 is still being thrown — which
+an index walk cannot do without guessing where the frames began.
+
+### V2 — frames own their rolls and their legality
+
+`Frame.add_roll` bounds the pin count and refuses a second ball that exceeds the rack;
+`is_complete` is strike-or-two-balls, and `Game` routes each roll to `current_frame`.
+
+**What breaks.** The tenth. `X 10 10` is a legal tenth and an impossible first — a mark there buys
+a third ball and resets the rack, so `rolls[0] + rolls[1] > 10` is fine in one frame and a
+violation in the other nine. One name, two machines.
+
+### V3 — `TenthFrame` overrides the two things that differ
+
+`add_roll` stays the template — bounds, completeness, then a `_validate` hook — and `TenthFrame`
+supplies its own hook and `is_complete`, encoding the rack exactly: after `X 4` a third ball of 7
+is refused, after `X 10` ten is legal.
+
+**What breaks.** Scoring. A strike in frame 3 is worth ten plus the next two balls, sitting in
+frame 4 or split across 4 and 5; after `X` then `3` its value does not need looking up — it does
+not exist yet.
+
+### V4 — scoring as a whole-card walk that stops early
+
+`ScoringRule.cumulative(frames)` walks the card and `break`s the moment a frame's bonus balls are
+missing, so the running total is a *shorter tuple* rather than a wrong number. As a strategy it
+lets `WorldBowlingScoring` score identical frames differently.
+
+**What it costs.** The card is re-walked on every roll, and the rule asks
+`isinstance(frame, TenthFrame)` — the tenth's special case leaks out of the class built for it.
+
 ## Design patterns
 
 **Strategy** for scoring. `ScoringRule` exists because two rule sets genuinely exist -

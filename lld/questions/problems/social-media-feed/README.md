@@ -147,6 +147,51 @@ de-duplicates rather than trusting the legs to partition cleanly.
 here and infer which delivery leg a post will take; that decision is made inside `publish` at
 publish time and the answer can change between your read and the next post.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — push a copy to every follower
+
+`publish` walks the author's followers and appends the post to each one's list. `feed` is a slice
+of a list the reader already owns — the fastest read there is, and reads outnumber writes.
+
+**What breaks.** One account with forty million followers turns one `publish` into forty million
+list appends, and because delivery is inline the publisher blocks for the whole thing. The lists
+also grow without bound: follow twenty prolific accounts and your inbox holds every post they ever
+wrote, forever.
+
+### V2 — merge author timelines at read time
+
+Write nothing on publish; keep one timeline per author and merge the followees' timelines when the
+reader opens the app. Writes are now O(1) and memory is one copy per post.
+
+**What breaks.** A reader following five hundred authors does five hundred timeline slices and a
+merge per screen refresh, on the path with the hundred-millisecond budget. You moved the cost from
+the rare event to the constant one.
+
+### V3 — hybrid by follower count, bounded inboxes
+
+`HybridFanout.is_celebrity` splits authors at `celebrity_threshold`: push for ordinary accounts,
+pull for the few large ones, and `TimelineStore` caps each inbox with a `deque(maxlen=...)`.
+
+**What breaks.** The two legs are not disjoint. An account that crosses the threshold has old posts
+sitting in inboxes *and* is now pulled, so the same post arrives twice — and `feed` returns nine
+distinct posts when the caller asked for ten. Ranking is also still hard-coded newest-first, so
+"cap two posts per author" means editing the read path.
+
+### V4 — sources compose, ranking is a strategy
+
+`InboxSource` and `PullSource` sit behind one `CandidateSource` protocol; `CompositeSource`
+de-duplicates by post id, so overlap is a property of the merge rather than a bug. Ranking is a
+separate `RankingStrategy` over the whole pool, and `AuthorDiversityRanking` decorates any ranker
+rather than replacing it — it demotes rather than drops, so the feed stays `limit` long.
+
+**What this costs.** Two extra passes and a dictionary per read, plus the discipline that
+`on_publish` and `pull_authors` must agree on `is_celebrity` or posts go missing entirely. Worth it
+because both axes — where content comes from, and in what order — are known to move independently.
+
 ## Design patterns
 
 **Strategy** carries the two decisions that matter. `FanoutPolicy` abstracts delivery: `publish`

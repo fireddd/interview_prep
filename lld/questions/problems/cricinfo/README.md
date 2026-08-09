@@ -152,6 +152,52 @@ The single write path. Everything else in this contract is a read of what this p
 its totals move under a caller holding it, so read what you need in one go rather than comparing
 two reads. `name_of` **raises** `UnknownPlayerError` rather than returning a placeholder.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — mutate the scorecard as balls arrive
+
+A `Scorecard` object holds the total, the wickets and a row per player. The scorer calls
+`add_runs(batter, bowler, 4)` and every counter moves. It is the obvious model: the scorecard is
+what the viewer sees, so make it the thing you store.
+
+**What breaks.** The scorer types 4 for a ball that went for 6. There is nothing to correct — the
+totals absorbed the number and no record of the ball survives, so fixing it means hand-editing six
+counters and hoping they were the right six.
+
+### V2 — append-only ball log, recompute on read
+
+`BallEvent` becomes the immutable fact, appended to a log. A correction is a reversal event rather
+than an edit. Every card is a fold over the log, so nothing can disagree with anything else.
+
+**What breaks.** Reads outnumber writes by about a million to one, and each poll now folds three
+hundred events. Worse, commentary and milestone alerts want the same pass, so the read endpoint
+grows a branch per derived view — and adding win probability means editing it again.
+
+### V3 — fold on write, publish to subscribers
+
+`Innings.apply` maintains running totals as each ball lands, so a scoreboard read is O(1).
+`Match.record_ball` then publishes the ball to `ScoreObserver`s — `CommentaryFeed`,
+`MilestoneWatcher`, `ScoreboardCache` — none of which know about each other.
+
+**What breaks.** `BattingCard.apply`, `BowlingCard.apply` and `Innings.apply` each ask "does this
+ball count?" and each answers it with its own `if extra == WIDE or ...` chain. Three definitions of
+a ball, and they will drift — a leg bye charged to the bowler in one place and not the other. Balls
+also keep folding in after the innings is over, because nothing gates the write path.
+
+### V4 — rules in the enums, states in a table, one lock
+
+`Extra` carries `counts_as_ball` and `penalty`; `Dismissal` carries `credited_to_bowler`. One fact,
+one home, three consumers reading it. `_LEGAL` plus `transition_to` reduces `record_ball` to a
+single state guard, and its `RLock` makes append, fold and publish one atomic step so no observer
+ever sees a half-applied ball.
+
+**What this costs.** The log and the fold are redundant by construction — you maintain both and
+trust the fast one, replaying only to verify a suspected drift. Observers also run inline on the
+scorer's thread, so a slow subscriber slows scoring.
+
 ## Design patterns
 
 **Observer** is the spine of this design, not an add-on. `Match.record_ball` folds the ball into

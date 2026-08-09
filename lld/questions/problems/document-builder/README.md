@@ -158,6 +158,52 @@ says they are finished.
   accumulating state is a supported use, which is how a table of contents and a word count are
   built without touching a node class.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — append markup to a string
+
+`out += f"## {heading}\n\n"`, `out += "- " + item`. One function per report, Markdown straight out,
+and for a single destination it is hard to beat.
+
+**What breaks.** The same report has to go on the wiki as HTML. The structure now exists only as
+characters — `##` does not tell you the heading is level two, and a paragraph reading
+`Compute spend fell 12% after the <fleet> resize` must survive as-is in text and become
+`&lt;fleet&gt;` in HTML. Once you have a string you can no longer tell content from markup.
+
+### V2 — a node tree with a method per format
+
+`Paragraph`, `BulletList`, `Table`, `Section`, `Image`, each with `to_markdown`, `to_html`,
+`to_text`. Structure is real: `Section.level` is a number, and escaping happens in `to_html` only.
+
+**What breaks.** Six node classes times every new format. Worse, the table of contents is not a
+format — it walks the tree collecting `(level, heading)` and counting words, returning no markup at
+all — and there is no `to_x` shaped hole for it.
+
+### V3 — the traversal moves out of the nodes
+
+`Node.accept(visitor)` and one `visit_*` method per type. `MarkdownRenderer`, `HtmlRenderer` and
+`PlainTextRenderer` are one class each and touch no node; `OutlineVisitor` returns empty strings and
+accumulates instead, which is the proof that the seam was cut in the right place.
+
+**What breaks.** Construction. Assembling the tree by hand means passing `Section("Incidents", 2)`
+with the depth counted by the caller, and a table row with two cells under three headers is not
+caught until a renderer zips them and quietly drops a column.
+
+### V4 — a builder that validates while you type
+
+`DocumentBuilder` keeps a section stack, so nesting depth is derived rather than declared;
+`TableBuilder` rejects a mismatched row at the call that made it; `build()` refuses unclosed
+sections and empty documents.
+
+**What it costs.** The fluent chain reads like data but is a stack machine — `end_section` and
+`end_table` are the caller's duty, and a forgotten one surfaces at `build()` rather than at the
+offending line. Visitor's bill comes due too: a new node type is a new abstract method and an edit
+to all four visitors. That is the right way round only while formats change more often than the
+node vocabulary, which here they do.
+
 ## Design patterns
 
 **Builder** is `DocumentBuilder`, and the reason it exists is the section stack. Without it,

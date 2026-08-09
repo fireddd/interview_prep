@@ -125,6 +125,47 @@ raising. Note it hands back the **live** stats record, not a copy: read it, do n
 mutating it changes scores without refreshing any cache, which is precisely the inconsistency the
 lock exists to prevent.
 
+## Design evolution
+
+### V1 — a dict of counts, filtered on read
+
+`{term: count}`; `suggest` filters on `str.startswith`, sorts by count, returns the first K.
+
+**What breaks.** Every keystroke costs O(vocabulary). At two million terms that is a full scan per
+character typed against a budget of tens of milliseconds — and the shortest prefix, `j`, is both the
+most commonly typed and the most expensive to answer.
+
+### V2 — a trie, walked then descended
+
+`TrieNode` per character. `suggest` walks `len(prefix)` nodes, then depth-first-searches the subtree
+collecting terminals and sorts them.
+
+**What breaks.** The cost only moved. `a` roots a subtree holding most of the vocabulary, so the DFS
+visits millions of nodes to return ten. The contract needs cost proportional to `len(prefix)` and
+independent of how many terms share it, which no read-time traversal gives.
+
+### V3 — top-K materialised at every node
+
+`TrieNode.top` caches the best K terms under that prefix, so `suggest` is a walk plus a slice.
+`record` pays: `_paths` remembers the term's node path and `Trie.refresh` merges the new score into
+every ancestor.
+
+**What breaks.** Coverage. A user who types `jaz` against a vocabulary holding `jazz` gets an empty
+box, as does any prefix with fewer than K exact hits, and the obvious fix — edit distance over every
+term — reintroduces the O(vocabulary) scan V2 removed. A cached list also has a ranking baked in, so
+switching from popularity to recency makes every one of them wrong.
+
+### V4 — a fallback chain that reuses the cache
+
+`FuzzyMatcher.search` returns *nodes* and stops at the first inside the edit budget, so the
+expensive path borrows the cheap path's precomputation; hits are scored by `1 + edits` and carry
+`edits` so the UI can tier them. Raw `TermStats` live apart from derived scores, so `set_ranker`
+rebuilds caches without touching the truth.
+
+**What it costs.** A write is O(len(term) × K log K) — re-recording a term is a full re-weight, not
+a counter bump. `_paths` is a second structure tracking the trie, and the first thing that would
+leak if deletion were added. Recency scores are cached at write time and go stale silently.
+
 ## Design patterns
 
 **Strategy** appears as `Ranker`. `FrequencyRanker` and `RecencyWeightedRanker` implement the same

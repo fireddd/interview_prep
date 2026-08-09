@@ -172,6 +172,56 @@ registry), and on a `Quote`: `subtotal`, `discount_total`, `total`, `awards`, `s
 unknown SKU rather than returning `None`, because a missing line at refund time is a bug, not a
 condition.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — an if/elif inside checkout
+
+`checkout` walks the cart and a chain of branches subtracts each live campaign: 15% off coffee, then
+five pounds if the coupon was typed. Floats, one function, correct on Tuesday.
+
+**What breaks.** 15% of two 18.50 bags is 5.550000000000001, and the till stops reconciling against
+the warehouse by a few pence nobody can locate. Then the chain itself: every campaign is an edit to
+`checkout`, the branch order silently *is* the price, and a support agent asked "why is this 3.00
+off?" can only be shown the source.
+
+### V2 — promotions as objects, in a total order
+
+`Promotion.compute(cart, base) -> list[Money]` is the whole rule interface, `Money` is integer minor
+units, and `apply_rate` is the one ROUND_HALF_UP conversion in the system. `LineSelector` lifts
+"which lines?" out of every rule. Evaluation sorts by `(-priority, id)` — never dict insertion
+order, because two replicas holding the same catalogue must not quote two prices.
+
+**What breaks.** The rules start interacting. `coffee15`, `spend`, `bakery3for2` and the `SAVE5`
+coupon all qualify on one cart and cumulatively take far more than the merchandiser intended; two
+coupon rules both fire because nothing says only one may; and a 25%-off clearance rule meant to
+apply *alone* stacks happily on top of the rest.
+
+### V3 — stacking policy and a cap
+
+`StackingPolicy` becomes the seam. `CumulativeStacking` honours `Stacking.EXCLUSIVE` and allows at
+most one promotion per named `group`, so `coupon` is enforced structurally; `BestOfferOnly` is the
+same interface with a different answer. `DiscountCap` bounds the total, and the award that crosses
+the line is **scaled over its own line weights** rather than dropped.
+
+**What breaks.** A refund. One croissant comes back from an order carrying four awards, one of them
+spread across three lines. Returning list price hands back more than was charged; refunding the
+order line by line loses or invents a cent.
+
+### V4 — awards apportioned back to the lines
+
+Shipped. Every `Award` carries a `per_line` split produced by `apportion`, a largest-remainder
+division that neither loses nor invents a cent, so `refund_for(sku, n)` is exact and refunding every
+line returns precisely `quote.total`. Application runs each surviving rule against `remaining`
+balances, so a second percentage discounts the already-discounted price, while *ranking* still uses
+gross so offers are compared on equal footing. Every rule that did not fire lands in `Skipped` with
+a reason a support agent can read aloud.
+
+**What it costs.** `compute` is called twice per promotion — once to rank, once to apply — so a rule
+must be pure and cheap. Order dependence is real, not incidental: when the cap binds, which award is
+scaled follows `(-priority, id)`, making priority a merchandising decision rather than a hint.
+
 ## Design patterns
 
 **Strategy** appears three times, which is the point of the design. `Promotion.compute` is the

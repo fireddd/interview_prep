@@ -141,6 +141,53 @@ Startup gate, and the reason to prefer this container over a lazy one.
 `knows(key)` for a membership check, `registration_for(key)` for the binding (raising
 `UnregisteredServiceError`), and `describe()` for a rendering of the table with lifetimes.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a dictionary of factory lambdas
+
+`register(UserService, lambda: UserService(UserRepository(Connection(Config()))))`. Resolution is a
+dict lookup and a call. It removes the fear of `main()` and reads fine at ten services.
+
+**What breaks.** The wiring order is baked into the lambda bodies, so `Connection` gaining a
+parameter edits every lambda that reaches it. And the container has no idea what it is building:
+`Config` is re-parsed on every resolve because a lambda is a lambda.
+
+### V2 — read the constructor, resolve recursively
+
+`TypeProvider` inspects `__init__` type hints and resolves each parameter, so registration is
+`bind(UserService)` and the graph builds itself. A cache makes repeated resolves cheap.
+
+**What breaks.** There are only two speeds — cached forever, or rebuilt every time — and a database
+`Connection` is neither. Cache it and one connection is shared across every thread and every
+request, so request state leaks between users. Rebuild it and you open a connection per service
+that needs one, three times in one request.
+
+### V3 — three lifetimes and a scope with an end
+
+`Lifetime` splits transient, singleton and scoped. `Scope` caches per-request instances and
+disposes them in reverse creation order on exit. Resolving a scoped service from the root is a hard
+error rather than a silent promotion — that is the captive dependency, a singleton holding a
+per-request connection forever, and it is the most damaging DI bug in production.
+
+**What breaks.** Failures are unreadable and late. A cycle recurses until the interpreter gives up,
+naming nothing useful; a missing binding is a `KeyError` on a 3am request. And the obvious cache
+lock deadlocks: constructing a singleton resolves its dependencies, which re-enter the same lock.
+
+### V4 — a resolver per call, and a dry run before anything runs
+
+`Resolver` carries the in-flight stack, so cycles report the full chain and two threads resolving
+overlapping graphs cannot reject each other. Construction happens *outside* the cache lock and
+publishes with `setdefault`. `_DryRunResolver` subclasses `Resolver` and overrides only the
+instantiate step, so `validate()` walks the real traversal and reports every problem at startup.
+
+**What this costs.** Two threads racing a cold singleton may both construct one and discard the
+loser — acceptable only because container-built constructors are documented as side-effect free.
+And `validate()` cannot see inside a `FactoryProvider` lambda, which is the honest price of having
+an escape hatch at all.
+
 ## Design patterns
 
 **Strategy.** `Provider` has three implementations — type, factory, instance — so the question

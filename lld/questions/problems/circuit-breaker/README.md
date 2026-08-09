@@ -153,6 +153,52 @@ circuit trips between your read and your call, which is precisely what this API 
 snapshot for dashboards. **One breaker per dependency is a contract, not a convention** — sharing
 a breaker across two dependencies means one failing service opens the circuit for the healthy one.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — count exceptions, open after five, sleep it off
+
+A counter incremented in an `except`, opened at five, and a timer thread that resets it after
+thirty seconds. The shape everyone draws on the whiteboard, and the right shape.
+
+**What breaks.** It trips on the wrong signal. Five requests for items that do not exist raise
+`NotFound` — five *correct* answers from a healthy dependency — and the breaker takes the service
+out for everybody. Rejected calls also count as failures, so the streak never clears and the
+circuit cannot recover from its own outage.
+
+### V2 — classify the exception, keep rejections separate
+
+`TypedFailureDetector` counts `UpstreamDown` and ignores `NotFound`, recording a correct negative
+answer as a *success*. `Outcome.REJECTED` is a third value that `FailureRatePolicy.record` drops —
+a call you never made says nothing about the dependency.
+
+**What breaks.** The threshold. A dependency failing 40% of the time never produces five
+consecutive failures, so `ConsecutiveFailurePolicy` sits closed through a real brownout. Swap in a
+raw failure *rate* and the first failed call is 1 out of 1 — 100% — and it flaps on startup.
+
+### V3 — a pluggable trip policy with a sample floor
+
+`FailureRatePolicy` evicts samples older than `window_seconds` and refuses to trip below
+`minimum_calls`, which is the difference between a working breaker and one that opens on the first
+request after a deploy. The cool-down is checked lazily in `_maybe_half_open` — no timer thread.
+
+**What breaks.** Recovery. The cool-down elapses, all four hundred waiting threads see HALF_OPEN
+at once, and the "probe" is a second stampede onto a convalescing dependency. And a breaker
+holding its lock across `fn()` queues every thread on the mutex, turning a partial outage total.
+
+### V4 — reserve the probe under the lock, call outside it
+
+`_admit` increments `_probes_started` inside the critical section, so N threads arriving together
+admit exactly `half_open_max_probes` and the rest get `TooManyProbesError`. `call` then releases
+the lock before invoking `fn`. One failed probe reopens immediately, and `_transition` is the sole
+mutation point — a breaker that opens silently is an unexplainable outage.
+
+**What it costs.** With the call outside the lock, `_probes_started` counts dispatch and
+`_probes_in_flight` counts completion — a probe that never returns holds its slot forever, and
+there are no timeouts here. Listeners *are* notified under the lock, so a slow one stalls the
+breaker. And a configured `fallback` swallows the exception, so callers see degraded as normal.
+
 ## Design patterns
 
 **State machine** is the core, and it is explicit rather than implied. `_LEGAL` maps each state to

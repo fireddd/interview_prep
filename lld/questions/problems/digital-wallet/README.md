@@ -154,6 +154,54 @@ are journal reads in insertion order. `replay_balance(account)` folds the whole 
 audit primitive: it must equal `balance` for every account, and a mismatch means the cache drifted,
 not that money was lost. `trial_balance()` returns `0` or the ledger is broken.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a float balance per user
+
+`balances: dict[str, float]`, and `transfer` is `balances[sender] -= amount` then
+`balances[recipient] += amount`. Deposit adds, withdraw subtracts.
+
+**What breaks.** Alice deposits 100.00 and sends 33.33 three times. Her balance is
+`0.010000000000005116` — it renders as `0.01`, compares unequal to `0.01`, and the residue grows
+with every operation. Fees are worse: 2.5% of 8.10 is 0.2025 in decimal and `0.20249999…` in
+binary, so which cent the platform earns depends on what printed it. Money becomes an exact integer
+count of minor units, and the constructor refuses a float.
+
+### V2 — integer minor units, balance still a field
+
+Amounts are `Money(minor, currency)`, mixing currencies raises, and `PercentageFee` rounds half-up
+in integer arithmetic: `(minor * bps + 5000) // 10000`. Every individual number is exact.
+
+**What breaks.** Exactness is not conservation. A transfer is three separate writes — debit the
+sender amount plus fee, credit the recipient, credit fee revenue — and nothing checks they sum to
+zero. Drop one and money is created; fail between two and it evaporates. When support asks why
+Alice is at 59.00, the field is the only record and it cannot say.
+
+### V3 — the journal is the truth
+
+Every fact becomes a `JournalEntry` of `Posting`s, refused unless debits minus credits is exactly
+zero. Accounts hold no balance field: `replay_balance` folds the journal and `trial_balance()` sums
+every account to `0`, so the cached number is an optimisation you can re-derive rather than the
+thing you trust. A rejected transfer writes nothing at all.
+
+**What breaks.** Corrections. A chargeback on the 40.00 transfer cannot edit `je_2` — the statement
+the customer already received would silently change, taking the fee leg with it. And a card
+authorisation needs funds Alice cannot spend that are not yet Bob's either.
+
+### V4 — reversals and holds, both as entries
+
+A reversal posts the mirror legs with `reverses` set and refuses a second one; the original stands
+forever. A hold is a transfer from `wallet:alice:available` to `wallet:alice:held`, so total
+liability is unchanged while spendable funds drop.
+
+**What it costs.** The journal only grows, and every correction leaves both the mistake and its
+undo on the statement — right for audit, wrong for a consumer app, which now needs a netting view.
+`replay_balance` is O(entries), so trust is not free. And `Hold` carries a status the ledger cannot
+derive: the one piece of state here the journal does not already contain.
+
 ## Design patterns
 
 **Value object** is doing the most work here. `Money` and `Posting` are frozen and slotted, and

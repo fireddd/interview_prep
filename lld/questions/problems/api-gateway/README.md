@@ -159,6 +159,57 @@ The only method on the request path, and where every guarantee that matters live
 order — which is the artefact to read when a policy is not firing. `GatewayResponse.ok` and
 `Method.idempotent` are the two derived properties callers may rely on.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — resolve the route, then do the policy inline
+
+`dispatch` matches the path against a table, checks the API key, decrements a counter, rewrites the
+path and calls the upstream. One method, top to bottom, and you can read the whole request
+lifecycle in one screen.
+
+**What breaks.** Policy is per route, not global. `/public/status` needs no key, `/orders` needs a
+quota, `/legacy/*` needs a rewrite — so the one method fills with flags and every combination is a
+new branch. The component whose job is to let teams add policy requires a core edit to add any.
+
+### V2 — policies become filters folded around the call
+
+`Filter` is `(request, next) -> response`, and `FilterChain.run` folds a route's filters into
+nested closures with the upstream call as the terminal. Global filters apply everywhere,
+route-specific ones where declared.
+
+**What breaks.** Order is registration order. Put `RateLimitFilter` outside `ApiKeyAuthFilter` and
+the bucket is keyed on a client nobody has identified yet — every anonymous request shares one
+bucket, so one attacker starves your paying customers with 429s. Two teams registering filters from
+two modules have no reliable relative order at all.
+
+### V3 — ordering bands declared per filter
+
+`FilterOrder` gives every filter class a band and `RouteBuilder.build()` sorts by it, so a route's
+chain is identical whichever module registered what. Auth is before quota by construction, not by
+comment.
+
+**What breaks.** Containment. `RetryFilter` triples the load on an upstream that is already failing,
+and it retries a POST, so a card is charged three times. Meanwhile the obvious try/except around
+the whole chain means every 4xx and 5xx unwinds past `AccessLogFilter` before becoming a response —
+the failures are exactly the requests missing from your log.
+
+### V4 — fail fast, fail visibly
+
+`Method.idempotent` gates retries where HTTP already defines the rule, so retrying a POST needs an
+explicit decision (and the right fix is an idempotency key, not a braver gateway). Retry sits
+*outside* `CircuitBreakerFilter` so each attempt is counted and a storm trips the breaker within one
+client request — which forces the guard in `RetryFilter` not to retry `CircuitOpenError`.
+`ErrorTranslationFilter` sits at band 15, just inside the log at band 10, so every rejection is
+logged with its real status. Global filters run even when no route matches, with a terminal that
+raises `NoRouteError`.
+
+**What this costs.** An unmatched request still consumes a quota token — defensible, since it is
+still work, but worth saying. And the breaker and bucket are single-instance state: run two
+gateways and each trips independently, which is why a real deployment moves both to a shared store.
+
 ## Design patterns
 
 **Chain of Responsibility.** `FilterChain.run` folds filters into nested closures, with the

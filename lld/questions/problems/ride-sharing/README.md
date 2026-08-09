@@ -144,6 +144,46 @@ originating call returns. A slow subscriber slows dispatch. `set_matcher` takes 
 then assume `assign` will succeed — that is the check-then-act this API is built to make
 unnecessary. Ask `assign` and handle `NoDriverAvailableError`.
 
+## Design evolution
+
+### V1 — one list of drivers, scan for the nearest
+
+On a request take `min(available, key=distance to pickup)`, flip the status to ON_TRIP, start the
+ride. At a few hundred cars it is fast and obviously correct.
+
+**What breaks.** Every request scores every online driver in the city, and all but a handful were
+never going to win. With tens of thousands online, the request budget goes on computing distances
+to cars on the far side of town.
+
+### V2 — bucket drivers by grid cell
+
+`GridIndex` maps a location to a fixed-size cell; `DriverIndex` keeps `cell -> {driver_id}` and
+`candidates()` reads the ring around the pickup, widening if it comes back empty.
+
+**What breaks.** Two riders on the same corner. Both call `candidates`, both see d2 at the top,
+both set d2 to ON_TRIP — one rider is waiting for a car carrying someone else. Finding and
+claiming are two steps with a gap.
+
+### V3 — claiming is a compare-and-swap, losing the race is normal
+
+`reserve` refuses anyone not still AVAILABLE and flips the status *and* unpublishes the cell in
+one critical section. Scoring stays outside the lock, so `assign` treats `DriverBusyError` as
+ordinary: drop that driver, pick again, widen the ring if the list empties.
+
+**What breaks.** Nothing correctness-wise, which exposes the real problem. "Which driver" is the
+only interesting decision left and it is buried in a loop — nearest, highest-rated-within-3km and
+don't-drag-a-car-out-of-a-surging-zone are three answers shipping quarterly.
+
+### V4 — the parts that change on their own schedule
+
+`MatchingStrategy.choose(pickup, candidates)` takes a plain list and returns one driver, never
+touching the index, so a new ranker can rank badly but cannot double-book. `FarePolicy` is the
+same seam for money, and `_LEGAL_TRANSITIONS` makes the trip lifecycle a table.
+
+**What it costs.** The optimistic retry burns a `reserve` per lost race — cheap until a stadium
+empties, where the answer is an offer-and-accept round with a timeout, named and not built. And
+one lock covers the whole index, so every location ping serialises against every match.
+
 ## Design patterns
 
 **Strategy** appears twice, on the two axes that genuinely vary. `MatchingStrategy` is the

@@ -144,6 +144,57 @@ pipeline" and "the observability pipeline" need no second concept for a group of
 `ctx.trail` is the entered/exited log; `len(pipeline)` and iteration expose the composed stage
 order, which is how you assert on ordering in a test rather than inferring it from output.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a list of before and after hooks
+
+`for h in hooks: h.before(ctx)`, call the handler, then the same list in reverse for `after`. It is
+easy to read, easy to test, and every stage is obviously independent.
+
+**What breaks.** A stage cannot decline to run what comes after it. `CacheMiddleware` on a hit must
+skip everything inward; `AuthMiddleware` must reject before the expensive work; a retry must run
+the remainder twice. None is expressible with before/after, and all three are why anyone builds
+this.
+
+### V2 — each stage calls the next one
+
+Give every stage `(ctx, next) -> ctx` and let it decide. A dispatcher holds the stage list and an
+index; `next` bumps the index and invokes `stages[i]`. Short-circuiting is now just not calling
+`next`.
+
+**What breaks.** The index is shared state across one invocation. A retry stage that calls `next`
+twice advances the cursor twice, so the second attempt starts one stage further in and the terminal
+never runs. The bug only appears for the exact feature the redesign was for.
+
+### V3 — fold the stages into closures
+
+`_compose` walks the list in reverse and wraps each stage around the chain already built, so each
+closure captures its own successor and there is no cursor to corrupt. `Pipeline` is itself a
+`Middleware`, so a pipeline nests inside another one.
+
+**What breaks.** Order is registration order, which is import order, which is whichever module
+loaded first. Error-inside-tracing and tracing-inside-error produce different telemetry, and a
+cache outside a rate limiter means hits stop consuming tokens. A pipeline assembled with two
+terminals, or a terminal in the middle, also fails on its first production request rather than at
+build time.
+
+### V4 — a builder that sorts, validates and books
+
+`PipelineBuilder` collects `Stage`s carrying a `Phase` and sorts by phase then insertion — you
+cannot sort a list you have already folded, which is the whole reason collection and composition
+are separate. The one-terminal, terminal-innermost invariants are checked at `build()`.
+`Pipeline._link` does the trail enter/exit in a `finally`, so "every stage entered is exited" is
+structural. `Context.with_state` copies the state dict but shares the trail: a cleaned payload goes
+inward without outer stages seeing it, while diagnostics still describe one request.
+
+**What this costs.** N stack frames per invocation and a traceback that is a wall of `call` frames.
+A stage that forgets to call `next` truncates the pipeline in total silence. And supporting both
+short-circuit styles — `AuthMiddleware` returns, `RateLimitMiddleware` raises `ShortCircuit` —
+means "did something stop this" has two answers to look for.
+
 ## Design patterns
 
 **Chain of Responsibility, built by folding.** `Pipeline._compose` walks the stage list in reverse

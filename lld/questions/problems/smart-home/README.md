@@ -185,6 +185,56 @@ A rule whose action blocks — a real device call, a webhook — **blocks every 
 house**. That is why a production hub puts device I/O behind a timeout and a queue rather than
 calling it under the state lock.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a device hierarchy and an if/elif of automations
+
+`Light`, `SmartPlug` and `Thermostat` subclass `Device`; the hub uses `isinstance` to decide whether
+a brightness write is legal, and one `on_sensor` function holds the automations as an if/elif chain.
+
+**What breaks.** `Thermostat` reports temperature *and* accepts a target, so it belongs under two
+parents; a dimmable plug would fork the tree again. And the chain's branch order is load-bearing —
+reordering two `elif`s silently changes behaviour, and no branch can be tested without standing up
+the whole house.
+
+### V2 — declared capabilities, and rules as objects
+
+A device declares a `Capability` set, so `SmartPlug` refuses `brightness` because it never claimed
+`DIMMABLE`, not because of its class. A `Rule` becomes `Trigger` + `Condition` + `Action`, and a
+sensor reading, a state change and 07:00 are all just events on the `EventBus`.
+
+**What breaks.** Rules now react to each other. A `StateTrigger` on `light.hall` whose action sets
+`light.hall` re-enters immediately; two individually correct rules form an A→B→A cycle; and a
+corridor sensor reporting motion fifty times in a minute fires its automation fifty times. Nothing
+in an if/elif could loop — that was the one thing it had.
+
+### V3 — the loop defences, made visible
+
+Every `Event` carries the `chain` of rules that caused it, and a rule already in its own chain will
+not fire — exact, not heuristic. A depth cap catches the long cycle of distinct rules the chain
+check would happily walk. `Hub.set` publishes nothing for a no-op write. `Rule.ready(now)` handles
+the corridor. Each defence increments its own `EngineStats` counter, because at 3am you need to
+know *which* one stopped it.
+
+**What breaks.** Scenes. "Movie night" touches six devices, the projector plug is offline at the
+fifth, and four devices have already been written — and already published, so the automations have
+reacted to a house state you are about to undo.
+
+### V4 — snapshot, commit, then publish
+
+Shipped. `apply_scene` snapshots each device before writing, restores in reverse order on failure,
+and buffers `pending_events` so nothing is published until every device has committed — no rule can
+observe a half-applied scene. `SceneApplyError` names both the failing device and what had already
+been applied. One `RLock` covers the whole cascade, because a rule fired from inside `set` calls
+`set` again.
+
+**What it costs.** Rollback is best-effort: if the restore itself hits an offline device the house
+is left inconsistent, and atomicity across independent physical devices is approximated, never
+achieved. Deferred publishing means automations see a scene as one burst rather than in write
+order. And one lock over the cascade serialises the house behind the slowest action in it.
+
 ## Design patterns
 
 **Observer** is the spine. `EventBus` carries three kinds of event — sensor readings, device state

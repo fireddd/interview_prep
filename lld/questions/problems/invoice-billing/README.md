@@ -176,6 +176,54 @@ contract, not an accident.
 cached, so they cannot disagree with the lines. `Invoice.totals` and `Invoice.adjustments` are
 frozen; the only mutable thing about an issued invoice is its status.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — float amounts, tax on the total
+
+Sum `quantity * unit_price` into a float, subtract the discount, multiply by the tax rate, `round`
+to two places.
+
+**What breaks.** Twelve widgets at 9.99 less 10% is `107.892`, and 20% VAT on that is
+`21.578000000000003`. Which cent you bill depends on which rounding call ran — and Python's own
+`round(2.675, 2)` returns `2.67`, because 2.675 is not 2.675 in binary. A rate like `0.0825` has no
+exact binary form either. Amounts become integer minor units, rates become `Decimal`, and the two
+meet in one function: `apply_rate`, whose `ROUND_HALF_UP` is stated once rather than scattered.
+
+### V2 — exact arithmetic, ad-hoc stages
+
+`Money` is cents, rates are `Decimal`, and the invoice still computes one gross, one discount and
+one tax figure.
+
+**What breaks.** The books line is zero-rated and the widgets are at 20%, so a single invoice-level
+tax figure is simply wrong. And order is not a detail: taxing the widget line's 119.88 gross
+charges 23.98 where the discounted 97.10 base owes 19.42 — a 4.56 overcharge on one line.
+
+### V3 — one documented pipeline, remainders included
+
+Five stages in a fixed order: gross, line discounts, invoice discounts, per-line tax, total. The
+load-bearing move is that an invoice-wide coupon is *apportioned back to the lines* by largest
+remainder, so each line's tax base is right and no cent is created or lost. `clamped_to` stops a
+50.00 goodwill discount on a 2.00 sticker from going negative.
+
+**What breaks.** The customer already has the PDF. A mid-cycle plan change, a wrong plan, a billing
+job that ran twice — none is fixable by rebuilding the document, because the number is in their
+accounts too.
+
+### V4 — issued documents are immutable; corrections are new ones
+
+`_LEGAL` permits DRAFT → ISSUED → PAID and voiding before payment, never PAID → VOID. A plan change
+issues a *new* invoice whose credit for the unused Basic is a negative-priced line rather than a
+discount, so it carries the tax treatment of what it reverses and no coupon touches it.
+`run_billing` keys on `(subscription, period start)`, so a re-run issues nothing.
+
+**What it costs.** Proration becomes a policy you can misconfigure: the identical upgrade bills
+30.00 under `DailyProration` and 60.00 under `NoProration`. The `_issued` map is the only thing
+between a retried job and double billing, and it grows forever. And apportionment is deterministic
+without being intuitive — the odd cent lands by rule, not by anything the customer would predict.
+
 ## Design patterns
 
 **Builder** is `InvoiceBuilder`, and it is the right pattern here for a specific reason: an

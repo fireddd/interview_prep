@@ -170,6 +170,58 @@ but a caller that caches one has re-created the problem, and a token issued befo
 honoured after it. Bounding token lifetime is the caller's job. There is also no answer to "who can
 do this?" — the model is enumerable by design, but that query is not part of this API.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a set of permission strings on the user
+
+`"document:write" in user.permissions`. Fast, obvious, and where every service lands once it
+outgrows an `is_admin` boolean.
+
+**What breaks.** Four hundred people doing the same job carry four hundred copies of the same nine
+strings. Onboarding means remembering all nine; offboarding means finding them again, and one that
+gets missed is invisible. An administrator has to enumerate every action that will ever exist.
+
+### V2 — roles with inheritance and wildcards
+
+`Permission.parse` gives `implies`, so `*:*` and `document:*` say what they mean, and `Role.parents`
+lets `editor` inherit `viewer` instead of restating it. A role is now the unit administrators
+actually reason about.
+
+**What breaks.** Every role is global. Bob is an editor on project alpha — and, silently, on beta
+and on everything the company creates next week. Access is not a property of a person, it is a
+property of a person *at a place*.
+
+### V3 — assignments scoped to a resource hierarchy
+
+`RoleAssignment` carries a `ResourceScope`, `contains` defines inheritance down the tree and never
+up it, and `_narrow` reconciles an assignment's scope with a grant's own.
+
+**What breaks.** The exception. There is one document bob must not touch, and an allow-only model
+cannot say so — the workarounds are stripping his editor role or inventing a single-member
+`bob-cannot-write-doc-7` role. And the moment `Effect.DENY` exists, "deny wins" stops being obvious
+and becomes a *choice*: right for a compliance system, wrong for a collaboration tool where the
+most specific statement should decide. Ownership — "you may delete documents you wrote" — no role
+can express at all.
+
+### V4 — effects, a precedence policy, and a condition seam
+
+Shipped. `check` collects every applicable `(grant, source, effective scope)` triple, filters on
+`implies`, `contains` and `condition.holds`, and hands the survivors to `PrecedencePolicy`.
+`DenyOverrides` is the default; `AllowOverrides` and `MostSpecificWins` reach opposite verdicts on
+identical grants. `Condition` is where ABAC enters — `ResourceOwner`, `AttributeEquals`,
+`BusinessHours`, composed with `AllOf` — and the clock is stamped on the `AccessRequest` so a
+time-boxed grant is a unit test. Role cycles are refused at `add_role`, not discovered at check
+time.
+
+**What it costs.** A check is O(grants) with no short-circuit: it keeps evaluating after a deny
+appears, because the policy decides, and stopping early would break `AllowOverrides` and destroy
+the `skipped` trail that makes a denial explainable. A single role write calls `_closure.clear()`,
+discarding every role's memo — blunt and correct without argument, the right trade when writes are
+rare. And `permissions_of` omits conditional grants, because advertising a button the check would
+refuse is worse than greying one out.
+
 ## Design patterns
 
 **Strategy** appears twice, at the two axes that genuinely vary. `PrecedencePolicy.decide` takes

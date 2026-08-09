@@ -39,6 +39,27 @@ plugs in without editing existing classes. Then name two or three things that br
 on a double-booking race, on a crash between hold and confirm, on a clock that moves backwards.
 Naming the failure is most of the credit.
 
+## Getting the first class list out of the prompt
+
+Before the five questions, there is a mechanical pass that costs ninety seconds and stops you
+staring at a blank page. Read the prompt four times and mark it up:
+
+1. **Nouns** — candidate classes. *Parking lot, floor, spot, car, ticket* becomes `ParkingLot`,
+   `Level`, `ParkingSpot`, `Vehicle`, `Ticket`. Most survive; a few turn out to be fields.
+2. **Verbs** — candidate methods, and the class each belongs on. *Park, unpark, report
+   availability* tells you `park` lives on the lot, `available_count` on the level.
+3. **What changes while running** — mutable state, so almost certainly an entity. A spot's
+   occupancy, the open tickets, the per-level counts.
+4. **What never changes** — a value with no identity, so a frozen dataclass or an enum. The
+   size-to-vehicle mapping, a money amount, a spot class.
+
+Then one filter: anything in (4) that a deployment might want to *swap* is a strategy, not a
+constant. "Fixed but configurable" means a small interface plus an injected implementation — never
+an `if/elif` chain inside the method that uses it.
+
+The pass is deliberately dumb. It is not meant to produce the final design; it is meant to produce
+a list you can argue with, which is much easier than inventing one.
+
 ## The five questions that unlock any problem
 
 Ask them in this order and the design writes itself.

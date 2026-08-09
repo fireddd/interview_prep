@@ -113,6 +113,48 @@ Connections held past the threshold. With `reclaim=True` they are forcibly retur
 Graceful. Idle connections close immediately; borrowed ones close as they come back. Subsequent
 `borrow` raises.
 
+## Design evolution
+
+### V1 — a list of connections, pop and append
+
+Pre-create a few, `borrow` pops one or builds a fresh one when the list is empty, `release`
+appends, a lock covers both.
+
+**What breaks.** There is no bound. A burst of 200 threads creates 200 connections against a server
+configured for 100, and the failures land on the database rather than in your process. A caller who
+should have waited 50 ms gets a refusal instead.
+
+### V2 — a counting semaphore and a LIFO idle stack
+
+`max_size` permits; `borrow(timeout)` acquires one or raises `PoolExhaustedError`. A connection
+exists only while its holder owns a permit, so the bound is correct by construction — twelve
+threads against four keep the watermark at four.
+
+**What breaks.** Permits count permits, not connections. The factory throws after a permit is
+acquired, nothing gives it back, and capacity drops by one — invisibly, until every borrow times
+out. And a pooled connection is not a live one: the server hangs up idle sockets after 60 seconds.
+
+### V3 — validate on the way out, and never lose a permit
+
+Every early exit between the permit and the recorded connection releases it
+(`except BaseException: release; raise`). Probe before handing over; a failure destroys and
+replaces transparently.
+
+**What breaks.** Probing every checkout adds a round trip that can double the latency of a fast
+query, and almost all deaths happen while idle. Worse, the probe is I/O: hold `_lock` across it and
+one slow database blocks even the threads trying to *return* connections.
+
+### V4 — validation behind a policy, obligations made automatic
+
+`ValidationPolicy` takes a `Checkpoint`, so `ValidateIfIdleLongerThan` probes only connections that
+outlasted the server's idle timeout, and test-on-return is a new class, not a flag.
+`_acquire_usable` pops under the lock and validates outside it, and `connection()` makes release
+unforgettable — retiring, not pooling, a connection whose block raised.
+
+**What it costs.** Validation is a time-of-check-to-time-of-use race no probing closes, so callers
+still retry. Leak *reclaim* stays off by default: the pool cannot tell a leak from a slow query,
+and reclaiming a live connection hands it to two threads.
+
 ## Design patterns
 
 **Object Pool** is the problem itself: expensive-to-create objects are reused rather than

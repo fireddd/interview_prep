@@ -92,6 +92,46 @@ and Staff attempts — what changes is what you build behind it.
 - **Caller must not** mutate the map during iteration. Order is **unspecified** and may change
   across resizes; never depend on it.
 
+## Design evolution
+
+### V1 — fixed array, one bucket per slot
+
+Eight slots, `hash(key) % 8`, a list in each, append on collision. Correct for any key type and any
+hash function, which is more than most first attempts manage.
+
+**What breaks.** Capacity never changes. Load a thousand keys and every bucket holds about 125
+entries, so `m[key]` is a 125-comparison scan wearing an O(1) signature. A bigger constant is not
+the fix — the slot depends on capacity, so growing means rehashing every key.
+
+### V2 — double at 0.75, and probe instead of chain
+
+`__setitem__` rehashes into a table twice the size when `slot_load` crosses `max_load`, which
+amortises to O(1). With growth handled, the per-entry list objects look like pure overhead: switch
+to one entry per slot and probe linearly.
+
+**What breaks.** Deletion. Insert `a` and `b`, both hashing to slot 3 so `b` lands in slot 4. Delete
+`a`, empty slot 3, and `get("b")` sees `_MISSING` at 3, stops, and reports the key absent. `b` is
+still in the table and is now unreachable.
+
+### V3 — tombstones, and a load factor that counts them
+
+`_DELETED` is a distinct sentinel: `get` probes past it, `put` remembers the first one and reclaims
+it. Chains stay intact.
+
+**What breaks.** Memory, not correctness. A queue-shaped workload that inserts and deletes equally
+keeps `size` flat forever, so 0.75 is never crossed while every slot quietly becomes a tombstone
+and every miss probes the whole table. Hence `slot_load` as `(size + tombstones) / capacity`, and a
+cleanup rehash at the *same* capacity.
+
+### V4 — collision plan as a seam
+
+`HashMap` owns load factor, resize and hashing; `CollisionStrategy` owns slot layout, so one
+workload runs through both plans and prints the probe-length difference.
+
+**What it costs.** A dispatch on every get, and `slot_load` promoted to a strategy-level concept
+purely so tombstones can vote. `StripedHashMap` keeps concurrency out of the data structure, at the
+price of a `__len__` that takes every lock in fixed index order.
+
 ## Design patterns
 
 **Strategy** appears twice, on the two axes that genuinely vary. `CollisionStrategy` is the

@@ -110,6 +110,51 @@ Returns the refund in minor units.
 Compensation owed when boarding was refused.
 - **Raises** `InvalidTransitionError` if the passenger was not actually denied boarding.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a seat counter per fare class
+
+Each flight holds a counter per booking class: of UA100's six economy seats, two are Q, two M, two
+Y. Selling decrements that class's counter.
+
+**What breaks.** Partitioning strands the aircraft. Y sells out at two, so the passenger paying the
+1.8x fare is refused while two 0.6x Q seats fly empty. Class budgets are not disjoint pools — they
+are *ceilings on the same pool*.
+
+### V2 — `CabinInventory`: one counter, nested limits
+
+One `_sold` count for the cabin plus a cumulative ceiling per class. Q sells only while total sales
+are under Q's limit; Y's limit is the whole cabin. Cheap buckets close first, expensive ones keep
+selling, and there is nothing to reconcile.
+
+**What breaks.** Connections. Selling SFO→ORD→JFK on Q decrements UA200, then finds UA300's Q limit
+reached, and now you are writing compensation code. Two agents holding overlapping leg pairs in
+opposite order deadlock undoing each other.
+
+### V3 — validate every leg before selling any leg
+
+`_LegLocks` acquires every leg lock sorted by flight number, so the ordering is global. `hold`
+collects the blocked legs with all locks held and raises before a single decrement — there is no
+rollback path because no partial sale exists.
+
+**What breaks.** The aeroplane still flies with holes in it. Twenty percent of ORD–JFK economy
+no-shows, so a sold-out four-seat cabin departs with three paying passengers.
+
+### V4 — authorise above capacity, and let the gate hold the line
+
+`OverbookingPolicy` computes an `authorized` count above `capacity`, capped so a bad estimate cannot
+oversell a widebody. Selling counts against `authorized`; `board` counts against `capacity` and
+raises `DeniedBoardingError`, because the aircraft does not care what revenue management
+authorised.
+
+**What it costs.** Two counters per cabin meaning different things, and a failure mode that is now a
+business expense rather than a bug. Boarding is first-come-first-served and compensation is a flat
+200% constant; a volunteer auction and a jurisdiction-keyed payout rule are the next two strategy
+objects. Name them; do not build them unprompted.
+
 ## Design patterns
 
 **Strategy** appears at `OverbookingPolicy` and `FareRule`. Overbooking is the dial revenue

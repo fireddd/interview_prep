@@ -89,6 +89,59 @@ Halve every frequency counter, floored at 1.
 Diagnostic reads. `snapshot` maps frequency to keys, oldest first. Do not build logic on these —
 they exist because eviction order is otherwise invisible to tests.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a counter per key, scanned on eviction
+
+`key -> (value, count)` in one dict. `get` increments the count; when a write overflows capacity,
+walk the dict for the smallest count and drop that key. Reads and writes are O(1) and the eviction
+rule reads exactly like the requirement.
+
+**What breaks.** Eviction is an O(n) scan of every resident. The reflex fix — a min-heap on the
+counter — is worse in a subtler way: a hit changes a counter, so *every* `get` reorders the heap
+and the read path becomes O(log n), and you cannot even find the key's node in the heap without a
+second index. Frequency is a multiset, not a total order, and a heap keeps paying for order you
+never asked for.
+
+### V2 — frequency buckets plus a `_min_freq` pointer
+
+`_buckets` maps a counter value to an insertion-ordered dict of keys, and `_min_freq` names the
+coldest live bucket. `_bump` deletes from bucket *f* and inserts into *f+1* — adjacent, so when the
+old bucket empties the pointer advances by exactly one. `_victim` is `next(iter(...))` on the
+`_min_freq` bucket: the oldest key at the coldest count, which hands you LRU tie-breaking inside a
+frequency class for free, with no second linked list.
+
+**What breaks.** Counters only ever go up. A key hammered 500 times during a startup warm-up
+outranks the key that is hot right now for the rest of the process's life. Frequency without a
+window is not "popular", it is "was popular once".
+
+### V3 — `age()`
+
+Halve every counter, floored at 1, preserving relative order. Nobody's rank changes; only the size
+of the lead does. It is O(n), so it is an explicit periodic call and never touches the hot path.
+
+**What breaks.** Aging compresses the working set's counters toward 1 — exactly where every
+newcomer starts. A 20-key sequential scan of ids nobody will request again now arrives at
+frequency 1 against a freshly aged resident, and each one evicts a member of the working set in
+turn. Eviction order was never the problem here; *admission* was.
+
+### V4 — a doorkeeper in front of the slot
+
+`AdmissionPolicy` is consulted only when the cache is full: `admit(candidate, victim, victim_freq)`.
+`AlwaysAdmit` is textbook LFU. `TinyLFUAdmission` keeps a four-row count-min sketch keyed on a
+`blake2b` digest — not `hash()`, which is salted per process and would make runs irreproducible —
+and halves every row after `sample_size` observations, so the sketch is a window rather than all
+history. In the demo the same 20-key scan leaves `popular` resident and 19 newcomers rejected.
+
+**What it costs.** `put` now returns `bool`, and a caller that ignores a `False` silently loses a
+write. The sketch is approximate — shared slots mean a cold key can inherit a hot key's count — and
+ties go to the incumbent, so a genuinely new key cannot displace anything until it has missed
+enough times to be seen. That is the gap a real W-TinyLFU closes with a window-LRU admission area
+in front of the doorkeeper; name it, do not build it unasked.
+
 ## Design patterns
 
 **Strategy** is applied to admission rather than to eviction, which is the interesting choice

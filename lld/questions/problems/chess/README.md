@@ -139,6 +139,47 @@ square too — which is what castling needs and a moves-only model cannot expres
 - **Not thread-safe, by design.** `Board` mutates in place; two threads sharing one is a data race
   with no cheap fix. Give each game or search worker its own board.
 
+## Design evolution
+
+### V1 — each piece generates its own moves
+
+A class per piece kind with a `moves(board)`: the rook walks rays until blocked, the knight steps
+its offsets, the pawn pushes. Geometry is most of chess.
+
+**What breaks.** A white knight on e2, white king on e1, black rook on e8. The knight's geometry
+offers eight squares and every one loses the king. Legality belongs to the position a move
+produces, so nothing local can decide it.
+
+### V2 — generate pseudo-legal, then make/unmake to filter
+
+`legal_moves` plays each candidate, asks `is_in_check(mover)`, and takes it back. Pins, blocking a
+check and walking into an attack fall out of one rule instead of three routines.
+
+**What breaks.** Taking it back. Undoing `e1g1` must move a rook nobody mentioned; undoing `e5d6`
+must resurrect a pawn that was never on the target square. And nothing on the board records that
+black's h-rook once moved or that a double push just happened — `castling_rights`, `en_passant`
+and `halfmove_clock` are not derivable from the 64 squares.
+
+### V3 — a memento of everything `apply` overwrote
+
+`MoveRecord` snapshots the captured piece *and its square*, the rights, the en-passant target and
+both clocks before anything is touched. A FEN round-trip is the test: a forgotten field shows up
+as a diff.
+
+**What breaks.** Castling asks whether f1 is attacked, and if "attacked" means "appears in
+someone's move list", the enemy king's list generates *its* castles, which asks who attacks *its*
+f-file — straight into recursion.
+
+### V4 — `attacks()` as the primitive, pieces as flyweights
+
+`attacks` is abstract and `pseudo_moves` a template over it, so `is_attacked` consults only the
+former and castling cannot recurse. A piece never learns its square, so twelve shared instances
+serve every board while `Board` owns all position.
+
+**What it costs.** The filter applies and undoes a move per pseudo-legal candidate — an order of
+magnitude more mutations than moves returned. Pin masks and check-evasion generation are the
+engine answer; that path is named, not built.
+
 ## Design patterns
 
 **Template Method** is what keeps the piece classes tiny. `Piece.pseudo_moves` is written once:

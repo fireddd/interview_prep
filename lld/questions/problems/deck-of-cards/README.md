@@ -147,6 +147,45 @@ moves nothing is a caller bug.
 - There is deliberately no `Game`, `Player` or `Table` here. Those belong to blackjack and poker, and
   pulling them in is exactly the coupling this problem tests for.
 
+## Design evolution
+
+### V1 — a deck that knows blackjack
+
+Build 52 cards, give each a `value`, shuffle with `random.shuffle`, add `hand_total()` that sums a
+hand and demotes aces.
+
+**What breaks.** Poker. A card's value is not a property of the card: an ace is eleven-or-one at
+blackjack and the top rank at poker. Anything numeric on `Card` makes the second game a rewrite.
+
+### V2 — the deck knows nothing, evaluators know the game
+
+`Rank` carries only the natural ordering and `Card` is a frozen value object; `HandEvaluator`
+implementations own everything game-specific.
+
+**What breaks.** Returning a number. A natural and a made 21 are both 21 and the natural wins; a
+bust on 22 must lose to a 17 despite being larger. At poker, A A 8 8 K and A A 8 8 Q differ only
+in the kicker.
+
+### V3 — hand values that sort, and refuse to sort against each other
+
+Each evaluator returns a `HandValue` with a `sort_key` tuple: bust collapses to `(0, 0)`, poker is
+`(category, *tiebreak)` ordered by count *then* rank so trips precede the kicker. Both keys are int
+tuples, so `__lt__` raises `TypeError` across games rather than answering.
+
+**What breaks.** The boring parts. A five-card deal to four players that runs out on the
+eighteenth card has already mutated three hands, and `random.shuffle` is only one of the shuffles
+a casino simulation wants.
+
+### V4 — shuffling as a strategy, dealing as all-or-nothing
+
+Every `ShuffleStrategy` holds one invariant — same multiset in, same multiset out — with
+`NoShuffle` as the identity that makes a dealing test deterministic. `draw_many` checks the count
+before drawing anything, and `Dealer` goes round-robin.
+
+**What it costs.** `_dealt` roughly doubles the deck's memory purely to make reshuffle exact, and
+`Deck` locks every draw because a draw is read-modify-write on the one object a table of player
+threads shares.
+
 ## Design patterns
 
 **Strategy** twice, and the second one is the point of the problem. `ShuffleStrategy` is the

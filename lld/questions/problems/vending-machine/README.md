@@ -156,6 +156,62 @@ can never influence the outcome — it is a view or an audit record, not a parti
 honest cost: callbacks run **inside the machine's lock**, so a slow listener stalls the machine.
 Fine for a display; wrong for anything doing network telemetry, which should be queued.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a mode string and an if/elif per method
+
+The machine holds `mode = "idle" | "money" | "empty"`, and `insert_coin`, `select` and `refund`
+each branch on it. Everything a vending machine does is visible in three methods.
+
+**What breaks.** The transitions exist nowhere as data, only as the union of branches somebody
+remembered to write — so the bugs are the combinations nobody wrote. Pressing coin-return during
+the drop hits a branch that was written for the idle case and hands back the money *and* the
+product. Every new mode means revisiting every method.
+
+### V2 — states as objects that return the next state
+
+`MachineState` declares one method per customer action, all defaulting to refusal, and each returns
+the state to install. `VendingMachine` contains no conditional on state at all. States are
+stateless singletons, so a transition is a pointer assignment, and `DispensingState` turns the
+committed window between sale and product into somewhere the machine can actually be found.
+
+**What breaks.** The money. Change is computed greedily against an imaginary infinite float, so the
+machine promises 30c, takes the quarter it has, and then cannot make 5c from dimes — after the sale
+is already committed.
+
+### V3 — a real float, consulted before committing
+
+`CoinBank` knows which coins are physically present and `ChangeStrategy` plans a payout from them.
+`ExactChangeStrategy` is bounded coin-change by DP that carries the whole payout in each cell
+rather than a back-pointer, so the plan is feasible by construction. Crucially `plan_change` runs
+inside `select`, *before* the sale is committed — and the customer's own coins are already in the
+float, so they count.
+
+**What breaks.** Every refusal still says the same thing. An unknown slot, an empty slot, being 45c
+short and an unpayable 30c have four different remedies, and one "cannot vend" tells the customer
+none of them. Nor is there an order: checking funds before stock invites someone to feed coins into
+a machine for a product that is gone.
+
+### V4 — four ordered checks, and a dispense that can abort
+
+Shipped. `MoneyInsertedState.select` validates unknown slot, then sold out, then insufficient
+funds, then payable change — each a distinct exception, and the credit is retained in all four
+cases, because a machine that eats money on a refusal is the failure everyone remembers.
+`DispensingState.dispense` re-plans the change and, if the float moved underneath it, refunds and
+returns to `IDLE` rather than half-vending. `refund` returns the *same coins* that went in, not an
+equivalent value. `OutOfStockState` refuses coins instead of swallowing them.
+
+**What it costs.** One `RLock` on every entry point serialises a machine that has one customer —
+cheap, and needed only because a technician restocks while a purchase is in flight. Shared
+stateless states mean a state must never hold per-machine data, which is a rule, not something
+enforced. `collect_cash` empties the float to zero and the design permits it: that is exactly how a
+machine ends up demanding exact change, and the demo shows the consequence rather than forbidding
+the action. Nothing survives a power cut — credit lives in RAM while the coins are already in the
+float.
+
 ## Design patterns
 
 **State** is the whole design. Each of the four states is a class implementing `MachineState`, and

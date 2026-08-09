@@ -107,6 +107,47 @@ Metadata **without** consuming a read. Safe for previews.
 Reclaims memory. **Guarantees nothing about correctness**: lazy expiry on read already ensures an
 expired paste is unreadable whether or not this ever runs.
 
+## Design evolution
+
+### V1 — a dict and a counter
+
+`pastes[key] = content`, keys minted from an incrementing counter rendered in base62. Dense, never
+collides, and `create` is two lines.
+
+**What breaks.** The product has an unlisted tier — readable by key, never enumerated — and
+sequential keys make that a lie: an attacker with one key increments it and walks the whole corpus.
+Unguessability is a property of the generator, not a feature added later.
+
+### V2 — random base62 keys, retried on collision
+
+`RandomKeyGenerator` mints a candidate, `_allocate` checks it under the service lock, and a taken
+key is retried up to a budget before raising. Vanity keys pass the same check.
+
+**What breaks.** Expiry. A timer per paste does not survive a restart and does not scale to
+millions of live pastes; a nightly sweep is worse, because a paste read one second after its
+deadline is still served.
+
+### V3 — expiry evaluated on read
+
+`read` checks whether the paste is still live, and reaps it on the read that discovers it is dead —
+so a second attempt raises `PasteNotFoundError` rather than confirming the key was ever valid.
+`purge_expired()` exists only to reclaim memory.
+
+**What breaks.** Burn-after-reading makes the check a two-step: the predicate reads `paste.views`
+and the read path increments it, so eight threads hitting a one-view paste all observe `views == 0`
+and all get the content. And expiry stops being one rule — a deadline, a view budget, or both.
+
+### V4 — policies at both seams, one lock around the read
+
+`ExpiryPolicy` takes the `Paste` itself, so `TimeToLive` and `BurnAfterReading` share a shape and
+`AnyExpiry` composes them. `KeyGenerator` takes `(content, attempt)`, letting a hash generator
+perturb itself after a collision. The expiry check and the increment share one lock, so exactly one
+reader wins.
+
+**What it costs.** That lock sits on the read path of a service where reads dominate; sharding by
+key prefix is the named escape. Expired pastes hold memory until touched. And `ExpiryPolicy`
+receiving the whole entity couples the seam to `Paste`.
+
 ## Design patterns
 
 **Strategy** twice, and the two seams answer the two follow-up questions this problem always

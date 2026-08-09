@@ -166,6 +166,50 @@ worker, and a real gap you should log around.
 `queue_size` and then submit — that is the check-then-act race the rejection policy exists to
 resolve.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a fresh thread per task
+
+`submit` builds a `threading.Thread`, starts it, and hands back a joinable handle. Right for a
+script firing off twenty downloads.
+
+**What breaks.** A burst of 5,000 submissions creates 5,000 OS threads at ~8MB of stack each and
+the box dies before any of them finish. Below that, spawning still costs more than a 200µs task.
+
+### V2 — fixed workers over a shared queue
+
+Start `pool_size` `Worker` threads once; `submit` pushes a `Task` and returns a `Future`. Threads
+are paid for once, concurrency capped by construction.
+
+**What breaks.** The queue is unbounded, so overload becomes an out-of-memory crash — with queue
+delay outliving every caller's timeout first. And a task that raises escapes `Worker.run` and kills
+that thread: the pool drops to three workers, then zero, and submissions silently stop completing.
+
+### V3 — a bound, and the exception caught at the boundary
+
+`Task.run` parks the exception in the future, so a bad task costs one future, not one thread. The
+queue gets a capacity, forcing a question `submit` never had: what happens when it is full?
+
+**What breaks.** A boolean cannot answer it — refuse on a request path, caller-runs for a batch
+loader, evict the head for stale readings — so overflow becomes `RejectionPolicy`, and needing
+`discard_oldest` and `drain` is why `BoundedTaskQueue` is not a `queue.Queue`. Shutdown is worse:
+one flag either abandons queued tasks whose futures never settle, or waits on a wedged task
+forever.
+
+### V4 — two shutdowns and a future state machine
+
+Shipped. `SHUTDOWN` drains; `STOPPING` drains the queue and cancels every abandoned future, so
+blocked callers wake with `CancelledError`. Cancel-versus-start needs no queue surgery:
+`set_running()` fails on a cancelled future, so one side wins and the loser is told which. Workers
+poll `take(timeout=20ms)`, removing the poison-pill protocol.
+
+**What it costs.** 20ms of shutdown latency, `pool_size` idle threads, and one promise refused —
+`shutdown_now` cannot stop running work, so `await_termination` returns `False` rather than lying.
+The queue stays FIFO; a priority heap would fix the urgent-task-behind-a-burst case and buy
+starvation instead.
+
 ## Design patterns
 
 **Future/Promise** is the interface between the two sides. The worker owns the producing half

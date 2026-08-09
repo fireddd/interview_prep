@@ -103,6 +103,48 @@ Resolve **without counting a click** — previews, moderation, health checks. **
 ### `stats(code) -> ClickReport` / `short_url(link) -> str`
 Reads. `stats` is a snapshot and may lag concurrent resolves.
 
+## Design evolution
+
+### V1 — auto-increment id, rendered in base62
+
+`links[Base62.encode(next_id)] = url`. Dense, collision-free by construction, and the code decodes
+back to a database key.
+
+**What breaks.** The codes are `4c9`, `4cA`, `4cB`. An attacker holding one link walks the corpus by
+incrementing, and people shorten links to unlisted documents. That is a privacy incident, and no
+rate limit fixes an ordered key space.
+
+### V2 — scramble the counter, and allocate under a lock
+
+Multiply by a constant coprime to 62^6: still unique, still invertible (`unscramble` proves it),
+visually unordered. Check-then-insert is one critical section, so two shorteners cannot be handed
+the same code.
+
+**What breaks.** The counter is process-local. Deploy a second host and both issue the same codes on
+day one — one customer's link resolving to another customer's URL. And a client retrying `shorten`
+over a flaky network gets two links, because nothing knows the two requests were the same request.
+
+### V3 — generation as a seam, plus a reuse index
+
+`CodeStrategy.next_code(url, attempt)` — the attempt number lets `HashBase62` salt itself after a
+collision instead of returning the same digest forever. `ShardedSequentialBase62` gives each host a
+residue class, and `_by_url` keyed on `(owner, url)` makes shortening idempotent per owner.
+
+**What breaks.** Counting clicks. `resolve` outnumbers `shorten` by orders of magnitude, so
+appending a `ClickEvent` inside the service lock makes every redirect queue behind link creation —
+and a wedged sink holds that lock while every redirect stalls.
+
+### V4 — analytics behind its own sink and its own lock
+
+The lookup, the expiry check and `link.clicks += 1` stay under the service lock; the event goes to
+`AnalyticsSink.record` after it is released. `SamplingAnalytics` records one in N and scales back,
+flagged `estimated`; `NullAnalytics` makes "analytics off" configuration rather than a branch.
+
+**What it costs.** Two sources of truth that disagree by design, and recording is still synchronous,
+so a slow sink adds latency even without the lock. And `_by_url` is a secondary index maintained by
+`delete` but not by the lazy expiry reap in `resolve`, so it can outlive the link it points at —
+the standard hazard of an index summarising state it does not own.
+
 ## Design patterns
 
 **Strategy** on the two axes. `CodeStrategy.next_code(url, attempt)` takes the attempt number,

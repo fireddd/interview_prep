@@ -146,6 +146,57 @@ the aspect author who implements `Advice` and `Pointcut`.
 `JoinPoint.signature` renders `Class.method`; iterating an `AspectRegistry` yields advisors in
 weave order, which is what makes "print the configuration" a one-liner.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a decorator per concern, applied by hand
+
+`@retry` above `@transactional` above `def withdraw`. Idiomatic Python, the wrapping is visible at
+the definition, and nothing is hidden from the reader.
+
+**What breaks.** The framework exists so *where* behaviour applies can vary, and V1 nails it to the
+definition site. "Audit every method on `AccountService` that moves more than 50" is fifty edits,
+and turning it off for one test means editing the class. The one thing that should be configuration
+is source code.
+
+### V2 — a proxy plus a predicate for "where"
+
+`AopProxy.__getattr__` returns a woven callable, so `proxy.withdraw(10)` is indistinguishable from
+the real call. `MethodNamePointcut`, `AnnotationPointcut` and `ArgumentPointcut` compose with `&`,
+`|` and `~`, which is AspectJ's expression language without a parser.
+
+**What breaks.** Advice is four callback slots — before, after-returning, after-throwing — and
+retry cannot be written with any of them, because retry has to decide whether the call happens at
+all. Caching is the same shape. And when two aspects match one method, nothing says which nests
+inside which.
+
+### V3 — around is the only primitive, order is a number
+
+`Advice.invoke(join_point, proceed)` is the single link type; before/after are expressed in terms
+of it. `InterceptorChain` folds matching advice into nested closures. `Advisor` carries an explicit
+`Order` and `AspectRegistry` sorts by it — because retry inside a transaction means one transaction
+spanning three attempts, retry outside means a fresh one per attempt, and that is a data-integrity
+question, not a style question that registration order should settle.
+
+**What breaks.** Containment. Advice is now arbitrary code on the call path: an after-throwing
+aspect can swallow the exception it was meant to observe, an after-returning aspect can quietly
+rewrite the result, and one `CachingAspect` instance registered once is shared by every proxy — so
+two `AccountService` objects serve each other's cached balances.
+
+### V4 — advice that can look without touching
+
+`AfterReturningAdvice` observes and cannot replace the result, so `around` in the code is the
+reader's signal that a value may change. `AfterThrowingAdvice` re-raises with the original type and
+traceback. Aspect state is keyed by target — `CachingAspect` uses `(id(jp.target), signature,
+args)` — because advisors are shared across proxies by design.
+
+**What this costs.** Self-calls inside the target bypass the proxy entirely, since `self` is the
+raw object; Spring has this exact hole and it surprises someone every year. Pointcuts are also
+evaluated per call rather than partitioned into static and dynamic at weave time — correctness
+story first, two-tier caching when profiling asks.
+
 ## Design patterns
 
 **Proxy.** `AopProxy` intercepts through `__getattr__`, so `proxy.withdraw(10)` looks identical to

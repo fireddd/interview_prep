@@ -169,6 +169,50 @@ this manager leaves every offset on both stacks pointing at the wrong place, and
 cheerfully corrupt the document. `TextDocument.revision` exists as the hook for detecting that;
 this version does not enforce it. **Caller must** route every edit through `do`.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — push a copy of the document
+
+Before every edit, append the current text to a list; undo pops the previous snapshot back in. Six
+lines, obviously correct, and no edit type can get its inverse wrong.
+
+**What breaks.** A 4 MB file and a minute of typing is hundreds of 4 MB snapshots. And a snapshot
+has no identity, so the Edit menu can only say "Undo", never "Undo Typing", and nothing can decide
+that eleven keystrokes were really one action.
+
+### V2 — commands with an inverse, two stacks
+
+Each edit becomes an object with `execute` and `undo`, storing exactly what its inverse needs:
+`DeleteText` keeps the removed string, `ReplaceRange` keeps what it overwrote.
+
+**What breaks.** Undo three edits, then type one character. The redo stack still holds an insert at
+offset 40 for a document that is now twelve characters long; redo applies it and corrupts the file.
+History has branched and two stacks cannot hold both sides.
+
+### V3 — clear redo on new work, coalesce typing
+
+`_record` discards the redo branch first, then asks two separate questions: *can* these combine
+(`merge_with`, about offsets and types) and *should* they (`MergePolicy`, about pauses, word
+boundaries and run length).
+
+**What breaks.** Type `hello`, undo it, type `x`. The restored entry is still on top and the
+elapsed gap is small, so `x` folds into it — and the next undo silently removes both. Coalescing is
+a property of an uninterrupted run, and undo interrupts the run.
+
+### V4 — break the run, group, and bound the history
+
+Shipped: `undo` and `redo` set `_last_at` to `-inf` so nothing merges across them; `MacroCommand`
+and `_Transaction` make replace-all one entry that undoes its children in reverse and rolls back on
+partial failure; `HistoryBudget` trims the oldest end and announces every drop.
+
+**What it costs.** Commands hold offsets, not references, so any edit bypassing `do` leaves every
+position on both stacks wrong — `TextDocument.revision` is the hook for detecting that, not an
+enforcement. The open transaction is global to the manager. Selective undo would need a command
+tree instead of two stacks; name that, do not build it unprompted.
+
 ## Design patterns
 
 **Command** is the foundation. Each edit is an object holding its arguments plus whatever prior

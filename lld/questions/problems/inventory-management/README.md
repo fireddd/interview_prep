@@ -163,6 +163,50 @@ leaked stock**. Returns the ids it released.
   bypasses the lock and the invariant check. `level` raises `UnknownSkuError`, `reservation` raises
   `KeyError`.
 
+## Design evolution
+
+### V1 — one count per SKU per warehouse
+
+`levels[(sku, warehouse)] = 42`. Receiving adds, selling subtracts, anything that would go below
+zero is refused. For a shop that ships instantly this is enough.
+
+**What breaks.** Checkout takes ten minutes. Decrement at cart time and an abandoned cart burns a
+unit forever, and nobody can answer how many are physically on the shelf. Decrement at payment time
+and two customers are both told they bought the last one.
+
+### V2 — on-hand and reserved, with a hold that expires
+
+`available = on_hand - reserved` becomes the only sellable figure. `expire_holds` sweeps abandoned
+holds back, and a negative cycle-count adjustment is validated against *reserved*, not zero, so
+shrinkage cannot strand a promise.
+
+**What breaks.** The arithmetic is not atomic. Two threads read `available == 1`, both reserve, and
+`reserved > on_hand` — an oversell that surfaces days later as an unfulfillable order. A ten-unit
+order across three sites is worse: a failure at the third leaves two sites holding stock for an
+order nobody placed.
+
+### V3 — the whole reservation is one critical section
+
+The availability check, every per-warehouse decrement and every write happen under one lock, so
+`reserve` is all-or-nothing across sites. `check_invariants` runs after each mutation, and
+`ReservationState` makes a retried payment webhook raise instead of decrementing twice.
+
+**What breaks.** Two unrelated concerns now crowd the code guarding the oversell invariant. *Which*
+warehouse fills an order is a supply-chain rule — nearest for shipping cost, deepest to keep the
+shipment whole — and reorder alerting is a purchasing rule. Neither belongs in `reserve`.
+
+### V4 — allocation injected, everything else notified
+
+`AllocationPolicy` sorts the candidate warehouses and `reserve` iterates whatever order it is
+handed. `StockEvent` is immutable and sequence-numbered, and `AuditTrail.record` fans out to
+`ReorderMonitor` (edge-triggered, so a low shelf does not alert on every movement) and
+`MovementLog`, neither known to the ledger. `replay_on_hand` rebuilds a level from the log.
+
+**What it costs.** Subscribers run synchronously inside the lock, so a slow one extends the critical
+section and a raising one aborts the movement mid-way. The levels are a projection of the log, and
+across a real database boundary those are two writes that can disagree. And `expire_holds` must
+actually run, or availability decays to zero while the shelves stay full.
+
 ## Design patterns
 
 **Strategy** appears as `AllocationPolicy`. `NearestFirstPolicy` and `MostStockFirstPolicy` sort

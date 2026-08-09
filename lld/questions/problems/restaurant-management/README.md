@@ -109,6 +109,51 @@ Earliest instant a legal combination is free for a full predicted turn.
 ### `waitlist_depth() -> int`
 Snapshot.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — one table, one 90-minute slot
+
+Every table owns a list of booked slots. A booking takes the smallest table that seats the party and
+marks it busy for 90 minutes. It is how a paper book works.
+
+**What breaks.** A party of six arrives on a floor whose biggest table is a 4-top, and you turn them
+away while T2 sits directly against T3 — push them together and you have six seats. But T1 and P1
+also seat four between them and they are in different rooms. The unit is not a table; it is a legal
+*set* of tables.
+
+### V2 — `FloorPlan` searches connected same-zone combinations
+
+Combinations up to `MAX_TABLES_PER_PARTY` are enumerated, filtered to one zone and a connected
+subgraph of the adjacency map, then ranked. `LeastWastedSeats` gives a party of four the 4-top T4
+rather than two pushed 2-tops, so the pairs stay free for the sixes.
+
+**What breaks.** The 90 minutes was a guess, wrong in both directions. The six-top that leaves at
+20:05 keeps T2+T3 blocked until 20:30, so the waiting party hears "two hours" for an empty table;
+the party that lingers to 21:15 overruns a confirmed reservation.
+
+### V3 — turn time as a strategy, and a resizable slot
+
+`TurnTimeEstimator` is injected: `FixedTurnTime` bands by party size, `AdaptiveTurnTime` folds each
+completed cover into a weighted mean. `complete` calls `TableSchedule.resize`, so a party that
+leaves early moves *its own* end, never the next party's start.
+
+**What breaks.** The door is unserved. Someone holds T2+T3 on the phone and never confirms, and the
+tables stay dead. Walk-ins have nowhere to stand and the host quotes waits from memory.
+
+### V4 — holds with a TTL, a quoted wait, and a FIFO line
+
+`hold → confirm` with `_sweep_expired` returns abandoned slots. `quote_wait` evaluates only the
+instants where the answer can change — now, plus every moment a relevant table frees — and
+`Waitlist` seats strictly from the head.
+
+**What it costs.** Combination search is brute force over C(n, 3). One `_floor_lock` covers the
+whole floor rather than per-table locks, because a combination spans several tables and ordered
+multi-acquire is not worth it at one seating decision per second. And a head-of-line party that
+cannot be seated blocks the queue, on purpose.
+
 ## Design patterns
 
 **Strategy** carries the two things that genuinely vary. `TurnTimeEstimator` is the prediction

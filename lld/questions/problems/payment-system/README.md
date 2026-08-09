@@ -144,6 +144,53 @@ retried and then dead-lettered; it can neither fail the payment nor block anothe
 event is emitted *after* the status change, so a crash in between loses it — subscribers must
 tolerate a missing event, not treat the stream as complete.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a float amount and a direct SDK call
+
+`charge(49.99, "tok_visa_4242")` calls the vendor and keeps `amount`, `captured` and `refunded` as
+floats.
+
+**What breaks.** A $49.99 capture refunded as 19.99 + 20.00 + 10.00 leaves `3.55e-15` outstanding,
+so `refundable` stays positive and the payment never reaches `REFUNDED`. Split it 16.66 + 16.66 +
+16.67 and the residue is *negative* — you refunded more than you captured and the guard let it
+through. Money becomes an integer count of minor units, `Money(4999)`, and the constructor rejects
+a float.
+
+### V2 — integer minor units, status as a field
+
+`Money` holds `minor` plus a currency and refuses to mix them; `Payment` carries a `status` checked
+with an `if` at each call site.
+
+**What breaks.** The checks are scattered, so every new path must remember all of them. A declined
+payment sits at `FAILED` and nothing stops `capture` moving it to `CAPTURED`; a retried webhook
+captures twice. Nothing states which moves exist.
+
+### V3 — one transition table, totals that only accumulate
+
+`_LEGAL_TRANSITIONS` is the whole legality rule, and `transition_to` appends to `history` rather
+than overwriting it. `apply_refund` adds to `refunded` and derives `refundable = captured -
+refunded`, so a correction is a new refund and never an edit of the capture — which is why
+`PARTIALLY_REFUNDED` versus `REFUNDED` falls out of the arithmetic.
+
+**What breaks.** The vendors. Acme answers `{"status": "try_again"}`, the bank answers `(91,
+handle)`, and a client whose HTTP layer retries a POST charges the card twice.
+
+### V4 — vendors behind an adapter, replays behind a key
+
+`PaymentGateway` normalises every vendor to `GatewayResult`; `GatewayRouter` picks by token prefix;
+`RetryPolicy` backs off only on `retryable`; `IdempotencyStore.claim` lets the first writer for a
+key win, so a replayed authorise returns the same `Payment` after one gateway call.
+
+**What it costs.** The caller must invent the key and the store keeps it forever, and the same key
+with a different amount is a conflict rather than a quiet replay. Gateway I/O runs outside the lock
+so a slow PSP cannot stall unrelated refunds — which means a capture that succeeds at the vendor
+and crashes before `apply_capture` leaves the two ledgers disagreeing. Reconciliation is named
+here, not built.
+
 ## Design patterns
 
 **Adapter** is the load-bearing one. `AcmeGateway` and `LegacyBankGateway` wrap two fake vendor

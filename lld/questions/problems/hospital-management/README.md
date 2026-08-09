@@ -176,6 +176,56 @@ A self-check, not a normal operation: every occupied bed maps to exactly one act
 vice versa. **Raises** `InvalidStateError` if that has been broken. Worth calling in tests, because
 it is the property a lost update destroys.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — book a doctor at a datetime
+
+`book(patient, doctor, when)` appends to a list after scanning that doctor's existing bookings for
+a clash. It reads exactly like the paper diary it replaces.
+
+**What breaks.** "Free" is never established. Dr Chen works 09:00–12:00 and nothing in the model
+says so, so a 03:00 booking is accepted; meanwhile every caller re-derives interval arithmetic to
+ask whether 14:15 for thirty minutes collides with 14:00 for thirty. Availability has to be
+published, not inferred.
+
+### V2 — doctors publish discrete slots
+
+`Doctor.publish` produces `Availability` objects and the slot becomes the bookable unit. Overlap is
+defined once, on `TimeSlot`, and booking is "is this slot free?".
+
+**What breaks.** Two receptionists read the same `Availability` as free and both write; the second
+assignment overwrites the first and two patients turn up at 10:00 with a card each. And the check
+is one-sided — the same patient is happily booked with cardiology and dermatology at 10:00, in two
+rooms at once.
+
+### V3 — one lock over the whole check-and-claim
+
+`book` holds `_lock` across `is_free`, `_patient_busy` and the write, so finding and claiming are
+one step and the patient's own calendar is part of the test. `DoctorMatcher` moves "which
+cardiologist?" out of the service: soonest for the patient, least-loaded for the manager.
+
+**What breaks.** Beds are the same shape and a harder question. A full ICU cannot simply refuse: a
+critical arrival at 02:00 when the last bed holds an elective knee patient is a clinical decision,
+not an error code — and whether you may bump differs by hospital. Nor is a discharged bed
+immediately reusable.
+
+### V4 — allocation as a policy that must rehouse the displaced
+
+Shipped. `BedAllocationPolicy.choose_victim` returns `None` or an `Admission`.
+`TriagePreemptionPolicy` needs **strictly** greater acuity, so equals never thrash, and only moves
+occupants at or below `preemptible_at`, so an urgent patient is never bumped for a critical one.
+Crucially `_preempt` then calls `_relocate`: the displaced patient goes to a general bed, and
+failing that gets a `waitlist` entry. Discharge leaves the bed `CLEANING`, invisible to
+`_free_bed`.
+
+**What it costs.** One lock per service is coarse — right for a clinic booking a few a second, and
+the scaling path is a lock per doctor and per ward, which this deliberately does not build.
+Allocation scans every bed in every matching ward. Relocation is one hop only: the displaced
+patient never preempts in turn, so a cascade is impossible and a full general ward makes the
+waitlist a log line, not a queue.
+
 ## Design patterns
 
 **Strategy**, twice, on the two axes that actually vary. `BedAllocationPolicy.choose_victim`

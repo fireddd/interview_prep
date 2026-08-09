@@ -112,6 +112,48 @@ and their inventory is released. Returns the affected reservations.
 ### `occupancy(night) -> dict[str, str]`
 Snapshot.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — reserve a specific room number
+
+A booking names a room. Room 101 owns a list of stays; reserving checks it for an overlap. The guest
+knows their room the moment they book.
+
+**What breaks.** Fragmentation. Room 101 is free the 10th–11th and 201 the 11th–13th, so a
+10th–13th request is refused even though the hotel never sells more than two of its three standards
+on any night. Then 102 goes out of order and forty confirmed guests are re-roomed by hand.
+
+### V2 — `NightlyAllotment`: sell counts, not rooms
+
+Inventory becomes a sold-count per `(RoomType, night)` against a capacity ceiling; `free` is the
+minimum headroom across the stay. The 10th–13th booking now fits, and no booking mentions a room
+number.
+
+**What breaks.** Check-in. The count says three standards are sold and it is right, but 102 is out
+of order and 101 is still `DIRTY`, so the third guest stands in the lobby while the ledger insists
+there is a room.
+
+### V3 — a `RoomPool` the counter never touches
+
+Physical rooms carry `HousekeepingState`; only `INSPECTED` and vacant is `assignable`. `check_in`
+resolves type to room, and when nothing of the booked type is assignable it walks *up* the ladder —
+guest-cy books STANDARD and sleeps in DELUXE 301, still billed the standard rate.
+
+**What breaks.** Nothing frees inventory when nobody arrives. A hold whose deposit never clears
+keeps the last suite; a booked guest who no-shows keeps three nights off sale forever.
+
+### V4 — the sweep, the audit, and two swapped rules
+
+`_sweep_expired` reclaims lapsed holds and `night_audit` puts yesterday's no-shows back on sale.
+`RoomAssignmentPolicy` and `RatePlan` are injected.
+
+**What it costs.** Two sources of truth for one room, reconciled only at check-in, guarded by two
+locks always taken inventory-then-pool. `close_room` lowers the ceiling but leaves already-sold
+nights oversold rather than cancelling a guest — deliberate, and exactly why the ladder exists.
+
 ## Design patterns
 
 **Strategy** appears at `RoomAssignmentPolicy` and `RatePlan`. Assignment is the rule the front

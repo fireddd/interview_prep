@@ -109,6 +109,46 @@ Release a hold or a confirmed booking; the dates return to the pool.
 `host_calendar(host_id)`, `guest_itinerary(guest_id)` — snapshots, safe to display, never to
 branch on before mutating.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a list of booked ranges per listing
+
+Each `Listing` keeps a list of `(check_in, check_out)` tuples. Search walks them comparing dates;
+booking appends one.
+
+**What breaks.** The overlap comparison gets written at four call sites and three get the boundary
+wrong: a guest checking out on 06-16 blocks the guest checking in on 06-16, so every turnover
+silently burns a night of inventory.
+
+### V2 — `DateRange` over a sorted calendar
+
+The half-open rule lives once, in `DateRange`. `AvailabilityCalendar` keeps ranges sorted by start,
+so `is_free` is two bisect lookups instead of a scan.
+
+**What breaks.** Two guests search the same Lisbon weekend, both see L1 free, both book it. The
+index is right and the design is wrong: check and reserve are two steps with a gap, and payment
+widens that gap from microseconds to minutes.
+
+### V3 — hold, then confirm, under a per-listing lock
+
+`hold` runs `is_free` and `reserve` inside one `listing.lock`, so the loser gets
+`DatesUnavailableError`. The hold carries `expires_at`; `confirm` promotes it and `_sweep_expired`
+returns lapsed dates. The clock is injected, so a 15-minute TTL is a unit test.
+
+**What it costs.** The sweep is lazy — every entry point sweeps before reading, which keeps memory
+flat under a bot storm but leaves dead holds on cold listings. And `_assert_guest_free` runs outside
+the listing lock, so a guest firing two overlapping holds concurrently can slip past it. Both want a
+periodic sweeper and a per-guest lock; name them, do not build them unprompted.
+
+### V4 — the axes that move weekly
+
+Pricing and search filters change on a different schedule from availability, so they leave
+`BookingService`: `PricingPolicy` (surge wrapped by length-of-stay discount) and `ListingCriterion`
+composed with `&`. "Instant book only" becomes a class, not an edit to `search`.
+
 ## Design patterns
 
 **Strategy** appears at `PricingPolicy`. Pricing is the fastest-changing rule in a marketplace and

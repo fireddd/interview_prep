@@ -168,6 +168,51 @@ and the catalog's `search(term)`, `title(isbn)`, `copies_of(isbn)`, `available_c
 - `available_count` is a snapshot and must not be used to decide whether to borrow — call `borrow`
   and handle `NoCopyAvailableError`.
 
+## Design evolution
+
+### V1 — a title with an available count
+
+`Title` holds `available: int`. Borrow decrements, return increments, the due date is today plus
+fourteen days. It catalogues and it lends.
+
+**What breaks.** A number cannot be reserved for a named person. Priya waits three weeks for the
+only copy; it comes back, `available` ticks to 1, and the next person at the desk takes it. The
+scanner reads a barcode, not an ISBN, so "which physical object is out" has no answer either.
+
+### V2 — copies as objects, and a queue a return feeds
+
+`Copy` carries a barcode and a `CopyStatus`. `HoldQueue` is FIFO per title, and a returned copy with
+anyone waiting does not become available — it becomes `HELD` with `held_for` naming the member,
+claimed on their next `borrow`.
+
+**What breaks.** Every rule is hardcoded. Fourteen days, three loans and a flat daily fine live
+inside `borrow` and `return_copy`, and a researcher tier wanting sixty days turns both into
+`if tier == ...`. The hold-ready and overdue messages are welded into the same methods, which is
+what makes lending logic untestable.
+
+### V3 — policies injected, notification announced
+
+`LoanPolicy` decides limits, duration and renewals from the member's tier; `FinePolicy` decides the
+daily rate and the block threshold. `Notifier` is a subscriber list the lending code announces to
+and never queries.
+
+**What breaks.** The sequencing. Two members borrow the last copy: both read `AVAILABLE`, both write
+`ON_LOAN`, one barcode two loans. A `return_copy` that marks the copy available *before* promoting
+the hold leaves a window in which a walk-up borrower takes the queue's copy. And a double return
+charges the fine twice.
+
+### V4 — one lock over the lending verbs, transitions guarded
+
+An `RLock` covers `borrow`, `return_copy`, `renew` and `place_hold` end to end, so the fine check,
+the limit check, `_claim_copy` and the status write are one critical section — as are marking a copy
+returned and promoting the next hold. Renewal is refused whenever anyone is waiting: a queue the
+holder can outrun is not a queue.
+
+**What it costs.** Notifiers run synchronously inside the lock: a slow one extends every lending
+operation, and one that raises aborts a return after the loan is closed but before the hold is
+promoted. A held copy has no pickup deadline, so a no-show removes it from circulation permanently —
+`Hold.placed_at` is the hook for the sweeper this design does not build.
+
 ## Design patterns
 
 **Strategy** appears twice, on the two axes that genuinely vary. `LoanPolicy` is selected by

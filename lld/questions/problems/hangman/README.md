@@ -135,6 +135,45 @@ returns them; it **raises** `HangmanError` on a game still in progress.
 - The secret word is not exposed except through `reveal()` and `summary()`, which matters the moment
   the game object lives on a server and clients see only masks.
 
+## Design evolution
+
+### V1 — fill in a mask, decrement a counter
+
+`masked` is a list of underscores. A hit overwrites the matching positions, a miss does
+`lives -= 1`, and you win when no underscore is left.
+
+**What breaks.** The player types `e` twice. Filling the positions again changes nothing, so the
+game either charges a life for revealing what it already revealed, or grows an "already tried"
+list — two records of one fact, free to disagree.
+
+### V2 — the guessed letters *are* the state
+
+Keep `_guessed` and `_missed` as sets and derive the rest: `masked` rebuilds from the word and the
+win condition is `set(word) <= _guessed`. A repeat costs nothing by construction.
+
+**What breaks.** `guess_word("utter")` against "otter". It must cost a life but it is not a
+letter: put it in `_missed` and the "already tried" row shows a word, leave it out and `lives` no
+longer follows from the sets. `reveal()` burns every life without a guess at all.
+
+### V3 — count life-costing events, not letters
+
+`_penalties` becomes its own integer and `lives_left` is `difficulty.lives - _penalties`. A wrong
+letter, a wrong word and giving up are one event to the counter and three to the display, so
+`_missed` stays letters-only.
+
+**What breaks.** Scoring. A rule needs the word, difficulty, outcome, hits, misses, lives, elapsed
+time and whether they quit — and passing the `HangmanGame` lets a scorer mutate the game it is
+scoring.
+
+### V4 — a frozen summary and an injected clock
+
+`GameSummary` is the entire scorer-visible surface, so `ClassicScoring` and `SpeedScoring` read
+the same eight fields and disagree honestly about what a game was worth. The clock is a callable,
+which makes a time-based rule a unit test.
+
+**What it costs.** The summary duplicates state the game already holds, so a new scorable field is
+added twice — and it is a snapshot, so a scorer can never watch a live game.
+
 ## Design patterns
 
 **Strategy** on two axes. `WordSource` decouples the game from where words live, which is the

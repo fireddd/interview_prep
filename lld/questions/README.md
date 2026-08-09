@@ -1,7 +1,7 @@
 # Low Level Design — 90 Interview Problems
 A study repo covering all **90 low-level-design problems** catalogued at [crackingwalnuts.com/low-level-design](https://crackingwalnuts.com/low-level-design), organised by the same 12 *archetypes* the source uses.
 Every problem folder contains:
-- `README.md` — problem statement, functional & non-functional requirements, core abstractions, the design patterns that carry the solution, common mistakes, and follow-up questions an interviewer will actually ask.
+- `README.md` — problem statement, functional & non-functional requirements, core abstractions, a **design evolution** that starts naive and lets each version break until the shipped design falls out, the design patterns that carry the solution, common mistakes, and follow-up questions an interviewer will actually ask.
 - `solution.py` — a self-contained, runnable reference implementation (standard library only) ending in a `__main__` demo you can execute directly.
 
 - Twelve problems (one per archetype) additionally carry a **grading layer**: expectations by

@@ -153,6 +153,55 @@ Records that cash **already changed hands**. This system does not move money.
 are point-in-time snapshots of a mutable group, returned as fresh containers — mutating what you
 get back changes nothing.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a float balance per member
+
+`balances[payer] += amount`, then `balances[p] -= amount / len(participants)` for each participant.
+A dict and two lines, and the trip is tracked.
+
+**What breaks.** Alice pays 100.00 for a dinner shared three ways: `100.0 / 3` is
+`33.333333333333336`, a debt no combination of cent-denominated payments can clear. Run the trip's
+four expenses through and the balances sum to `2.84e-14` rather than `0` — the one invariant a
+shared-expense app exists to hold. Round each share to 33.33 instead and they total 99.99: a cent
+has left the group. Neither is a display artifact.
+
+### V2 — integer cents and a rule for the leftover
+
+`allocate` gives each participant `amount.minor * weight // total`, then hands the remaining cents
+— at most `len(weights) - 1` — to the largest fractional remainders, ties broken by name. The
+dinner becomes `[3333, 3333, 3334]`, exactly 100.00, landing on the same person on every machine
+and every rerun.
+
+**What breaks.** Only equal division exists. The cab is 20/20/10/10, the hotel is percentages, the
+villa is 3:2:2:1, and one bill has two payers. Branching inside `add_expense` gives each case its
+own leftover-cent logic, and they will not agree.
+
+### V3 — splits as strategies over one allocator
+
+`EqualSplit`, `ExactSplit`, `PercentageSplit` (basis points, so 33.33% is `3333`) and `ShareSplit`
+all funnel into `allocate`, and `validate` refuses any that does not sum to the amount exactly.
+`Expense` is frozen and checks `paid == owed == amount`; a settlement is a new mirror entry in the
+log, never an edit to the expense it clears.
+
+**What breaks.** `BalanceGraph` nets each *pair*, which is not enough. A four-person trip owes
+along six edges, so a member who owes one person and is owed by another makes two transfers where
+one would do.
+
+### V4 — the settlement plan is a policy
+
+`GreedyNetSimplifier` collapses everyone to a single net figure, then repeatedly matches the
+largest debtor against the largest creditor. Each match zeroes someone, bounding the plan at `n-1`
+transfers, and `apply_plan` folds it back to prove every member lands on exactly `0`.
+
+**What it costs.** Provenance. "Alice pays Dave" for a dinner Dave never attended is confusing
+enough that `PairwiseSettlement` stays as an alternative rather than being deleted. The greedy plan
+is also not provably minimal — minimising transfers is subset-sum hard — only optimal when no
+proper subset of members nets to zero, which is every real group and not a theorem.
+
 ## Design patterns
 
 **Strategy** appears on both axes of variation, which is why this problem is a good interview

@@ -153,6 +153,51 @@ effective level is the nearest ancestor with an explicit level, and the root's d
 counters that keep moving, so treat them as monotonic gauges to alert on, never as a value to
 compare and act upon.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — one global logger, one threshold
+
+A module-level `log(level, message)` that formats a line and prints it if `level >= MINIMUM`. One
+line per call site, nothing to configure, and genuinely where most services start.
+
+**What breaks.** The connection pool misbehaves and you want `app.db` at DEBUG. The only knob is
+global, so you also get DEBUG from the HTTP layer, the serializer and the cache — the three lines
+you needed arrive inside forty thousand you did not. Severity cannot express *which part of the
+program*.
+
+### V2 — a tree of named loggers
+
+`LoggerManager` interns loggers by dotted name and materialises ancestors, so `app.db.pool` creates
+`app` and `app.db`. `level = None` means inherit, and records walk up the parent chain so one root
+handler still catches everything. Setting `app.db` to DEBUG leaves `app.api` at INFO.
+
+**What breaks.** Routing stays all-or-nothing. Ops wants WARNING and above as JSON in an audit
+buffer while the console keeps human lines; a retry loop emits ten identical warnings a second; and
+a sink raising `RuntimeError("disk full")` takes down the request that was merely logging.
+
+### V3 — the handler owns policy and failure
+
+Each `Handler` carries its own `level`, `Formatter` and list of `Filter`s; `handle` checks all
+three, then calls `emit` inside a `try` that counts the failure. `RateLimitFilter` keeps 3 of 10
+retry warnings, `NameFilter` scopes by prefix, and the broken handler's error never reaches
+`api.error`.
+
+**What breaks.** `emit` still runs on the caller's thread, so two hundred job lines are two hundred
+synchronous writes inside the request and one slow fsync is a latency spike.
+
+### V4 — asynchrony as a wrapper, not a mode
+
+`AsyncHandler` implements `Handler` and holds one, so any existing handler becomes async by
+wrapping. A bounded queue feeds a batching worker; `flush` joins the queue and `close` drains it.
+
+**What it costs.** Delivery becomes lossy on purpose: capacity 5 with 12 offered drops 7 rather
+than stalling the producer, and the burst most worth reading is the one most likely dropped. It
+also buys a lifecycle — `LoggerManager.shutdown` must close each handler exactly once by identity,
+because unflushed records vanish on exit.
+
 ## Design patterns
 
 **Composite** is the logger tree. `Logger` holds a parent reference and the manager builds the

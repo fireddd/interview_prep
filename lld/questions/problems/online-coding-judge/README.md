@@ -198,6 +198,51 @@ worker is running it is still judged. A worker that dies mid-judge leaves its su
 visibility timeout, which works only because judging is idempotent. Everything is in memory, so a
 restart loses the queue.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — judge inline inside `submit`
+
+`submit` compiles the source, runs every test, compares stdout against expected and returns the
+verdict. One function, no moving parts, and for a single contestant it is exactly right.
+
+**What breaks.** The first submission with a `while True` holds its HTTP request open for the full
+time limit, and in the last minute of a contest four hundred of them arrive at once. There is no
+box you can size for this, because the work per request is bounded only by the contestant.
+
+### V2 — a priority queue and a worker pool
+
+`submit` records a `QUEUED` submission and returns an id in milliseconds; `JudgeWorker` threads
+pull ids off a `SubmissionQueue` ordered by priority then FIFO, so a practice backlog never stalls
+contest traffic. Status and verdict become separate fields.
+
+**What breaks.** The sandbox fails to start a container and the run comes back exit code 1, empty
+stdout — byte for byte what a segfaulting submission produces. The contestant gets `RUNTIME_ERROR`
+for your broken machine, and nothing in the result can tell the two apart afterwards. Blame has to
+be carried out of the sandbox, not inferred from what it returned.
+
+### V3 — infrastructure failure as its own channel
+
+`Sandbox` raises `SandboxError` for its own failures instead of returning a result. The worker
+catches it and re-queues the submission at `REJUDGE` priority rather than scoring it.
+
+**What breaks.** The image is broken, not flaky. Every re-queue comes straight back, one submission
+cycles through the pool forever, and because the pending-quota slot is released only at a terminal
+state, that contestant can never submit again either.
+
+### V4 — bounded retries and derived verdicts
+
+Shipped: `_judge_one` re-queues while `attempts < 3`, then finalises as `INTERNAL_ERROR`; the quota
+slot is released at a terminal state, never at dispatch; `Checker` and `ScoringPolicy` decide
+correctness and points; the overall verdict is folded from group results by severity.
+
+**What it costs.** Retrying is safe only because judging is idempotent, which is now a load-bearing
+property of every checker. A worker that dies mid-judge leaves its submission `RUNNING` forever and
+leaks a pending slot; there is no lease or heartbeat. The fix is a visibility timeout — name it, do
+not build it unprompted.
+
 ## Design patterns
 
 **Strategy** appears three times, and each occurrence is answering a different "how would you

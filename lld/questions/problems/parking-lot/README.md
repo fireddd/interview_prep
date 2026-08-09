@@ -150,6 +150,51 @@ What the stay would cost at that duration. Pure projection — charges nothing, 
 A value read here may be stale the instant it returns; never branch on `availability()` and then
 act, since that is the check-then-act race `park` exists to prevent.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — one flat list, linear scan
+
+A lot is a row of spots. `park` walks the list for the first empty one; the ticket is its index.
+
+**What breaks.** Every arrival is an O(n) scan, and at 800 bays on a Saturday that is visible to
+the driver on the ramp. Worse, every spot is identical, so a motorcycle takes the last van bay and
+you turn a van away with a quarter of the lot empty. Fitting is not a filter you bolt on afterwards
+— it changes what "free" means.
+
+### V2 — typed buckets, per level
+
+Spots carry a class. Each level keeps a bucket per `(class, charger)` so "nearest bay that fits"
+is a pop rather than a scan, and the same buckets give the display board its counts for free.
+
+**What breaks.** Two gates on different ramps call `park` in the same millisecond, both read the
+same bay as free, and both issue a ticket for it. The data layout is right and the design is still
+wrong, because finding and claiming are two steps with a gap between them.
+
+### V3 — one lock around find-and-take
+
+Wrap the whole find-and-take in a single lock. `assign` still raises if the bay is occupied, as a
+backstop for the day someone removes the lock.
+
+**What breaks.** Nothing, correctness-wise — and that is the point. This is the version worth
+shipping. It serialises every arrival across all levels, which becomes the bottleneck only at tens
+of thousands of bays with many gates. The scale path is per-level locks, where the strategy picks a
+level, takes that level's lock, and re-checks the bay is still free, because pick-and-lock is no
+longer one step. Name that path; do not build it unprompted.
+
+### V4 — the parts that change on their own schedule
+
+Pricing changes weekly, allocation changes per site, and neither should reopen `ParkingLot`. Both
+move behind interfaces injected at construction: `FeeStrategy` takes `(vehicle, seconds)` and holds
+no clock, so a three-hour stay is a unit test rather than a three-hour wait; `AllocationStrategy`
+picks the level and the level picks the bay.
+
+**What this buys.** A new tariff or a new site policy is a new class and zero edits. What it costs
+is two more indirections — worth it here precisely because both axes are known to move, and not
+worth it for something that has changed once ever.
+
 ## Design patterns
 
 **Strategy** appears twice, on the two axes that actually vary. `FeeStrategy` is the obvious one:

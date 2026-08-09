@@ -186,6 +186,52 @@ loses the race. `add_listener` registers an observer that is called **outside** 
 change has committed: a listener that raises aborts the remaining listeners for that event and
 propagates into the caller, so a recorder must swallow its own errors.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — everyone sends to everyone, `is_host` is a bool
+
+A roster dict, a peer connection per pair, one boolean for who is in charge. This is what
+`MeshRouter` still models, and for a three-person standup it is the right answer.
+
+**What breaks.** Uplink. With eight cameras, every publisher sends seven copies of a 2500 kbps
+stream — 17.5 Mbps out of a domestic connection that has 10. And one boolean cannot express
+"co-host may admit but not end" or "webinar attendee may not unmute", so both become `if` chains
+at every call site.
+
+### V2 — forward through a server, map role to permission
+
+`SfuRouter` has each publisher upload once and the server forward. `PermissionPolicy` turns role
+into a `frozenset[Permission]`, so `StandardMeetingPolicy` and `WebinarPolicy` differ by a table
+rather than a branch, and `_require` is the single authorisation site.
+
+**What breaks.** The server forwards *everything* to everyone at full quality. A phone with a 1500
+kbps downlink in a twelve-person meeting is offered twelve HIGH streams and the connection
+collapses. A bitrate per publisher is not enough; it has to be per subscriber.
+
+### V3 — per-subscriber layer selection inside a budget
+
+`SfuRouter.plan` ranks each subscriber's incoming streams — screen share, then spotlight, then by
+id — gives audio `Quality.LOW` and never drops it, and `_fit` takes the best video layer fitting
+the remaining downlink. Past `max_visible_tiles`, tiles are dropped rather than the link
+oversubscribed.
+
+**What breaks.** Everything now hinges on who the spotlight is, and "loudest this window" means a
+cough, a keyboard or a half-second "mhm" yanks it away mid-sentence. The layout flickers.
+
+### V4 — hysteresis, a pin that decorates, a plan off a snapshot
+
+`LoudestSpeakerPolicy` ignores anything under `floor` and switches only when a challenger leads by
+`margin` for `hold_windows` consecutive windows. `PinnedSpeakerPolicy` wraps it rather than
+replacing it, so detection keeps running underneath and unpinning lands on whoever is actually
+talking. `routing_plan` snapshots the roster under the lock and computes outside it.
+
+**What it costs.** The plan has no incremental cache, so every call redoes O(streams ×
+subscribers) work — a 200-person all-hands is 40,000 decisions per recompute. Deliberate: a stale
+cache in the media path is worse than the arithmetic. The snapshot also means a returned plan can
+already be one join out of date.
+
 ## Design patterns
 
 **State** is the meeting lifecycle, expressed as `_ALLOWED_TRANSITIONS`, a dictionary from state to

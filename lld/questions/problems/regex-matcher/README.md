@@ -134,6 +134,52 @@ so `group` is always the whole match. `Regex.pattern`, `Regex.ast` and `Regex.st
 inspection aids — `state_count` is linear in pattern length and is what proves the construction
 did not blow up.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — walk pattern and text together
+
+Two indices, one over the pattern, one over the text. On `*` try zero repetitions, then one, then
+more, recursing. This is the classic whiteboard `isMatch(p, s)` and it genuinely handles literals,
+`.` and `*`.
+
+**What breaks.** `a(bc|d)*e+`. There is nowhere to put "this whole parenthesised thing repeats",
+because the loop's unit of repetition is the previous *character*. Precedence is the same wound:
+`ab|c` must mean `(ab)|c`, and a character cursor cannot express that.
+
+### V2 — parse to an AST, interpret it
+
+Recursive descent, one method per precedence level — `_alternation`, `_concat`, `_repeat`, `_atom`
+— producing `Concat`, `Alternate`, `Repeat`, `Group`. Then walk the tree, trying alternatives and
+backing up on failure.
+
+**What breaks.** `(a+)+b` against 24 `a`s. The tree is correct and the matcher still explores
+roughly 2^24 splits before concluding there is no `b` — a hang on a 24-byte input, and a live ReDoS
+class rather than a curiosity. Backtracking is the defect, not the grammar.
+
+### V3 — compile to an NFA, simulate every thread at once
+
+`ThompsonCompiler` turns each node into a fragment with one entry and one exit state; matching
+carries the whole live state set forward one character at a time via `epsilon_closure`. The 24-`a`
+case returns immediately, and cost is bounded at O(len(text) × states) for every input.
+
+**What breaks.** Nothing, correctness-wise — this is the version worth shipping. But each character
+re-derives the same closure from the same state set, so one pattern over a log file repeats
+identical subset arithmetic millions of times.
+
+### V4 — the execution seam
+
+Memoising `(state set, char) -> state set` builds the DFA lazily. That is not a replacement for V3
+but a second implementation of the same job, so both sit behind `MatchEngine` and `Regex` takes
+one.
+
+**What it costs.** `LazyDfaEngine`'s cache grows with reachable subsets and is mutable, so an
+instance holding it is single-threaded while a plain `Regex` is shareable. The design stops short
+of capping that cache — production evicts and falls back to simulation; naming the bound is enough
+here.
+
 ## Design patterns
 
 **Interpreter** is the shape of the AST. Each `Node` subclass corresponds to one production of the

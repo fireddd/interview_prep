@@ -177,6 +177,52 @@ however many whole fixed steps this frame owes, present once.**
 `game.running`, `input.unbound`. All are live counters on a running simulation — read them between
 frames, not from inside a system.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — one loop, real elapsed time
+
+`while running:` take `dt` from the clock, call `world.update(dt)`, draw. A `Ball` object moves and
+bounces itself. Everyone writes this, and on a machine holding 60 fps it looks perfect.
+
+**What breaks.** Frame pacing becomes physics. The ball travels at 30 units/s inside
+`Bounds(0, 10)`; a frame that runs long by nine ticks advances it 4.2 units in one jump, straight
+through the wall, and it reflects from a position it never occupied. Two machines given identical
+input produce different worlds, so replays and netplay are impossible.
+
+### V2 — accumulate time, step at a fixed rate
+
+`FixedStepLoop` banks elapsed time and pays it out in whole 1/64 s steps, keeping the remainder as
+`alpha`. Six wildly uneven frames now put the ball exactly where twenty-four steady ones did. The
+accumulator is integer nanoseconds, because float accumulation is where replays desync, and a frame
+over `max_frame_seconds` is clamped: a 3-second stall runs 16 updates and drops 2.75 s rather than
+queueing 192 catch-up steps into a spiral.
+
+**What breaks.** The loop is right and its body is a monolith. Bounce logic must run *after*
+movement or it clamps against last frame's position, and a single `update()` gives you nowhere to
+state that. Adding a decaying power-up edits the same method; pausing sprinkles `if paused`.
+
+### V3 — entities, components, ordered systems
+
+An `Entity` is an id plus a bag of components; behaviour lives in `System`s selected by signature
+and sorted by `order` — `MovementSystem` at 10, `BounceSystem` at 20, `DecaySystem` at 30. `Scene`
+owns both, and `SceneStack` lets a pause menu suspend a level without destroying it.
+
+**What breaks.** Input is still `if key == "w"`. Rebinding to the arrow keys edits game code, and a
+device event arriving mid-tick mutates entities halfway through a system pass.
+
+### V4 — intents, not keys; and a fixed frame
+
+`InputDispatcher` maps key → action → `Command`, drained once per frame before any update, so
+`bind("up", "nudge")` is config. `Game.run` fixes the order and subclasses only fill hooks;
+`Presenter` makes headless a first-class target.
+
+**What it costs.** Two lookups per keypress, and a frame shape nobody can override — anything
+wanting to render mid-tick has no seat. `alpha` is handed out but nothing here interpolates; the
+renderer must, and this deliberately stops at supplying the number.
+
 ## Design patterns
 
 **Template Method** is `Game.run`. The sequence - drain input, run N fixed updates, present once -

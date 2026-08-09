@@ -120,6 +120,51 @@ event.
 they return — during an on-sale, extremely stale. Never check `free_seats` and then hold on the
 result; `hold` is the only authority.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — one lock over the seat map, sell on click
+
+Seats are `FREE` or `SOLD`. A global lock makes "is FLOOR-A1 free? then take it" atomic. For a
+32-seat club this is the right answer.
+
+**What breaks.** Nobody buys a ticket in one instruction. Payment takes forty seconds, and both
+options are wrong: mark `SOLD` before the card clears and the on-sale ends with hundreds of unpaid
+ghost seats, or leave it `FREE` and the fan loses the seat at the final button. One mutex also
+serialises every request in the building.
+
+### V2 — a `HELD` state under per-section stripes
+
+`hold` compare-and-sets every requested seat inside one critical section — all or nothing, so a
+partial grab never happens. Locks are striped per section, taken in sorted name order when a hold
+spans two, because a FLOOR shopper should not wait on STAND.
+
+**What breaks.** Holds have to die on their own. A timer per hold does not survive fifty thousand
+checkouts, and scanning every live hold on each request makes the cheapest operation O(n) exactly
+when n is largest.
+
+### V3 — `HoldRegistry`, a min-heap keyed by expiry
+
+`pop_expired` pops only what actually died: O(k log n) for the k dead holds. Confirmed and released
+holds are left in the heap and skipped on pop — lazy deletion beats removing from the middle.
+
+**What breaks.** The seat map survives; the system does not. Fifty thousand fans chase two thousand
+seats and nearly every request is a compare-and-set that *loses*, so throughput is spent on failure.
+Meanwhile a scripted client quietly holds forty seats.
+
+### V4 — bound who is allowed to shop at all
+
+`WaitingRoom` admits at most `room_capacity` fans, so contention is capped no matter how many showed
+up, and `TICKET_LIMIT` caps live seats per fan. `AdmissionPolicy` (FIFO versus a seeded
+`WeightedLotteryAdmission`) and `HoldPolicy` (`LoadAdaptiveHoldTtl` shrinks checkout toward 120s as
+`demand_ratio` climbs) are injected, because those are the rules every on-sale argues about.
+
+**What it costs.** A second queueing system with its own session TTL and an O(n) `position` scan.
+Tombstones sit in the heap until they surface. And `live_for` counts holds, not orders — a fan who
+completes a purchase is stopped from buying four more only by having been evicted from the room.
+
 ## Design patterns
 
 **Strategy** appears at `AdmissionPolicy` and `HoldPolicy`, which are the two levers an on-sale

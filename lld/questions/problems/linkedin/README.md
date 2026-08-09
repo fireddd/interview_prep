@@ -144,6 +144,54 @@ Network events are delivered **synchronously, in order, on the calling thread**;
 stalls the accept path. Pending-invitation badge counts are maintained from this event stream, so
 a subscriber that throws leaves a badge that never clears.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a set of friends, plain BFS
+
+Each member holds a set of connection ids. An invitation is a `pending` boolean on the pair.
+Degree of separation is a breadth-first search from the viewer until the target turns up.
+
+**What breaks.** At an average degree of 500, third-degree BFS expands about 125 million nodes for
+a badge that says "2nd". And with no bound the query on a disconnected member walks the whole
+graph before answering "not found". Separately, a boolean cannot say whether an invitation was
+ignored or withdrawn, so "accept after ignore" quietly recreates a request the recipient declined.
+
+### V2 — meet in the middle, bounded at three
+
+`ConnectionGraph.degree_of_separation` expands from both endpoints, always growing the smaller
+frontier, and stops at `max_degree=3` because the product says "out of network" past that. Roughly
+250 thousand nodes instead of 125 million. `Invitation.transition_to` checks a `_LEGAL` table, so
+PENDING moves to exactly one terminal state.
+
+**What breaks.** The frontiers meet but neither remembers how it got there, so "how you are
+connected" has no path to show. And `people_you_may_know` now hard-codes mutual-connection count,
+while the product wants shared employer, shared skills and co-location — weights that change every
+sprint, inside the method that also does candidate generation.
+
+### V3 — two algorithms, pluggable scoring
+
+`shortest_path` deliberately uses plain BFS with parent pointers: it runs only when someone clicks
+the explanation, and simpler code beats a constant factor there. `RecommendationScorer` takes
+`(viewer, candidate, mutuals)`; the service keeps candidate generation and the
+exclude-pending-invitees rule, because "is this a valid candidate" is policy, not score.
+
+**What breaks.** Two members invite each other in the same millisecond. Both read no existing
+invitation, both create one, and the pair now has two PENDING requests that can each be accepted.
+The same gap lets a sender fire five invites at once and slip past the outstanding cap.
+
+### V4 — one lock over check-and-create, observers for derived state
+
+`LinkedInService.invite` holds the lock across the four rejection checks and the creation, so the
+unordered pair has at most one PENDING invitation and the cap is enforced atomically. `ActivityLog`
+and `InvitationInbox` subscribe rather than being incremented by hand in four service methods.
+
+**What this costs.** All writes serialise on one lock, and the cap check is an O(I) scan rather
+than a counter — deliberate, since a maintained counter is exactly the kind of thing that drifts
+out of sync with the invitations it summarises.
+
 ## Design patterns
 
 **Strategy** is `RecommendationScorer`. `LinkedInService.people_you_may_know` owns candidate

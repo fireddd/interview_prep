@@ -111,6 +111,47 @@ Price including any one-way component. Pure projection.
 ### `cancel(reservation_id) -> Reservation`
 - **Raises** `InvalidTransitionError`. Supply is returned to both ends of the trip.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — booked windows per branch, like a hotel
+
+Each `(branch, class)` keeps a list of `[pickup, dropoff)` windows, one per car. Renting finds a car
+with no overlapping window; the dropoff frees the slot.
+
+**What breaks.** One-way rentals. An SUV leaves SFO on the 10th and is dropped at LAX on the 12th;
+the SFO calendar shows it free again on the 12th and books it, but the car is 380 miles south. A
+rental is not an interval a car sits inside — it is a car changing location.
+
+### V2 — a signed timeline per (branch, class)
+
+`InventoryTimeline` holds deltas: a permanent **-1** at the origin from pickup, a matching **+1** at
+the destination after a turnaround buffer. Feasibility becomes `min_balance_from(pickup)`, because a
+fleet of 3 with two cars leaving Tuesday cannot promise a car on Wednesday.
+
+**What breaks.** `min_balance_from` reads, then `apply` writes, and two agents both take the last
+van. Worse, a one-way touches two buckets: SFO→LAX and LAX→SFO booked in the same second grab each
+other's locks in opposite order and hang.
+
+### V3 — ordered two-phase locking around the move
+
+`_try_move` sorts the two bucket keys and acquires in that order, so the pair cannot deadlock and
+check-and-apply is one critical section. A `HELD → CONFIRMED → PICKED_UP → RETURNED` machine with a
+TTL sweep releases abandoned holds, and `drop_off` re-applies the +1 at the actual return, so an
+early return unblocks a rental just rejected.
+
+**What it costs.** `min_balance_from` scans every future event rather than keeping a running suffix
+minimum — fine at branch scale, not at fleet scale. The lock order is a convention `_locked_pair`
+enforces in one place; anyone locking a timeline by hand breaks it.
+
+### V4 — the two rules that change without touching inventory
+
+A sold-out ECONOMY means turning customers away with six vans idle, so `UpgradePolicy` returns a
+candidate ladder that `hold` walks, billing the class asked for. `RateCard` does the same for money.
+Neither reopens `InventoryTimeline`.
+
 ## Design patterns
 
 **Strategy** appears twice, on the two axes that actually vary. `RateCard` owns pricing, because

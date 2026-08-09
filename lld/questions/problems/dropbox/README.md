@@ -106,6 +106,49 @@ Tombstones the path and drops chunk references.
 ### `history(path) -> list[FileVersion]` / `head_version(path) -> int` / `paths() -> list[str]`
 Reads.
 
+## Design evolution
+
+### V1 — a list of full copies per path
+
+`versions[path]` is a list of strings, newest last. Upload appends, download indexes, history is
+`len`. Immutable and trivially correct.
+
+**What breaks.** Storage grows with edits, not with information. A 4 KB document edited fifty times
+costs 200 KB to hold four kilobytes of content, and the same photo uploaded to two paths is stored
+twice. Nothing notices that consecutive versions are 99% identical.
+
+### V2 — fixed-size chunks in a content-addressed store
+
+Split every 64 bytes, hash each chunk, and a `FileVersion` becomes a manifest of addresses.
+`ContentStore.put` returns `(key, is_new)` so the receipt reports reused versus uploaded.
+
+**What breaks.** Insertion. Add one line at the top and every 64-byte boundary shifts by that
+line's length, so every downstream chunk hashes differently and the store reuses nothing. Dedup
+that only survives append-at-the-end fails on the workload people actually have.
+
+### V3 — content-defined boundaries, references counted
+
+`ContentDefinedChunker` cuts where a seeded gear hash hits a mask, so an insert perturbs one chunk
+and the rest re-align. `release` decrements and `collect` sweeps separately, so an upload of
+identical content can resurrect a blob whose count just hit zero.
+
+**What breaks.** Two clients that were both offline both edited v2. Both upload, the server appends
+v3 then v4, and one person's afternoon is gone with no error anywhere. Worse, the right answer
+differs by file type — a photo library wants both copies, a JSON config wants the stale write
+rejected.
+
+### V4 — optimistic control, resolution behind a policy
+
+`upload` compares the client's `base_version` to head under the service lock, so check-and-append
+is atomic. A mismatch builds a `Conflict` for a `ConflictPolicy`: `LastWriterWins`,
+`KeepBothCopies` (a conflicted-copy path, as Dropbox does) or `RejectStaleWrite`, which writes
+nothing.
+
+**What it costs.** Conflicts are detected, not prevented, so every client must handle
+`StaleWriteError`. Chunk hashing runs inside the lock, so one large upload blocks every other —
+real clients hash first and send only misses. And a crash between `put` and the manifest append
+leaks referenced-but-unreachable blobs until a reconciliation sweep.
+
 ## Design patterns
 
 **Strategy** appears on the two axes that genuinely vary. `Chunker` is the performance axis: the

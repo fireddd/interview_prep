@@ -105,6 +105,44 @@ Seed tiers directly, bypassing normal population — for warming, not for applic
 ### `describe() -> str` / `tier_named(name) -> CacheTier`
 Introspection. `tier_named` **raises** `KeyError` for an unknown tier.
 
+## Design evolution
+
+### V1 — one bounded LRU over the origin
+
+A dict with a capacity and an eviction order in front of a slow store: miss, load, insert, evict
+the oldest. The right first cache.
+
+**What breaks.** One capacity serves two jobs. Size it at 2 for the fast memory you can afford and
+every third distinct key pays the full origin round trip; size it at 8 and cheap capacity is priced
+as if it were L1.
+
+### V2 — three independent caches, checked in order
+
+`L1(2) -> L2(4) -> L3(8)`, each with its own dict and declared latency; `get` asks them in turn and
+the origin answers last.
+
+**What breaks.** Nothing connects them. `k1` evicted from L1 is dropped while L2 has three empty
+slots, so it reloads at the full 0.061 modelled cost — and a key found at L3 stays there, so a hot
+key pays the deepest walk every time.
+
+### V3 — victims demote, hits promote
+
+`CacheTier.put` returns the displaced `(key, Record)` rather than dropping it, `_admit` cascades it
+down until it falls off L3, and `_promote` copies a hit into every tier above.
+
+**What breaks.** Write-back needs the origin untouched at `put` and flushed the moment a dirty
+record falls off L3 — so a mode flag has to be re-read inside the eviction cascade, not just at the
+entry point.
+
+### V4 — write path behind a policy
+
+`WritePolicy` adds the `on_final_eviction` hook only `WriteBack` implements, so the cascade calls a
+method instead of checking a flag.
+
+**What it costs.** The one reentrant `RLock` serialises even L1 hits; per-tier locks would let a
+reader see a key that has left L2 and not yet reached L1. Inclusion costs capacity: a hot key
+occupies a slot in all three tiers.
+
 ## Design patterns
 
 **Strategy** carries the write path. `WritePolicy` has two methods — `write`, and the

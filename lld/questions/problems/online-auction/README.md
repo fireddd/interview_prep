@@ -183,6 +183,48 @@ a live lot.
 and compliance read, not a bidder-facing one — exposing it through any API a bidder can reach
 defeats the entire design.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — highest bid wins, reject anything not higher
+
+The lot stores `price` and `leader_id`, and a bid is accepted if it strictly exceeds the price.
+
+**What breaks.** A bid of $110.01 is legal, so a $100 lot crawls up a cent at a time and takes
+four hundred bids to reach $150. And a bidder who would happily pay $500 has to sit at the
+keyboard re-bidding — the lot goes to whoever is awake, not to whoever values it most.
+
+### V2 — proxy bids and an increment ladder
+
+A `Bid` is a *ceiling*. The highest maximum leads at one increment above the second highest,
+capped at its own maximum, and an exact tie goes to the earlier sequence number — which is why a
+bidder can be outbid by the same call that accepted their bid.
+
+**What breaks.** The snipe. A bid landing at T−0.4s against a hard deadline wins by arriving late,
+not by being higher — the honest $500 ceiling loses to $505 at the buzzer with no chance to reply.
+
+### V3 — an extension policy for the endgame
+
+`SlidingWindowExtension` pushes `ends_at` out when a bid lands inside the window and flips the lot
+`OPEN → EXTENDED`, capped by `max_extensions` so a war cannot run forever.
+
+**What breaks.** Two bidders in the same millisecond both call `next_valid_bid()`, read the same
+price, and both install themselves as leader. And `OutbidNotifier` runs inline inside `place_bid`,
+so one slow email holds the lot — while `FlakyObserver` raising loses the bid.
+
+### V4 — one lock per lot, publish after releasing it
+
+`place_bid` computes the required amount, compares, installs the leader and extends in a single
+critical section on the *auction's own* lock, never a house-wide one. Events accumulate in a list
+and `_publish` runs after the lock drops, wrapping each `observer.notify` so a raising listener
+only increments `observer_failures`.
+
+**What it costs.** Observers are notified outside the critical section, so under concurrent bids
+the event order can trail the price order; `snapshot()` is the authority, not the event stream.
+Nothing has a thread, so an expired lot stays `OPEN` until someone calls `close_due`, with
+`_assert_biddable` as the backstop. And once `max_extensions` is spent, the sniper wins.
+
 ## Design patterns
 
 **State** is the lifecycle, and the important part is that it is a table rather than a scatter of

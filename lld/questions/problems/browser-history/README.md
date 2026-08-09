@@ -181,6 +181,52 @@ The window-level registry, focus pointer and closed-tab stack are guarded. **A s
 are not, deliberately** — one renderer owns one tab, so a per-tab lock would be ceremony. Navigate a
 given tab from one thread only; concurrent traversal of the same tab tears.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a list of URLs and a cursor index
+
+One list, one index. `navigate` appends and advances, `back` decrements. It is the answer everyone
+writes first and it passes every test you think to write.
+
+**What breaks.** Push has to truncate everything ahead of the cursor, and forgetting is the classic
+bug: go back three pages, click a link, and Forward walks into pages unreachable from where you
+are. A four-hop 301 chain then costs four Back presses, each bouncing the user forward again.
+
+### V2 — two stacks and a disposition policy
+
+`Tab` keeps `_back`, `_current` and `_forward`. Pushing appends the old current and *clears*
+forward, so truncation cannot be forgotten. `NavigationPolicy` returns PUSH, REPLACE or IGNORE from
+the `NavigationType`, so a redirect chain replaces in place and costs one Back.
+
+**What breaks.** The stacks hold URLs. Going back to a search page re-lands at the top with the
+filter fields empty, which makes Back indistinguishable from re-navigating — and that difference is
+the whole point of Back.
+
+### V3 — per-tab histories over positions, not addresses
+
+`HistoryEntry` becomes a position: URL, title, timestamp, scroll offset, form state, navigation
+type. `Browser` owns the tab registry and focus, and the history page moves behind a
+`VisitRecorder`, so private browsing is a constructor argument.
+
+**What breaks.** Close a tab and reopen it. Storing the address gives back a bookmark, and the
+visit log cannot fill the gap: it is a flat, time-ordered stream across every tab that never saw
+the replaced redirect hops. The forward branch is a fact about a cursor, not about what was
+visited.
+
+### V4 — whole-tab snapshots that round-trip
+
+Shipped: `close_tab` snapshots back, current *and* forward into a `ClosedTab`; `to_dict`/`from_dict`
+serialise all three arrays so restore-then-resave is the identity; `go(delta)` validates the whole
+distance before moving anything, raising rather than clamping.
+
+**What it costs.** Eviction drops the oldest end of the back stack and that prefix is permanently
+unreachable — Back just stops early, with no error. `restore_session` replaces the entire window,
+so a concurrently opened tab is lost. A single tab's stacks are deliberately unlocked, because one
+renderer owns one tab; name the per-tab lock, do not add it unprompted.
+
 ## Design patterns
 
 **Strategy** appears twice and both instances are load-bearing. `NavigationPolicy` answers "does

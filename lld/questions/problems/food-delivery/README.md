@@ -147,6 +147,47 @@ next assignment.
 underneath a caller holding them; read `state` once and act on that value rather than re-reading
 it mid-decision.
 
+## Design evolution
+
+### V1 — one linear pipeline of states
+
+An order walks a straight line: PLACED, CONFIRMED, ASSIGNED, PREPARING, READY, PICKED_UP,
+DELIVERED, each step checking the previous one.
+
+**What breaks.** ASSIGNED is not a stage. A courier may be found before the restaurant accepts or
+not until the bag is on the counter, and one courier carrying two orders is "assigned" to a
+PREPARING order and a READY one at the same time.
+
+### V2 — the lifecycle as a table, assignment as a fact
+
+`_LEGAL` maps each state to its successors, and `order.courier` is a plain field fillable any time
+up to READY. `pick_up` checks the transition *first*, so a PLACED order reports the lifecycle
+violation rather than a misleading "no courier".
+
+**What breaks.** The promised ETA. Adding prep time to travel time over-promises every order,
+because the courier rides to the kitchen *while* the food cooks. And prep is no menu constant: the
+same biryani is 18 minutes at a quiet kitchen and half an hour behind nine tickets.
+
+### V3 — an ETA with parts, fed by real queue depth
+
+`EtaBreakdown` keeps prep, pickup and delivery separate and totals them as
+`max(prep, pickup) + delivery`. Kitchen time is the slowest dish plus backlog past
+`parallel_stations`, with `kitchen_load` kept honest by the dashboard.
+
+**What breaks.** Nearest-idle-courier is one order per courier: best delivery time, worst cost.
+Batching a second order touches the courier's `active_orders` and the order's `courier` at once —
+and two orders confirming together both see the one free seat.
+
+### V4 — assignment as a swappable policy, applied atomically
+
+`CourierAssigner` ranks; `DeliveryService` commits. `BatchingAssigner` scores the extra kilometres
+an order adds to a route and falls back when nothing is under `max_detour_km`. The append, the
+status flip and `order.courier` all happen inside one lock.
+
+**What it costs.** That lock spans every courier and order and is held across the assigner's
+scoring, so a heuristic walking the fleet serialises the marketplace. And `BatchingAssigner` needs
+the order registry for detours, so unlike a pure ranker it reaches into service state.
+
 ## Design patterns
 
 **Strategy** on `CourierAssigner` is the centrepiece. `DeliveryService.assign_courier` calls

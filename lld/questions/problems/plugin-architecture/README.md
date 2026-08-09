@@ -158,6 +158,56 @@ Two phases, deliberately not one `start()`.
 `subscribe(listener)` delivers every state transition to an observer; `dependents_of(id)` answers
 the reverse-dependency question.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — import a directory and start everything
+
+Walk `plugins/`, import each module, collect anything with a `start()`, call them in the order the
+directory yielded. Ten lines, and adding a feature genuinely is dropping in a file.
+
+**What breaks.** Discovery *is* execution. One plugin with a typo in an import raises during the
+walk and the host never starts — you cannot even name the culprit, because you crashed learning its
+name. And directory order is not dependency order: the syntax highlighter starts before the
+markdown plugin has registered its `format`, and dies on a missing key one run in three.
+
+### V2 — descriptors first, topological order
+
+`PluginDescriptor` carries id, `Version`, and `Dependency` list as data known before any plugin
+code runs, so "declares a dependency we cannot satisfy" is a clean startup message rather than an
+import traceback. Start order is a topological sort with the ready set sorted by id, because a
+non-deterministic order produces bugs that reproduce one run in five.
+
+**What breaks.** A single `start()` still conflates two different things. The highlighter does not
+*depend* on markdown, so no ordering rule puts them in sequence, yet it wants to read markdown's
+contribution. And a plugin that raises inside `start()` still ends the loop for everyone after it.
+
+### V3 — load, then activate, and failures stay local
+
+`on_load` registers contributions; `on_activate` starts doing work. Every plugin has contributed
+before any plugin reads, which deletes the whole ordering-bug class. A plugin that raises is marked
+`FAILED` with a reason and the application opens anyway.
+
+**What breaks.** Containment of state, not of exceptions. Plugins hold the manager, so one can flip
+another's state or read its record. Contributions are anonymous, so deactivating a plugin cannot
+withdraw what it added. And deactivating `core` silently strands the four plugins built on it.
+
+### V4 — a narrow context per plugin, a lifecycle the host owns
+
+`HostContext` implements the `PluginContext` protocol and is scoped to one plugin, so every
+contribution is attributable and withdrawn wholesale on deactivate. The `_LEGAL` table is the only
+place a transition can be invented. Deactivation runs in reverse dependency order and refuses to
+strand an active dependent unless the caller passes `cascade=True` — silent cascading is what users
+experience as a bug.
+
+**What this costs.** The version lives in the manifest *and* possibly in the code, and they drift
+unless a build step generates one from the other. FAILED-and-continue is right for an editor and
+wrong for a host whose plugins are payment processors — that should be a policy flag. And none of
+this is a sandbox: a plugin runs with full host privileges, so the isolation protects against
+accidents, never against malice.
+
 ## Design patterns
 
 **Registry, twice.** `PluginRegistry` maps ids to records and answers "who depends on this";

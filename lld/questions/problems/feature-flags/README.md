@@ -177,6 +177,54 @@ build a distributed lock or a correctness-critical invariant on top of one.
 `FlagStore.snapshot()` and `FlagStore.version`. `snapshot` returns a copy of an immutable mapping;
 holding it is safe and it is stale the moment it returns.
 
+## Design evolution
+
+Start naive and let each version break under real pressure.
+
+### V1 — a boolean per flag in config
+
+`config["new_checkout"]` is read at start-up and branched on. It decouples release from deploy,
+which is most of the value.
+
+**What breaks.** It is all or nothing. Enabling for 1% of traffic, for the beta cohort, or for the
+customer currently on the phone are three different asks and each needs a deploy. And when that
+customer says the page looks wrong, nothing in the system can say why they got what they got.
+
+### V2 — targeting rules and a random percentage
+
+Each flag carries a list of conditions on user attributes, first match wins, plus
+`random() < 0.10` for the ramp.
+
+**What breaks.** `random()` re-rolls per call, so one user gets the new cart page and the old
+payment page inside a single checkout, and two hosts disagree about the same person. Raising the
+ramp from 10% to 20% reshuffles everybody rather than adding to them. Meanwhile a rule comparing
+`version > 4` against `"4.2.0-beta"` raises — on the request path, in production.
+
+### V3 — consistent hashing and a named precedence order
+
+`bucket_of` hashes `(flag, salt, subject)` into `[0, 100000)` and cumulative weight ranges pick the
+variation: sticky per user, independent per flag, and monotonic, so growing a variation only ever
+adds people. Conditions return "no match" on bad data instead of raising, and precedence becomes a
+documented order — off, prerequisites, targets, rules, fallthrough — each tagged with a `Reason`.
+
+**What breaks.** Prerequisites are a graph. `checkout-v2` requiring `payments-v3` requiring
+`checkout-v2` is a stack overflow discovered at read time, on a request. And a memoised evaluation
+of `checkout-v2` goes stale when `payments-v3` changes, even though `checkout-v2` did not.
+
+### V4 — immutable snapshot with dependency-aware invalidation
+
+Shipped. `FlagStore` rejects cycles when the flag is *written*, so the request path never meets
+one; `Evaluator.MAX_DEPTH` stays as the backstop for the day something bypasses the store. The
+client holds an immutable mapping swapped wholesale on update, so a reader sees the old definition
+or the new one and never half an edit — and `evaluate` runs entirely outside the lock.
+`_reverse_dependencies` builds the transitive closure, so an update to one flag drops the cached
+evaluations of everything downstream of it.
+
+**What it costs.** That closure is recomputed on every update — right for hundreds of flags, wrong
+for a hundred thousand. The cache key is the whole context fingerprint, so one changed attribute
+misses on every flag for that user. And the bound is an LRU because the key space is flags × users;
+an unbounded memo here is a memory leak wearing a performance costume.
+
 ## Design patterns
 
 **Strategy with a Composite** is the targeting seam. `Condition.matches(context)` has three

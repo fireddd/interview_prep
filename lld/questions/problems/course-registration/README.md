@@ -130,6 +130,54 @@ Submit the cart.
 `schedule_of(student_id)` and `waitlist_of(section_id)` are snapshots and go stale immediately
 during registration week.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — a roster set and a list of prerequisite codes
+
+`Section` holds a `roster` and a capacity; `Course` holds `prereqs: list[str]`. Enrolling checks
+`set(prereqs) <= transcript.completed`, then adds the student.
+
+**What breaks.** CS301 needs *CS201 at a C or better, and either MATH200 or STAT200, and nine credits
+of standing*. A flat code list cannot express "or", cannot express a minimum grade — cy passed CS101
+with a D and sails through — and cannot express a condition that is not a course. Its refusal is
+"not eligible", so the student cannot tell which of the three to go fix.
+
+### V2 — `Requirement` as a composite expression
+
+Prerequisites become a tree: `AllOf(Passed("CS201", Grade.C), AnyOf(Passed("MATH200"),
+Passed("STAT200")), ClassStanding(9))`, built with `&` and `|`. Every node answers `satisfied_by`
+*and* `explain`, so bo's rejection is three concrete unmet leaves instead of a shrug.
+
+**What breaks.** Prerequisites are one refusal reason out of many. Already registered. Already
+passed it. MWF 09:30 clashes with the MWF 09:00 you are holding. Eighteen credits is the cap. Next
+year brings unpaid-fee holds and honours-only sections, and `enrol` is reopened every catalogue
+year.
+
+### V3 — a chain of `RegistrationRule` objects
+
+Each reason is a class taking a `RegistrationContext` and raising its own error; the service walks
+the list it was constructed with. `join_waitlist` runs the same chain — telling a student to queue
+for a course they cannot take is worse than refusing them outright.
+
+**What breaks.** The seat. Every rule passes for two students at 08:00:00 on registration day and
+both are added to the last CS201-A place. And a full section is a dead end: forty students sit
+refreshing the page waiting for a drop.
+
+### V4 — a per-section lock, a cart, and a waitlist that re-checks
+
+The capacity test and the roster write happen inside `section.lock`, and holds expire so a seat
+parked in an unsubmitted cart comes back. `WaitlistPolicy` decides who gets a freed seat, and
+`_promote` re-runs the whole rule chain on the candidate, because their schedule changed while they
+waited; anyone no longer eligible is skipped rather than left blocking the queue.
+
+**What it costs.** The rules run *outside* the section lock, deliberately: they read a student's
+other sections without holding those locks, so two concurrent holds can slip past the credit cap.
+Closing that needs a per-student lock taken before the section lock. Name that path; do not build it
+unprompted.
+
 ## Design patterns
 
 **Composite** is the centrepiece, at `Requirement`. `AllOf` and `AnyOf` hold children of the same

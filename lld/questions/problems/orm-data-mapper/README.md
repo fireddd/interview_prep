@@ -139,6 +139,54 @@ lock on it.
 `MapperRegistry.register(mapping)` declares an entity at startup. `Session.identity_map` and
 `Session.pending` exist for assertions and diagnostics — treat them as instrumentation, not API.
 
+## Design evolution
+
+Start naive and let each version break under real pressure. Every pattern below arrives because
+something forced it, which is the only honest reason to add one.
+
+### V1 — the object saves itself
+
+`Author` gets `save()`, `find(pk)` and the SQL that goes with them. One class, one table, one
+place to look. Rails ships this and it is not wrong.
+
+**What breaks.** A request loads author 7 in a service and again in a validator, edits both, and
+saves both — the second write clobbers the first with a stale country field, silently. The domain
+class also cannot be constructed in a test without a database standing behind it, because the
+persistence is *inside* it.
+
+### V2 — a mapper per class, a session in front
+
+`Author` and `Book` go back to being plain dataclasses; `AuthorMapper` and `BookMapper` know both
+the class and the table. A `Session` holds an `IdentityMap`, so two loads of author 7 return the
+identical object and the second `SELECT` never happens.
+
+**What breaks.** The two mappers are the same forty lines with different strings, and the framework
+exists precisely so users can add a persistent class without writing framework code. Adding a
+column means editing a method body.
+
+### V3 — the mapping is data, not code
+
+`EntityMapping`, `Column` and `Relation` describe the correspondence declaratively, and one
+`ReflectiveMapper` serves every class. The abstract `DataMapper` stays, so a JSON column or a
+composite key can still be hand-written.
+
+**What breaks.** Ordering and lifecycle. Writes still leave as you make them, so inserting a `Book`
+before its `Author` exists fails on the foreign key, and delete-then-insert on the same primary key
+resurrects the row. Meanwhile `author.books` re-queries on every touch, which is the N+1 storm.
+
+### V4 — record intent, replay it in order
+
+`UnitOfWork` accumulates `Op.NEW`/`DIRTY`/`REMOVED` and `commit` replays inserts, then updates,
+then deletes, cancelling anything created and removed before flush. `LazyList` defers its `SELECT`
+to the first `__len__`/`__iter__` and memoises it. A version column makes the second concurrent
+writer fail rather than clobber.
+
+**What this costs.** Lifecycle becomes explicit and unforgiving: a `LazyList` touched after its
+session closes raises rather than quietly re-opening a connection, and dirty marking is manual, so
+a forgotten `mark_dirty` is a lost update the framework will not catch. `QueryBuilder.all()` also
+pays an identity-map lookup per row — the only thing stopping a query handing back a second copy of
+an object you already have pending changes on.
+
 ## Design patterns
 
 **Data Mapper.** `DataMapper` and `ReflectiveMapper` are the only objects that know both a class
