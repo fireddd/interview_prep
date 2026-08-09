@@ -111,7 +111,9 @@ Records that cash **already changed hands**. This system does not move money.
   and pushes the pair's balance past zero into the opposite direction. Nothing here refuses an
   over-payment; if the product needs that, it is a check the caller adds.
 - **Raises** `SelfSettlementError` — deliberately distinct from `UnknownMemberError`, because
-  paying yourself is a client bug rather than a missing member.
+  paying yourself is a client bug rather than a missing member — and `InvalidSplitError` for a
+  non-positive amount. Waiving validation *against the debt* is not the same as accepting a
+  negative payment, which would run the debt backwards.
 
 ### `settlement_plan(simplifier) -> list[Transfer]`
 - **Guarantees** applying the returned transfers to the current net balances leaves every member

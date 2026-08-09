@@ -120,13 +120,31 @@ class TableSchedule:
     def release(self, owner: str) -> None:
         self._slots = [slot for slot in self._slots if slot[2] != owner]
 
-    def resize(self, owner: str, new_end: datetime) -> None:
-        """A party that lingers or leaves early moves its own end, not the next party's start."""
+    def resize(self, owner: str, new_end: datetime) -> datetime | None:
+        """A party that lingers or leaves early moves its own end, not the next party's start.
+
+        Shrinking is free. Growing is not: writing `new_end` in unchecked would let a lingering
+        party's slot swallow the next booking's start, and this list would then claim the table
+        is both free and occupied at 20:30. The end is clamped to the next slot's start and the
+        applied end is returned, so a caller that asked for more can see it did not get it. The
+        clamp does not evict the lingering party — it only keeps the log from lying about a
+        double-booking that the floor has to resolve in person.
+
+        Returns the end actually applied, or None if `owner` holds no slot here.
+        """
         for idx, (start, _, holder) in enumerate(self._slots):
-            if holder == owner:
-                self._slots[idx] = (start, new_end, holder)
-                self._slots.sort()
-                return
+            if holder != owner:
+                continue
+            ceiling = min(
+                (s for s, _, other in self._slots if other != owner and s >= start),
+                default=None,
+            )
+            applied = new_end if ceiling is None else min(new_end, ceiling)
+            applied = max(applied, start)  # never invert the interval
+            self._slots[idx] = (start, applied, holder)
+            self._slots.sort()
+            return applied
+        return None
 
     def busy_until(self, after: datetime) -> list[datetime]:
         return sorted(end for _, end, _ in self._slots if end > after)
@@ -440,9 +458,14 @@ class SeatingService:
             actual = now - (res.seated_at or res.seating.start)
             res.state = ReservationState.COMPLETED
             new_end = now + self.CLEAN_DOWN
-            for table_id in res.seating.tables:
+            applied = [
                 self._floor.schedules[table_id].resize(res.reservation_id, new_end)
-            res.seating = Seating(res.seating.tables, res.seating.start, new_end, res.seating.seats)
+                for table_id in res.seating.tables
+            ]
+            # A table whose next booking starts sooner clamps the resize. Record what the
+            # schedules actually accepted, so the reservation and the floor agree.
+            settled = max((end for end in applied if end is not None), default=new_end)
+            res.seating = Seating(res.seating.tables, res.seating.start, settled, res.seating.seats)
         self._estimator.observe(res.party_size, actual)
         return actual
 

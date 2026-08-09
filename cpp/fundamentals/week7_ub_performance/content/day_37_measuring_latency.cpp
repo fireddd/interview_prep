@@ -51,7 +51,9 @@ Topics Covered:
     3. do_not_optimize / clobber_memory: defeating dead-code elimination
     4. warmup and why the first samples are outliers
     5. percentiles (p50/p99/p99.9/max) and why the mean is the wrong summary
-    6. external tools: perf stat, perf c2c, Google Benchmark (what they add)
+    6. IQR for spread, not stddev -- latency is not normally distributed
+    7. -O2 vs -O3 changing the answer, and reading the asm when it does
+    8. external tools: perf stat, perf c2c, Google Benchmark (what they add)
 
 Expert checkpoints:
     - "How would you time an operation that takes 5 ns?" (cycle counter + barrier,
@@ -60,6 +62,12 @@ Expert checkpoints:
     - "Report the latency of this path." (percentiles, not the mean; p99.9 + max).
     - "Is rdtsc a valid clock under frequency scaling?" (yes on invariant TSC;
       serialize with rdtscp/lfence; pin the thread; beware cross-core skew).
+    - "And how do you report the spread?" (IQR = p75-p25 for the body plus the
+      absolute tail percentiles -- NOT stddev, which assumes a normal
+      distribution that latency data does not have).
+    - "Your benchmark got faster at -O3. Why?" (usually the vectorizer; state the
+      -O level with every number, and read the generated asm when it surprises
+      you -- Compiler Explorer / perf annotate).
 */
 
 
@@ -124,7 +132,7 @@ struct TickCounter {
 
 // --- Percentiles: the only honest summary of a latency distribution ----------
 struct LatencyStats {
-    double p50, p99, p999, max, mean;
+    double p25, p50, p75, p99, p999, max, mean, stddev;
 };
 
 // Takes a COPY on purpose: computing percentiles sorts the samples.
@@ -139,14 +147,34 @@ LatencyStats summarize(std::vector<double> samples) {
         if (idx >= samples.size()) idx = samples.size() - 1;
         return samples[idx];
     };
+    const double n = static_cast<double>(samples.size());
     double sum = 0.0;
     for (double v : samples) sum += v;
-    s.mean = sum / static_cast<double>(samples.size());
+    s.mean = sum / n;
+    double sq = 0.0;
+    for (double v : samples) sq += (v - s.mean) * (v - s.mean);
+    s.stddev = std::sqrt(sq / n);
+    s.p25 = pct(25.0);
     s.p50 = pct(50.0);
+    s.p75 = pct(75.0);
     s.p99 = pct(99.0);
     s.p999 = pct(99.9);
     s.max = samples.back();
     return s;
+}
+
+// Build the sample the percentile demos share: mostly ~100 ns, rare 10-us
+// spikes. Deterministic (no RNG) so the lesson reproduces exactly.
+std::vector<double> make_heavy_tailed_sample() {
+    constexpr int kN = 100000;
+    std::vector<double> lat;
+    lat.reserve(kN);
+    for (int i = 0; i < kN; ++i) {
+        double base = 100.0 + static_cast<double>(i % 20);   // 100-119 ns typical
+        if (i % 10000 == 0) base = 10000.0;                  // 1-in-10000 spike
+        lat.push_back(base);
+    }
+    return lat;
 }
 
 
@@ -241,17 +269,7 @@ void demo_dead_code_elimination() {
 
 void demo_percentiles() {
     std::cout << "Demo 4: report percentiles, never the mean\n";
-    // Synthesize a heavy-tailed latency sample: mostly ~100 ns, rare 10-us spikes.
-    // (Deterministic construction -- no RNG -- so the lesson reproduces exactly.)
-    constexpr int kN = 100000;
-    std::vector<double> lat;
-    lat.reserve(kN);
-    for (int i = 0; i < kN; ++i) {
-        double base = 100.0 + static_cast<double>(i % 20);   // 100-119 ns typical
-        if (i % 10000 == 0) base = 10000.0;                  // 1-in-10000 spike
-        lat.push_back(base);
-    }
-    const LatencyStats s = summarize(lat);
+    const LatencyStats s = summarize(make_heavy_tailed_sample());
     std::cout << "  mean  = " << s.mean  << " ns   <- hides the tail\n";
     std::cout << "  p50   = " << s.p50   << " ns\n";
     std::cout << "  p99   = " << s.p99   << " ns\n";
@@ -261,8 +279,98 @@ void demo_percentiles() {
                  "(10 in 100k = 0.01%, past p99.9 -- you'd need p99.99).\n";
 }
 
+// Reporting a mean invites the follow-up "and the spread?", and the reflex
+// answer -- standard deviation -- is wrong for the same reason the mean is.
+void demo_spread_iqr_not_stddev() {
+    std::cout << "Demo 5: report IQR for spread, not standard deviation\n";
+    const LatencyStats s = summarize(make_heavy_tailed_sample());
+
+    std::cout << "  mean   = " << s.mean   << " ns    stddev = " << s.stddev
+              << " ns\n";
+    std::cout << "  p25    = " << s.p25    << " ns    p75    = " << s.p75
+              << " ns    IQR = " << (s.p75 - s.p25) << " ns\n";
+
+    // The reflex "mean +/- 2 sigma covers ~95%" is a NORMAL-distribution claim.
+    const double lo = s.mean - 2 * s.stddev;
+    const double hi = s.mean + 2 * s.stddev;
+    std::cout << "  mean +/- 2*stddev = [" << lo << ", " << hi << "] ns\n";
+    std::cout << "    -- a NEGATIVE lower bound for a latency, and an upper bound\n"
+                 "       that no sample is anywhere near. The interval is\n"
+                 "       meaningless because stddev assumes a symmetric normal\n"
+                 "       distribution and latency is neither.\n";
+    std::cout << "  IQR = p75 - p25 = " << (s.p75 - s.p25)
+              << " ns describes the BODY honestly:\n"
+                 "       it is a rank statistic, so the 10-us outliers cannot\n"
+                 "       inflate it the way they inflate stddev (" << s.stddev
+              << " ns).\n";
+    std::cout << "  THE RULE: IQR for the body of the distribution, absolute tail\n"
+                 "  percentiles (p99/p99.9/max) for the tail. A candidate who\n"
+                 "  quotes mean and stddev for a p99-critical workload has not\n"
+                 "  done latency measurement before -- one squared term from one\n"
+                 "  outlier moves stddev, and rank statistics simply do not care.\n";
+}
+
+// A benchmark number that changes with -O level is a benchmark you do not yet
+// understand. This is the last honesty check before you quote a figure.
+void demo_optimization_level_and_asm() {
+    std::cout << "Demo 6: -O2 vs -O3, and reading the asm when the number "
+                 "surprises you\n";
+
+    // A reduction is the classic case: the vectorizer's cost model decides
+    // whether this becomes a scalar loop or a SIMD one, and that decision
+    // differs between -O2 and -O3 (and between GCC and Clang at the same -O).
+    constexpr int kN = 1 << 16;
+    std::vector<std::int32_t> data(kN);
+    for (int i = 0; i < kN; ++i) data[static_cast<std::size_t>(i)] = i & 0xFF;
+
+    constexpr int kReps = 200;
+    using clock = std::chrono::steady_clock;
+    const auto t0 = clock::now();
+    std::int64_t total = 0;
+    for (int r = 0; r < kReps; ++r) {
+        std::int64_t acc = 0;
+        for (std::int32_t v : data) acc += v;
+        do_not_optimize(acc);
+        total += acc;
+    }
+    const auto t1 = clock::now();
+    do_not_optimize(total);
+    const double ns_per_elem =
+        std::chrono::duration<double, std::nano>(t1 - t0).count() /
+        (static_cast<double>(kN) * kReps);
+
+    std::cout << "  int32 reduction over " << kN << " elements: "
+              << ns_per_elem << " ns/element\n";
+#ifdef __OPTIMIZE__
+    std::cout << "  (built with optimization ON)\n";
+#else
+    std::cout << "  (built with optimization OFF -- this number is meaningless)\n";
+#endif
+    std::cout <<
+        "  Now build this file BOTH ways and compare that one number:\n"
+        "    clang++ -std=c++20 -O2 day_37_measuring_latency.cpp -o o2 && ./o2\n"
+        "    clang++ -std=c++20 -O3 day_37_measuring_latency.cpp -o o3 && ./o3\n"
+        "  If they differ, the usual cause is that one build vectorized the\n"
+        "  reduction and the other did not. -O3 turns on more aggressive\n"
+        "  vectorization and unrolling; it is NOT reliably faster, and for\n"
+        "  branch-heavy parsing code it is often slower because the extra\n"
+        "  inlining blows the instruction cache.\n"
+        "  THE DISCIPLINE: always state the -O level with the number. 'It's 3x\n"
+        "  faster' is not a claim until you say at which optimization level, on\n"
+        "  which compiler, on which hardware.\n"
+        "  AND WHEN THE NUMBER SURPRISES YOU, READ THE ASSEMBLY. Not as a last\n"
+        "  resort -- as the next step:\n"
+        "    clang++ -std=c++20 -O3 -S -masm=intel -o - file.cpp   # locally\n"
+        "    perf annotate                                          # on a profile\n"
+        "    https://godbolt.org                                    # Compiler Explorer\n"
+        "  Compiler Explorer literacy is a real interview test even when nobody\n"
+        "  opens it: the question 'what does that compile to' expects an answer,\n"
+        "  and 'I'd check the codegen' is the answer that separates a measured\n"
+        "  engineer from one repeating a blog post.\n";
+}
+
 void demo_external_tools() {
-    std::cout << "Demo 5: what the real tools add (commentary)\n";
+    std::cout << "Demo 7: what the real tools add (commentary)\n";
     std::cout <<
         "  perf stat ./app      -- cycles, instructions, IPC, cache-misses,\n"
         "                          branch-mispredicts for a whole run (hardware\n"
@@ -292,6 +400,10 @@ int main() {
     std::cout << '\n';
     curriculum::demo_percentiles();
     std::cout << '\n';
+    curriculum::demo_spread_iqr_not_stddev();
+    std::cout << '\n';
+    curriculum::demo_optimization_level_and_asm();
+    std::cout << '\n';
     curriculum::demo_external_tools();
 
     std::cout << "\nKEY TAKEAWAYS\n";
@@ -307,7 +419,14 @@ int main() {
         "     cold-predictor costs.\n"
         "  4. Latency is heavy-tailed: report p50/p99/p99.9/max, NOT the mean.\n"
         "     p99.9 is the industry's default headline number.\n"
-        "  5. perf stat / perf c2c / Google Benchmark are the production tools;\n"
+        "  5. For SPREAD use IQR (p75-p25), not stddev. stddev assumes a normal\n"
+        "     distribution; on latency data one outlier moves it and 'mean +/- 2\n"
+        "     sigma' can produce a negative lower bound.\n"
+        "  6. Quote the -O level with every number. -O2 and -O3 can disagree\n"
+        "     (usually the vectorizer), and -O3 is not reliably faster.\n"
+        "  7. When a number surprises you, READ THE ASM -- Compiler Explorer or\n"
+        "     perf annotate. That reflex is itself an interview signal.\n"
+        "  8. perf stat / perf c2c / Google Benchmark are the production tools;\n"
         "     they still require you to measure honestly.\n";
     return 0;
 }

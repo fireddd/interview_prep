@@ -381,6 +381,11 @@ class Group:
         """Cash actually changed hands: record it as the mirror of a debt."""
         if payer == payee:
             raise SelfSettlementError("a member cannot settle with themselves")
+        if not amount.is_positive:
+            # Over-payment is allowed on purpose; a *negative* payment is not the same thing.
+            # It runs `add_debt` backwards, so "b paid a -50" reads as b owing 50 more — a
+            # sign slip in the caller silently doubles the debt it meant to clear.
+            raise InvalidSplitError("a settlement must be positive")
         with self._lock:
             self._check_members((payer, payee))
             entry = Expense(

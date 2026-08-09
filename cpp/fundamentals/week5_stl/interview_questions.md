@@ -41,3 +41,16 @@ _C++ fundamentals curriculum. Firm-attributed questions for this phase, grounded
 - "Contrast a `monotonic_buffer_resource` arena (free is a no-op, O(1) bulk reset) with a general free-list. When is a bump-pointer arena exactly the right tool, and when does it leak?" — DRW (Day 26)
 - "Sketch a hand-written arena allocator that satisfies the Allocator requirements so an STL container accepts it. How do you handle alignment in the bump, and why does the equality operator compare the underlying arena?" — Jump Trading (Day 26)
 - "Design an allocation-free order-processing path. Combine `reserve()`-pinned containers, `pmr` arenas, and stack-backed buffers to give bounded, predictable latency." — Flow Traders (Day 21-26)
+
+## Flat hash maps and intrusive containers (Days 21b, 22b)
+
+- "What's wrong with `std::unordered_map`?" — Jane Street (Day 22b)
+- "Which clauses of the standard force `unordered_map` to be node-based? Why can't a vendor just ship an open-addressed one?" — HRT (Day 22b)
+- "Name the production replacements for `std::unordered_map` and say what each one is. When would you still pick the standard container?" — Citadel (Day 22b)
+- "Explain SwissTable's control bytes. What are H1 and H2, and why does the tag array let a failing probe avoid touching the key at all?" — Jump Trading (Day 22b)
+- "What's the cost of open addressing? Give me two failure modes." — Optiver/IMC (Day 22b) — *weak hash clustering under linear probing; tombstones after erase degrading probe length until a rehash*
+- "You hold a pointer into a hash map across an insert. What breaks with `absl::flat_hash_map`, and what would you use instead?" — DRW (Day 22b) — *`absl::node_hash_map`, or store indices rather than pointers*
+- "What's wrong with `std::deque`?" — Two Sigma (Day 21) — *the per-implementation block sizes: libc++ `max(16 elems, 4096 B)`, libstdc++ 512 B, MSVC ONE element for any `T` over 8 bytes (microsoft/STL#147)*
+- "Design a limit order book. What's the data structure at each price level and why not `std::list`?" — Jane Street (Day 21b) — *intrusive FIFO per level + hash map order-ID → `Order*` for O(1) cancel; `std::list` costs one allocation per order and the allocator is the tail*
+- "What does an intrusive container buy you over `std::list`, and what does it cost you?" — Five Rings Capital (Day 21b) — *zero allocations, O(1) unlink from the object alone, multi-list membership; you take on lifetime management*
+- "Boost.Intrusive's `auto_unlink` hook is incompatible with constant-time `size()`. Why?" — Jump Trading (Day 21b) — *unlinking without a reference to the list cannot decrement the list's counter*

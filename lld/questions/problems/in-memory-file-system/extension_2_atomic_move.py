@@ -11,7 +11,7 @@ original design got right and says so. The failure mode is not concurrency. It i
 The remove already happened. The exception propagates, the caller catches it and carries on
 believing nothing changed, and `/keep.txt` is gone from the tree with its bytes still hanging off
 a detached node. A failed operation left the tree in a state neither the caller nor the file
-system asked for. The demo below runs exactly this against the base class and shows the file
+system asked for. The demo below runs exactly this against a deliberately-regressed subclass and shows the file
 missing, because the mistake is much more convincing than the description.
 
 The second bug is the one the README's follow-up #7 names: `move("/src", "/src/app/src")`
@@ -27,7 +27,7 @@ leaves the tree in two intermediate states that a concurrent reader can observe.
 
 Client contract delta:
   * `move(source, destination, *, overwrite=False)` — new keyword. Default `False` **raises**
-    `FsExistsError` where the base silently corrupted the tree.
+    `FsExistsError` where the detach-then-attach ordering silently corrupted the tree.
   * `move` **raises** `InvalidPathError` when the destination is inside the source, instead of
     detaching a cycle.
   * `move` with `overwrite=True` replaces a file or an empty directory, decrementing the
@@ -159,17 +159,46 @@ def _fresh(cls: type[FileSystem]) -> FileSystem:
     return fs
 
 
+class RemoveThenAddFileSystem(FileSystem):
+    """`move` written the way it looks natural: detach the source, then attach it.
+
+    This is deliberately wrong, and it is here because the shipped `FileSystem.move`
+    is correct — it validates before it mutates. Without a broken version to compare
+    against, the cost of that ordering is invisible. Do not copy this class.
+    """
+
+    def move(self, source: str, destination: str):  # type: ignore[override]
+        with self._lock:
+            node = self._resolver.resolve(source, follow=False)
+            parent, name = self._resolver.parent_of(destination)
+            node.parent.remove(node.name)   # <-- mutation before the collision check
+            node.name = name
+            return parent.add(node)         # <-- raises, and the source is already gone
+
+
 def main() -> None:
-    print("== The base class loses the file on a failed move ==")
-    base = _fresh(FileSystem)
+    print("== Detach-then-attach loses the file on a failed move ==")
+    broken = _fresh(RemoveThenAddFileSystem)
     try:
-        base.move("/keep.txt", "/taken.txt")
+        broken.move("/keep.txt", "/taken.txt")
         raise AssertionError("expected FsExistsError")
     except FsExistsError as exc:
         print(f"  FsExistsError: {exc}")
-    assert "keep.txt" not in base.ls("/"), "the base class is supposed to lose it here"
-    assert base.ls("/") == ["src", "docs", "taken.txt"], base.ls("/")
-    print(f"  after the failure, ls('/') = {base.ls('/')}  <- /keep.txt is gone")
+    assert "keep.txt" not in broken.ls("/"), "the broken ordering is supposed to lose it"
+    print("  /keep.txt is gone — the call reported failure and destroyed the source")
+
+    print("\n== The shipped FileSystem validates first, so the source survives ==")
+    safe = _fresh(FileSystem)
+    try:
+        safe.move("/keep.txt", "/taken.txt")
+        raise AssertionError("expected FsExistsError")
+    except FsExistsError as exc:
+        print(f"  FsExistsError: {exc}")
+    assert "keep.txt" in safe.ls("/"), "a failed move must leave the source alone"
+    assert safe.read("/keep.txt") == "payload"
+    print("  /keep.txt still readable:", safe.read("/keep.txt"))
+    assert broken.ls("/") == ["src", "docs", "taken.txt"], broken.ls("/")
+    print(f"  broken ordering left ls('/') = {broken.ls('/')}  <- /keep.txt is gone")
 
     print("== The atomic version refuses and changes nothing ==")
     fs = AtomicFileSystem(clock=FakeClock())

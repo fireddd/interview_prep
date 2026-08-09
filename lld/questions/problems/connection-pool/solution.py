@@ -457,8 +457,14 @@ class ConnectionPool:
         if reclaim:
             for pooled in suspects:
                 with self._lock:
-                    self._in_use.pop(id(pooled.connection), None)
-                self._destroy(pooled)
+                    removed = self._in_use.pop(id(pooled.connection), None)
+                if removed is None:
+                    # The borrower returned it between the snapshot and this line. Its own
+                    # `release` already gave the permit back; releasing again would leave the
+                    # pool holding more permits than `max_size` and quietly hand out an
+                    # extra connection for the rest of the process's life.
+                    continue
+                self._destroy(removed)
                 self._permits.release()
         return reports
 

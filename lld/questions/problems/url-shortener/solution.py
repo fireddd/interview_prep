@@ -386,7 +386,7 @@ class UrlShortener:
                 existing = self._by_url.get((owner, url))
                 if existing is not None and not self._links[existing].is_expired(now):
                     return self._links[existing]  # idempotent: same owner, same URL
-            code = self._allocate(url, alias)
+            code = self._allocate(url, alias, owner, now)
             link = ShortLink(
                 code=code,
                 long_url=url,
@@ -399,7 +399,7 @@ class UrlShortener:
             self._by_url.setdefault((owner, url), code)
             return link
 
-    def _allocate(self, url: str, alias: str | None) -> str:
+    def _allocate(self, url: str, alias: str | None, owner: str, now: float) -> str:
         """Caller holds the lock. Custom aliases are validated; generated ones retried."""
         if alias is not None:
             if not self.ALIAS_PATTERN.match(alias):
@@ -414,8 +414,11 @@ class UrlShortener:
             existing = self._links.get(candidate)
             if existing is None:
                 return candidate
-            if existing.long_url == url:
-                return candidate  # hash strategy re-deriving the same code: not a collision
+            if existing.is_expired(now):
+                self._drop_link(candidate, existing)  # dead link: the code is free again
+                return candidate
+            if existing.long_url == url and existing.owner == owner:
+                return candidate  # hash strategy re-deriving this owner's own code
             self.collisions += 1
         raise CodeExhaustionError(
             f"{self._strategy.name} strategy could not find a free code in "
@@ -429,8 +432,18 @@ class UrlShortener:
                 raise CodeNotFoundError(code)
             if link.owner != requester:
                 raise ShortenerError(f"{requester} does not own {code}")
-            del self._links[code]
-            self._by_url.pop((link.owner, link.long_url), None)
+            self._drop_link(code, link)
+
+    def _drop_link(self, code: str, link: ShortLink) -> None:
+        """Drop a link and every index that points at it. Caller holds the lock.
+
+        The two structures must die together. Dropping `_links` alone leaves
+        `_by_url` pointing at a code that no longer exists, and the next `shorten`
+        of that URL by that owner indexes a missing key.
+        """
+        self._links.pop(code, None)
+        if self._by_url.get((link.owner, link.long_url)) == code:
+            del self._by_url[(link.owner, link.long_url)]
 
     # -- read --------------------------------------------------------------------------
     def resolve(self, code: str, *, referrer: str = "direct", device: str = "desktop") -> str:
@@ -441,7 +454,7 @@ class UrlShortener:
             if link is None:
                 raise CodeNotFoundError(code)
             if link.is_expired(now):
-                del self._links[code]
+                self._drop_link(code, link)
                 raise LinkExpiredError(f"{code} expired at {link.expires_at:.0f}")
             link.clicks += 1
             target = link.long_url

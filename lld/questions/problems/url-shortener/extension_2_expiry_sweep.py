@@ -128,36 +128,72 @@ class SweepingShortener(UrlShortener):
         self._origin.pop(code, None)
 
 
+class HalfReapingShortener(UrlShortener):
+    """Reaps the link on read but forgets the `(owner, url)` index that points at it.
+
+    Deliberately wrong. The shipped `UrlShortener` drops both together in `_forget`,
+    so this class exists only to show what that costs — a lazily-reaped URL whose
+    idempotency entry outlives it, and a re-shorten that indexes a missing key.
+    Do not copy it.
+    """
+
+    def resolve(self, code: str, *, referrer: str = "direct", device: str = "desktop") -> str:
+        now = self._clock()
+        with self._lock:
+            link = self._links.get(code)
+            if link is None:
+                raise CodeNotFoundError(code)
+            if link.is_expired(now):
+                del self._links[code]        # <-- _by_url still points here
+                raise LinkExpiredError(f"{code} expired at {link.expires_at:.0f}")
+            link.clicks += 1
+            target = link.long_url
+        self._analytics.record(ClickEvent(code, now, referrer, device))
+        return target
+
+
 def main() -> None:
     # -- 1. the bug the sweep would otherwise duplicate ----------------------------------
-    base = UrlShortener(clock=FakeClock())
-    doomed = base.shorten("https://example.com/promo", owner="alice", ttl=60)
-    base._clock.advance(61)  # type: ignore[attr-defined]
+    broken = HalfReapingShortener(clock=FakeClock())
+    doomed = broken.shorten("https://example.com/promo", owner="alice", ttl=60)
+    broken._clock.advance(61)  # type: ignore[attr-defined]
     try:
-        base.resolve(doomed.code)
+        broken.resolve(doomed.code)
         raise AssertionError("the link must be expired")
     except LinkExpiredError:
         pass
     try:
-        base.shorten("https://example.com/promo", owner="alice")
-        raise AssertionError("expected the base class to blow up here")
+        broken.shorten("https://example.com/promo", owner="alice")
+        raise AssertionError("expected the half-reaping version to blow up here")
     except KeyError as exc:
         assert exc.args == (doomed.code,), exc.args
-        print(f"base class: re-shortening a lazily-reaped URL raises KeyError({doomed.code!r})")
+        print(f"half-reaping: re-shortening a reaped URL raises KeyError({doomed.code!r})")
+
+    # the shipped class drops link and index together, so the same sequence is clean
+    fixed = UrlShortener(clock=FakeClock())
+    gone = fixed.shorten("https://example.com/promo", owner="alice", ttl=60)
+    fixed._clock.advance(61)  # type: ignore[attr-defined]
+    try:
+        fixed.resolve(gone.code)
+    except LinkExpiredError:
+        pass
+    fresh = fixed.shorten("https://example.com/promo", owner="alice")
+    assert fresh.code not in (None, ""), fresh
+    print(f"shipped:      re-shortening after a reap mints {fresh.code!r} cleanly")
 
     clock = FakeClock()
     svc = SweepingShortener(clock=clock)
     again_doomed = svc.shorten("https://example.com/promo", owner="alice", ttl=60)
     clock.advance(61)
-    try:
-        svc.resolve(again_doomed.code)
-    except LinkExpiredError:
-        pass
+    # The sweep, not a read, is what reclaims the link here — and it is the sweep that has to
+    # drop the reuse entry alongside it. `_forget_locked` is the counterpart of the base class's
+    # `_drop_link`: same invariant, different trigger.
+    assert svc.sweep_expired() == [again_doomed.code]
+    assert svc.repaired_reuse_entries == 1, svc.repaired_reuse_entries
     replacement = svc.shorten("https://example.com/promo", owner="alice")
     assert replacement.code != again_doomed.code, "a fresh code, not a resurrected one"
     assert svc.resolve(replacement.code) == "https://example.com/promo"
-    assert svc.repaired_reuse_entries == 1, svc.repaired_reuse_entries
-    print(f"fixed: the same call now mints {replacement.code} and resolves")
+    print(f"swept: the reuse entry died with the link; re-shorten mints {replacement.code}")
 
     # -- 2. the sweep is proportional to what expired, not to what exists -----------------
     clock2 = FakeClock()

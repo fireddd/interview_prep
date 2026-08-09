@@ -333,6 +333,14 @@ class BookingService:
             )
         self._sweep_expired()
         self._assert_guest_free(guest_id, window)
+
+        # Price before reserving. `quote_cents` is an injected strategy, so it is the one step
+        # here that can fail for reasons this class does not control. Reserving first would leave
+        # the dates held by a booking_id that no `Booking` was ever built for — nothing can cancel
+        # it, nothing sweeps it, and the listing loses those nights permanently. The contract says
+        # "on failure nothing is reserved", so the fallible work happens before the mutation.
+        quote_cents = self._pricing.quote_cents(listing, window)
+
         booking_id = f"bk-{next(self._ids):04d}"
         with listing.lock:
             listing.calendar.reserve(window, booking_id)
@@ -341,13 +349,18 @@ class BookingService:
             listing_id=listing_id,
             guest_id=guest_id,
             window=window,
-            quote_cents=self._pricing.quote_cents(listing, window),
+            quote_cents=quote_cents,
             state=BookingState.HELD,
             expires_at=self._clock() + self._hold_ttl,
         )
-        with self._registry_lock:
-            self._bookings[booking_id] = booking
-            self._guest_trips.setdefault(guest_id, []).append(booking)
+        try:
+            with self._registry_lock:
+                self._bookings[booking_id] = booking
+                self._guest_trips.setdefault(guest_id, []).append(booking)
+        except BaseException:
+            with listing.lock:
+                listing.calendar.release(booking_id)
+            raise
         return booking
 
     def confirm(self, booking_id: str) -> Booking:

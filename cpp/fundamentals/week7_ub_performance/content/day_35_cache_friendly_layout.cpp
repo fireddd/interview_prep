@@ -33,7 +33,8 @@ Topics Covered:
     1. the latency hierarchy and the 64-byte cache line as the unit of transfer
     2. spatial vs temporal locality; the hardware prefetcher rewards linearity
     3. false sharing: two cores writing one line -> coherence ping-pong
-    4. alignas and hardware_destructive_interference_size to pad it away
+    4. alignas to pad it away -- and why production hardcodes 64 with a
+       static_assert instead of using hardware_destructive_interference_size
     5. AoS vs SoA: match layout to access pattern; kill wasted line bytes
     6. struct field ordering and padding to shrink hot objects
     7. __builtin_prefetch and why software prefetch is a last resort
@@ -50,11 +51,43 @@ Expert checkpoints:
 
 namespace curriculum {
 
-constexpr std::size_t kLine =
+// WHY THIS IS A HARDCODED 64 AND NOT THE STANDARD CONSTANT.
+//
+// std::hardware_destructive_interference_size looks like the principled choice,
+// and in a single-TU exercise it is. In production it is an ABI hazard, and
+// knowing why is a sharper answer than reciting the constant's name:
+//
+//   1. IT IS IMPLEMENTATION-DEFINED. The standard requires only that it be at
+//      least alignof(max_align_t). libstdc++ and libc++ are separate
+//      implementations and are under no obligation to agree, and neither is
+//      obliged to match the line size of the chip you actually run on.
+//   2. IT LEAKS INTO YOUR LAYOUT. alignas(kLine) changes sizeof and alignof of
+//      the containing type. If a header is compiled into two translation units
+//      whose toolchains disagree about the value -- different compiler,
+//      different version, different target -- the two TUs disagree about the
+//      layout of the same type. That is an ODR violation, and it does not
+//      produce a diagnostic; it produces corruption. GCC considers this serious
+//      enough to warn about it by default (-Winterference-size) whenever you
+//      use the constant in an ABI-sensitive position.
+//   3. IT MAY NOT MATCH YOUR HARDWARE ANYWAY. Apple Silicon P-cores use 128-byte
+//      cache lines while the E-cores use 64; x86-64 servers use 64 but stream
+//      pairs of lines under the adjacent-line prefetcher, so 128 is sometimes
+//      the padding that actually stops the ping-pong. No single constant is
+//      right for every core in the machine, let alone every machine.
+//
+// So the production idiom is: pick the number yourself, name it, and
+// static_assert that the standard constant has not drifted away from it. You get
+// a stable ABI, and you get a compile error the day the assumption stops
+// holding, instead of a silent layout change.
+inline constexpr std::size_t kLine = 64;  // x86-64 and ARM64 line size
+
 #ifdef __cpp_lib_hardware_interference_size
-    std::hardware_destructive_interference_size;  // typically 64 on x86-64
-#else
-    64;
+// If the toolchain offers the constant, use it as a CHECK, not as the value.
+// (Deliberately >=: padding to more than a line is safe, padding to less is not.)
+static_assert(kLine >= std::hardware_destructive_interference_size ||
+                  std::hardware_destructive_interference_size % kLine == 0,
+              "kLine disagrees with this toolchain's destructive interference "
+              "size -- re-check the target's cache line size before shipping");
 #endif
 
 // --- False sharing: two counters that share a cache line -------------------
@@ -214,7 +247,10 @@ int main() {
     std::cout << "  1. Data moves in 64-byte lines; misses cost ~100ns -- layout,\n";
     std::cout << "     not arithmetic, sets hot-path latency.\n";
     std::cout << "  2. False sharing: independent writes to one line ping-pong it;\n";
-    std::cout << "     alignas(hardware_destructive_interference_size) fixes it.\n";
+    std::cout << "     alignas(kLine) fixes it -- and kLine is a hardcoded 64\n"
+                 "     with a static_assert, NOT hardware_destructive_interference_size,\n"
+                 "     because that constant is implementation-defined and leaks\n"
+                 "     into your ABI (GCC warns: -Winterference-size).\n";
     std::cout << "  3. SoA beats AoS when you scan one field; every line is fully\n";
     std::cout << "     used and the prefetcher streams ahead.\n";
     std::cout << "  4. Order struct fields large-to-small to cut padding.\n";

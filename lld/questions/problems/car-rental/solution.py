@@ -419,7 +419,16 @@ class RentalService:
 
     def _locked_pair(self, origin_key, destination_key) -> list[threading.Lock]:
         keys = sorted({origin_key, destination_key}, key=lambda k: (k[0], k[1].value))
-        return [self._locks[key] for key in keys]
+        locks = []
+        for code, klass in keys:
+            try:
+                locks.append(self._locks[(code, klass)])
+            except KeyError as exc:
+                # A one-way rental to a branch that stocks no vehicles of this class. The
+                # caller asked about branches, so they get the branch error every other lookup
+                # raises — not a bare KeyError carrying an internal bucket tuple.
+                raise UnknownBranchError(f"{code}/{klass.name}") from exc
+        return locks
 
     def _try_move(
         self,

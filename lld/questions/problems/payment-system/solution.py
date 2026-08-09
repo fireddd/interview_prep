@@ -493,6 +493,16 @@ class PaymentService:
         target = amount or payment.amount
         if payment.status is not PaymentStatus.AUTHORISED:
             raise InvalidTransitionError(f"{payment_id} is {payment.status.value}, not authorised")
+        with self._lock:
+            # Same rule as `refund`: validate against local state first. `apply_capture` also
+            # checks this, but it runs *after* the provider call — so an over-capture would be
+            # taken at the PSP and only then refused here, leaving real money captured against
+            # a payment this service reports as failed. The contract promises a rejected capture
+            # "costs nothing and moves no money", which only holds if the check runs first.
+            if payment.captured + target > payment.amount:
+                raise PaymentError(
+                    f"{payment_id}: capture would exceed authorised {payment.amount}"
+                )
         gateway = self._router.route(payment)
         result = self._retry.run(lambda: gateway.capture(payment.gateway_ref or "", target))
         with self._lock:

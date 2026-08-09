@@ -28,7 +28,10 @@ Topics Covered:
 Expert checkpoints:
     - State the growth policy of vector and why amortized push_back is O(1).
     - Explain exactly which operations invalidate iterators for each container.
-    - Know why deque is NOT guaranteed contiguous (so no &d[0] to a C API).
+    - Know why deque is NOT guaranteed contiguous (so no &d[0] to a C API), and
+      name the per-implementation block sizes: libc++ max(16 elems, 4096 bytes),
+      libstdc++ 512 bytes, MSVC ONE element for any T over 8 bytes
+      (microsoft/STL#147) -- which makes deque pathological there.
     - HFT angle: prefer vector for hot paths; reserve() up front; linked lists
       pointer-chase and are almost always the wrong default on modern CPUs.
 */
@@ -103,6 +106,89 @@ void demo_deque() {
     // they DO invalidate iterators.
 }
 
+// "What's wrong with std::deque?" is a sharper question than it looks, and the
+// answer is per-implementation. The standard says only "segmented"; it never
+// fixes the BLOCK SIZE, and the three major libraries chose very differently:
+//
+//   libc++   (this toolchain): block = max(16 elements, 4096 bytes). Materially
+//            the only one that gets this right for large T.
+//   libstdc++: block = 512 BYTES, always. For a deque<std::string> (32 bytes)
+//            that is 16 strings per allocation -- workable but chatty.
+//   MSVC     : block = 1 ELEMENT for any T larger than 8 bytes(!). A
+//            deque<std::string> becomes, in effect, a vector of pointers to
+//            individual heap allocations: one malloc per push_back and a
+//            guaranteed cache miss per element. This is acknowledged upstream
+//            as microsoft/STL issue #147 and is an ABI-locked bug.
+//
+// So "deque is a bit slower than vector" is a libc++/libstdc++ statement that is
+// wildly false on MSVC. Naming the differences is the signal that you read the
+// standard library's source rather than the cppreference summary.
+//
+// You do not have to take any of that on faith -- read it straight out of the
+// allocator. A deque asks its allocator for exactly one block at a time, so the
+// element count passed to allocate() IS the block size. (Comparing element
+// addresses does not work: the heap often hands back adjacent blocks, so
+// consecutive blocks look like one long contiguous run.)
+// Record (element size, count) per request. The filter matters: a deque ALSO
+// allocates an internal index array of block pointers, and that request arrives
+// through a rebound allocator (value_type = Tick*), so an unfiltered probe mixes
+// index-array growth in with the element blocks and reports nonsense.
+struct BlockProbe {
+    static std::vector<std::pair<std::size_t, std::size_t>>& requests() {
+        static std::vector<std::pair<std::size_t, std::size_t>> v;
+        return v;
+    }
+};
+
+template <class T>
+struct ProbeAllocator {
+    using value_type = T;
+    ProbeAllocator() noexcept = default;
+    // Implicit: deque rebinds this allocator for its internal index array.
+    template <class U>
+    ProbeAllocator(const ProbeAllocator<U>&) noexcept {}  // NOLINT
+
+    T* allocate(std::size_t n) {
+        BlockProbe::requests().emplace_back(sizeof(T), n);
+        return static_cast<T*>(::operator new(n * sizeof(T)));
+    }
+    void deallocate(T* p, std::size_t) noexcept { ::operator delete(p); }
+
+    template <class U>
+    bool operator==(const ProbeAllocator<U>&) const noexcept { return true; }
+};
+
+void demo_deque_block_size() {
+    std::cout << "Demo: reading THIS implementation's deque block size\n";
+    struct Tick { double px; long long qty; };   // 16 bytes: T > 8, the MSVC case
+    constexpr int kN = 2048;
+
+    BlockProbe::requests().clear();
+    {
+        std::deque<Tick, ProbeAllocator<Tick>> d;
+        for (int i = 0; i < kN; ++i) d.push_back(Tick{static_cast<double>(i), i});
+    }
+
+    // Keep only requests for the ELEMENT type; every one of those is the same
+    // size, and that size is the answer.
+    std::size_t block = 0, element_blocks = 0;
+    for (const auto& [elem_size, count] : BlockProbe::requests()) {
+        if (elem_size == sizeof(Tick)) {
+            block = count;
+            ++element_blocks;
+        }
+    }
+    std::cout << "  sizeof(Tick)=" << sizeof(Tick) << " bytes, " << kN
+              << " elements pushed\n";
+    std::cout << "  element-block allocations = " << element_blocks
+              << "  (one per " << block << " elements, plus the initial block)\n";
+    std::cout << "  block size = " << block << " elements = "
+              << (block * sizeof(Tick)) << " bytes\n";
+    std::cout << "  libc++ gives 4096 bytes (max(16 elems, 4096 B)); libstdc++\n"
+                 "  would give 512 bytes; MSVC would give 16 -- ONE element per\n"
+                 "  allocation, i.e. one malloc and one cache miss per element.\n";
+}
+
 // array is a fixed-size aggregate: size is a compile-time constant, no heap.
 void demo_array() {
     std::cout << "Demo: std::array fixed-size, stack-allocated, zero overhead\n";
@@ -136,6 +222,7 @@ int main() {
     curriculum::print_topics({
         "std::vector contiguous storage and geometric growth",
         "std::deque O(1) at both ends, segmented (not contiguous)",
+        "deque block size is per-implementation (libc++ vs libstdc++ vs MSVC)",
         "std::array fixed-size stack storage",
         "std::list node-based, stable addresses, O(1) splice",
         "capacity vs size and reserve()",
@@ -145,6 +232,7 @@ int main() {
     curriculum::demo_reserve();
     curriculum::demo_vector_invalidation();
     curriculum::demo_deque();
+    curriculum::demo_deque_block_size();
     curriculum::demo_array();
     curriculum::demo_list();
     return 0;

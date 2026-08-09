@@ -27,3 +27,14 @@ _Concurrency curriculum (C++ track). Firm-attributed questions for this phase, e
 - "Compare pipes, shared memory, and message passing for IPC between two trading processes. What are the latency and synchronization trade-offs of shared memory vs a pipe?" — Flow Traders (Day 23)
 - "Explain fork/exec. What is shared and what is copied after `fork()`, and how does that interact with locks held at fork time?" — Tower Research (Day 23)
 - "Message passing vs shared state: when would you deliberately choose copying data over a lock-free shared structure between processes?" — AQR Capital Management (Day 23)
+
+## `volatile` vs `std::atomic` (Day 22b)
+
+- "Why is `volatile` not enough for thread safety?" — asked everywhere (Day 22b) — *no atomicity (`++x` is load-add-store), no ordering (it emits no fence), and coherence was never the problem; it only stops the compiler caching the value in a register*
+- "Isn't C++ `volatile` the same as Java's?" — HRT (Day 22b) — *no; Java's `volatile` is roughly `std::atomic<T>` with `memory_order_seq_cst`, fences included. Same word, different contract, no diagnostic.*
+- "A colleague publishes a payload with a `volatile bool ready` flag. It passes every test on your x86 dev box. What do you tell them?" — Jane Street (Day 22b) — *x86 TSO gives ordinary loads/stores acquire/release for free, so the bug is invisible there and appears on ARM; it is UB regardless, and the compiler may reorder the plain payload stores*
+- "Does `volatile` prevent the value being read from cache?" — Citadel (Day 22b) — *no; MESI is hardware and always on. The myth conflates register caching with cache coherence.*
+- "When is `volatile` the correct keyword?" — Jump Trading (Day 22b) — *MMIO device registers, `volatile sig_atomic_t` in signal handlers, locals live across `setjmp`/`longjmp`*
+- "What does `asm volatile(\"\" ::: \"memory\")` do, and how does it differ from `volatile` on an object and from `mfence`?" — Optiver/IMC (Day 22b) — *compiler barrier only; emits no instruction and no CPU fence*
+- "Why did C++20 deprecate `++x` on a volatile?" — DRW (Day 22b) — *P1152: the compound form reads as one indivisible operation and is not one*
+- "`std::atomic<T>` for a 40-byte struct — is it lock-free?" — Two Sigma (Day 22b) — *no; check `is_always_lock_free`, it silently takes a mutex*

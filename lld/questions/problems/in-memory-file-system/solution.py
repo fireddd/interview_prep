@@ -489,11 +489,31 @@ class FileSystem:
             return 0
 
     def move(self, source: str, destination: str) -> FSNode:
+        """Rename a name. The inode is unchanged.
+
+        Every check happens before the first mutation. Detaching the source and
+        *then* discovering the destination is taken would destroy the source on a
+        call that reports failure — the caller sees an exception and their file is
+        gone. Validate, then splice.
+        """
         with self._lock:
             node = self._resolver.resolve(source, follow=False)
             if node.parent is None:
                 raise InvalidPathError("cannot move the root")
             parent, name = self._resolver.parent_of(destination)
+
+            if name in parent.children:
+                raise FsExistsError(f"{destination} already exists")
+
+            # A directory cannot move inside its own subtree: the moved node would
+            # become its own ancestor, detaching the whole subtree from the root
+            # with no path back to it.
+            ancestor: FSNode | None = parent
+            while ancestor is not None:
+                if ancestor is node:
+                    raise InvalidPathError(f"cannot move {source} inside itself")
+                ancestor = ancestor.parent
+
             node.parent.remove(node.name)
             node.name = name
             return parent.add(node)
