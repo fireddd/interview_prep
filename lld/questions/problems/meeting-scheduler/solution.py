@@ -33,6 +33,14 @@ class NoCommonSlotError(SchedulingError):
     pass
 
 
+class UnknownMeetingError(SchedulingError):
+    pass
+
+
+class UnknownOwnerError(SchedulingError):
+    pass
+
+
 class SlotConflictError(SchedulingError):
     pass
 
@@ -400,7 +408,10 @@ class SchedulerService:
             return calendar
 
     def calendar(self, owner: str) -> Calendar:
-        return self._calendars[owner]
+        try:
+            return self._calendars[owner]
+        except KeyError as exc:
+            raise UnknownOwnerError(owner) from exc
 
     def block(self, owner: str, title: str, slot: TimeSlot,
               rule: RecurrenceRule | None = None) -> Entry:
@@ -470,7 +481,7 @@ class SchedulerService:
 
     def rsvp(self, meeting_id: str, attendee: str, accept: bool) -> Meeting:
         with self._registry_lock:
-            meeting = self._meetings[meeting_id]
+            meeting = self._require_meeting(meeting_id)
             if meeting.state is MeetingState.EXPIRED:
                 raise HoldExpiredError(f"{meeting_id} lapsed before everyone replied")
             if meeting.state is not MeetingState.TENTATIVE:
@@ -480,9 +491,16 @@ class SchedulerService:
                 meeting.state = MeetingState.CONFIRMED
             return meeting
 
+    def _require_meeting(self, meeting_id: str) -> Meeting:
+        """Caller holds `_registry_lock`. A miss is a client error, not a dict miss."""
+        try:
+            return self._meetings[meeting_id]
+        except KeyError as exc:
+            raise UnknownMeetingError(meeting_id) from exc
+
     def cancel(self, meeting_id: str) -> Meeting:
         with self._registry_lock:
-            meeting = self._meetings[meeting_id]
+            meeting = self._require_meeting(meeting_id)
             if meeting.state not in (MeetingState.TENTATIVE, MeetingState.CONFIRMED):
                 raise InvalidTransitionError(f"cannot cancel a {meeting.state.value} meeting")
             meeting.state = MeetingState.CANCELLED

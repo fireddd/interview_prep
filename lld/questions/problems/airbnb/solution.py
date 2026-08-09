@@ -33,6 +33,10 @@ class UnknownListingError(MarketplaceError):
     pass
 
 
+class UnknownBookingError(MarketplaceError):
+    pass
+
+
 class DatesUnavailableError(MarketplaceError):
     pass
 
@@ -366,7 +370,7 @@ class BookingService:
     def confirm(self, booking_id: str) -> Booking:
         self._sweep_expired()
         with self._registry_lock:
-            booking = self._bookings[booking_id]
+            booking = self._require_booking(booking_id)
             if booking.state is BookingState.EXPIRED:
                 raise HoldExpiredError(f"{booking_id} expired before payment settled")
             if booking.state is not BookingState.HELD:
@@ -376,7 +380,7 @@ class BookingService:
 
     def cancel(self, booking_id: str) -> Booking:
         with self._registry_lock:
-            booking = self._bookings[booking_id]
+            booking = self._require_booking(booking_id)
             if not booking.is_live():
                 raise InvalidTransitionError(f"cannot cancel a {booking.state.value} booking")
             booking.state = BookingState.CANCELLED
@@ -394,6 +398,13 @@ class BookingService:
         return sorted(trips, key=lambda trip: trip.window)
 
     # -- internals ---------------------------------------------------------
+
+    def _require_booking(self, booking_id: str) -> Booking:
+        """Caller holds `_registry_lock`. A miss is a client error, not a dict miss."""
+        try:
+            return self._bookings[booking_id]
+        except KeyError as exc:
+            raise UnknownBookingError(booking_id) from exc
 
     def _require(self, listing_id: str) -> Listing:
         with self._registry_lock:

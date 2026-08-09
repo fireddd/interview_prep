@@ -27,6 +27,10 @@ class BrokerageError(Exception):
     """Base for every failure raised by this module."""
 
 
+class UnknownAccountError(BrokerageError):
+    """No portfolio for that owner."""
+
+
 class InvalidOrderError(BrokerageError):
     """An order that cannot be accepted: bad quantity, missing price for its type."""
 
@@ -490,7 +494,10 @@ class MatchingEngine:
         return self._last.get(symbol)
 
     def portfolio(self, owner: str) -> Portfolio:
-        return self._portfolios[owner]
+        try:
+            return self._portfolios[owner]
+        except KeyError as exc:
+            raise UnknownAccountError(owner) from exc
 
 
 # Demo

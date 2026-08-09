@@ -73,6 +73,8 @@ fees and commissions, and persistence or replay of the tape.
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `BrokerageError` on a miss — `UnknownOrderError` for an order, `UnknownAccountError` for a portfolio owner. A caller never sees a bare `KeyError`.
+
 Prices and cash cross this boundary as `Money(minor: int, currency: str)` — a whole number of
 ticks. A `float` raises `TypeError` at construction and is not merely discouraged: two orders
 entered at 50.10 as floats can hash to different price levels, at which point the book stops

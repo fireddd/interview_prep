@@ -62,6 +62,8 @@ multi-currency, and taxes. Availability is per whole listing; there are no per-r
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior and
 Staff attempts — what changes is what you build behind it, which is what the level bands measure.
 
+Every id lookup raises a `MarketplaceError` on a miss — `UnknownListingError` for a listing, `UnknownBookingError` for a booking. A caller never sees a bare `KeyError` carrying an internal dict key.
+
 ### `publish(listing) -> Listing`
 Register a listing. **Guarantees** it is immediately visible to `search`.
 

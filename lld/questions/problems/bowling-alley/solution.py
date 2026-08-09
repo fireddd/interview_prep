@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import threading
 from abc import ABC, abstractmethod
+from itertools import islice
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Iterator, Sequence
@@ -207,6 +208,9 @@ class ScoringRule(ABC):
 
     @staticmethod
     def _following_rolls(frames: Sequence[Frame], index: int) -> Iterator[int]:
+        """Rolls after `index`, lazily. Callers take one or two via `islice` and stop there —
+        `list(...)[:2]` would read the same but walks every remaining frame first, which is the
+        difference between constant bonus lookup and quadratic scoring."""
         for frame in frames[index + 1:]:
             yield from frame.rolls
 
@@ -223,12 +227,12 @@ class TenPinScoring(ScoringRule):
             if isinstance(frame, TenthFrame):
                 running += sum(frame.rolls)
             elif frame.is_strike:
-                bonus = list(self._following_rolls(frames, index))[:2]
+                bonus = list(islice(self._following_rolls(frames, index), 2))
                 if len(bonus) < 2:
                     break  # the bonus balls have not been thrown yet
                 running += MAX_PINS + sum(bonus)
             elif frame.is_spare:
-                bonus = list(self._following_rolls(frames, index))[:1]
+                bonus = list(islice(self._following_rolls(frames, index), 1))
                 if not bonus:
                     break
                 running += MAX_PINS + bonus[0]
@@ -259,7 +263,7 @@ class WorldBowlingScoring(ScoringRule):
                 if isinstance(frame, TenthFrame):
                     running += MAX_PINS + frame.rolls[2]
                 else:
-                    bonus = list(self._following_rolls(frames, index))[:1]
+                    bonus = list(islice(self._following_rolls(frames, index), 1))
                     if not bonus:
                         break
                     running += MAX_PINS + bonus[0]

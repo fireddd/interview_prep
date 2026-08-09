@@ -27,6 +27,10 @@ class RideError(Exception):
     """Base class for every failure this module raises."""
 
 
+class UnknownDriverError(RideError):
+    """No driver registered under that id."""
+
+
 class NoDriverAvailableError(RideError):
     """No driver in the search radius satisfied the matching strategy."""
 
@@ -194,21 +198,28 @@ class DriverIndex:
         with self._lock:
             self._drivers[driver.driver_id] = driver
 
+    def _require_driver(self, driver_id: str) -> Driver:
+        """Caller holds the lock. A miss is a client error, not a dict miss."""
+        try:
+            return self._drivers[driver_id]
+        except KeyError as exc:
+            raise UnknownDriverError(driver_id) from exc
+
     def go_online(self, driver_id: str) -> None:
         with self._lock:
-            driver = self._drivers[driver_id]
+            driver = self._require_driver(driver_id)
             driver.status = DriverStatus.AVAILABLE
             self._publish(driver)
 
     def go_offline(self, driver_id: str) -> None:
         with self._lock:
-            driver = self._drivers[driver_id]
+            driver = self._require_driver(driver_id)
             driver.status = DriverStatus.OFFLINE
             self._unpublish(driver_id)
 
     def update_location(self, driver_id: str, loc: Location) -> None:
         with self._lock:
-            driver = self._drivers[driver_id]
+            driver = self._require_driver(driver_id)
             driver.location = loc
             if driver.status is DriverStatus.AVAILABLE:
                 self._unpublish(driver_id)
@@ -220,7 +231,7 @@ class DriverIndex:
             out: list[Driver] = []
             for cell in self._grid.neighbours(near, rings):
                 for driver_id in self._cells.get(cell, ()):
-                    driver = self._drivers[driver_id]
+                    driver = self._require_driver(driver_id)
                     if driver.status is DriverStatus.AVAILABLE and driver.vehicle is vehicle:
                         out.append(driver)
             return out
@@ -229,7 +240,7 @@ class DriverIndex:
         """Atomically flip AVAILABLE -> ON_TRIP. This is the compare-and-swap that stops two
         concurrent riders from being matched to the same car."""
         with self._lock:
-            driver = self._drivers[driver_id]
+            driver = self._require_driver(driver_id)
             if driver.status is not DriverStatus.AVAILABLE:
                 raise DriverBusyError(f"driver {driver_id} is {driver.status.value}")
             driver.status = DriverStatus.ON_TRIP
@@ -238,7 +249,7 @@ class DriverIndex:
 
     def release(self, driver_id: str, at: Location) -> None:
         with self._lock:
-            driver = self._drivers[driver_id]
+            driver = self._require_driver(driver_id)
             driver.location = at
             driver.status = DriverStatus.AVAILABLE
             self._publish(driver)

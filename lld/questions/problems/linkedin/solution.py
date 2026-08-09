@@ -30,6 +30,10 @@ class UnknownMemberError(NetworkError):
     """Referenced a member id that was never registered."""
 
 
+class UnknownInvitationError(NetworkError):
+    """Referenced an invitation id that does not exist."""
+
+
 class SelfConnectionError(NetworkError):
     """A member tried to invite themselves."""
 
@@ -414,9 +418,16 @@ class LinkedInService:
         self._emit("INVITED", sender_id, recipient_id)
         return invitation
 
+    def _require_invitation(self, invitation_id: int) -> Invitation:
+        """Caller holds the lock. A miss is a client error, not a dict miss."""
+        try:
+            return self._invitations[invitation_id]
+        except KeyError as exc:
+            raise UnknownInvitationError(str(invitation_id)) from exc
+
     def accept(self, invitation_id: int) -> None:
         with self._lock:
-            invitation = self._invitations[invitation_id]
+            invitation = self._require_invitation(invitation_id)
             invitation.transition_to(InvitationState.ACCEPTED)
             self._pending_by_pair.pop(
                 frozenset({invitation.sender_id, invitation.recipient_id}), None
@@ -426,7 +437,7 @@ class LinkedInService:
 
     def ignore(self, invitation_id: int) -> None:
         with self._lock:
-            invitation = self._invitations[invitation_id]
+            invitation = self._require_invitation(invitation_id)
             invitation.transition_to(InvitationState.IGNORED)
             self._pending_by_pair.pop(
                 frozenset({invitation.sender_id, invitation.recipient_id}), None
@@ -435,7 +446,7 @@ class LinkedInService:
 
     def withdraw(self, invitation_id: int) -> None:
         with self._lock:
-            invitation = self._invitations[invitation_id]
+            invitation = self._require_invitation(invitation_id)
             invitation.transition_to(InvitationState.WITHDRAWN)
             self._pending_by_pair.pop(
                 frozenset({invitation.sender_id, invitation.recipient_id}), None

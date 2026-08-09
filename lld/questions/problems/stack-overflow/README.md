@@ -90,6 +90,8 @@ limiting, and spam defence.
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `ForumError` on a miss — `UnknownUserError` for a user. A caller never sees a bare `KeyError`.
+
 ### `vote(voter_id, post, vote) -> None`
 The method the whole problem is about.
 - **Guarantees** one vote per user per post. A *different* vote from the same user is a **flip**,

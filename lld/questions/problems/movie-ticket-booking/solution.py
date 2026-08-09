@@ -33,6 +33,18 @@ class ScheduleConflictError(CinemaError):
     pass
 
 
+class UnknownShowError(CinemaError):
+    pass
+
+
+class UnknownScreenError(CinemaError):
+    pass
+
+
+class UnknownBookingError(CinemaError):
+    pass
+
+
 class NoContiguousBlockError(CinemaError):
     pass
 
@@ -411,7 +423,11 @@ class CinemaService:
             return show
 
     def showings(self, screen_id: str) -> list[str]:
-        return [entry[2] for entry in self._screens[screen_id].timeline()]
+        try:
+            screen = self._screens[screen_id]
+        except KeyError as exc:
+            raise UnknownScreenError(screen_id) from exc
+        return [entry[2] for entry in screen.timeline()]
 
     # -- booking -----------------------------------------------------------
 
@@ -456,10 +472,18 @@ class CinemaService:
             self._bookings[booking.booking_id] = booking
         return booking
 
+
+    def _require_booking(self, booking_id: str) -> Booking:
+        """Caller holds `_registry_lock`. A miss is a client error, not a dict miss."""
+        try:
+            return self._bookings[booking_id]
+        except KeyError as exc:
+            raise UnknownBookingError(booking_id) from exc
+
     def confirm(self, booking_id: str) -> Booking:
         self._sweep_expired()
         with self._registry_lock:
-            booking = self._bookings[booking_id]
+            booking = self._require_booking(booking_id)
             if booking.state is BookingState.EXPIRED:
                 raise HoldExpiredError(f"{booking_id} expired before payment")
             if booking.state is not BookingState.HELD:
@@ -469,7 +493,7 @@ class CinemaService:
 
     def cancel(self, booking_id: str) -> Booking:
         with self._registry_lock:
-            booking = self._bookings[booking_id]
+            booking = self._require_booking(booking_id)
             if booking.state not in (BookingState.HELD, BookingState.CONFIRMED):
                 raise InvalidTransitionError(f"cannot cancel a {booking.state.value} booking")
             booking.state = BookingState.CANCELLED
@@ -477,7 +501,11 @@ class CinemaService:
         return booking
 
     def free_seats(self, show_id: str) -> list[str]:
-        return self._shows[show_id].seat_map.free_seat_ids()
+        try:
+            show = self._shows[show_id]
+        except KeyError as exc:
+            raise UnknownShowError(show_id) from exc
+        return show.seat_map.free_seat_ids()
 
     # -- internals ---------------------------------------------------------
 

@@ -63,6 +63,8 @@ and shared mailboxes, free/busy federation across organisations, meeting-length 
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `SchedulingError` on a miss — `UnknownMeetingError`, `UnknownOwnerError`. A caller never sees a bare `KeyError`.
+
 ### `register(owner, hours=None) -> Calendar`
 Creates an attendee. **Guarantees** the working hours registered here are the *base interval* free
 time is carved out of, not a filter applied to results — a nine-to-five and a one-to-nine person can

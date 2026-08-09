@@ -513,23 +513,36 @@ class DependencyGraph:
         return self._dependents.get(ref, set())
 
     def find_cycle(self, start: CellRef) -> list[CellRef] | None:
-        """Depth-first walk over precedents. Returns the offending path for the error message."""
-        path: list[CellRef] = []
-        seen: set[CellRef] = set()
+        """Depth-first walk over precedents. Returns the offending path for the error message.
 
-        def visit(ref: CellRef) -> list[CellRef] | None:
-            path.append(ref)
-            for p in sorted(self.precedents(ref)):
+        The stack is explicit, not the interpreter's. A spreadsheet's precedent chain is as deep
+        as the user cares to make it — `A1=A2`, `A2=A3`, ... is a perfectly ordinary column-fill —
+        and a recursive walk turns that into a `RecursionError` at around 1000 cells, which is
+        both the wrong error and one this class cannot honestly promise not to raise.
+        """
+        path: list[CellRef] = []
+        seen: set[CellRef] = {start}
+        # Each frame is (ref, iterator over its unvisited precedents). Popping a frame is the
+        # `path.pop()` of the recursive version.
+        stack: list[tuple[CellRef, Iterator[CellRef]]] = [(start, iter(sorted(self.precedents(start))))]
+        path.append(start)
+
+        while stack:
+            ref, children = stack[-1]
+            advanced = False
+            for p in children:
                 if p == start:
                     return [*path, start]
                 if p not in seen:
                     seen.add(p)
-                    if found := visit(p):
-                        return found
-            path.pop()
-            return None
-
-        return visit(start)
+                    path.append(p)
+                    stack.append((p, iter(sorted(self.precedents(p)))))
+                    advanced = True
+                    break
+            if not advanced:
+                stack.pop()
+                path.pop()
+        return None
 
     def affected_order(self, changed: CellRef) -> list[CellRef]:
         """Kahn's algorithm over the changed cell plus its transitive dependents."""

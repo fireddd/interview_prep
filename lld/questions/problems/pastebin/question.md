@@ -67,8 +67,9 @@ follow-up. Storage tiering for very large pastes.
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
-### `create(content, *, author='anonymous', title='', language=None, ...) -> str`
-Returns the key. **Raises** `ContentTooLargeError`.
+### `create(content, *, author='anonymous', title='', language=None, ...) -> Paste`
+Returns the created paste — `paste.key` is the opaque key, and the metadata rides along so a
+caller does not need an immediate `describe` round-trip. **Raises** `ContentTooLargeError`.
 
 ### `read(key, *, viewer='anonymous') -> str`
 The hot path, and the one with real semantics.

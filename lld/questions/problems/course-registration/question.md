@@ -63,6 +63,8 @@ sections, add/drop deadline policy and refund schedules, and multi-term planning
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `RegistrationError` on a miss — `UnknownEnrollmentError`, `UnknownSectionError`. A caller never sees a bare `KeyError`.
+
 ### `offer(section) -> Section` / `admit(transcript) -> Transcript`
 Registrar setup: publish a section, load a student's completed courses and grades.
 

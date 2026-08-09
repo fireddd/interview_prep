@@ -27,6 +27,10 @@ class ForumError(Exception):
     """Base class for failures raised by this module."""
 
 
+class UnknownUserError(ForumError):
+    """No user registered under that id."""
+
+
 class SelfVoteError(ForumError):
     """A user tried to vote on their own post."""
 
@@ -388,7 +392,10 @@ class ForumService:
         return user
 
     def user(self, user_id: str) -> User:
-        return self._users[user_id]
+        try:
+            return self._users[user_id]
+        except KeyError as exc:
+            raise UnknownUserError(user_id) from exc
 
     # -- posting ------------------------------------------------------------
 

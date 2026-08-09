@@ -76,6 +76,8 @@ distribution deals, and the print/DCP logistics that constrain which screen can 
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `CinemaError` on a miss — `UnknownBookingError`, `UnknownScreenError`, `UnknownShowError`. A caller never sees a bare `KeyError`.
+
 ### `add_screen(screen) -> Screen`
 Registers an auditorium: geometry, aisle positions and per-row price tiers.
 

@@ -28,6 +28,10 @@ class SearchError(Exception):
     """Base class for every failure this engine raises."""
 
 
+class UnknownDocumentError(SearchError):
+    """No document indexed under that id."""
+
+
 class DuplicateDocumentError(SearchError):
     """Raised when a doc id is indexed twice without an explicit delete."""
 
@@ -245,7 +249,10 @@ class InvertedIndex:
 
     def document(self, doc_id: str) -> Document:
         with self._lock:
-            return self._docs[doc_id]
+            try:
+                return self._docs[doc_id]
+            except KeyError as exc:
+                raise UnknownDocumentError(doc_id) from exc
 
     def term_freq(self, term: str, doc_id: str) -> int:
         return self.postings(term).term_freq(doc_id)

@@ -29,6 +29,10 @@ class LibraryError(Exception):
     """Base class for every library failure."""
 
 
+class UnknownCopyError(LibraryError):
+    """No copy with that barcode."""
+
+
 class TitleNotFoundError(LibraryError):
     """Raised when an ISBN is not in the catalog."""
 
@@ -275,7 +279,10 @@ class Catalog:
             raise TitleNotFoundError(f"no title with isbn {isbn!r}") from None
 
     def copy(self, barcode: str) -> Copy:
-        return self._copies[barcode]
+        try:
+            return self._copies[barcode]
+        except KeyError as exc:
+            raise UnknownCopyError(barcode) from exc
 
     def copies_of(self, isbn: str) -> list[Copy]:
         return [self._copies[b] for b in self._by_isbn.get(isbn, ())]

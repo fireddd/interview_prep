@@ -34,6 +34,14 @@ class PrerequisiteError(RegistrationError):
     pass
 
 
+class UnknownEnrollmentError(RegistrationError):
+    pass
+
+
+class UnknownSectionError(RegistrationError):
+    pass
+
+
 class SectionFullError(RegistrationError):
     pass
 
@@ -430,10 +438,18 @@ class RegistrationService:
             section.roster.add(student_id)
         return self._record(student_id, section_id, EnrollmentState.HELD)
 
+
+    def _require_enrollment(self, enrollment_id: str) -> Enrollment:
+        """Caller holds the lock. A miss is a client error, not a dict miss."""
+        try:
+            return self._enrollments[enrollment_id]
+        except KeyError as exc:
+            raise UnknownEnrollmentError(enrollment_id) from exc
+
     def confirm(self, enrollment_id: str) -> Enrollment:
         self._sweep_expired()
         with self._registry_lock:
-            enrollment = self._enrollments[enrollment_id]
+            enrollment = self._require_enrollment(enrollment_id)
             if enrollment.state is EnrollmentState.EXPIRED:
                 raise HoldExpiredError(f"{enrollment_id} expired before the student submitted")
             if enrollment.state is not EnrollmentState.HELD:
@@ -461,7 +477,7 @@ class RegistrationService:
     def drop(self, enrollment_id: str) -> Enrollment | None:
         """Returns the promoted enrolment, if the freed seat went to someone waiting."""
         with self._registry_lock:
-            enrollment = self._enrollments[enrollment_id]
+            enrollment = self._require_enrollment(enrollment_id)
             if enrollment.state in (EnrollmentState.DROPPED, EnrollmentState.EXPIRED):
                 raise InvalidTransitionError(f"cannot drop a {enrollment.state.value} enrolment")
             was_seated = enrollment.occupies_seat
@@ -474,7 +490,11 @@ class RegistrationService:
             return self._promote(section) if was_seated else None
 
     def waitlist_of(self, section_id: str) -> list[str]:
-        return list(self._sections[section_id].waitlist)
+        try:
+            section = self._sections[section_id]
+        except KeyError as exc:
+            raise UnknownSectionError(section_id) from exc
+        return list(section.waitlist)
 
     # -- internals ---------------------------------------------------------
 

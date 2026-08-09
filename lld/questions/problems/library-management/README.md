@@ -99,6 +99,8 @@ reading history.
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `LibraryError` on a miss — `TitleNotFoundError` for an ISBN, `UnknownCopyError` for a barcode. A caller never sees a bare `KeyError`.
+
 Every date, due date, lateness and fine is derived from the **injected clock**, never from the wall
 clock. A caller controls time; the library never sleeps.
 

@@ -67,6 +67,8 @@ add.
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `SearchError` on a miss — `UnknownDocumentError` for a document id. A caller never sees a bare `KeyError`.
+
 ### `add(doc: Document) -> None`
 - **Caller must** supply a `doc_id` that is not currently indexed. There is no update operation;
   an update is `delete` then `add`.

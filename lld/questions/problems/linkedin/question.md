@@ -71,6 +71,8 @@ of the graph, and any notion of a graph database. Authentication.
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `NetworkError` on a miss — `UnknownMemberError` for a member, `UnknownInvitationError` for an invitation. A caller never sees a bare `KeyError`.
+
 ### `invite(sender_id, recipient_id, note='') -> Invitation`
 The only genuinely contended write, and the one with four distinct rejections.
 - **Guarantees** at most one PENDING invitation exists **per unordered pair** at any moment. Two

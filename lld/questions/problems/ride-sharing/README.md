@@ -95,6 +95,8 @@ detection.
 Everything a caller may rely on, and nothing else. This boundary is fixed across SDE-1, Senior
 and Staff attempts — what changes is what you build behind it.
 
+Every id lookup raises a `RideError` on a miss — `UnknownDriverError` for a driver. A caller never sees a bare `KeyError`.
+
 ### `request_trip(rider, pickup, dropoff, vehicle) -> Trip`
 Creates the trip in `REQUESTED` and returns it. **Guarantees** no driver is touched and no supply
 is held — a request that is never assigned costs the fleet nothing. The returned `Trip` is the
