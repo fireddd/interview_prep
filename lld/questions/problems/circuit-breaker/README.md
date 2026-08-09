@@ -160,7 +160,7 @@ Start naive and let each version break under real pressure.
 ### V1 — count exceptions, open after five, sleep it off
 
 A counter incremented in an `except`, opened at five, and a timer thread that resets it after
-thirty seconds. The shape everyone draws on the whiteboard, and the right shape.
+thirty seconds. The shape everyone draws on the whiteboard.
 
 **What breaks.** It trips on the wrong signal. Five requests for items that do not exist raise
 `NotFound` — five *correct* answers from a healthy dependency — and the breaker takes the service
@@ -169,8 +169,7 @@ out for everybody. Rejected calls count as failures too, so the streak never cle
 ### V2 — classify the exception, keep rejections separate
 
 `TypedFailureDetector` counts `UpstreamDown` and ignores `NotFound`, recording a correct negative
-answer as a *success*. `Outcome.REJECTED` is a third value that `FailureRatePolicy.record` drops —
-a call you never made says nothing about the dependency.
+answer as a *success*. `Outcome.REJECTED` is a third value that `FailureRatePolicy.record` drops.
 
 **What breaks.** The threshold. A dependency failing 40% of the time never produces five
 consecutive failures, so `ConsecutiveFailurePolicy` sits closed through a real brownout. Swap in a
@@ -180,7 +179,7 @@ raw failure *rate* and the first failed call is 1 out of 1 — 100% — and it f
 
 `FailureRatePolicy` evicts samples older than `window_seconds` and refuses to trip below
 `minimum_calls` — the difference between a working breaker and one that opens on the first request
-after a deploy. The cool-down is checked lazily in `_maybe_half_open`, with no timer thread.
+after a deploy. The cool-down is checked lazily, with no timer thread.
 
 **What breaks.** Recovery. The cool-down elapses, all four hundred waiting threads see HALF_OPEN
 at once, and the "probe" is a second stampede onto a convalescing dependency.
@@ -193,9 +192,9 @@ the lock before invoking `fn` — holding a mutex across a sick dependency turns
 total. One failed probe reopens immediately.
 
 **What it costs.** With the call outside the lock, `_probes_started` counts dispatch and
-`_probes_in_flight` counts completion, so a probe that never returns holds its slot forever and
+`_probes_in_flight` counts completion, so a probe that never returns holds its slot forever — and
 there are no timeouts here. Listeners *are* notified under the lock, so a slow one stalls the
-breaker. And a configured `fallback` swallows the exception: callers see degraded as normal.
+breaker.
 
 ## Design patterns
 

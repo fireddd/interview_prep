@@ -183,11 +183,11 @@ the same second, thirty seconds later — the retry *is* the outage. Meanwhile a
 ### V3 — schedule on an injected clock, classify the failure
 
 Nothing sleeps. `_schedule` pushes `(due_at, seq, receipt, request)` onto a heap and `run_due`
-drains what is due. `ExponentialBackoffRetry` adds seeded full jitter, so the herd spreads, and
-`PermanentChannelError` and template bugs go straight to `FAILED`.
+drains what is due. `ExponentialBackoffRetry` adds seeded full jitter, and template bugs go
+straight to `FAILED`.
 
 **What breaks.** Correctness is fine and the user is furious: a marketing push at 03:00, two
-hundred alerts in a minute from a runaway upstream. Nothing here knows what the user wants.
+hundred alerts in a minute from a runaway upstream. Nothing here knows what they want.
 
 ### V4 — preferences, quiet hours, budget, a receipt per decision
 

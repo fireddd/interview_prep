@@ -193,29 +193,27 @@ Start naive and let each version break under real pressure.
 ### V1 — everyone sends to everyone, `is_host` is a bool
 
 A roster dict, a peer connection per pair, one boolean for who is in charge. This is what
-`MeshRouter` still models, and for a three-person standup it is the right answer.
+`MeshRouter` still models, and for a three-person standup it is right.
 
 **What breaks.** Uplink. With eight cameras, every publisher sends seven copies of a 2500 kbps
 stream — 17.5 Mbps out of a domestic connection that has 10. And one boolean cannot express
-"co-host may admit but not end" or "webinar attendee may not unmute", so both become `if` chains
-at every call site.
+"co-host may admit but not end".
 
 ### V2 — forward through a server, map role to permission
 
 `SfuRouter` has each publisher upload once and the server forward. `PermissionPolicy` turns role
 into a `frozenset[Permission]`, so `StandardMeetingPolicy` and `WebinarPolicy` differ by a table
-rather than a branch, and `_require` is the single authorisation site.
+rather than a branch.
 
 **What breaks.** The server forwards *everything* to everyone at full quality. A phone with a 1500
-kbps downlink in a twelve-person meeting is offered twelve HIGH streams and the connection
-collapses. A bitrate per publisher is not enough; it has to be per subscriber.
+kbps downlink in a twelve-person meeting is offered twelve HIGH streams and collapses. A bitrate
+per publisher is not enough; it has to be per subscriber.
 
 ### V3 — per-subscriber layer selection inside a budget
 
 `SfuRouter.plan` ranks each subscriber's incoming streams — screen share, then spotlight, then by
 id — gives audio `Quality.LOW` and never drops it, and `_fit` takes the best video layer fitting
-the remaining downlink. Past `max_visible_tiles`, tiles are dropped rather than the link
-oversubscribed.
+the remaining downlink. Past `max_visible_tiles`, tiles are dropped.
 
 **What breaks.** Everything now hinges on who the spotlight is, and "loudest this window" means a
 cough, a keyboard or a half-second "mhm" yanks it away mid-sentence. The layout flickers.
@@ -229,8 +227,8 @@ talking. `routing_plan` snapshots the roster under the lock and computes outside
 
 **What it costs.** The plan has no incremental cache, so every call redoes O(streams ×
 subscribers) work — a 200-person all-hands is 40,000 decisions per recompute. Deliberate: a stale
-cache in the media path is worse than the arithmetic. The snapshot also means a returned plan can
-already be one join out of date.
+cache in the media path is worse than the arithmetic. The snapshot also means a plan can already
+be one join out of date.
 
 ## Design patterns
 

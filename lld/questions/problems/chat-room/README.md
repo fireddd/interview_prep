@@ -175,9 +175,9 @@ Start naive and let each version break under real pressure.
 `rooms: dict[str, set[Participant]]`, and `broadcast` loops the set calling
 `participant.on_message(text)`. Nobody holds a reference to anyone else.
 
-**What breaks.** A `str` has no identity and no order. Two members' clients render the same two
-lines in opposite orders, and "delivered to 3 of 5" cannot be expressed because there is nothing
-to key a receipt on. An offline member simply misses the message.
+**What breaks.** A `str` has no identity and no order. Two clients render the same two lines in
+opposite orders, and "delivered to 3 of 5" cannot be expressed because there is nothing to key a
+receipt on. An offline member simply misses the message.
 
 ### V2 — frozen `Message`, per-thread `seq`, receipts
 
@@ -193,8 +193,7 @@ and a second room's fan-out is stuck behind one slow client.
 ### V3 — resolve under the lock, deliver outside it
 
 `_fan_out` builds its `targets` list under the server lock, writes the receipts there, then loops
-`on_message` with the lock released. Each `Thread` carries its own lock, so two busy rooms do not
-serialise.
+`on_message` with the lock released. Each `Thread` carries its own lock.
 
 **What breaks.** Delivery is fine; reads are not. Paging history by offset shows a duplicate the
 moment a message arrives between page one and page two — the bug every infinite scroll ships once.
@@ -203,8 +202,8 @@ moment a message arrives between page one and page two — the bug every infinit
 
 `Thread.page` walks backwards from `before` exclusive, using `bisect` over a parallel `_seqs` list
 to find the cursor in O(log n), so a concurrent append cannot shift the window. `_publish` runs an
-ordered `MessageInterceptor` chain: `ProfanityMask` rewrites, `MaxLengthPolicy` raises, `BlockList`
-returns `None` and the sender is never told.
+ordered `MessageInterceptor` chain: `ProfanityMask` rewrites, `MaxLengthPolicy` raises,
+`BlockList` drops silently.
 
 **What it costs.** `Message` is frozen, so every rewrite allocates a new one, and a dropped
 message burns its sequence number — history legitimately jumps from seq 6 to seq 8. The offline queue

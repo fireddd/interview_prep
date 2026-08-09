@@ -188,9 +188,8 @@ Start naive and let each version break under real pressure.
 turn.
 
 **What breaks.** One subscriber writes to a webhook that takes two seconds, so every publisher
-blocks for two seconds — and if that handler raises, fan-out stops mid-list and the three
-subscribers behind it never see the message at all. Literal keys also can't express `orders.*`:
-publishing `orders.eu.created` matches nobody who subscribed to `orders`.
+blocks for two seconds — and if that handler raises, fan-out stops mid-list and the subscribers
+behind it never see the message. Literal keys also can't express `orders.*`.
 
 ### V2 — routing trie and a queue per subscriber
 

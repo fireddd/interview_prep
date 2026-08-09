@@ -180,7 +180,7 @@ Start naive and let each version break under real pressure.
 ### V1 — a balance column plus an audit table
 
 `BankAccount` stores `balance`. Every command validates against it, mutates it, and writes an
-audit row describing what happened. This is what most systems ship.
+audit row. This is what most systems ship.
 
 **What breaks.** The two can disagree and nothing notices. A withdrawal that updates the balance
 but dies before the audit row leaves a number nobody can explain. "What was this balance on the
@@ -189,8 +189,8 @@ but dies before the audit row leaves a number nobody can explain. "What was this
 ### V2 — the log is the only state
 
 `BankAccount` has no stored balance. `_apply` mutates without validating, commands validate then
-`_raise` a past-tense fact, and `Repository.load` folds the stream from zero. There is nothing to
-disagree with, and `load(stream_id, at_version=12)` gives you history for free.
+`_raise` a past-tense fact, and `Repository.load` folds the stream from zero — so
+`load(stream_id, at_version=12)` gives you history for free.
 
 **What breaks.** Two withdrawals arrive together. Both replay to version 7, both find ₹500, both
 decide their ₹400 is legal, and both append a version 8. The invariant was checked against state
@@ -199,12 +199,12 @@ already stale by the time it was written.
 ### V3 — check the version and append in one critical section
 
 `InMemoryEventStore.append` compares `len(stream)` with `expected_version` inside the lock and
-raises `ConcurrencyError` carrying both numbers. `with_retry` reloads, re-decides and retries —
-safe *only* because the command re-validates: the withdrawal that was legal against the stale
-balance is now correctly refused.
+raises `ConcurrencyError` carrying both numbers. `with_retry` reloads and retries — safe *only*
+because the command re-validates: the withdrawal that was legal against the stale balance is now
+correctly refused.
 
 **What breaks.** Cost. A busy account with 200,000 events replays all of them on every load, and
-a "list my accounts" screen loads every aggregate to read one number off each.
+a "list my accounts" screen loads every aggregate to read one number.
 
 ### V4 — snapshots as a cache, projections as the read side
 
