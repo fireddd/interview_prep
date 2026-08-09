@@ -1,0 +1,67 @@
+# Practical Linux & Networking
+
+This track covers the questions that actually get asked in a 45-minute phone screen or an on-site systems round. Not "explain the CFS vred-black tree" — but "the server is slow, what do you type first?" and "what does `mv *` do?". These are the questions an interviewer uses to find out whether you have *lived* on a Linux box or only read about one. The answers are short, mechanical, and verifiable: you can run every command in here yourself and watch it behave.
+
+It differs from the `os/` and `networks/` curricula in this repo by altitude, not by topic. `os/` goes down into the kernel: page tables, the scheduler, VFS internals, the block layer. `networks/` goes down into the protocols: congestion control state machines, TCP header fields, cipher construction. This track sits one layer up, where the two meet the terminal — shell mechanics (globbing, redirection, signals), filesystem reality (inodes, hard links, deleted-but-open files, `df -i`), the end-to-end path of a request (URL → DNS → TCP → TLS → HTTP → pixels), and live production debugging (USE method, the 60-second checklist). Where a question has real depth behind it, the answer points down into the other tracks rather than duplicating them.
+
+Every answer is written to be **said out loud in 3-5 minutes**. That is the actual constraint in an interview: not what you know, but what you can sequence coherently under mild pressure without a whiteboard. Each answer therefore leads with a 30-second version, expands into the layered version, and ends with the follow-ups the interviewer will reach for next. If you cannot deliver the 30-second version cold, you do not know the answer yet.
+
+## Layout
+
+```
+linux_practical/
+├── 01_shell_and_globbing/     # listing files without ls, pipes vs redirects, mv *, SIGTERM vs SIGKILL
+├── 02_inodes_and_ls/          # what an inode is, hard links, df -i, and the full syscall path of `ls`
+├── 03_url_to_pixels_and_dns/  # URL → pixels end to end, and DNS resolution in detail
+├── 04_tls_handshake/          # TLS 1.3 and 1.2 handshakes, cert validation, resumption, s_client
+└── 05_debugging_a_slow_server/# USE method, the 60-second checklist, CPU/mem/disk/net triage
+```
+
+- **01_shell_and_globbing** — what the shell does before any program runs: glob expansion, file descriptor plumbing, and how processes are asked (or forced) to die.
+- **02_inodes_and_ls** — the filesystem's real data model, and a syscall-level walkthrough of the single most-asked "what happens when you type X" question.
+- **03_url_to_pixels_and_dns** — the full request path, with DNS broken out as its own answer because it is asked standalone at least as often.
+- **04_tls_handshake** — both handshake versions, why 1.3 is one round trip, what the certificate chain actually proves, and how to debug it from the command line.
+- **05_debugging_a_slow_server** — the structured methodology plus the exact commands, so you have an answer that isn't "I'd check the logs".
+
+## The questions
+
+| Question | Where |
+| --- | --- |
+| How would you list files in a directory if `ls` doesn't work? | [01_shell_and_globbing/answer.md](01_shell_and_globbing/answer.md) |
+| What are inodes? | [02_inodes_and_ls/answer.md](02_inodes_and_ls/answer.md) |
+| Pipe vs redirects | [01_shell_and_globbing/answer.md](01_shell_and_globbing/answer.md) |
+| SIGTERM vs SIGKILL | [01_shell_and_globbing/answer.md](01_shell_and_globbing/answer.md) |
+| What does `mv *` do? | [01_shell_and_globbing/answer.md](01_shell_and_globbing/answer.md) |
+| What happens when you hit a URL in a browser? | [03_url_to_pixels_and_dns/answer.md](03_url_to_pixels_and_dns/answer.md) |
+| How does DNS resolution happen? | [03_url_to_pixels_and_dns/answer.md](03_url_to_pixels_and_dns/answer.md) |
+| What happens in a TLS handshake? | [04_tls_handshake/answer.md](04_tls_handshake/answer.md) |
+| How do you debug a Linux server that's slowing down? | [05_debugging_a_slow_server/answer.md](05_debugging_a_slow_server/answer.md) |
+| What commands give you memory and network state? | [05_debugging_a_slow_server/answer.md](05_debugging_a_slow_server/answer.md) |
+| What happens when you type `ls` in a Linux shell? | [02_inodes_and_ls/answer.md](02_inodes_and_ls/answer.md) |
+
+Then test yourself with [pop_quiz.md](pop_quiz.md) — 30 questions, weighted toward the counterintuitive ones.
+
+## How to use this
+
+Three passes, in order, and the second two are the ones that matter:
+
+1. **Read the answer.** Once, properly, including the follow-ups section. Don't skim the syscall traces.
+2. **Close the file and say it out loud from memory.** Time yourself; aim for 3-5 minutes. Speaking is a different skill from reading, and the gap between "I understood that" and "I can sequence that under pressure" is exactly what an interview measures. If you stall, note *where* you stalled and reread only that part.
+3. **Run the commands on a real Linux box.** Every claim in these answers is falsifiable with `strace`, `stat`, `ss`, `dig`, or `openssl`. Watching `strace -f ls` scroll past does more for recall than a fourth reread.
+
+**macOS will lie to you.** The Mac userland is BSD, not GNU: there is no `/proc`, no `strace` (it's `dtruss`, and SIP restricts it), `ss` doesn't exist, `stat` takes different flags, `free` doesn't exist, and `ls -l` output columns differ. Do the hands-on pass in a Linux container:
+
+```bash
+docker run -it --rm ubuntu bash
+# then, inside:
+apt-get update && apt-get install -y strace procps iproute2 dnsutils curl openssl file
+```
+
+That gets you `strace`, `free`/`ps`/`vmstat`, `ss`/`ip`, `dig`, `curl`, and `openssl s_client` — everything the five answers reference. Use `--privileged` if you want `strace` to attach to other processes.
+
+## Related tracks
+
+Go here when an interviewer pushes past the practical layer and asks *why*:
+
+- **[`../os/`](../os/)** — kernel depth. `phase6_io_and_filesystems` for what an inode really is in the VFS, how the dentry cache makes path resolution fast, and why `getdents64` exists at all; `phase7_network_stack` for the socket layer, sk_buffs, and how a packet actually gets from the NIC to `read()`.
+- **[`../networks/`](../networks/)** — protocol depth. `phase8_security_tls` for the cryptography behind the handshake in `04_`, key exchange, and certificate chain construction; `phase1_fundamentals` for the layering model behind the URL-to-pixels walkthrough; `phase4_tcp` for the handshake, congestion control, and connection states (`TIME_WAIT`, `CLOSE_WAIT`) that show up in `ss -tan` during a live debug.
