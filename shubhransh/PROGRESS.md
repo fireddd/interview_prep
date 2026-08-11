@@ -37,6 +37,15 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-08-10 | 0 | — |
+| 2026-08-09 | **2** — Smallest Divisible Digit Product I;Stone Game II | — |
+| 2026-08-08 | 0 | — |
+| 2026-08-07 | 0 | — |
+| 2026-08-05 | 0 | — |
+| 2026-08-04 | **2** — Stone Game;Stone Game III | — |
+| 2026-08-03 | **1** — Maximum Number of Events That Can Be Attended | — |
+| 2026-08-02 | **1** — Maximum Product of Two Elements in an Array | — |
+| 2026-08-01 | **6** — Minimum Number of Pushes to Type Word I;Minimum Number of Pushes to Type Word II Predict the Winner;Smallest Palindromic Rearrangement I Stone Game;Stone Game II | **1** — weekly-review: backtrack the rubric from the Jane Street / DE Shaw dates |
 | 2026-07-31 | 0 | — |
 | 2026-07-30 | 0 | — |
 | 2026-07-29 | 0 | — |
