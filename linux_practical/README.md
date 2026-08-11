@@ -103,7 +103,19 @@ apt-get update && apt-get install -y \
   sysstat lsof linux-tools-generic bpfcc-tools conntrack chrony
 ```
 
-That gets you `strace`, `free`/`ps`/`vmstat`, `ss`/`ip`, `dig`, `curl`, `openssl s_client`, plus `sysstat` (`pidstat`/`mpstat`/`iostat`/`sar`), `lsof`, `perf`, the bcc tools (`biolatency`, `runqlat`, `offcputime`), and `conntrack` — covering the commands used across all sixteen answers. `py-spy` needs `pip install py-spy`, and `kubectl` only matters for `09`. Use `--privileged` if you want `strace` to attach to other processes.
+That gets you `strace`, `free`/`ps`/`vmstat`, `ss`/`ip`, `dig`, `curl`, `openssl s_client`, plus
+`sysstat` (`pidstat`/`mpstat`/`iostat`/`sar`), `lsof` and `conntrack`. Add `--privileged` if you
+want `strace` to attach to other processes, and `pip install py-spy` for the Python profiler.
+
+**`perf` and the bcc tools will not work this way, and it is worth knowing why** — the reason is
+itself an interview answer. Both reach into the running kernel: `perf` needs a build matching the
+booted kernel and readable symbols, and bcc/bpftrace need `CAP_BPF`+`CAP_PERFMON`, kernel headers
+or BTF, and a 5.x-ish kernel. In Docker Desktop on macOS your container is a guest of a Linux VM
+whose kernel `linux-tools-generic` knows nothing about, so the `perf` you install is the wrong
+build for the kernel you are on. `--privileged` does not fix a version mismatch. For those two
+families use a real Linux host or a full VM (`multipass`, `lima`, a cloud box) rather than a
+container. `08_tracing_and_profiling` covers the permission model in detail; everything in
+`01`–`07` and `09`–`16` runs fine in the container above.
 
 ## Related tracks
 
