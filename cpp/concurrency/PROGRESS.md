@@ -81,6 +81,7 @@ Folder: `week3_atomics_memory_model/` — questions in `week3_atomics_memory_mod
 | 20 | Multithreaded web crawler -- frontier queues, visited-set sync, worker pools | [ ] | [ ] | Not started | LC 1242 |  |
 | 21 | Thread-safe logger -- single-writer log queue, batched flushing, shutdown ordering | [ ] | [ ] | Not started |  |  |
 | 22 | C++ memory model deep dive -- data races as UB, happens-before, atomic ordering *(C++ counterpart to Python's GIL day)* | [ ] | [ ] | Not started |  |  |
+| 22b | `volatile` is not a concurrency primitive -- no atomicity, no fences, no coherence role; MMIO/`sig_atomic_t`/`asm volatile`; vs Java's `volatile` | [ ] | [ ] | Not started |  |  |
 | 23 | Processes and IPC -- process isolation, fork/exec, pipes | [ ] | [ ] | Not started |  |  |
 | Cap | Thread-Safe Web Server | [ ] | [ ] | Not started |  |  |
 

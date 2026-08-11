@@ -100,8 +100,10 @@ Folder: `week5_stl/` — questions in `week5_stl/interview_questions.md`
 
 | Day | Topic | Built/ran | Exercise done | Status | Notes |
 |---|---|---:|---:|---|---|
-| 21 | Sequence containers -- `vector`/`deque`/`array`/`list`, growth, iterator/reference invalidation | [ ] | [ ] | Not started |  |
+| 21 | Sequence containers -- `vector`/`deque`/`array`/`list`, growth, iterator/reference invalidation, per-impl `deque` block sizes | [ ] | [ ] | Not started |  |
+| 21b | Intrusive containers -- hooks in your type, O(1) unlink from the object, tagged multi-list membership, the ownership cost | [ ] | [ ] | Not started |  |
 | 22 | Associative & unordered containers -- `map`/`set` vs `unordered_*`, hashing, load factor | [ ] | [ ] | Not started |  |
+| 22b | Flat hash maps -- why the standard mandates node storage, SwissTable H1/H2 control bytes, `absl`/`F14`/`unordered_flat_map` | [ ] | [ ] | Not started |  |
 | 23 | Iterators -- iterator categories, invalidation rules, writing a custom iterator | [ ] | [ ] | Not started |  |
 | 24 | Algorithms & `<numeric>` -- `sort`/`find`/`transform`/`accumulate`, complexity, custom comparators | [ ] | [ ] | Not started |  |
 | 25 | Ranges & views -- C++20 ranges, lazy views, pipelines, composition | [ ] | [ ] | Not started |  |
@@ -116,6 +118,7 @@ Folder: `week6_modern_idioms/` — questions in `week6_modern_idioms/interview_q
 |---|---|---:|---:|---|---|
 | 27 | `auto` & structured bindings -- deduction rules, decomposing tuples/structs, when `auto` hurts | [ ] | [ ] | Not started |  |
 | 28 | Lambdas -- captures, mutable/generic lambdas, closures, `std::function` cost | [ ] | [ ] | Not started |  |
+| 28b | Callable wrappers -- `std::function`'s const & copyability defects (ABI-locked), `move_only_function`/`copyable_function`/`function_ref`, SBO is unspecified | [ ] | [ ] | Not started |  |
 | 29 | `constexpr` & `consteval` -- compile-time computation, `constexpr` functions, immediate functions | [ ] | [ ] | Not started |  |
 | 30 | `optional`, `variant` & `any` -- sum types, `std::visit`, avoiding `bad_variant_access` | [ ] | [ ] | Not started |  |
 | 31 | `string_view` & `span` -- non-owning views, lifetime hazards, zero-copy interfaces | [ ] | [ ] | Not started |  |

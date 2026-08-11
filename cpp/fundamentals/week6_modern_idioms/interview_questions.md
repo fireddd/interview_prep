@@ -34,3 +34,13 @@ _C++ fundamentals curriculum. Firm-attributed questions for this week, grounded 
 - "Design a zero-copy parser for a fixed-layout FIX/ITCH message using `string_view`/`span`. What lifetime invariant must every extracted view satisfy?" — Tower Research (Day 31)
 - "You're building a typed config/value store from `variant` + `optional` + `string_view`. How do you make 'missing key' and 'wrong type' both return `nullopt` cleanly, and why avoid exceptions here?" — WorldQuant (Capstone)
 - "Why use `std::from_chars` over `std::stoi`/`stod` in a low-latency parser? Discuss allocation, locale, and error reporting." — Jane Street (Capstone)
+
+## Callable wrappers beyond `std::function` (Day 28b)
+
+- "Explain `std::function`." — asked everywhere (Day 28b) — *type erasure + SBO + allocation fallback is the opening, not the answer; follow with the const defect, the copyability requirement, and the C++23/26 successors*
+- "A `const std::function<void()>&` can mutate captured state. Show me why, and explain why the committee can't fix it." — HRT (Day 28b) — *`operator()` is const but forwards to a non-const call operator; the qualifier is part of the mangled name, so a fix is an ABI break*
+- "Your thread pool stores `std::function<void()>` and won't compile with a task that captures a `unique_ptr`. Diagnose it." — Jane Street (Day 28b) — *`std::function` requires a CopyConstructible target; use C++23 `std::move_only_function`*
+- "`std::is_constructible_v<std::function<int()>, MoveOnlyLambda>` reports `true` but the construction doesn't compile. Explain." — Jump Trading (Day 28b) — *the CopyConstructible requirement is a Mandates, not a constraint, so it doesn't remove the overload and you can't SFINAE on it*
+- "Does a small lambda stored in a `std::function` allocate?" — Citadel (Day 28b) — *unspecified; the SBO is implementation-defined, and libstdc++ additionally requires the target to be nothrow-move-constructible to qualify*
+- "What is `std::function_ref` and when is it the right parameter type? What's the hazard?" — Optiver/IMC (Day 28b) — *non-owning two pointers, never allocates; dangles if stored, exactly like `string_view`*
+- "You need a callable on the order path with no possibility of a malloc. What do you reach for?" — DRW (Day 28b) — *a template parameter so the call inlines, or a fixed-capacity wrapper (SG14 `inplace_function`) that `static_assert`s instead of allocating*

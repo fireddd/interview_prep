@@ -66,3 +66,12 @@ _C++ language-fundamentals curriculum, performance week. Firm-attributed questio
 - "Compare eliminating a branch three ways: `[[likely]]` hint, branchless arithmetic, and lookup table. When is each the right call on the hot path?" — Point72 (Day 36)
 - "Why can adding `[[unlikely]]` to a cold path speed up the hot path even though the hot path's instructions didn't change?" — SIG (Day 36)
 - "You measure a strategy's tail latency and see spikes correlated with unpredictable market conditions. How would branch behavior explain the tail, and how would you make the kernel data-independent?" — Five Rings Capital (Day 36)
+
+## Interference size, spread, and optimization level (Days 35, 37)
+
+- "You said `alignas(std::hardware_destructive_interference_size)`. Why does production code hardcode 64 with a `static_assert` instead?" — HRT (Day 35) — *the constant is implementation-defined and leaks into struct layout, so two TUs built with different toolchains disagree about `sizeof`/`alignof` of the same type — an ODR violation with no diagnostic. GCC warns by default: `-Winterference-size`.*
+- "Is 64 always the right padding?" — Citadel (Day 35) — *no; Apple Silicon P-cores use 128-byte lines while E-cores use 64, and x86 adjacent-line prefetch sometimes makes 128 the value that actually stops the ping-pong*
+- "You've reported a mean latency. How do you report the spread?" — Jane Street (Day 37) — *IQR (p75−p25) for the body plus absolute tail percentiles; NOT stddev, which assumes a normal distribution latency data does not have — `mean ± 2σ` can yield a negative lower bound*
+- "Why is standard deviation the wrong spread statistic for latency?" — Jump Trading (Day 37) — *it squares deviations, so a single 10-µs outlier dominates it; IQR is a rank statistic and is unmoved by the tail*
+- "Your benchmark is 30% faster at `-O3` than `-O2`. What happened, and is `-O3` the right default?" — Optiver/IMC (Day 37) — *usually the vectorizer's cost model; `-O3` is not reliably faster and often loses on branch-heavy parsing because extra inlining blows the i-cache. Quote the `-O` level with every number.*
+- "A microbenchmark result surprises you. What's your next step?" — Two Sigma (Day 37) — *read the generated assembly — Compiler Explorer, `-S -masm=intel`, or `perf annotate` — not another timing run*
