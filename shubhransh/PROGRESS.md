@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-08-12 | 0 | — |
 | 2026-08-11 | 0 | **1** — README: perf and bcc do not work in the suggested container |
 | 2026-08-10 | 0 | — |
 | 2026-08-09 | **2** — Smallest Divisible Digit Product I;Stone Game II | — |
