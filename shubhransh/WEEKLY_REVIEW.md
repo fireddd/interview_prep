@@ -80,6 +80,43 @@ negotiate.
 
 <!-- WEEKLY-REVIEW:INSERT-BELOW — the weekly job inserts new sections immediately under this line -->
 
+## Week 6 · 2026-08-08 → 2026-08-14
+
+**Overall: 4/10**
+
+> Off-pace. Nothing here is something you could put in front of an interviewer.
+
+**Runway:** 24 weeks to DE Shaw / Uber (2027-02-01) · 76 weeks to Jane Street (2028-02-01)
+**Track record:** 4 weeks scored · mean 1.8/10 · 0 at target pace (≥7) · 0 at top pace (≥9)
+
+| Attribute | Score | Measured on |
+|-----------|-------|-------------|
+| Flagship | 5/10 | 0 lines into `shubhransh/matching_engine/` · 206234 into `lld/` |
+| Speed | 0/10 | 0 new lesson file(s) · 3 LeetCode _(not scored)_ |
+| Consistency | 4/10 | 2 of 7 days active |
+| Depth | 3/10 | 1957 lines added to content/exercises |
+| Ship | 5/10 | 14 commit(s) across 2 day(s) |
+
+_Weighted ×4 / ×1 / ×2 / ×2 / ×2 — see the rubric at the top of this file._
+
+**What was missing**
+- **Ship matching-engine code.** Untouched since 2026-07-04 (5w). Nothing above 6 is reachable until this moves — it is the portfolio piece, the curriculum is not.
+- **Write ≥3000 lines of content/exercises** (this week: 1957). Reading leaves no trace; only writing proves the theory landed.
+
+**Evidence**
+- Commits: **14** across 2 day(s)
+  - README: perf and bcc do not work in the suggested container
+  - Add firm questions, tool routing, more scenarios; fix 21 review defects
+  - Extend linux_practical with senior/staff internals and incident scenarios
+  - Add linux_practical track: shell, filesystem, and live-debugging questions
+  - Add firm questions, tool routing, more scenarios; fix 21 review defects
+- New lessons: 0
+  - none
+- Matching engine: Stage 0 — learn the LLD fundamentals properly — last touched 2026-07-04 (5w ago)
+- LeetCode: 3 solved across 2 day(s) — _not scored, not the gap_
+
+---
+
 ## Week 5 · 2026-08-01 → 2026-08-07
 
 **Overall: 1/10**
