@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-08-23 | **2** — Kth Smallest Amount With Single Denomination Combination;Sum Game | — |
 | 2026-08-22 | **6** — Binary Tree Cameras;Check Divisibility by Digit Sum and Product Cinema Seat Allocation;Distribute Elements Into Two Arrays I Find the Largest Almost Missing Integer;Merge k Sorted Lists | — |
 | 2026-08-21 | 0 | — |
 | 2026-08-20 | 0 | — |
