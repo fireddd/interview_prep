@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-09-10 | 0 | — |
 | 2026-09-09 | 0 | — |
 | 2026-09-08 | 0 | — |
 | 2026-09-06 | **7** — Distinct Subsequences;Minimum Moves to Clean the Classroom Shortest Path in a Grid with Obstacles Elimination;Shortest Path to Get All Keys Shortest Path with Alternating Colors;Smallest Stable Index I Smallest Stable Index II | — |
