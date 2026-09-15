@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-09-16 | 0 | — |
 | 2026-09-15 | 0 | — |
 | 2026-09-13 | 0 | — |
 | 2026-09-12 | **2** — Count Commas in Range II;Count Nodes Equal to Average of Subtree | **1** — weekly-review: Week 10 (2026-09-05→2026-09-11) — 1/10 |
