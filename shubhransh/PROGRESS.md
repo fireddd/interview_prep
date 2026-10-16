@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-10-17 | 0 | — |
 | 2026-10-16 | 0 | — |
 | 2026-10-15 | **1** — Maximize Sum of Squares of Digits | — |
 | 2026-10-14 | 0 | — |
