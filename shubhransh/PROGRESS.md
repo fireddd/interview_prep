@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-10-25 | **6** — Building H2O;Fizz Buzz Multithreaded Number of Closed Islands;Print FooBar Alternately Print Zero Even Odd;Print in Order | — |
 | 2026-10-24 | 0 | **1** — weekly-review: Week 16 (2026-10-17→2026-10-23) — 1/10 |
 | 2026-10-23 | 0 | — |
 | 2026-10-22 | 0 | — |
