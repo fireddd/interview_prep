@@ -80,6 +80,41 @@ negotiate.
 
 <!-- WEEKLY-REVIEW:INSERT-BELOW — the weekly job inserts new sections immediately under this line -->
 
+## Week 23 · 2026-12-05 → 2026-12-11
+
+**Overall: 1/10**
+
+> A wasted week. 7 weeks left to DE Shaw / Uber and one of them is gone.
+
+**Runway:** 7 weeks to DE Shaw / Uber (2027-02-01) · 59 weeks to Jane Street (2028-02-01)
+**Track record:** 21 weeks scored · mean 0.8/10 · 0 at target pace (≥7) · 0 at top pace (≥9)
+
+| Attribute | Score | Measured on |
+|-----------|-------|-------------|
+| Flagship | 0/10 | 0 lines into `shubhransh/matching_engine/` · 0 into `lld/` |
+| Speed | 0/10 | 0 new lesson file(s) · 5 LeetCode _(not scored)_ |
+| Consistency | 0/10 | 0 of 7 days active |
+| Depth | 0/10 | 0 lines added to content/exercises |
+| Ship | 0/10 | 0 commit(s) across 0 day(s) |
+
+_Weighted ×4 / ×1 / ×2 / ×2 / ×2 — see the rubric at the top of this file._
+
+**What was missing**
+- **Ship matching-engine code.** Untouched since 2026-07-04 (22w). Nothing above 6 is reachable until this moves — it is the portfolio piece, the curriculum is not.
+- **Work on ≥2 distinct days.** 0 this week. One session a week does not reach 2027-02-01 in 7 weeks.
+- **Write ≥3000 lines of content/exercises** (this week: 0). Reading leaves no trace; only writing proves the theory landed.
+- **LeetCode is not the gap.** 5 solved this week bought exactly 0 points. 794 solved at 1734 already — more volume is not what Jane Street is testing.
+
+**Evidence**
+- Commits: **0** across 0 day(s)
+  - none
+- New lessons: 0
+  - none
+- Matching engine: Stage 0 — learn the LLD fundamentals properly — last touched 2026-07-04 (22w ago)
+- LeetCode: 5 solved across 2 day(s) — _not scored, not the gap_
+
+---
+
 ## Week 22 · 2026-11-28 → 2026-12-04
 
 **Overall: 0/10**
