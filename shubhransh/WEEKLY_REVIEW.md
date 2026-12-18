@@ -80,6 +80,40 @@ negotiate.
 
 <!-- WEEKLY-REVIEW:INSERT-BELOW — the weekly job inserts new sections immediately under this line -->
 
+## Week 24 · 2026-12-12 → 2026-12-18
+
+**Overall: 0/10**
+
+> Zero. This week did not happen.
+
+**Runway:** 6 weeks to DE Shaw / Uber (2027-02-01) · 58 weeks to Jane Street (2028-02-01)
+**Track record:** 22 weeks scored · mean 0.8/10 · 0 at target pace (≥7) · 0 at top pace (≥9)
+
+| Attribute | Score | Measured on |
+|-----------|-------|-------------|
+| Flagship | 0/10 | 0 lines into `shubhransh/matching_engine/` · 0 into `lld/` |
+| Speed | 0/10 | 0 new lesson file(s) · 0 LeetCode _(not scored)_ |
+| Consistency | 0/10 | 0 of 7 days active |
+| Depth | 0/10 | 0 lines added to content/exercises |
+| Ship | 0/10 | 0 commit(s) across 0 day(s) |
+
+_Weighted ×4 / ×1 / ×2 / ×2 / ×2 — see the rubric at the top of this file._
+
+**What was missing**
+- **Ship matching-engine code.** Untouched since 2026-07-04 (23w). Nothing above 6 is reachable until this moves — it is the portfolio piece, the curriculum is not.
+- **Work on ≥2 distinct days.** 0 this week. One session a week does not reach 2027-02-01 in 6 weeks.
+- **Write ≥3000 lines of content/exercises** (this week: 0). Reading leaves no trace; only writing proves the theory landed.
+
+**Evidence**
+- Commits: **0** across 0 day(s)
+  - none
+- New lessons: 0
+  - none
+- Matching engine: Stage 0 — learn the LLD fundamentals properly — last touched 2026-07-04 (23w ago)
+- LeetCode: 0 solved across 0 day(s) — _not scored, not the gap_
+
+---
+
 ## Week 23 · 2026-12-05 → 2026-12-11
 
 **Overall: 1/10**
