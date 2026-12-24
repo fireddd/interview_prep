@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-12-25 | **4** — Find Eventual Safe States;Letter Combinations of a Phone Number Longest Cycle in a Graph;N-Queens II | — |
 | 2026-12-24 | 0 | — |
 | 2026-12-23 | **4** — Course Schedule;Course Schedule II N-Queens;Permutations | — |
 | 2026-12-22 | **1** — Check if an Original String Exists Given Two Encoded Strings | — |
