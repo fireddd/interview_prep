@@ -37,6 +37,7 @@ sends the single daily prep-nudge Telegram (no more rotating quote).
 | Date | LeetCode solved | Learning (commits) |
 |------|-----------------|--------------------|
 <!-- AUTO-CAPTURE:INSERT-BELOW — the daily job inserts new rows immediately under this line -->
+| 2026-12-31 | **1** — Binary Tree Cameras | — |
 | 2026-12-30 | 0 | — |
 | 2026-12-29 | 0 | — |
 | 2026-12-28 | **1** — LFU Cache | — |
